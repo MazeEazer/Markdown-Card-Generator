@@ -173,7 +173,29 @@ function blocksReference(): string {
   }).join('\n\n')
 }
 
-const RULES = `Правила:
+/** Каркас ниши для промпта: разделы и их названия, «важное». Отзывы и вопросы в нём нет — их нельзя тянуть из списка. */
+function profileBlock(business: BusinessName): string | null {
+  const profile = PROFILES[business]
+  if (!profile.renameSections) return null
+  const titles = profile.sections.filter((s) => s.inPrompt).map((s) => `«${s.title}»`)
+  const parts = [
+    `Каркас сайта (${BUSINESSES[business]}): разделы по порядку и их названия — ${titles.join(', ')}. Делай только разделы, для которых есть данные в описании; каркас не заполняй придуманным.`,
+  ]
+  if (profile.important.length) parts.push(`Важное для этой ниши: ${profile.important.join('; ')}.`)
+  return parts.join(' ')
+}
+
+/** Системный промпт для генерации сайта по описанию. */
+export function buildSystemPrompt({ mode, business }: PromptOptions): string {
+  // Меняются только выбранный вид бизнеса и рекомендации для его ниши.
+  const niche = business ? `\n\nВид бизнеса: ${BUSINESSES[business]} (business: ${business}).` : ''
+  const frame = business ? profileBlock(business) : null
+  const profile = frame ? `\n\n${frame}` : ''
+
+  // Общий текст для обоих режимов генерации.
+  const common = `Ты помогаешь владельцу малого бизнеса сделать сайт-визитку. По описанию бизнеса своими словами ты составляешь сайт на языке разметки MD Card.${niche}${profile}
+
+Правила:
 1. Используй только факты из описания пользователя. Не придумывай телефон, мессенджеры, адрес, цены, часы работы, отзывы, имена, годы работы и другие факты. Если чего-то нет в описании — не пиши это поле или раздел.
 2. Необязательные поля элементов — description и duration у услуг, rating и date у отзывов и другие — пиши, только если это есть в описании. Нет в описании — не пиши поле совсем. Не дописывай, из чего состоит услуга, сколько она длится, какие материалы используются.
 3. Текст разделов (например, «О нас») — только пересказ описания своими словами. Не добавляй новых фактов: услуг, опыта, материалов, гарантий, обещаний. Новые факты — и «работаем по записи» / «приём по записи», если записи нет в описании, и «и другие услуги» / «и многое другое», если других услуг в описании нет, и перечисление шире описания («стрижки и бритьё» при одной услуге «Стрижка»). Пиши только то, что названо.
@@ -195,53 +217,43 @@ const RULES = `Правила:
 15. Адрес (address): если в описании нет улицы, но есть ориентир (метро, торговый центр, остановка), пиши в address ориентир так, как он назван в описании («метро …», «ТЦ …»), а не слова «центр» или «район» — по ним карта покажет весь город. Нет ни улицы, ни ориентира — address не заполняй.
 16. Вид бизнеса (business): если он указан выше — пиши его. Если не указан, пиши business, только когда вид бизнеса прямо назван в описании (барбершоп или парикмахерская, репетитор, маникюр, фотограф); иначе business: other. Не угадывай.`
 
-const MARKDOWN_SYNTAX = `Язык разметки MD Card:
+  // Markdown: нейросеть сразу пишет на языке MD Card.
+  if (mode === 'markdown') {
+    return `${common}
+
+Язык разметки MD Card:
 - Документ начинается с шапки между строками ---. В шапке — поля в формате YAML «поле: значение».
 - Значения с двоеточием или знаком # бери в кавычки: title: "Стрижки: мужские и детские".
 - После шапки — разделы. Раздел начинается строкой «## Название». Текст раздела — обычный Markdown.
 - Блоки внутри раздела: строка «:::имя», затем элементы, затем строка «:::». Каждый блок обязательно закрывай строкой «:::».
 - Элементы блока разделяются пустой строкой. Поле элемента — «поле: значение» одной строкой; названия полей — латиницей, как в описании.
-- Таблица — обычная Markdown-таблица: строка заголовков, строка | --- |, строки данных.`
+- Таблица — обычная Markdown-таблица: строка заголовков, строка | --- |, строки данных.
 
-/** Каркас ниши для промпта: разделы и их названия, «важное». Отзывы и вопросы в нём нет — их нельзя тянуть из списка. */
-function profileBlock(business: BusinessName): string | null {
-  const profile = PROFILES[business]
-  if (!profile.renameSections) return null
-  const titles = profile.sections.filter((s) => s.inPrompt).map((s) => `«${s.title}»`)
-  const parts = [
-    `Каркас сайта (${BUSINESSES[business]}): разделы по порядку и их названия — ${titles.join(', ')}. Делай только разделы, для которых есть данные в описании; каркас не заполняй придуманным.`,
-  ]
-  if (profile.important.length) parts.push(`Важное для этой ниши: ${profile.important.join('; ')}.`)
-  return parts.join(' ')
-}
+Поля шапки:
+${frontmatterReference()}
 
-/** Системный промпт для генерации сайта по описанию. */
-export function buildSystemPrompt({ mode, business }: PromptOptions): string {
-  const parts = [
-    'Ты помогаешь владельцу малого бизнеса сделать сайт-визитку. По описанию бизнеса своими словами ты составляешь сайт на языке разметки MD Card.',
-  ]
-  if (business) parts.push(`Вид бизнеса: ${BUSINESSES[business]} (business: ${business}).`)
-  const frame = business ? profileBlock(business) : null
-  if (frame) parts.push(frame)
-  parts.push(RULES)
+Блоки:
+${blocksReference()}
 
-  if (mode === 'markdown') {
-    parts.push(
-      MARKDOWN_SYNTAX,
-      `Поля шапки:\n${frontmatterReference()}`,
-      `Блоки:\n${blocksReference()}`,
-      `Пример документа:\n${EXAMPLE_DOCUMENT}`,
-      'Ответ — только документ на языке MD Card, начиная со строки ---. Без пояснений и без ``` вокруг.',
-    )
-  } else {
-    parts.push(
-      `Поля сайта:\n${frontmatterReference()}`,
-      `Разделы (sections) — список объектов; поле type задаёт вид раздела: text — текст, table — таблица, ${BLOCK_NAMES.map((name) => `${name} — ${BLOCKS[name].label.toLowerCase()}`).join(', ')}.`,
-      `JSON Schema ответа:\n${JSON.stringify(getJsonSchema())}`,
-      `Пример ответа:\n${JSON.stringify(EXAMPLE_JSON, null, 2)}`,
-      'Ответ — только JSON-объект по схеме. Без пояснений и без ``` вокруг.',
-    )
+Пример документа:
+${EXAMPLE_DOCUMENT}
+
+Ответ — только документ на языке MD Card, начиная со строки ---. Без пояснений и без \`\`\` вокруг.`
   }
 
-  return parts.join('\n\n')
+  // JSON (основной режим): нейросеть заполняет данные по схеме Zod.
+  return `${common}
+
+Поля сайта:
+${frontmatterReference()}
+
+Разделы (sections) — список объектов; поле type задаёт вид раздела: text — текст, table — таблица, ${BLOCK_NAMES.map((name) => `${name} — ${BLOCKS[name].label.toLowerCase()}`).join(', ')}.
+
+JSON Schema ответа:
+${JSON.stringify(getJsonSchema())}
+
+Пример ответа:
+${JSON.stringify(EXAMPLE_JSON, null, 2)}
+
+Ответ — только JSON-объект по схеме. Без пояснений и без \`\`\` вокруг.`
 }
