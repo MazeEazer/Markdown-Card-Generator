@@ -14,6 +14,7 @@ Deno.test('версия промпта — первые 12 знаков хеша
   const base = await promptVersion(buildSystemPrompt())
   assertMatch(base, /^[0-9a-f]{12}$/)
   assertEquals(base, (await sha256Hex(buildSystemPrompt())).slice(0, 12))
+  assertEquals(base, '1311f769acef')
   assertNotEquals(base, await promptVersion(buildSystemPrompt({ business: 'barbershop' })))
   // Тот же текст — та же версия
   assertEquals(base, await promptVersion(buildSystemPrompt()))

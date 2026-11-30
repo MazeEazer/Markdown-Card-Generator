@@ -37,6 +37,8 @@ function descriptionFacts(description: string) {
 
 type Facts = ReturnType<typeof descriptionFacts>
 
+const SMALL_NUMERALS = ['од(?:ин|на|ну)', 'дв[ае]', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять']
+
 /** Цена: каждое число в ней есть в описании. Без чисел («бесплатно», «договорная») — оставляем. */
 function priceGrounded(facts: Facts, value: string): boolean {
   const numbers = [...value.matchAll(/\d{1,3}(?:[  ]\d{3})+(?!\d)|\d+/g)].map((m) => m[0].replace(/\D/g, ''))
@@ -58,7 +60,11 @@ function durationGrounded(facts: Facts, value: string): boolean {
   if (facts.numbers.has(number) || facts.numbers.has(String(minutes))) return true
   // «60 мин», а в описании «час съёмки»; «2 часа», а в описании «120 минут»
   if (minutes % 60 === 0 && facts.hasHour && (minutes === 60 || facts.numbers.has(String(minutes / 60)))) return true
-  return false
+  // Словесное число учитываем только рядом с единицей длительности.
+  const phrase = lower.match(/^[1-9]\d?\s+(час(?:а|ов)?|мин(?:ут[аыу]?)?)\.?$/u)
+  const word = phrase && SMALL_NUMERALS[Number(number) - 1]
+  const unit = hours ? 'час(?:а|ов)?' : 'мин(?:ут[аыу]?)?'
+  return Boolean(word && new RegExp(`(?:^|[^\\p{L}\\d])${word}\\s+${unit}(?![\\p{L}\\d])`, 'u').test(facts.text))
 }
 
 /** Время «HH:MM»: час h есть в описании как h или как h−12 («до 8ми» → 20:00); минуты, если не :00, — тоже. */

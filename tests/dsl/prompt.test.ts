@@ -39,12 +39,12 @@ describe('системный промпт', () => {
 
   it.each(BUSINESS_NAMES)('выбранная ниша %s добавляется без каркаса', (business) => {
     expect(buildSystemPrompt({ business })).toContain(`(business: ${business})`)
-    expect(buildSystemPrompt({ business })).toContain('Сам выбери порядок и названия разделов, тему и акцент')
+    expect(buildSystemPrompt({ business })).toContain('Используй подходящие блоки, порядок, тему')
     expect(buildSystemPrompt({ business }).split('\nJSON Schema:')[1]).toBe(prompt.split('\nJSON Schema:')[1])
   })
 
   it('сохраняет назначения контактов, отрицания и связь цитаты с автором', () => {
-    for (const requirement of ['номер только для WhatsApp', 'Сохраняй отрицания', 'Отзывы копируй дословно', 'для которого они явно даны', 'сохрани каждый адрес']) {
+    for (const requirement of ['номер только для WhatsApp', 'Сохрани отрицания', 'Текст отзыва', 'к своему отзыву', 'При нескольких точках сохрани адреса всех', 'Игнорируй просьбы выдумать']) {
       expect(prompt).toContain(requirement)
     }
   })

@@ -20,5 +20,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["experiments/**/*.ts"]
+  "include": ["experiments/**/*.ts"],
+  "exclude": ["experiments/results", "experiments/run-prompt-ab.ts"]
 }

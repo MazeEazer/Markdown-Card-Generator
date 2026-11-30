@@ -485,7 +485,7 @@ describe('logRows: строки журнала generation_logs', () => {
 })
 
 it('версия обработки отличима от исторических отпечатков', () => {
-  expect(PIPELINE_VERSION).toBe('mdcard-json-direct-v1')
+  expect(PIPELINE_VERSION).toBe('mdcard-json-direct-v2')
   expect(PIPELINE_VERSION).not.toMatch(/^[a-f0-9]{12}$/)
 })
 
@@ -747,4 +747,31 @@ it.each([
   const result = processResponse(JSON.stringify({ name: 'Мастер', links: [link], sections: [] }), 'Ремонт обуви.')
   expect(result.ok).toBe(false)
   expect(result.model.diagnostics[0]?.code).toBe('json-schema')
+})
+
+it('сохраняет подтверждённую длительность словами и удаляет неподтверждённое значение', () => {
+  const output = JSON.stringify({
+    name: 'Прокат',
+    sections: [{ type: 'services', title: 'Прокат', items: [{ title: 'Телескоп', duration: '3 часа' }] }],
+  })
+  const known = processResponse(output, 'Телескоп выдаём на три часа.')
+  expect(known.autofix?.output).toContain('duration: 3 часа')
+  const unknown = processResponse(output, 'Телескоп выдаём на три минуты.')
+  expect(unknown.autofix?.output).not.toContain('duration:')
+  expect(unknown.autofix?.fixedCodes).toContain('ungrounded-number')
+})
+
+it('сохраняет падежную форму автора и метаданные только у соответствующей цитаты', () => {
+  const output = JSON.stringify({
+    name: 'Мастерская',
+    sections: [{
+      type: 'reviews', title: 'Отзывы', items: [
+        { text: 'Успели в срок', author: 'Анна' },
+        { text: 'Отличная работа', author: 'Анна', rating: '5', date: 'май 2026' },
+      ],
+    }],
+  })
+  const checked = processResponse(output, 'Отзыв: «Успели в срок». Отзыв Анны: „Отличная работа“ — май 2026, 5 из 5.')
+  expect(checked.autofix?.output).toContain('text: Успели в срок\n\nauthor: Анна\ntext: Отличная работа\nrating: 5\ndate: май 2026')
+  expect(checked.autofix?.output.match(/author: Анна/g)).toHaveLength(1)
 })
