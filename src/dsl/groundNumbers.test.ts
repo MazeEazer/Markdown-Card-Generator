@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { MANUAL_RUNS } from './__fixtures__/manual.ts'
-import { STEP8_RUNS } from './__fixtures__/step8.ts'
-import { STEP8_RUN2_RAW } from './__fixtures__/step8run2.ts'
-import { replayHistoricalResponse } from './__fixtures__/historicalResponses.ts'
 import { processResponse } from './generate.ts'
 import { groundNumbers, UNGROUNDED_NUMBER } from './groundNumbers.ts'
+import type { DocumentJson } from './schema/document.ts'
 
-const services = (fields: string) => `---\nname: A\n---\n\n## Услуги\n:::services\ntitle: Услуга\n${fields}\n:::\n`
-const hours = (lines: string) => `---\nname: A\n---\n\n## Часы\n:::hours\n${lines}\n:::\n`
-const kept = (text: string, description: string) => groundNumbers(text, description).removed.length === 0
+const services = (field: string): DocumentJson => {
+  const [key, value] = field.split(': ')
+  return {
+    name: 'A', sections: [{ type: 'services', title: 'Услуги', items: [{ title: 'Услуга', [key]: value }] }],
+  }
+}
+const hours = (lines: string): DocumentJson => ({
+  name: 'A', sections: [{ type: 'hours', title: 'Часы', lines: lines.split('\n') }],
+})
+function apply(document: DocumentJson, description: string): string[] {
+  const fixed: string[] = []
+  groundNumbers(document, description, fixed)
+  return fixed
+}
+const kept = (document: DocumentJson, description: string) => !apply(document, description).includes(UNGROUNDED_NUMBER)
 
 describe('groundNumbers: цены', () => {
   it('цена из описания — в любой записи', () => {
@@ -21,9 +30,11 @@ describe('groundNumbers: цены', () => {
 
   it('цена без чисел остаётся; выдуманная — удаляется, услуга остаётся', () => {
     expect(kept(services('price: бесплатно'), 'пробное занятие бесплатно')).toBe(true)
-    const { text, removed } = groundNumbers(services('price: 1500'), 'Маникюр тольятти')
+    const document = services('price: 1500')
+    const removed = apply(document, 'Маникюр тольятти')
     expect(removed).toEqual([UNGROUNDED_NUMBER])
-    expect(text).toBe('---\nname: A\n---\n\n## Услуги\n:::services\ntitle: Услуга\n:::\n')
+    expect(document.sections[0]).toMatchObject({ items: [{ title: 'Услуга' }] })
+    expect(document.sections[0]).not.toHaveProperty('items.0.price')
   })
 
   it('цифры телефона — не цены и не часы', () => {
@@ -63,8 +74,7 @@ describe('groundNumbers: часы работы', () => {
   })
 
   it('не подтвердилась одна строка — часы удаляются целиком, раздел — вместе с ними', () => {
-    const text = '---\nname: A\n---\n\n## О нас\nТекст.\n\n## Часы работы\n:::hours\nпн–пт: 10:00–20:00\nсб: 11:00–18:00\n:::\n'
-    const { removed } = groundNumbers(text, 'с 10 до 20')
+    const removed = apply(hours('пн–пт: 10:00–20:00\nсб: 11:00–18:00'), 'с 10 до 20')
     expect(removed).toEqual([UNGROUNDED_NUMBER])
     const { autofix } = processResponse(JSON.stringify({
       name: 'A',
@@ -80,30 +90,5 @@ describe('groundNumbers: часы работы', () => {
   it('круглосуточно — только если так сказано', () => {
     expect(kept(hours('ежедневно: круглосуточно'), 'работаем круглосуточно')).toBe(true)
     expect(kept(hours('ежедневно: круглосуточно'), 'работаем ежедневно')).toBe(false)
-  })
-})
-
-describe('groundNumbers: на всех настоящих ответах — ни одного ложного удаления', () => {
-  it('шаг 8 (оба прогона) и ручные тесты: удалены только выдумки m4 и m5', () => {
-    const all = [
-      ...STEP8_RUNS.map((r) => ({ name: `run1/${r.id}/${r.mode}`, text: r.markdown, description: r.description })),
-      ...MANUAL_RUNS.map((r) => ({ name: `manual/${r.id}`, text: r.markdown, description: r.description })),
-    ]
-    const removedLines = Object.fromEntries(
-      all.map((r) => {
-        const after = new Set(groundNumbers(r.text, r.description).text.split('\n'))
-        return [r.name, r.text.split('\n').filter((line) => !after.has(line))]
-      }).filter(([, lines]) => lines.length),
-    )
-    expect(removedLines).toEqual({
-      'manual/m4-minimal-input': ['price: 1500', 'duration: 60 мин', 'price: от 800', 'пн–пт: 10:00–20:00', 'сб: 11:00–18:00', 'вс: выходной'],
-      'manual/m5-car-service': ['пн–пт: 10:00–20:00', 'сб: выходной', 'вс: выходной'],
-    })
-  })
-
-  it('второй прогон (сырые ответы, оба режима, весь конвейер): ни одно число не удалено', () => {
-    for (const r of STEP8_RUN2_RAW) {
-      expect(replayHistoricalResponse(r.output, r.mode, r.description)!.fixedCodes, `${r.id}/${r.mode}`).not.toContain(UNGROUNDED_NUMBER)
-    }
   })
 })

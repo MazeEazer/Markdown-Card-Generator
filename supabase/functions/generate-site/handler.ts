@@ -7,14 +7,12 @@ import {
   type ChatModel,
   DEFAULT_MODEL,
   DESCRIPTION_LIMITS,
-  type GenerationLogRow,
   GENERATION_MODELS,
   type GenerationModel,
   generateSite,
-  logRows,
   outcomeMessage,
-  pipelineFingerprint,
 } from '../../../src/dsl/generate.ts'
+import { logRows, pipelineFingerprint, type GenerationLogRow } from '../../../src/dsl/generation/journal.ts'
 import { buildSystemPrompt } from '../../../src/dsl/prompt.ts'
 import { BUSINESS_NAMES, type BusinessName } from '../../../src/dsl/schema/frontmatter.ts'
 import { promptVersion } from '../_shared/promptVersion.ts'
@@ -167,8 +165,8 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
       return json({
         runId,
         outcome: result.outcome,
-        markdown: result.best?.autofix?.output ?? null,
-        message: outcomeMessage(result.outcome, result.best),
+        markdown: result.markdown,
+        message: outcomeMessage(result.outcome, result.markdown),
         attempts: result.attempts.length,
       })
     } catch (err) {

@@ -12,7 +12,7 @@ const CANONICAL = /^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$/
  * Фон, на котором цвет становится текстом (цены, ссылки), — по теме из шапки. vercel цвет не использует,
  * у auto тема выбирается при показе — их не проверяем.
  */
-const TEXT_BACKGROUND: Record<string, { color: string; label: string }> = {
+export const accentBackgrounds: Record<string, { color: string; label: string }> = {
   minimal: { color: '#ffffff', label: 'светлом' },
   glass: { color: '#ffffff', label: 'светлом' },
   noir: { color: '#14141f', label: 'тёмном' },
@@ -45,7 +45,7 @@ export const accentRule: Rule = ({ text, ast }) => {
   const value = String(yamlValue(frontmatter.yaml.get('accent', true) as never) ?? '').trim()
   if (CANONICAL.test(value)) {
     const theme = String(yamlValue(frontmatter.yaml.get('theme', true) as never) ?? '').trim()
-    const background = TEXT_BACKGROUND[theme]
+    const background = accentBackgrounds[theme]
     if (value === 'auto' || !background) return []
     const ratio = contrast(value, background.color)
     if (ratio >= MIN_TEXT_CONTRAST) return []

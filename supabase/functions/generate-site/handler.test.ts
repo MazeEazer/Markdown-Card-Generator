@@ -1,6 +1,7 @@
 // Тесты функции generate-site без Supabase и GigaChat: зависимости подменяются. Запуск — npm run test:functions
 import { assertEquals, assertMatch, assertNotEquals } from '@std/assert'
-import { type ChatModel, type GenerationLogRow, ModelNotReachedError, pipelineFingerprint } from '../../../src/dsl/generate.ts'
+import { type ChatModel, ModelNotReachedError } from '../../../src/dsl/generate.ts'
+import { type GenerationLogRow, pipelineFingerprint } from '../../../src/dsl/generation/journal.ts'
 import { buildSystemPrompt } from '../../../src/dsl/prompt.ts'
 import { promptVersion } from '../_shared/promptVersion.ts'
 import { createHandler, type Deps } from './handler.ts'
@@ -117,7 +118,7 @@ Deno.test('успех: документ, исход и журнал с prompt_ve
   assertEquals(res.status, 200)
   // Ниша выбрана — после обработки: business, тема и accent ниши, название раздела по профилю барбершопа
   const profiled =
-    '---\nname: Борода\nphone: +7 999 123-45-67\nbusiness: barbershop\ntheme: noir\naccent: "#cb5d51"\n---\n\n## Услуги и цены\n:::services\ntitle: Стрижка\nprice: 1500\n:::\n'
+    '---\nname: Борода\ntheme: noir\naccent: "#cb5d51"\nbusiness: barbershop\nphone: +7 999 123-45-67\n---\n\n## Услуги и цены\n:::services\ntitle: Стрижка\nprice: 1500\n:::\n'
   assertEquals(res.body, { runId: 'run-1', outcome: 'valid', markdown: profiled, message: null, attempts: 1 })
   assertEquals(calls.models, ['GigaChat-2-Pro'])
 
@@ -128,7 +129,7 @@ Deno.test('успех: документ, исход и журнал с prompt_ve
   for (const row of calls.logs) {
     assertEquals(
       [row.run_id, row.user_id, row.site_id, row.kind, row.mode, row.model, row.business, row.prompt, row.prompt_version, row.params],
-      ['run-1', USER, SITE, 'generate', 'json', 'GigaChat-2-Pro', 'barbershop', DESCRIPTION, version, { temperature: 0.2, max_tokens: 4000 }],
+      ['run-1', USER, SITE, 'generate', 'json', 'GigaChat-2-Pro', 'barbershop', DESCRIPTION, version, { temperature: 0.2, max_tokens: 4000, model_stage: 'json' }],
     )
     // Версия с нишей своя, базовая версия промпта и версия обработки общие
     assertEquals([row.prompt_base_version, row.pipeline_version], [base, pipeline])

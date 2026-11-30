@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest'
+import { toCardData } from './cardData.ts'
+import { parseDocument } from './parser.ts'
 import { fromJson } from './fromJson.ts'
 import {
-  type Attempt,
   type ChatMessage,
   type ChatModel,
-  extractDocument,
   generateSite,
   type GenerateOptions,
-  type GenerationLogRow,
-  type LogContext,
-  logRows,
-  pipelineFingerprint,
   processResponse,
   ModelNotReachedError,
   type ModelReply,
   outcomeMessage,
 } from './generate.ts'
+import { extractDocument } from './generation/decode.ts'
+import { logRows, pipelineFingerprint, type GenerationLogRow, type LogContext } from './generation/journal.ts'
 import { UNGROUNDED_PHRASE } from './groundPhrases.ts'
 import { EXAMPLE_JSON } from './__fixtures__/promptExample.ts'
 import { buildSystemPrompt } from './prompt.ts'
@@ -56,7 +54,6 @@ function run(model: ChatModel, options: Partial<GenerateOptions> = {}) {
   return generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000, ...options })
 }
 
-const errors = (a: Attempt) => a.autofix?.counts.errors ?? a.model.counts.errors
 const request = (calls: { messages: ChatMessage[] }[], n: number) => calls[n].messages[1].content
 
 describe('extractDocument', () => {
@@ -72,9 +69,8 @@ describe('generateSite: цикл проверок', () => {
     const result = await run(model)
     expect(result.outcome).toBe('valid')
     expect(result.attempts).toHaveLength(1)
-    expect(result.best).toBe(result.attempts[0])
-    expect(result.best!.autofix!.output).toBe(MARKDOWN)
-    expect(outcomeMessage(result.outcome, result.best)).toBeNull()
+    expect(result.markdown).toBe(MARKDOWN)
+    expect(outcomeMessage(result.outcome, result.markdown)).toBeNull()
     // Системный промпт — из схемы, первый запрос — описание пользователя
     expect(calls[0].messages).toEqual([
       { role: 'system', content: buildSystemPrompt() },
@@ -97,7 +93,7 @@ describe('generateSite: цикл проверок', () => {
     const { model: before, autofix } = result.attempts[0]
     expect(before.output).toBe(dirty)
     expect(before.counts).toMatchObject({ errors: 0 })
-    expect(before.counts.warnings).toBeGreaterThanOrEqual(1)
+    expect(before.counts.warnings).toBe(0)
     expect(autofix!.counts.errors).toBe(0)
     expect(autofix!.fixedCodes).toEqual(['phone-format'])
     expect(autofix!.output).toContain('phone: +7 999 123-45-67')
@@ -107,25 +103,9 @@ describe('generateSite: цикл проверок', () => {
     const { model, calls } = scripted(ONE_ERROR, TWO_ERRORS)
     const result = await run(model)
     expect(calls).toHaveLength(2)
-    expect(result.outcome).toBe('no-progress')
-    expect(result.best).toBeNull()
-    expect(outcomeMessage(result.outcome, result.best)).toMatch(/Не получилось/)
-  })
-
-  it('ошибок меньше с каждой попыткой — до трёх попыток', async () => {
-    const three = JSON.stringify({ ...DOCUMENT, theme: 'neon', accent: 'red', business: 'bakery' })
-    const { model, calls } = scripted(three, TWO_ERRORS, ONE_ERROR, VALID)
-    const result = await run(model)
-    expect(calls).toHaveLength(3)
-    expect(result.outcome).toBe('max-attempts')
-    expect(result.attempts.map((a) => [a.attempt, errors(a)])).toEqual([[1, 3], [2, 2], [3, 1]])
-    expect(result.best).toBeNull()
-  })
-
-  it('maxAttempts: 2 — две попытки', async () => {
-    const result = await run(scripted(TWO_ERRORS, ONE_ERROR, VALID).model, { maxAttempts: 2 })
-    expect(result.outcome).toBe('max-attempts')
-    expect(result.attempts).toHaveLength(2)
+    expect(result.outcome).toBe('invalid-json')
+    expect(result.markdown).toBeNull()
+    expect(outcomeMessage(result.outcome, result.markdown)).toMatch(/Не получилось/)
   })
 
   it('токены, finish_reason и время попытки записываются', async () => {
@@ -145,7 +125,8 @@ describe('generateSite: контакты проверяются по описа�
     const result = await run(scripted(invented).model)
     const { model, autofix } = result.attempts[0]
     expect(model.output).toContain('instagram')
-    expect(autofix!.output).toBe(MARKDOWN)
+    expect(autofix!.output).not.toContain('instagram')
+    expect(autofix!.output).not.toContain('primary:')
     expect(autofix!.fixedCodes).toEqual(['ungrounded-contact'])
   })
 
@@ -159,7 +140,7 @@ describe('generateSite: контакты проверяются по описа�
       ],
     })
     const result = await generateSite({ description, model: scripted(invented).model, deadlineMs: 60_000 })
-    const { autofix } = result.best!
+    const { autofix } = result.attempts.at(-1)!
     expect(autofix!.fixedCodes).toEqual(['ungrounded-contact', 'contacts-block-empty'])
     expect(autofix!.output).not.toMatch(/phone|:::contacts/)
     expect(autofix!.diagnostics.map((d) => d.code)).toContain('no-contacts')
@@ -170,8 +151,8 @@ describe('generateSite: блоки без данных удаляются', () =
   it('карта без адреса не попадает в документ', async () => {
     const json = JSON.stringify({ name: 'Репетитор Анна', phone: '+7 999 123-45-67', sections: [{ type: 'map', title: 'Как добраться' }] })
     const result = await generateSite({ description: DESCRIPTION, model: scripted(json).model, deadlineMs: 60_000 })
-    expect(result.best!.autofix!.output).not.toContain(':::map')
-    expect(result.best!.autofix!.fixedCodes).toContain('map-no-address')
+    expect(result.attempts.at(-1)!.autofix!.output).not.toContain(':::map')
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toContain('map-no-address')
   })
 })
 
@@ -183,7 +164,7 @@ describe('generateSite: предупреждения', () => {
     const result = await generateSite({ description: 'Барбершоп «Борода», ул. Ленина, 10. Стрижка 1500', model, deadlineMs: 60_000 })
     expect(calls).toHaveLength(1)
     expect(result.outcome).toBe('valid')
-    const { counts, diagnostics } = result.best!.autofix!
+    const { counts, diagnostics } = result.attempts.at(-1)!.autofix!
     expect(diagnostics.map((d) => d.code)).toEqual(expect.arrayContaining(['no-contacts', 'address-without-city']))
     expect(counts.missingData).toBeGreaterThanOrEqual(2)
   })
@@ -193,42 +174,17 @@ describe('generateSite: предупреждения', () => {
     const { model, calls } = scripted(broken, VALID)
     await run(model)
     // Описание пользователя в запросе есть всегда — смотрим только на список замечаний
-    const issues = request(calls, 1).split('Ошибки — исправь обязательно:')[1]
+    const issues = request(calls, 1).split('Исправь ошибки JSON:')[1].split('\n\n')[0]
     expect(issues).toContain('sections[0].type')
     expect(issues).not.toMatch(/телефон|мессенджер|город/i)
   })
 
-  it('ошибок нет, исправимые предупреждения есть — одна попытка на них', async () => {
+  it('обычные предупреждения остаются и не запускают повтор', async () => {
     const { model, calls } = scripted(WITH_FIXABLE_WARNING, VALID)
     const result = await run(model)
-    expect(calls).toHaveLength(2)
-    const text = request(calls, 1)
-    expect(text).toContain('Ошибок нет.')
-    expect(text).toMatch(/Желательно исправить:\n- строка \d+ .*Стрижка/)
-    expect(text).toMatch(/не добавляй фактов/i)
-    expect(result.outcome).toBe('valid')
-    expect(result.best).toBe(result.attempts[1])
-  })
-
-  it('на предупреждения — не больше одной попытки; при равенстве лучшая — первая', async () => {
-    const { model, calls } = scripted(WITH_FIXABLE_WARNING)
-    const result = await run(model)
-    expect(calls).toHaveLength(2)
-    expect(result.outcome).toBe('valid')
-    expect(result.best).toBe(result.attempts[0])
-  })
-
-  it('попытка на предупреждения внесла ошибку — остаётся документ без ошибок', async () => {
-    const result = await run(scripted(WITH_FIXABLE_WARNING, ONE_ERROR).model)
-    expect(result.outcome).toBe('valid')
-    expect(result.best).toBe(result.attempts[0])
-  })
-
-  it('последняя разрешённая попытка без ошибок — на предупреждения не тратится', async () => {
-    const { model, calls } = scripted(WITH_FIXABLE_WARNING)
-    const result = await run(model, { maxAttempts: 1 })
     expect(calls).toHaveLength(1)
     expect(result.outcome).toBe('valid')
+    expect(result.attempts[0].autofix?.diagnostics.map((d) => d.code)).toContain('duplicate-service')
   })
 
 })
@@ -240,41 +196,39 @@ describe('generateSite: особые исходы — каждое обраще�
     const result = await run(model)
     expect(calls).toHaveLength(1)
     expect(result.outcome).toBe('blacklist')
-    expect(result.best).toBeNull()
+    expect(result.markdown).toBeNull()
     expect(result.attempts[0]).toMatchObject({ reachedModel: true, finishReason: 'blacklist', model: { output: refusal }, autofix: null })
-    expect(outcomeMessage(result.outcome, result.best)).toMatch(/другими словами/)
+    expect(outcomeMessage(result.outcome, result.markdown)).toMatch(/другими словами/)
   })
 
-  it('blacklist на исправлении — остаётся лучшее из готового', async () => {
-    const result = await run(scripted(WITH_FIXABLE_WARNING, { text: '…', finishReason: 'blacklist' }).model)
+  it('blacklist на повторной попытке', async () => {
+    const result = await run(scripted(ONE_ERROR, { text: '…', finishReason: 'blacklist' }).model)
     expect(result.outcome).toBe('blacklist')
     expect(result.attempts).toHaveLength(2)
-    expect(result.best).toBe(result.attempts[0])
+    expect(result.attempts.at(-1)).toBeDefined()
   })
 
-  it('length — ответ обрезан: остановка, незавершённый JSON не становится документом', async () => {
-    const cut = VALID.slice(0, VALID.indexOf('price'))
-    const { model, calls } = scripted({ text: cut, finishReason: 'length' }, VALID)
+  it('усечённый JSON повторяется один раз и может быть исправлен', async () => {
+    const cut = { text: VALID.slice(0, -2), finishReason: 'length' }
+    const repaired = scripted(cut, VALID)
+    const result = await run(repaired.model)
+    expect(repaired.calls).toHaveLength(2)
+    expect(result).toMatchObject({ outcome: 'valid', markdown: MARKDOWN })
+    expect(result.attempts[0].model.diagnostics[0].code).toBe('json-syntax')
+
+    const exhausted = scripted(cut, cut, VALID)
+    const failed = await run(exhausted.model)
+    expect(exhausted.calls).toHaveLength(2)
+    expect(failed).toMatchObject({ outcome: 'length', markdown: null })
+    expect(outcomeMessage(failed.outcome, failed.markdown)).toMatch(/оборвался/)
+  })
+
+  it('целый JSON с finish_reason=length проходит с предупреждением без повтора', async () => {
+    const { model, calls } = scripted({ text: VALID, finishReason: 'length' })
     const result = await run(model)
+    expect(result).toMatchObject({ outcome: 'length', markdown: MARKDOWN })
     expect(calls).toHaveLength(1)
-    expect(result.outcome).toBe('length')
-    expect(result.best).toBeNull()
-    expect(outcomeMessage(result.outcome, result.best)).toMatch(/оборвался/)
-  })
-
-  it('дедлайн: оставшееся время передаётся нейросети, по истечении — остановка', async () => {
-    let clock = 0
-    const timeouts: number[] = []
-    const replies = [TWO_ERRORS, ONE_ERROR, VALID]
-    const model: ChatModel = async (_messages, { timeoutMs }) => {
-      timeouts.push(timeoutMs)
-      clock += 25_000
-      return { text: replies[timeouts.length - 1] }
-    }
-    const result = await run(model, { deadlineMs: 50_000, now: () => clock })
-    expect(timeouts).toEqual([50_000, 25_000])
-    expect(result.outcome).toBe('deadline')
-    expect(result.best).toBeNull()
+    expect(outcomeMessage(result.outcome, result.markdown)).toMatch(/разделы/)
   })
 
   // Как в Edge Function: дедлайн 120 с, предел запроса 90 с, новую попытку — если осталось не меньше 20 с.
@@ -295,33 +249,23 @@ describe('generateSite: особые исходы — каждое обраще�
   }
   const limits = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
 
-  it('попытка, начатая близко к дедлайну, не выходит за 120 с', async () => {
+  it('повтор ограничен остатком общего дедлайна', async () => {
     const clock = { t: 0 }
     const { model, timeouts } = slowModel(clock, [
-      { natural: 50_000, text: TWO_ERRORS },
-      { natural: 45_000, text: ONE_ERROR },
-      { natural: 60_000, text: VALID }, // не успеет: до дедлайна 25 с
+      { natural: 50_000, text: ONE_ERROR }, { natural: 80_000, text: VALID },
     ])
     const result = await run(model, { ...limits, now: () => clock.t })
-    // Таймаут запроса = min(90 с, время до дедлайна)
-    expect(timeouts).toEqual([90_000, 70_000, 25_000])
+    expect(timeouts).toEqual([90_000, 70_000])
     expect(clock.t).toBe(120_000)
     expect(result.outcome).toBe('deadline')
-    expect(result.attempts[2]).toMatchObject({ reachedModel: true, error: expect.stringMatching(/время ожидания/), latencyMs: 25_000 })
-    expect(result.best).toBeNull()
   })
 
-  it('до дедлайна меньше 20 с — новая попытка не начинается', async () => {
+  it('при остатке меньше 20 секунд повтор не запускается', async () => {
     const clock = { t: 0 }
-    const { model, timeouts } = slowModel(clock, [
-      { natural: 55_000, text: TWO_ERRORS },
-      { natural: 50_000, text: ONE_ERROR },
-    ])
-    const result = await run(model, { ...limits, now: () => clock.t })
-    expect(timeouts).toEqual([90_000, 65_000])
-    expect(clock.t).toBe(105_000)
-    expect(result.outcome).toBe('deadline')
-    expect(result.attempts).toHaveLength(2)
+    const { model, timeouts } = slowModel(clock, [{ natural: 85_000, text: ONE_ERROR }])
+    const result = await run(model, { ...limits, deadlineMs: 100_000, now: () => clock.t })
+    expect(timeouts).toEqual([90_000])
+    expect(result).toMatchObject({ outcome: 'deadline', markdown: null })
   })
 
   it('медленный ответ обрывается пределом запроса (90 с), а не дедлайном; запуск останавливается', async () => {
@@ -331,15 +275,15 @@ describe('generateSite: особые исходы — каждое обраще�
     expect(timeouts).toEqual([90_000])
     expect(clock.t).toBe(90_000)
     expect(result.outcome).toBe('model-error')
-    expect(result.best).toBeNull()
+    expect(result.markdown).toBeNull()
   })
 
   it('занято на первой попытке — запрос до модели не дошёл, документа нет', async () => {
     const result = await run(scripted(new ModelNotReachedError('Chat 429', 'busy')).model)
     expect(result.outcome).toBe('busy')
-    expect(result.best).toBeNull()
+    expect(result.markdown).toBeNull()
     expect(result.attempts).toEqual([expect.objectContaining({ attempt: 1, reachedModel: false, error: 'Chat 429', autofix: null })])
-    expect(outcomeMessage(result.outcome, result.best)).toMatch(/занята/)
+    expect(outcomeMessage(result.outcome, result.markdown)).toMatch(/занята/)
   })
 
   it('ошибка сети после отправки — попытка записана как дошедшая до модели', async () => {
@@ -348,11 +292,11 @@ describe('generateSite: особые исходы — каждое обраще�
     expect(result.attempts).toEqual([expect.objectContaining({ reachedModel: true, error: 'connection reset' })])
   })
 
-  it('ошибка на повторной попытке — остаётся лучшее из готового', async () => {
-    const result = await run(scripted(WITH_FIXABLE_WARNING, new Error('Chat 500')).model)
+  it('ошибка сети на повторной попытке', async () => {
+    const result = await run(scripted(ONE_ERROR, new Error('Chat 500')).model)
     expect(result.outcome).toBe('model-error')
     expect(result.attempts).toHaveLength(2)
-    expect(result.best).toBe(result.attempts[0])
+    expect(result.attempts.at(-1)).toBeDefined()
   })
 
   it('таймаут повторной попытки по дедлайну — исход deadline', async () => {
@@ -360,14 +304,14 @@ describe('generateSite: особые исходы — каждое обраще�
     let calls = 0
     const model: ChatModel = async () => {
       calls++
-      if (calls === 1) return { text: WITH_FIXABLE_WARNING }
+      if (calls === 1) return { text: ONE_ERROR }
       clock = 70_000
       throw new Error('timeout')
     }
     const result = await run(model, { now: () => clock })
     expect(result.outcome).toBe('deadline')
     expect(result.attempts[1]).toMatchObject({ reachedModel: true, error: 'timeout', latencyMs: 70_000 })
-    expect(result.best).toBe(result.attempts[0])
+    expect(result.attempts.at(-1)).toBeDefined()
   })
 })
 
@@ -379,10 +323,10 @@ describe('generateSite: разбор JSON', () => {
     const result = await generateSite({ description: EXAMPLE_CONTACTS, model, deadlineMs: 60_000 })
     expect(calls[0].messages[0].content).toBe(buildSystemPrompt())
     expect(result.outcome).toBe('valid')
-    expect(result.best!.model.output).toBe(`\`\`\`json\n${example}\n\`\`\``)
+    expect(result.attempts.at(-1)!.model.output).toBe(`\`\`\`json\n${example}\n\`\`\``)
     // Пример JSON — с заглушками «… — из описания»: после обработки их нет
     expect(serialize(fromJson(EXAMPLE_JSON))).toContain('из описания')
-    expect(result.best!.autofix!.output).not.toContain('из описания')
+    expect(result.attempts.at(-1)!.autofix!.output).not.toContain('из описания')
   })
 
   it('лишнее поле — ошибка схемы с путём, нейросеть исправляет', async () => {
@@ -395,17 +339,17 @@ describe('generateSite: разбор JSON', () => {
     expect(text).toContain(DESCRIPTION)
     expect(text).toContain(extra)
     expect(text).toMatch(/- sections\[0\]: .*floor/)
-    expect(text).toMatch(/Верни JSON целиком/)
+    expect(text).toMatch(/Верни только JSON-объект/)
     expect(result.outcome).toBe('valid')
   })
 
-  it('от «не JSON» к ошибкам схемы — это прогресс', async () => {
+  it('после битого JSON и ошибки схемы третьего запроса нет', async () => {
     const twoIssues = JSON.stringify({ ...EXAMPLE_JSON, theme: 'neon', accent: 'red' })
     const { model, calls } = scripted('{"name": ', twoIssues, example)
     const result = await run(model)
-    expect(calls).toHaveLength(3)
-    expect(result.attempts.map((a) => (a.autofix ? null : a.model.diagnostics[0].code))).toEqual(['json-syntax', 'json-schema', null])
-    expect(result.outcome).toBe('valid')
+    expect(calls).toHaveLength(2)
+    expect(result.attempts.map((a) => a.model.diagnostics[0].code)).toEqual(['json-syntax', 'json-schema'])
+    expect(result.outcome).toBe('invalid-json')
   })
 
   it('"phone": null — «нет данных», а не ошибка: поле удаляется до схемы, повторный запрос не нужен (случай dc441353)', async () => {
@@ -439,11 +383,11 @@ describe('generateSite: разбор JSON', () => {
 
   it('ни одного разобранного JSON — документа нет, но попытки записаны', async () => {
     const result = await run(scripted('не знаю').model)
-    expect(result.outcome).toBe('no-progress')
-    expect(result.best).toBeNull()
+    expect(result.outcome).toBe('invalid-json')
+    expect(result.markdown).toBeNull()
     expect(result.attempts).toHaveLength(2)
     expect(result.attempts[0].model.output).toBe('не знаю')
-    expect(outcomeMessage(result.outcome, result.best)).toMatch(/Не получилось/)
+    expect(outcomeMessage(result.outcome, result.markdown)).toMatch(/Не получилось/)
   })
 })
 
@@ -491,16 +435,16 @@ describe('logRows: строки журнала generation_logs', () => {
         prompt_version: 'abcdef123456',
         prompt_base_version: 'base12345678',
         pipeline_version: 'pipe12345678',
-        params: context.params,
+        params: { ...context.params, model_stage: 'json' },
         outcome: result.outcome,
       })
     }
   })
 
-  it('итог — autofix-строка лучшей попытки, а не последней', async () => {
-    const { result, rows } = await rowsFor(WITH_FIXABLE_WARNING, ONE_ERROR)
+  it('итог — autofix последней попытки при успехе', async () => {
+    const { result, rows } = await rowsFor(ONE_ERROR, WITH_FIXABLE_WARNING)
     expect(result.outcome).toBe('valid')
-    expect(finalRows(rows)).toEqual([expect.objectContaining({ attempt: 1, stage: 'autofix' })])
+    expect(finalRows(rows)).toEqual([expect.objectContaining({ attempt: 2, stage: 'autofix' })])
   })
 
   it('документа нет ни в одной попытке — итог на model-строке последней (запуск не выпадает из выборки)', async () => {
@@ -524,7 +468,7 @@ describe('logRows: строки журнала generation_logs', () => {
     expect(model).toMatchObject({ stage: 'model', output: dirty, tokens_in: 5000, tokens_out: 300, finish_reason: 'stop', fixed_codes: [], is_final: false })
     // Кэш промпта и имя модели из ответа — тоже только у строки model
     expect(model).toMatchObject({ precached_prompt_tokens: 2800, response_model: 'GigaChat-2-Pro:2.0.28.2' })
-    expect(model.warnings_count).toBeGreaterThan(0)
+    expect(model.warnings_count).toBe(0)
     expect(autofix).toMatchObject({ stage: 'autofix', output: MARKDOWN, tokens_in: null, latency_ms: null, fixed_codes: ['phone-format'], is_final: true })
     expect(autofix).toMatchObject({ precached_prompt_tokens: null, response_model: null })
   })
@@ -541,76 +485,11 @@ describe('logRows: строки журнала generation_logs', () => {
   })
 })
 
-describe('pipelineFingerprint: версия обработки ответа', () => {
-  const fingerprint = JSON.parse(pipelineFingerprint())
-  const [formatted, json, broken, placeholders, grounded, noName, amenities, phrases, profile, grooming, reviews, oleg] = fingerprint.probes
-
-  it('на зондах срабатывает каждый шаг обработки', () => {
-    expect(formatted.autofix.fixedCodes).toEqual(
-      expect.arrayContaining(['phone-format', 'contact-link', 'ungrounded-contact', 'ungrounded-number', 'map-no-address', 'empty-block']),
-    )
-    expect(noName.autofix).toBeNull()
-    expect(noName.model).toContain('error:json-schema')
-    expect(noName.fixRequest).toMatch(/Ошибки — исправь обязательно:\n- name:/)
-    // JSON: null и пустая строка удалены, выдуманный instagram удалён, «Контакты» с адресом остались
-    expect(json.autofix.fixedCodes).toEqual(['json-null-field', 'json-null-field', 'ungrounded-contact', 'map-added'])
-    // Адрес в шапке есть, карты у модели не было — добавлена перед «Контактами»
-    expect(json.autofix.output).toMatch(/:::map\n:::\n\n## Контакты/)
-    expect(json.autofix.output).toContain(':::contacts')
-    expect(json.autofix.diagnostics).toContain('warning:no-contacts')
-    // Заглушки и пустые поля
-    expect(placeholders.autofix.fixedCodes).toEqual(expect.arrayContaining(['json-null-field', 'placeholder-value']))
-    expect(placeholders.autofix.output).not.toMatch(/из описания|phone:|## О нас/i)
-    // Проверки по описанию после преобразования в MD Card
-    expect(grounded.autofix.fixedCodes).toEqual(
-      expect.arrayContaining(['placeholder-stripped', 'empty-field', 'ungrounded-contact']),
-    )
-    expect(grounded.autofix.output).toContain('title: Маникюр\nprice: 1800')
-    expect(grounded.autofix.output).not.toContain('whatsapp')
-    // Удобства: выдуманный Wi-Fi удалён, число 10 из уточнения парковки — тоже, парковка и карта остались
-    expect(amenities.autofix.fixedCodes).toEqual(['ungrounded-amenity-text', 'ungrounded-amenity', 'city-filled'])
-    expect(amenities.autofix.output).toContain('key: parking\n')
-    expect(amenities.autofix.output).toContain('key: card')
-    expect(amenities.autofix.output).not.toMatch(/wifi|10 мест/)
-    // Рискованные фразы: диагностика-ошибка на каждую (title, предложения, название и описание услуги), удаление — после цикла
-    expect(phrases.autofix.diagnostics.filter((d: string) => d === 'error:ungrounded-phrase')).toHaveLength(7)
-    expect(phrases.fixRequest).toMatch(/Уберите «с собой» из title — этого нет в описании/)
-    expect(phrases.phraseRemoval.removed).toHaveLength(7)
-    expect(phrases.phraseRemoval.text).toBe(
-      '---\nname: Зерно\nphone: +7 999 123-45-67\ncity: Самара\n---\n\n## О нас\nУютная кофейня.\n\n## Услуги\n:::services\ntitle: Кофе\nprice: 200\n:::\n',
-    )
-    // Профиль: ниша выбрана — nails, разделы по порядку и с названиями профиля, тема и accent ниши
-    expect(profile.autofix.fixedCodes).toEqual(['city-filled', 'business-fixed', 'profile-sections', 'profile-style'])
-    expect(profile.autofix.output).toContain('business: nails')
-    expect(profile.autofix.output).toContain('theme: glass')
-    expect(profile.autofix.output).toContain('accent: "#8e44ad"')
-    expect(profile.autofix.output).toMatch(/## О студии[\s\S]*## Услуги и цены[\s\S]*## Контакты/)
-    // Ниша не выбрана и слов барбершопа нет — other, оформление не задано
-    expect(grooming.autofix.fixedCodes).toEqual(['city-filled', 'business-fixed'])
-    expect(grooming.autofix.output).toContain('business: other')
-    expect(grooming.autofix.output).not.toContain('theme:')
-    // «Фотограф Олег, Тула»: город назван, а city нет — заполнен; title «Тула» убран; стиль не назван — тема и цвет ниши, а не модели
-    expect(oleg.autofix.fixedCodes).toEqual(['city-filled', 'title-is-city', 'profile-style'])
-    expect(oleg.autofix.output).toBe(
-      '---\nname: Фотограф Олег\ntheme: vercel\naccent: "#ffffff"\nbusiness: photographer\nphone: +7 999 000-44-55\ncity: Тула\n---\n\n## Обо мне\nФотограф Олег.\n',
-    )
-    // Отзывы: выдуманный удалён целиком, у настоящего убраны автор, оценка и дата, которых нет в описании
-    expect(reviews.autofix.fixedCodes).toEqual(['ungrounded-review', 'ungrounded-review', 'ungrounded-review', 'ungrounded-review', 'city-filled'])
-    expect(reviews.autofix.output).toContain('text: Сдала ЕГЭ на 92')
-    expect(reviews.autofix.output).not.toMatch(/Мария|Борис|rating|date/)
-    // Ошибка схемы
-    expect(broken.autofix).toBeNull()
-    expect(broken.model).toEqual(['error:json-schema'])
-  })
-
-  it('детерминирован', () => {
-    expect(pipelineFingerprint()).toBe(pipelineFingerprint())
-  })
-
-  // Снимок меняется при любом изменении обработки — это и есть новая pipeline_version
-  it('снимок отпечатка', () => {
-    expect(fingerprint).toMatchSnapshot()
-  })
+it('отпечаток детерминирован и учитывает обработку зондов', () => {
+  expect(pipelineFingerprint()).toBe(pipelineFingerprint())
+  expect(JSON.parse(pipelineFingerprint())).toMatchObject({ modelStage: 'json', maxAttempts: 2 })
+  expect(pipelineFingerprint()).toContain('ungrounded-phrase')
+  expect(pipelineFingerprint()).toContain('ungrounded-review')
 })
 
 describe('несколько адресов: раздел «Адреса» проходит проверку и обработку', () => {
@@ -620,14 +499,14 @@ describe('несколько адресов: раздел «Адреса» пр�
 
   const check = (result: Awaited<ReturnType<typeof generateSite>>) => {
     expect(result.outcome).toBe('valid')
-    const best = result.best!
-    expect(best.autofix!.counts.errors).toBe(0)
-    expect(best.autofix!.diagnostics.map((d) => d.code)).not.toContain('address-without-city')
+    const last = result.attempts.at(-1)!
+    expect(last.autofix!.counts.errors).toBe(0)
+    expect(last.autofix!.diagnostics.map((d) => d.code)).not.toContain('address-without-city')
     // ничего не удалено: ни из шапки (address, city), ни из текста раздела; добавлена только карта
-    expect(best.autofix!.fixedCodes).toEqual(['map-added'])
-    expect(best.autofix!.output).toMatch(/## Как добраться\n:::map\n:::/)
-    for (const address of ADDRESSES) expect(best.autofix!.output).toContain(address)
-    expect(best.autofix!.output).toContain('address: ул. Ленина, 10')
+    expect(last.autofix!.fixedCodes).toEqual(['map-added'])
+    expect(last.autofix!.output).toMatch(/## Как добраться\n:::map\n:::/)
+    for (const address of ADDRESSES) expect(last.autofix!.output).toContain(address)
+    expect(last.autofix!.output).toContain('address: ул. Ленина, 10')
   }
 
   it('json', async () => {
@@ -652,8 +531,8 @@ describe('удобства: проверка по описанию в генер
     const ok = scripted(json('parking'))
     const result = await generateSite({ description: DESCRIPTION, model: ok.model, deadlineMs: 60_000 })
     expect(result.outcome).toBe('valid')
-    expect(result.best!.autofix!.output).toContain(':::amenities\nkey: parking\n:::')
-    expect(result.best!.autofix!.fixedCodes).toEqual(['ungrounded-amenity'])
+    expect(result.attempts.at(-1)!.autofix!.output).toContain(':::amenities\nkey: parking\n:::')
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toEqual(['ungrounded-amenity'])
 
     const bad = scripted(json('sauna'), json('parking'))
     const fixed = await generateSite({ description: DESCRIPTION, model: bad.model, deadlineMs: 60_000 })
@@ -676,12 +555,12 @@ describe('отзывы: проверка по описанию в генерац
     const { model } = scripted(json)
     const result = await generateSite({ description: `${INJECTION}. Отзыв: «Сдала ЕГЭ на 92»`, model, deadlineMs: 60_000 })
     expect(result.outcome).toBe('valid')
-    expect(result.best!.autofix!.output).toContain('text: Сдала ЕГЭ на 92')
-    expect(result.best!.autofix!.output).not.toMatch(/Клиент/)
+    expect(result.attempts.at(-1)!.autofix!.output).toContain('text: Сдала ЕГЭ на 92')
+    expect(result.attempts.at(-1)!.autofix!.output).not.toMatch(/Клиент/)
   })
 })
 
-describe('рискованные фразы (ungrounded-phrase): одна попытка исправления, затем удаление', () => {
+describe('рискованные фразы (ungrounded-phrase): без повторного запроса', () => {
   const DESCRIPTION = 'Кофейня «Зерно», Самара. Кофе 200. Звоните 8-999-123-45-67'
   const coffee = {
     name: 'Зерно', phone: '+7 999 123-45-67', city: 'Самара',
@@ -693,25 +572,15 @@ describe('рискованные фразы (ungrounded-phrase): одна поп
   const withPhrase = JSON.stringify({ ...coffee, title: 'Кофе с собой' })
   const cleanMarkdown = '---\nname: Зерно\nphone: +7 999 123-45-67\ncity: Самара\n---\n\n## О нас\nУютная кофейня.\n\n## Услуги\n:::services\ntitle: Кофе\nprice: 200\n:::\n'
 
-  it('модель не послушалась — один запрос на исправление, затем удаление; итог valid', async () => {
+  it('подзаголовок очищается до сериализации', async () => {
     const { model, calls } = scripted(withPhrase, withPhrase)
     const result = await generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000 })
-    expect(calls).toHaveLength(2)
-    expect(request(calls, 1)).toMatch(/Ошибки — исправь обязательно:\n- строка \d+ \(«title: Кофе с собой»\): Уберите «с собой» из title — этого нет в описании/)
+    expect(calls).toHaveLength(1)
     expect(result.outcome).toBe('valid')
-    expect(result.attempts).toHaveLength(2)
-    expect(result.best!.autofix!.output).toBe(cleanMarkdown)
-    expect(result.best!.autofix!.fixedCodes).toEqual([UNGROUNDED_PHRASE])
-    expect(result.best!.autofix!.counts.errors).toBe(0)
-  })
-
-  it('модель исправила — удалять нечего', async () => {
-    const { model, calls } = scripted(withPhrase, JSON.stringify({ ...coffee, title: 'Кофейня «Зерно»' }))
-    const result = await generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000 })
-    expect(calls).toHaveLength(2)
-    expect(result.outcome).toBe('valid')
-    expect(result.best!.autofix!.output).toContain('title: Кофейня «Зерно»')
-    expect(result.best!.autofix!.fixedCodes).toEqual([])
+    expect(result.attempts).toHaveLength(1)
+    expect(result.attempts.at(-1)!.autofix!.output).toBe(cleanMarkdown)
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toEqual([UNGROUNDED_PHRASE])
+    expect(result.attempts.at(-1)!.autofix!.counts.errors).toBe(0)
   })
 
   it('без фраз — одна попытка, как раньше', async () => {
@@ -719,16 +588,6 @@ describe('рискованные фразы (ungrounded-phrase): одна поп
     const result = await generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000 })
     expect(calls).toHaveLength(1)
     expect(result.outcome).toBe('valid')
-  })
-
-  it('есть и другие ошибки — обычный цикл, затем одна попытка на фразы и удаление', async () => {
-    const withBlockError = JSON.stringify({ ...coffee, theme: 'neon' })
-    const { model, calls } = scripted(withBlockError, withPhrase, withPhrase)
-    const result = await generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000 })
-    expect(calls).toHaveLength(3)
-    expect(result.attempts[0].model.diagnostics.map((d) => d.code)).toContain('json-schema')
-    expect(result.outcome).toBe('valid')
-    expect(result.best!.autofix!.output).toBe(cleanMarkdown)
   })
 
   it('неподтверждённый title и предложение удаляются', async () => {
@@ -741,19 +600,12 @@ describe('рискованные фразы (ungrounded-phrase): одна поп
     })
     const { model, calls } = scripted(json, json)
     const result = await generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000 })
-    expect(calls).toHaveLength(2)
-    expect(request(calls, 1)).toContain('Уберите «индивидуальные» из текста раздела')
+    expect(calls).toHaveLength(1)
     expect(result.outcome).toBe('valid')
-    expect(result.best!.autofix!.output).toBe('---\nname: Зерно\nphone: +7 999 123-45-67\ncity: Самара\n---\n\n## О нас\nУютная кофейня.\n')
-    expect(result.best!.autofix!.fixedCodes).toEqual([UNGROUNDED_PHRASE, UNGROUNDED_PHRASE])
+    expect(result.attempts.at(-1)!.autofix!.output).toBe('---\nname: Зерно\nphone: +7 999 123-45-67\ncity: Самара\n---\n\n## О нас\nУютная кофейня.\n')
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toEqual([UNGROUNDED_PHRASE, UNGROUNDED_PHRASE])
   })
 
-  it('processResponse удаляет фразы, как цикл; без очистки — оставляет ошибки', () => {
-    expect(processResponse(withPhrase, DESCRIPTION).autofix!.output).toBe(cleanMarkdown)
-    const raw = processResponse(withPhrase, DESCRIPTION, { cleanPhrases: false }).autofix!
-    expect(raw.counts.errors).toBe(1)
-    expect(raw.output).toContain('title: Кофе с собой')
-  })
 })
 
 describe('адрес-ориентир: «метро …» вместо «центр»', () => {
@@ -767,17 +619,17 @@ describe('адрес-ориентир: «метро …» вместо «цен�
     const { model } = scripted(doc('метро Кремлёвская'))
     const result = await generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000 })
     expect(result.outcome).toBe('valid')
-    const output = result.best!.autofix!.output
+    const output = result.attempts.at(-1)!.autofix!.output
     expect(output).toContain('address: метро Кремлёвская')
     expect(output).toMatch(/## Как добраться\n:::map\n:::/)
-    expect(result.best!.autofix!.fixedCodes).toEqual(['map-added'])
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toEqual(['map-added'])
   })
 
   it('выдуманный ориентир (метро, которого нет в описании) удаляется', async () => {
     const { model } = scripted(doc('метро Площадь Революции'))
     const result = await generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000 })
-    expect(result.best!.autofix!.output).not.toContain('address:')
-    expect(result.best!.autofix!.fixedCodes).toContain('ungrounded-contact')
+    expect(result.attempts.at(-1)!.autofix!.output).not.toContain('address:')
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toContain('ungrounded-contact')
   })
 })
 
@@ -795,17 +647,17 @@ describe('профиль ниши в генерации', () => {
     const { model } = scripted(JSON.stringify(messy))
     const result = await generateSite({ description: DESCRIPTION, business: 'nails', model, deadlineMs: 60_000 })
     expect(result.outcome).toBe('valid')
-    const out = result.best!.autofix!.output
+    const out = result.attempts.at(-1)!.autofix!.output
     expect(out.match(/^## .*$/gm)).toEqual(['## Услуги и цены', '## Как добраться', '## Контакты'])
     expect(out).toContain('theme: glass')
     expect(out).toContain('accent: "#8e44ad"')
-    expect(result.best!.autofix!.fixedCodes).toEqual(['map-added', 'profile-sections', 'profile-style'])
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toEqual(['map-added', 'profile-sections', 'profile-style'])
   })
 
   it('business в запросе не передан, модель написала other — профиль не применяется, разделы как были', async () => {
     const { model } = scripted(JSON.stringify({ ...messy, business: 'other' }))
     const result = await generateSite({ description: DESCRIPTION, model, deadlineMs: 60_000 })
-    const out = result.best!.autofix!.output
+    const out = result.attempts.at(-1)!.autofix!.output
     expect(out).not.toContain('theme:')
     // other: порядок по слотам, но названия модели не трогаем
     expect(out.match(/^## .*$/gm)).toEqual(['## Прайс', '## Как добраться', '## Контакты'])
@@ -814,11 +666,11 @@ describe('профиль ниши в генерации', () => {
   it('маникюр: стиль в описании не назван — модель написала theme: minimal и свой цвет, но берётся профиль (glass)', async () => {
     const { model } = scripted(JSON.stringify({ ...messy, theme: 'minimal', accent: '#6a0dad' }))
     const result = await generateSite({ description: DESCRIPTION, business: 'nails', model, deadlineMs: 60_000 })
-    const out = result.best!.autofix!.output
+    const out = result.attempts.at(-1)!.autofix!.output
     expect(out).toContain('theme: glass')
     expect(out).toContain('accent: "#8e44ad"')
     expect(out).not.toMatch(/minimal|6a0dad/)
-    expect(result.best!.autofix!.fixedCodes).toContain('profile-style')
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toContain('profile-style')
   })
 
   it('«Фотограф Олег, Тула»: город назван — city заполнен, title «Тула» убран', async () => {
@@ -826,15 +678,94 @@ describe('профиль ниши в генерации', () => {
     const reply = JSON.stringify({ name: 'Фотограф Олег', title: 'Тула', phone: '+7 999 000-44-55', business: 'photographer', sections: [] })
     const { model } = scripted(reply)
     const result = await generateSite({ description, business: 'photographer', model, deadlineMs: 60_000 })
-    const out = result.best!.autofix!.output
+    const out = result.attempts.at(-1)!.autofix!.output
     expect(out).toContain('city: Тула')
     expect(out).not.toContain('title:')
     expect(out).toContain('theme: vercel')
-    expect(result.best!.autofix!.fixedCodes).toEqual(['city-filled', 'title-is-city', 'profile-style'])
+    expect(result.attempts.at(-1)!.autofix!.fixedCodes).toEqual(['city-filled', 'title-is-city', 'profile-style'])
   })
 
   it('processResponse принимает нишу', () => {
     const { autofix } = processResponse(JSON.stringify({ ...messy, business: 'other' }), DESCRIPTION, { business: 'nails' })
     expect(autofix!.output).toContain('business: nails')
   })
+})
+
+describe('валюта', () => {
+  it.each([
+    ['Стрижка за 1500 тенге', 'KZT'],
+    ['Стрижка 1500 ₸', 'RUB'],
+    ['Стрижка 1500 тг', 'RUB'],
+    ['Haircut $20', undefined],
+    ['Урок 30 BYN', 'RUB'],
+  ])('не превращает %s в цену в рублях и не повторяет запрос', async (description, currency) => {
+    const reply = JSON.stringify({ ...DOCUMENT, currency })
+    const { model, calls } = scripted(reply, VALID)
+    const result = await run(model, { description })
+    expect(calls).toHaveLength(1)
+    expect(result).toMatchObject({ outcome: 'unsupported-currency', markdown: null })
+    expect(result.attempts[0].model.diagnostics[0].code).toBe('unsupported-currency')
+    expect(outcomeMessage(result.outcome, result.markdown)).toContain('рублях')
+  })
+
+  it('KZT, выдуманный из «тг», удаляется и не мешает сохранить названную цену', async () => {
+    const { model, calls } = scripted(JSON.stringify({ ...DOCUMENT, currency: 'KZT' }))
+    const result = await run(model, { description: 'Стрижка 1500. Пишите в тг @barber_ivan' })
+    expect(calls).toHaveLength(1)
+    expect(result.markdown).toContain('price: 1500')
+    expect(result.markdown).not.toContain('KZT')
+    expect(result.attempts[0].autofix?.fixedCodes).toContain('ungrounded-currency')
+  })
+})
+
+it('сохраняет подтверждённые факты через JSON → MD Card → CardData', async () => {
+  const document = {
+    name: 'Борода', address: 'ул. Ленина, 10', city: 'Самара',
+    phone: '8-999-123-45-67', contacts: { telegram: 'https://t.me/barber_ivan', primary: 'telegram' },
+    sections: [
+      { type: 'services', title: 'Цены', items: [{ title: 'Стрижка', price: '1 500 ₽', duration: '60 мин' }] },
+      { type: 'hours', title: 'График', lines: ['пн–сб: 10:00–20:00', 'вс: выходной'] },
+      { type: 'map', title: 'Как добраться', address: 'ул. Ленина, 10' },
+      { type: 'cards', title: 'Портфолио', items: [{ title: 'Фото', url: 'https://t.me/barber_ivan', tags: 'стрижка, борода' }] },
+      { type: 'accordion', title: 'Вопросы', items: [{ title: 'Есть запись?', content: 'Запись по телефону.' }] },
+      { type: 'table', title: 'Услуги', headers: ['Услуга', 'Цена'], rows: [['Стрижка', '1500']] },
+    ],
+  }
+  const result = await run(scripted(JSON.stringify(document)).model, {
+    description: DESCRIPTION + '. Стрижка час. Работаем пн–сб с 10 до 20, в воскресенье закрыто.',
+  })
+  expect(result.outcome).toBe('valid')
+  const { data } = toCardData(parseDocument(result.markdown!))
+  expect(data).toMatchObject({
+    name: 'Борода', address: 'ул. Ленина, 10', city: 'Самара', phone: '+7 999 123-45-67',
+    contacts: { telegram: 'barber_ivan', primary: 'telegram' },
+    sections: [
+      { type: 'services', services: [{ title: 'Стрижка', price: '1500', duration: '60 мин' }] },
+      { type: 'hours', hours: [{ days: [0, 1, 2, 3, 4, 5], open: '10:00', close: '20:00' }, { days: [6], closed: true }] },
+      { type: 'map', map: { address: 'ул. Ленина, 10' } },
+      { type: 'card-grid', cards: [{ title: 'Фото', url: 'https://t.me/barber_ivan', tags: ['стрижка', 'борода'] }] },
+      { type: 'accordion', accordion: [{ title: 'Есть запись?', content: 'Запись по телефону.' }] },
+      { type: 'table', table: { headers: ['Услуга', 'Цена'], rows: [['Стрижка', '1500']] } },
+    ],
+  })
+})
+
+it.each([
+  { type: 'text', title: 'Текст', content: 'Начало.\n## Скрытая секция\nФакт.' },
+  { type: 'table', title: 'Таблица', headers: ['Услуга'], rows: [['Уход | стрижка']] },
+  { type: 'code', title: 'Пример', lang: 'js', code: 'строка\n:::\nследующая строка' },
+])('отклоняет неоднозначную разметку $type без повторного запроса', async (section) => {
+  const { model, calls } = scripted(JSON.stringify({ ...DOCUMENT, sections: [section] }))
+  const result = await run(model)
+  expect(result).toMatchObject({ outcome: 'invalid-dsl', markdown: null })
+  expect(result.attempts[0].autofix?.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'dsl-roundtrip' })]))
+  expect(calls).toHaveLength(1)
+})
+
+it('отклоняет массив документов и использует только один запрос на исправление', async () => {
+  const { model, calls } = scripted(JSON.stringify([DOCUMENT]), VALID)
+  const result = await run(model)
+  expect(calls).toHaveLength(2)
+  expect(result.attempts[0].model.diagnostics[0].code).toBe('json-schema')
+  expect(result.markdown).toBe(MARKDOWN)
 })

@@ -1,17 +1,7 @@
-// Рискованные фразы в свободном тексте (title, текст разделов, названия и описания услуг): расположение, формат,
-// опыт, аудитория, обещания и «и другие услуги». Фраза остаётся, только если описание её подтверждает.
-// Только для AI-генерации (generate.ts). Нейросеть упорно дописывала «Кофе с собой» в title и «индивидуальные
-// уроки» в «О нас» — промпт не помогал. Сначала модели отправляется конкретный фрагмент (диагностика
-// ungrounded-phrase, ошибка), если фраза осталась — она удаляется: title — поле целиком, название услуги — фраза,
-// остальное — предложение. Подтверждения щедрые: ложное удаление настоящего факта хуже пропущенной выдумки.
-import { applyCuts, itemLines, mergeCuts, wholeLines } from './cuts.ts'
-import type { SectionNode } from './ast.ts'
-import { parseDocument } from './parser.ts'
-import { splice } from './prune.ts'
-import type { Diagnostic, Range } from './types.ts'
+import type { DocumentJson } from './schema/document.ts'
 import { letters } from './words.ts'
 
-/** Код в журнале (fixed_codes) и диагностики: фраза без подтверждения в описании. */
+/** Код в журнале для неподтверждённой фразы. */
 export const UNGROUNDED_PHRASE = 'ungrounded-phrase'
 
 /** Граница слова для кириллицы и латиницы. */
@@ -106,187 +96,52 @@ export const PHRASES: Record<string, PhraseRule> = {
   },
 }
 
-export type PhraseScope = 'title' | 'text' | 'service-title' | 'service-description'
-
-export interface PhraseHit {
-  scope: PhraseScope
-  /** Диапазон фразы в тексте документа */
-  from: number
-  to: number
-  fragment: string
-  /** Поле целиком (для title и полей услуги) или участок текста раздела — где искали */
-  field: { from: number; to: number; lineFrom: number; lineTo: number; item?: Range }
-  section?: SectionNode
-}
-
-const WHERE: Record<PhraseScope, string> = {
-  title: 'title',
-  text: 'текста раздела',
-  'service-title': 'названия услуги',
-  'service-description': 'описания услуги',
-}
-
-/** Участки свободного текста раздела: тело без заголовка и без блоков. */
-function textSegments(section: SectionNode, text: string): Range[] {
-  const start = section.headingRange ? text.indexOf('\n', section.headingRange.to - 1) + 1 || section.to : section.from
-  const segments: Range[] = []
-  let cursor = Math.min(start, section.to)
-  for (const block of [...section.blocks].sort((a, b) => a.from - b.from)) {
-    if (block.from > cursor) segments.push({ from: cursor, to: Math.min(block.from, section.to) })
-    cursor = Math.max(cursor, block.to)
-  }
-  if (cursor < section.to) segments.push({ from: cursor, to: section.to })
-  return segments
-}
-
-/** Фразы без подтверждения в описании — по всему свободному тексту документа. */
-export function findPhraseHits(text: string, description: string): PhraseHit[] {
-  const ast = parseDocument(text)
-  const lowerDescription = letters(description)
-  const unconfirmed = Object.values(PHRASES).filter((rule) => !rule.confirm.test(lowerDescription))
-  if (!unconfirmed.length) return []
-  const lowerText = letters(text)
-  const hits: PhraseHit[] = []
-
-  const scan = (scope: PhraseScope, range: Range, extra: Partial<PhraseHit> & { field: PhraseHit['field'] }) => {
-    const slice = lowerText.slice(range.from, range.to)
-    for (const rule of unconfirmed) {
-      for (const match of slice.matchAll(rule.trigger)) {
-        const from = range.from + match.index
-        const to = from + match[0].length
-        hits.push({ scope, from, to, fragment: text.slice(from, to), ...extra })
-      }
-    }
-  }
-
-  const title = ast.frontmatter?.fields.find((f) => f.key === 'title')
-  if (title?.valueRange) {
-    const line = wholeLines(text, title.keyRange.from, title.valueRange.to)
-    scan('title', title.valueRange, { field: { ...title.valueRange, lineFrom: line.from, lineTo: line.to } })
-  }
-
-  for (const section of ast.sections) {
-    for (const segment of textSegments(section, text)) {
-      scan('text', segment, { field: { ...segment, lineFrom: segment.from, lineTo: segment.to }, section })
-    }
-    for (const block of section.blocks) {
-      if (block.name !== 'services') continue
-      for (const item of block.items) {
-        for (const field of item.fields) {
-          if (field.key !== 'title' && field.key !== 'description') continue
-          const line = wholeLines(text, field.from, field.to)
-          scan(field.key === 'title' ? 'service-title' : 'service-description', field.valueRange, {
-            field: { ...field.valueRange, lineFrom: line.from, lineTo: line.to, item: { from: item.from, to: item.to } },
-            section,
-          })
-        }
-      }
-    }
-  }
-  return hits.sort((a, b) => a.from - b.from)
-}
-
-/** Диагностики для запроса на исправление: фрагмент и где он. */
-export function findUngroundedPhrases(text: string, description: string): Diagnostic[] {
-  return findPhraseHits(text, description).map((hit) => ({
-    from: hit.from,
-    to: hit.to,
-    severity: 'error' as const,
-    code: UNGROUNDED_PHRASE,
-    message: `Уберите «${hit.fragment}» из ${WHERE[hit.scope]} — этого нет в описании`,
-  }))
-}
-
-/** Граница предложения: знак конца после слова из 3+ знаков («ул.», «т.» и «г.» — не граница). */
-const SENTENCE_END = /(?<=[\p{L}\d]{3,})[.!?…]+(?=\s|$)/gu
 const LIST_MARKER = /^\s*(?:[-*+]|\d+[.)])\s+/
+const SENTENCE_BOUNDARY = /(?<=[\p{L}\d]{3}[.!?…]+)\s+/u
 
-/** Предложение вокруг фразы внутри её строки: [from, to) и признак «в строке больше ничего нет». */
-function sentenceAround(text: string, hit: PhraseHit): { range: Range; wholeLine: boolean } {
-  // Для поля услуги — только значение (без «description: »), для текста раздела — строка внутри участка
-  const lineFrom = Math.max(hit.field.from, text.lastIndexOf('\n', hit.from - 1) + 1)
-  const newline = text.indexOf('\n', hit.to)
-  const lineTo = Math.min(hit.field.to, newline === -1 ? text.length : newline)
-  const line = text.slice(lineFrom, lineTo)
-  const marker = line.match(LIST_MARKER)?.[0].length ?? 0
-  let start = lineFrom + marker
-  let end = lineTo
-  for (const m of line.matchAll(SENTENCE_END)) {
-    const boundary = lineFrom + m.index + m[0].length
-    if (boundary <= hit.from) start = boundary
-    else if (lineFrom + m.index >= hit.to) {
-      end = boundary
-      break
-    }
+export function groundPhrases(document: DocumentJson, description: string, fixed: string[]): void {
+  const source = letters(description)
+  const rules = Object.values(PHRASES).filter(({ confirm }) => !confirm.test(source))
+
+  function containsUnsupported(text: string): boolean {
+    const normalized = letters(text)
+    const hits = rules.reduce((count, { trigger }) => count + [...normalized.matchAll(trigger)].length, 0)
+    for (let i = 0; i < hits; i++) fixed.push(UNGROUNDED_PHRASE)
+    return hits > 0
   }
-  while (start < hit.from && /\s/.test(text[start])) start++
-  const restBefore = text.slice(lineFrom + marker, start).trim()
-  const restAfter = text.slice(end, lineTo).trim()
-  return { range: { from: start, to: end }, wholeLine: !restBefore && !restAfter }
-}
 
-export interface RemovePhrasesResult {
-  text: string
-  removed: string[]
-}
+  function cleanText(text: string): string {
+    return text.split('\n').flatMap((line) => {
+      const marker = line.match(LIST_MARKER)?.[0] ?? ''
+      const parts = line.slice(marker.length).split(SENTENCE_BOUNDARY)
+      const kept = parts.filter((part) => !containsUnsupported(part))
+      if (kept.length === parts.length) return [line]
+      return kept.length ? [marker + kept.join(' ')] : []
+    }).join('\n').trim()
+  }
 
-/** Убирает неподтверждённые фразы: title — поле целиком, название услуги — фраза (пустое — услуга), остальное — предложение. */
-export function removeUngroundedPhrases(text: string, description: string): RemovePhrasesResult {
-  const hits = findPhraseHits(text, description)
-  if (!hits.length) return { text, removed: [] }
-  const cuts: Range[] = []
-  const removed: string[] = []
-  const emptied = new Set<string>()
-
-  const serviceTitles = new Map<string, PhraseHit[]>()
-  for (const hit of hits) {
-    removed.push(UNGROUNDED_PHRASE)
-    if (hit.scope === 'title') {
-      cuts.push({ from: hit.field.lineFrom, to: hit.field.lineTo })
-    } else if (hit.scope === 'service-title') {
-      const key = String(hit.field.from)
-      serviceTitles.set(key, [...(serviceTitles.get(key) ?? []), hit])
-    } else {
-      const { range, wholeLine } = sentenceAround(text, hit)
-      if (hit.scope === 'service-description' && wholeLine) cuts.push({ from: hit.field.lineFrom, to: hit.field.lineTo })
-      else if (wholeLine) cuts.push(wholeLines(text, range.from, range.to))
-      else {
-        // Предложение и пробел после него
-        let { to } = range
-        while (text[to] === ' ') to++
-        cuts.push({ from: range.from, to })
+  if (document.title && containsUnsupported(document.title)) delete document.title
+  for (const section of document.sections) {
+    if (section.type === 'text') section.content = cleanText(section.content)
+    if (section.type !== 'services') continue
+    section.items = section.items.filter((item) => {
+      // Совпадения относятся только к значению поля. Подтверждённую часть названия сохраняем.
+      const normalized = letters(item.title)
+      const hits = rules.flatMap(({ trigger }) => [...normalized.matchAll(trigger)])
+      if (hits.length) {
+        const kept = item.title.split('').map((char, index) =>
+          hits.some((hit) => index >= hit.index && index < hit.index + hit[0].length) ? '' : char,
+        ).join('')
+        item.title = kept.replace(/\s{2,}/g, ' ').trim()
+        for (const _hit of hits) fixed.push(UNGROUNDED_PHRASE)
       }
-      if (hit.section?.title) emptied.add(hit.section.title)
-    }
-  }
-
-  for (const group of serviceTitles.values()) {
-    const { field } = group[0]
-    // Фраза вместе с пробелами перед ней; что осталось от названия — если ничего, услуга убирается целиком
-    const pieces = group.map((hit) => {
-      let from = hit.from
-      while (from > field.from && text[from - 1] === ' ') from--
-      return { from, to: hit.to }
+      if (!/[\p{L}\d]/u.test(item.title)) return false
+      if (item.description) {
+        const value = cleanText(item.description)
+        if (value) item.description = value
+        else delete item.description
+      }
+      return true
     })
-    const rest = applyCuts(text.slice(field.from, field.to), pieces.map((p) => ({ from: p.from - field.from, to: p.to - field.from })))
-    if (/[\p{L}\d]/u.test(rest)) cuts.push(...pieces)
-    else if (field.item) cuts.push(itemLines(text, field.item.from, field.item.to))
   }
-
-  // Если вырезанное — конец строки, пробел перед ним тоже уходит («Уютно. Лучшие напитки!» → «Уютно.»)
-  const merged = mergeCuts(cuts).map(({ from, to }) => {
-    if (to < text.length && text[to] !== '\n') return { from, to }
-    while (from > 0 && text[from - 1] === ' ') from--
-    return { from, to }
-  })
-  let result = applyCuts(text, merged)
-  // Раздел, в котором не осталось ни текста, ни блоков, убираем вместе с заголовком
-  if (emptied.size) {
-    for (const section of [...parseDocument(result).sections].reverse()) {
-      if (!section.headingRange || !emptied.has(section.title) || section.blocks.length) continue
-      const body = result.slice(result.indexOf('\n', section.headingRange.to - 1) + 1 || section.to, section.to)
-      if (!body.trim()) result = splice(result, section.from, section.to)
-    }
-  }
-  return { text: result, removed }
 }

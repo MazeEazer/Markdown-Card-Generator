@@ -52,7 +52,7 @@ import {
   toCsv,
 } from './common.ts'
 
-const OUTCOMES = ['valid', 'max-attempts', 'no-progress', 'deadline', 'blacklist', 'length', 'busy', 'model-error']
+const OUTCOMES = ['valid', 'max-attempts', 'no-progress', 'deadline', 'blacklist', 'length', 'busy', 'model-error', 'invalid-json', 'invalid-dsl', 'unsupported-currency']
 /** run_id в одном запросе: строка адреса остаётся короткой, строк в ответе — меньше предела PostgREST (1000) */
 const BATCH = 40
 
@@ -80,6 +80,7 @@ interface LogRow {
   prompt_version: string
   prompt_base_version: string | null
   pipeline_version: string | null
+  params?: { model_stage?: string }
   attempt: number
   stage: 'model' | 'autofix'
   output: string | null
@@ -153,8 +154,9 @@ interface Run {
   finalModel: LogRow
   valid: boolean
   firstValid: boolean
-  firstModelValid: boolean
-  rescued: boolean
+  firstModelValid: boolean | null
+  firstJsonValid: boolean | null
+  rescued: boolean | null
   repaired: boolean
   attempts: number
   tokensIn: number
@@ -187,7 +189,10 @@ const analysed: Run[] = chosen.flatMap((record) => {
   const firstValid = at(1, 'autofix')?.errors_count === 0
   // Ответа не было (сбой, отказ фильтра) — строка model с errors_count 0, но проверять нечего
   const firstModel = at(1, 'model')
-  const firstModelValid = !!firstModel && firstModel.errors_count === 0 && !firstModel.error && firstModel.finish_reason !== 'blacklist'
+  const modelStageIsJson = firstModel?.params?.model_stage === 'json'
+  const passedModelStage = !!firstModel && firstModel.errors_count === 0 && !firstModel.error && firstModel.finish_reason !== 'blacklist'
+  const firstModelValid = modelStageIsJson ? null : passedModelStage
+  const firstJsonValid = modelStageIsJson && firstModel?.outcome !== 'unsupported-currency' ? passedModelStage : null
   const responseModels = [...new Set(modelRows.flatMap((row) => (row.response_model ? [row.response_model] : [])))]
   return [{
     record,
@@ -199,7 +204,8 @@ const analysed: Run[] = chosen.flatMap((record) => {
     valid,
     firstValid,
     firstModelValid,
-    rescued: firstValid && !firstModelValid,
+    firstJsonValid,
+    rescued: firstModelValid === null ? null : firstValid && !firstModelValid,
     repaired: valid && !firstValid,
     attempts: Math.max(...rows.map((row) => row.attempt)),
     tokensIn: sum(modelRows.map((row) => row.tokens_in)),
@@ -214,6 +220,7 @@ const analysed: Run[] = chosen.flatMap((record) => {
 })
 
 const yes = (value: boolean) => (value ? 1 : 0)
+const optionalFlag = (value: boolean | null) => value === null ? null : yes(value)
 const tagsOf = (run: Run) => (run.prompt?.tags ?? []).filter((tag) => !tag.startsWith('author:'))
 
 writeFileSync(join(outDir, 'final.csv'), toCsv(analysed.map((run) => ({
@@ -227,8 +234,9 @@ writeFileSync(join(outDir, 'final.csv'), toCsv(analysed.map((run) => ({
   outcome: run.final.outcome,
   valid: yes(run.valid),
   first_attempt_valid: yes(run.firstValid),
-  first_model_valid: yes(run.firstModelValid),
-  rescued_by_autofix: yes(run.rescued),
+  first_model_valid: optionalFlag(run.firstModelValid),
+  first_json_valid: optionalFlag(run.firstJsonValid),
+  rescued_by_autofix: optionalFlag(run.rescued),
   repaired_by_model: yes(run.repaired),
   attempts: run.attempts,
   final_errors: run.final.errors_count,
@@ -258,7 +266,10 @@ function quantile(values: number[], q: number): number {
   return sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)]
 }
 const mean = (values: number[]) => (values.length ? sum(values) / values.length : NaN)
-const share = (runs: Run[], pick: (run: Run) => boolean) => round(mean(runs.map((run) => yes(pick(run)))))
+const share = (runs: Run[], pick: (run: Run) => boolean | null) => {
+  const available = runs.map(pick).filter((value) => value !== null)
+  return available.length ? round(mean(available.map(yes))) : null
+}
 const round = (value: number, digits = 3) => (Number.isFinite(value) ? Math.round(value * 10 ** digits) / 10 ** digits : '')
 
 const lines = (doc: string) => new Set(doc.split('\n').map((line) => line.trim()).filter(Boolean))
@@ -292,6 +303,7 @@ function metrics(group: Run[]) {
     valid_share: share(group, (run) => run.valid),
     first_attempt_valid_share: share(group, (run) => run.firstValid),
     first_model_valid_share: share(group, (run) => run.firstModelValid),
+    first_json_valid_share: share(group, (run) => run.firstJsonValid),
     rescued_by_autofix_share: share(group, (run) => run.rescued),
     repaired_by_model_share: share(group, (run) => run.repaired),
     attempts_mean: round(mean(group.map((run) => run.attempts))),
@@ -334,7 +346,7 @@ const tagRows = [...groups].flatMap(([key, group]) => {
     const m = metrics(runs)
     return {
       model, mode, tag, runs: m.runs, valid_share: m.valid_share, first_attempt_valid_share: m.first_attempt_valid_share,
-      first_model_valid_share: m.first_model_valid_share, rescued_by_autofix_share: m.rescued_by_autofix_share,
+      first_model_valid_share: m.first_model_valid_share, first_json_valid_share: m.first_json_valid_share, rescued_by_autofix_share: m.rescued_by_autofix_share,
       repaired_by_model_share: m.repaired_by_model_share, attempts_mean: m.attempts_mean, seconds_median: m.seconds_median,
     }
   })

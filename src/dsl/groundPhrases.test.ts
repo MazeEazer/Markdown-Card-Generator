@@ -1,39 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { findPhraseHits, findUngroundedPhrases, PHRASES, removeUngroundedPhrases, UNGROUNDED_PHRASE } from './groundPhrases.ts'
+import { groundPhrases, PHRASES, UNGROUNDED_PHRASE } from './groundPhrases.ts'
+import type { DocumentJson } from './schema/document.ts'
 
-const HEAD = '---\nname: Зерно\nphone: +7 999 123-45-67\n---\n\n'
-const about = (body: string) => `${HEAD}## О нас\n${body}\n`
-const titled = (title: string) => `---\nname: Зерно\ntitle: ${title}\nphone: +7 999 123-45-67\n---\n\n## О нас\nТекст\n`
-const service = (title: string, description = '') => `${HEAD}## Услуги\n:::services\ntitle: ${title}\nprice: 200${description ? `\ndescription: ${description}` : ''}\n:::\n`
-
-/** Фразы, найденные в тексте раздела при данном описании. */
-const fragments = (text: string, description: string) => findPhraseHits(text, description).map((h) => h.fragment.toLowerCase())
-/** Подтверждает ли описание фразу из текста раздела: нет находок — подтверждает. */
-const confirmed = (phrase: string, description: string) => fragments(about(phrase), description).length === 0
-
-describe('findUngroundedPhrases: диагностика', () => {
-  it('ошибка с фрагментом и местом', () => {
-    const text = titled('Кофе с собой')
-    const [d] = findUngroundedPhrases(text, 'Кофейня «Зерно», Самара')
-    expect(d).toMatchObject({ severity: 'error', code: UNGROUNDED_PHRASE, message: 'Уберите «с собой» из title — этого нет в описании' })
-    expect(text.slice(d.from, d.to)).toBe('с собой')
-  })
-
-  it('место называется по типу: текст раздела, название и описание услуги', () => {
-    expect(findUngroundedPhrases(about('Лучшие напитки'), 'Кофейня')[0].message).toBe('Уберите «Лучшие» из текста раздела — этого нет в описании')
-    expect(findUngroundedPhrases(service('Кофе с собой'), 'Кофе')[0].message).toContain('из названия услуги')
-    expect(findUngroundedPhrases(service('Кофе', 'Опыт бариста'), 'Кофе')[0].message).toContain('из описания услуги')
-  })
-
-  it('подтверждённое описанием не трогаем', () => {
-    expect(findUngroundedPhrases(titled('Кофе с собой'), 'Кофе с собой и на месте')).toEqual([])
-  })
-
-  it('проверяем только свободный текст: отзывы, карточки, вопросы, name — нет', () => {
-    const text = `---\nname: Лучший кофе\nphone: +7 999 123-45-67\n---\n\n## Отзывы\n:::reviews\ntext: Лучший кофе в центре\n:::\n\n## Вопросы\n:::accordion\ntitle: Есть ли кофе с собой?\ncontent: Да, по записи\n:::\n\n## Карточки\n:::cards\ntitle: Гарантия качества\n:::\n`
-    expect(findUngroundedPhrases(text, 'Кофейня')).toEqual([])
-  })
-})
+function confirmed(phrase: string, description: string): boolean {
+  const fixed: string[] = []
+  groundPhrases({ name: 'Зерно', sections: [{ type: 'text', title: 'О нас', content: phrase }] }, description, fixed)
+  return fixed.length === 0
+}
 
 describe('подтверждения и ложные совпадения', () => {
   describe('расположение', () => {
@@ -79,7 +52,7 @@ describe('подтверждения и ложные совпадения', () =
     ])('«%s» не подтверждается: «%s»', (phrase, description) => expect(confirmed(phrase, description)).toBe(false))
 
     it('«индивидуальный подход» в тексте не ловится — это оформление', () => {
-      expect(fragments(about('Индивидуальный подход к каждому клиенту'), 'Репетитор')).toEqual([])
+      expect(confirmed('Индивидуальный подход к каждому клиенту', 'Репетитор')).toBe(true)
     })
 
     it('«стригу дома» (клиент приходит) не подтверждает выезд к клиенту: «у вас дома», «выезд на дом»', () => {
@@ -153,7 +126,7 @@ describe('подтверждения и ложные совпадения', () =
     ])('«%s» не подтверждается: «%s»', (phrase, description) => expect(confirmed(phrase, description)).toBe(false))
 
     it('«лучше записаться» — не обещание «лучший»', () => {
-      expect(fragments(about('Лучше записаться за день'), 'Кофейня')).toEqual([])
+      expect(confirmed('Лучше записаться за день', 'Кофейня')).toBe(true)
     })
   })
 
@@ -171,68 +144,25 @@ describe('подтверждения и ложные совпадения', () =
   })
 })
 
-describe('removeUngroundedPhrases', () => {
-  const DESCRIPTION = 'Кофейня «Зерно», Самара'
-
-  it('title — поле удаляется целиком', () => {
-    const result = removeUngroundedPhrases(titled('Кофе с собой'), DESCRIPTION)
-    expect(result.text).toBe('---\nname: Зерно\nphone: +7 999 123-45-67\n---\n\n## О нас\nТекст\n')
-    expect(result.removed).toEqual([UNGROUNDED_PHRASE])
-  })
-
-  it('название услуги — вырезается фраза', () => {
-    expect(removeUngroundedPhrases(service('Кофе с собой'), DESCRIPTION).text).toBe(service('Кофе'))
-    expect(removeUngroundedPhrases(service('Кофе и чай с собой'), DESCRIPTION).text).toBe(service('Кофе и чай'))
-  })
-
-  it('в названии осталась только фраза — услуга удаляется', () => {
-    const text = `${HEAD}## Услуги\n:::services\ntitle: Гарантия\nprice: 100\n\ntitle: Кофе\nprice: 200\n:::\n`
-    expect(removeUngroundedPhrases(text, DESCRIPTION).text).toBe(`${HEAD}## Услуги\n:::services\ntitle: Кофе\nprice: 200\n:::\n`)
-  })
-
-  it('описание услуги — предложение; ничего не осталось — поле убирается', () => {
-    expect(removeUngroundedPhrases(service('Кофе', 'Опыт бариста. Свежая обжарка'), DESCRIPTION).text).toBe(service('Кофе', 'Свежая обжарка'))
-    expect(removeUngroundedPhrases(service('Кофе', 'Опыт бариста — 10 лет.'), DESCRIPTION).text).toBe(service('Кофе'))
-  })
-
-  it('текст раздела — предложение целиком, остальные остаются', () => {
-    const text = about('Уютная кофейня. Проводим индивидуальные уроки. Свежая обжарка.')
-    expect(removeUngroundedPhrases(text, DESCRIPTION).text).toBe(about('Уютная кофейня. Свежая обжарка.'))
-    // последнее предложение — пробел перед ним тоже уходит
-    expect(removeUngroundedPhrases(about('Уютная кофейня. Лучшие напитки!'), DESCRIPTION).text).toBe(about('Уютная кофейня.'))
-  })
-
-  it('«и другие» + любые слова: предложение целиком убирается', () => {
-    const text = about('Уютная клиника. Лечим кариес и другие стоматологические проблемы. Работаем ежедневно.')
-    expect(removeUngroundedPhrases(text, 'Клиника, лечим кариес').text).toBe(about('Уютная клиника. Работаем ежедневно.'))
-  })
-
-  it('сокращения («ул.») не принимаются за конец предложения', () => {
-    const text = about('Мы на ул. Садовой, 5, лучшие напитки в городе. Уютно.')
-    expect(removeUngroundedPhrases(text, DESCRIPTION).text).toBe(about('Уютно.'))
-  })
-
-  it('строка списка удаляется целиком', () => {
-    const text = about('- Свежая обжарка\n- Кофе с собой\n- Уютный зал')
-    expect(removeUngroundedPhrases(text, DESCRIPTION).text).toBe(about('- Свежая обжарка\n- Уютный зал'))
-  })
-
-  it('раздел, в котором ничего не осталось, убирается вместе с заголовком', () => {
-    const text = `${HEAD}## Кофе\nОтличный кофе с собой.\n\n## Контакты\n:::contacts\n:::\n`
-    expect(removeUngroundedPhrases(text, DESCRIPTION).text).toBe(`${HEAD}## Контакты\n:::contacts\n:::\n`)
-  })
-
-  it('фраза подтверждена или нет фраз — текст не меняется', () => {
-    const text = about('Кофе с собой и уютный зал')
-    expect(removeUngroundedPhrases(text, 'Кофе с собой')).toEqual({ text, removed: [] })
-    expect(removeUngroundedPhrases(about('Уютно'), DESCRIPTION)).toEqual({ text: about('Уютно'), removed: [] })
-  })
-
-  it('после удаления проверка по описанию не находит ничего', () => {
-    const text = `---\nname: Зерно\ntitle: Кофе с собой в центре\nphone: +7 999 123-45-67\n---\n\n## О нас\nУютная кофейня. Проводим индивидуальные уроки. Лучшие напитки!\n\n## Услуги\n:::services\ntitle: Кофе с собой\nprice: 200\ndescription: Опыт бариста — 10 лет.\n:::\n`
-    const result = removeUngroundedPhrases(text, DESCRIPTION)
-    expect(result.removed).toHaveLength(findPhraseHits(text, DESCRIPTION).length)
-    expect(findUngroundedPhrases(result.text, DESCRIPTION)).toEqual([])
-    expect(result.text).toBe(`${HEAD}## О нас\nУютная кофейня.\n\n## Услуги\n:::services\ntitle: Кофе\nprice: 200\n:::\n`)
-  })
+it('удаляет подзаголовок, фразу в названии услуги и только неподтверждённые предложения', () => {
+  const document: DocumentJson = {
+    name: 'Зерно', title: 'Кофе с собой',
+    sections: [
+      { type: 'text', title: 'О нас', content: 'Уютная кофейня. Лучшие напитки! Свежая обжарка.\n- Гарантия качества\n- Зал' },
+      { type: 'services', title: 'Меню', items: [
+        { title: 'Кофе и чай с собой', price: '200', description: 'Опыт бариста. Свежая обжарка.' },
+        { title: 'С собой', price: '250' },
+      ] },
+    ],
+  }
+  const fixed: string[] = []
+  groundPhrases(document, 'Кофейня, кофе и чай 200, свежая обжарка', fixed)
+  expect(document.title).toBeUndefined()
+  expect(document.sections).toEqual([
+    { type: 'text', title: 'О нас', content: 'Уютная кофейня. Свежая обжарка.\n- Зал' },
+    { type: 'services', title: 'Меню', items: [
+      { title: 'Кофе и чай', price: '200', description: 'Свежая обжарка.' },
+    ] },
+  ])
+  expect(fixed).toEqual(Array(6).fill(UNGROUNDED_PHRASE))
 })

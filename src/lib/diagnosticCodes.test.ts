@@ -1,7 +1,7 @@
 // Тест к src/dsl/codes.ts. Лежит вне src/dsl/: читает исходники правил через import.meta.glob (Vite),
 // а в src/dsl/ разрешён только код без API сред — его проверяет tsconfig.dsl.json.
 import { describe, expect, it } from 'vitest'
-import { MISSING_DATA_CODES, MODEL_FIXABLE_CODES } from '../dsl/codes.ts'
+import { MISSING_DATA_CODES } from '../dsl/codes.ts'
 
 const SOURCES = import.meta.glob<string>(['../dsl/rules/*.ts', '!../dsl/rules/*.test.ts'], {
   query: '?raw',
@@ -22,23 +22,15 @@ function ruleCodes(): Map<string, Set<string>> {
   return codes
 }
 
-describe('классификация кодов для AI-генерации', () => {
+describe('коды нехватки данных в журнале', () => {
   const codes = ruleCodes()
 
   it('в правилах 41 код', () => {
     expect(codes.size).toBe(41)
   })
 
-  it('каждое предупреждение и подсказка — ровно в одном списке', () => {
-    for (const [code, severities] of codes) {
-      if (severities.has('error') && severities.size === 1) continue
-      const lists = [MISSING_DATA_CODES.has(code), MODEL_FIXABLE_CODES.has(code)].filter(Boolean)
-      expect(lists, code).toHaveLength(1)
-    }
-  })
-
   it('в списках только существующие коды и нет ошибок', () => {
-    for (const code of [...MISSING_DATA_CODES, ...MODEL_FIXABLE_CODES]) {
+    for (const code of MISSING_DATA_CODES) {
       expect(codes.has(code), code).toBe(true)
       expect(codes.get(code)!.has('error'), code).toBe(false)
     }

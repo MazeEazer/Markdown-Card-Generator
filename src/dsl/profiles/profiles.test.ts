@@ -5,21 +5,10 @@ import { photographer as photographerTemplate } from '../../data/templates/photo
 import { tutor as tutorTemplate } from '../../data/templates/tutor.ts'
 import { parseDocument } from '../parser.ts'
 import { letters } from '../words.ts'
-import {
-  applyNicheProfile,
-  applySectionOrder,
-  applyStyle,
-  BUSINESS_FIXED,
-  PROFILE_SECTIONS,
-  PROFILE_STYLE,
-  resolveBusiness,
-  setFrontmatterField,
-  STYLE_WORDS,
-} from './apply.ts'
+import type { DocumentJson } from '../schema/document.ts'
+import { applyNicheProfile, BUSINESS_FIXED, PROFILE_SECTIONS, PROFILE_STYLE, STYLE_WORDS } from './apply.ts'
 import { detectNiche, NICHES, PROFILES, profileOf } from './index.ts'
 
-const titles = (text: string) => parseDocument(text).sections.map((s) => s.title)
-const head = (business: string, extra = '') => `---\nname: Тест\nphone: +7 999 123-45-67\nbusiness: ${business}\n${extra}---\n\n`
 
 describe('профиль = шаблон', () => {
   const templates = { barbershop: barbershopTemplate, nails: nailsTemplate, tutor: tutorTemplate, photographer: photographerTemplate }
@@ -89,137 +78,42 @@ describe('detectNiche', () => {
   ])('«%s» → не угадываем (null)', (description) => expect(detectNiche(description)).toBeNull())
 })
 
-describe('resolveBusiness', () => {
-  const doc = (business?: string) => `---\nname: Тест\n${business ? `business: ${business}\n` : ''}---\n\n## О нас\nТекст\n`
-
-  it('ниша выбрана пользователем — ставится она (заменяет и добавляет)', () => {
-    expect(resolveBusiness(doc('nails'), 'barbershop', 'что угодно')).toEqual({ text: doc('barbershop'), applied: [BUSINESS_FIXED] })
-    expect(resolveBusiness(doc(), 'tutor', 'что угодно').text).toBe(doc('tutor'))
-    expect(resolveBusiness(doc('tutor'), 'tutor', 'x')).toEqual({ text: doc('tutor'), applied: [] })
-  })
-
-  it('не выбрана, модель угадала нишу без слов в описании — other', () => {
-    expect(resolveBusiness(doc('barbershop'), undefined, 'Стрижка собак, груминг')).toEqual({ text: doc('other'), applied: [BUSINESS_FIXED] })
-    expect(resolveBusiness(doc('nails'), undefined, 'Кондитер, торты на заказ').text).toBe(doc('other'))
-  })
-
-  it('не выбрана, слова ниши в описании есть — ниша модели остаётся', () => {
-    const text = doc('barbershop')
-    expect(resolveBusiness(text, undefined, 'Барбершоп «Топор», мужская стрижка')).toEqual({ text, applied: [] })
-  })
-
-  it('business нет или other — не добавляем и не меняем; незнакомое значение — other', () => {
-    expect(resolveBusiness(doc(), undefined, 'Барбершоп').text).toBe(doc())
-    expect(resolveBusiness(doc('other'), undefined, 'Барбершоп').text).toBe(doc('other'))
-    expect(resolveBusiness(doc('spa'), undefined, 'Барбершоп').text).toBe(doc('other'))
-  })
-})
-
-describe('setFrontmatterField', () => {
-  it('заменяет строку или добавляет в конец шапки', () => {
-    const text = '---\nname: A\ntheme: auto\n---\n\n## X\nt\n'
-    expect(setFrontmatterField(text, 'theme', 'noir')).toBe('---\nname: A\ntheme: noir\n---\n\n## X\nt\n')
-    expect(setFrontmatterField(text, 'accent', '"#fff"')).toBe('---\nname: A\ntheme: auto\naccent: "#fff"\n---\n\n## X\nt\n')
-    expect(setFrontmatterField('---\nname: A\naccent:\n---\n', 'accent', 'x')).toBe('---\nname: A\naccent: x\n---\n')
-  })
-})
-
-describe('applySectionOrder', () => {
-  const messy = `${head('barbershop')}## Контакты\n:::contacts\n:::\n\n## Наши услуги\n:::services\ntitle: Стрижка\nprice: 1500\n:::\n\n## Отзывы\n:::reviews\ntext: Лучший мастер\n:::\n\n## Мы\nТекст о нас\n\n## Время\n:::hours\nпн–пт: 10:00–20:00\n:::\n`
-
-  it('порядок и названия по профилю', () => {
-    const result = applySectionOrder(messy, 'barbershop')
-    expect(titles(result.text)).toEqual(['О нас', 'Услуги и цены', 'Часы работы', 'Отзывы', 'Контакты'])
-    expect(result.applied).toEqual([PROFILE_SECTIONS])
-    // содержимое разделов не изменилось
-    expect(result.text).toContain('## Услуги и цены\n:::services\ntitle: Стрижка\nprice: 1500\n:::')
-    expect(result.text).toContain('## О нас\nТекст о нас')
-    expect(result.text.endsWith('\n') && !result.text.endsWith('\n\n')).toBe(true)
-  })
-
-  it('названия у каждой ниши свои', () => {
-    expect(titles(applySectionOrder(messy.replace('barbershop', 'tutor'), 'tutor').text)).toEqual(['Обо мне', 'Занятия и цены', 'Расписание', 'Отзывы', 'Контакты'])
-    expect(titles(applySectionOrder(messy.replace('barbershop', 'nails'), 'nails').text)).toEqual(['О студии', 'Услуги и цены', 'Часы работы', 'Отзывы', 'Контакты'])
-    expect(titles(applySectionOrder(messy.replace('barbershop', 'photographer'), 'photographer').text)).toEqual(['Обо мне', 'Услуги и цены', 'Когда снимаю', 'Отзывы', 'Контакты'])
-  })
-
-  it('other: порядок как в профиле, названия модели не трогаем', () => {
-    const result = applySectionOrder(messy.replace('barbershop', 'other'), 'other')
-    expect(titles(result.text)).toEqual(['Мы', 'Наши услуги', 'Время', 'Отзывы', 'Контакты'])
-  })
-
-  it('разделы вне профиля («Адреса», «Удобства») — после часов и перед отзывами, названия сохраняются', () => {
-    const text = `${head('barbershop')}## Контакты\n:::contacts\n:::\n\n## Адреса\n:::cards\ntitle: ул. Садовая, 5\nicon: map-pin\n:::\n\n## Удобства\n:::amenities\nkey: wifi\n:::\n\n## Отзывы\n:::reviews\ntext: x\n:::\n\n## Часы\n:::hours\nпн: 10:00–20:00\n:::\n\n## О нас\nТекст\n`
-    expect(titles(applySectionOrder(text, 'barbershop').text)).toEqual(['О нас', 'Часы работы', 'Адреса', 'Удобства', 'Отзывы', 'Контакты'])
-  })
-
-  it('уже в порядке — текст не меняется; разделы не добавляются и не удаляются', () => {
-    const ordered = `${head('barbershop')}## О нас\nТекст\n\n## Контакты\n:::contacts\n:::\n`
-    expect(applySectionOrder(ordered, 'barbershop')).toEqual({ text: ordered, applied: [] })
-    expect(titles(applySectionOrder(messy, 'barbershop').text)).toHaveLength(5)
-  })
-
-  it('не ниша из профилей — без изменений', () => {
-    expect(applySectionOrder(messy, undefined)).toEqual({ text: messy, applied: [] })
-  })
-})
-
-describe('applyStyle', () => {
-  it('theme и accent ниши — если модель не задала (нет или auto)', () => {
-    const result = applyStyle(head('barbershop'), 'barbershop', 'Мужские стрижки')
-    expect(parseDocument(result.text).frontmatter!.data).toMatchObject({ theme: 'noir', accent: '#cb5d51' })
-    expect(result.applied).toEqual([PROFILE_STYLE])
-    const auto = applyStyle(head('nails', 'theme: auto\naccent: auto\n'), 'nails', 'Маникюр')
-    expect(parseDocument(auto.text).frontmatter!.data).toMatchObject({ theme: 'glass', accent: '#8e44ad' })
-  })
-
-  it('заданное моделью не трогаем', () => {
-    const text = head('barbershop', 'theme: minimal\naccent: "#112233"\n')
-    expect(applyStyle(text, 'barbershop', 'Хочу тёмный сайт')).toEqual({ text, applied: [] })
-  })
-
-  it('стиль в описании не назван — профиль даже поверх выбора модели (theme: minimal и свой цвет)', () => {
-    const text = head('nails', 'theme: minimal\naccent: "#8e44ad"\n')
-    const result = applyStyle(text, 'nails', 'Мастер маникюра Лена, гель-лак, дизайн ногтей')
-    expect(parseDocument(result.text).frontmatter!.data).toMatchObject({ theme: 'glass', accent: '#8e44ad' })
-    expect(result.applied).toEqual([PROFILE_STYLE])
-    // другой цвет у модели — тоже заменяется
-    const purple = applyStyle(head('nails', 'theme: minimal\naccent: "#ff00ff"\n'), 'nails', 'Маникюр')
-    expect(parseDocument(purple.text).frontmatter!.data).toMatchObject({ theme: 'glass', accent: '#8e44ad' })
-  })
-
-  it('стиль назван (тёмный, минимализм, розовый…) — выбор модели остаётся', () => {
-    for (const description of ['Хочу тёмный сайт', 'Минималистичный сайт', 'Розовые тона', 'Яркий сайт', 'Любимый цвет — зелёный']) {
-      const text = head('nails', 'theme: minimal\naccent: "#ff00ff"\n')
-      expect(applyStyle(text, 'nails', description), description).toEqual({ text, applied: [] })
+describe('профиль документа JSON', () => {
+  it('явная ниша, стабильный порядок и оформление', () => {
+    const document: DocumentJson = {
+      name: 'A', business: 'other', theme: 'minimal',
+      sections: [
+        { type: 'contacts', title: 'Запись' },
+        { type: 'amenities', title: 'Удобства', items: [{ key: 'parking' }] },
+        { type: 'services', title: 'Прайс', items: [{ title: 'Маникюр' }] },
+        { type: 'reviews', title: 'Клиенты', items: [{ text: 'Текст' }] },
+        { type: 'text', title: 'Кто я', content: 'Мастер' },
+        { type: 'text', title: 'Адреса', content: 'Два адреса' },
+      ],
     }
+    const fixed: string[] = []
+    applyNicheProfile(document, 'nails', 'Маникюр 900', fixed)
+    expect(document).toMatchObject({ business: 'nails', theme: 'glass', accent: '#8e44ad' })
+    expect(document.sections.map(({ title }) => title)).toEqual([
+      'О студии', 'Услуги и цены', 'Удобства', 'Адреса', 'Отзывы', 'Контакты',
+    ])
+    expect(fixed).toEqual([BUSINESS_FIXED, PROFILE_SECTIONS, PROFILE_STYLE])
+    const again: string[] = []
+    applyNicheProfile(document, 'nails', 'Маникюр 900', again)
+    expect(again).toEqual([])
   })
 
-  it('слова стиля: услуги («дизайн ногтей», «оформление бороды») и обычные слова стилем не считаются', () => {
-    for (const description of ['Маникюр, дизайн ногтей', 'Оформление бороды', 'Стрижка 1500, Самара', 'Фотограф в синхронном плавании', 'Белок и углеводы']) {
-      expect(STYLE_WORDS.test(letters(description)), description).toBe(false)
-    }
-    for (const description of ['тёмный', 'светлая тема', 'Минимализм', 'яркие цвета', 'розовый', 'синий сайт', 'белый фон', 'в чёрных тонах']) {
-      expect(STYLE_WORDS.test(letters(description)), description).toBe(true)
-    }
+  it('отбрасывает неподтверждённую нишу и сохраняет явно заданный стиль', () => {
+    const document: DocumentJson = { name: 'A', business: 'barbershop', theme: 'noir', accent: '#123456', sections: [] }
+    const fixed: string[] = []
+    applyNicheProfile(document, undefined, 'Груминг, тёмная тема сайта', fixed)
+    expect(document).toMatchObject({ business: 'other', theme: 'noir', accent: '#123456' })
+    expect(fixed).toEqual([BUSINESS_FIXED])
+    applyNicheProfile(document, 'nails', 'Маникюр, тёмная тема сайта', fixed)
+    expect(document).toMatchObject({ business: 'nails', theme: 'noir', accent: '#123456' })
   })
 
-  it('other и без ниши — оформление не задаём', () => {
-    expect(applyStyle(head('other'), 'other', 'Маникюр')).toEqual({ text: head('other'), applied: [] })
-  })
-})
-
-describe('applyNicheProfile', () => {
-  it('всё вместе: ниша → разделы → оформление', () => {
-    const text = `---\nname: Лапки\nphone: +7 999 123-45-67\nbusiness: other\n---\n\n## Контакты\n:::contacts\n:::\n\n## Прайс\n:::services\ntitle: Маникюр\nprice: 900\n:::\n`
-    const result = applyNicheProfile(text, 'nails', 'Маникюр 900')
-    expect(parseDocument(result.text).frontmatter!.data).toMatchObject({ business: 'nails', theme: 'glass', accent: '#8e44ad' })
-    expect(titles(result.text)).toEqual(['Услуги и цены', 'Контакты'])
-    expect(result.applied).toEqual([BUSINESS_FIXED, PROFILE_SECTIONS, PROFILE_STYLE])
-  })
-
-  it('без ниши ничего не происходит', () => {
-    const text = `---\nname: A\n---\n\n## Х\nт\n`
-    expect(applyNicheProfile(text, undefined, 'описание')).toEqual({ text, applied: [] })
+  it.each(['дизайн ногтей', 'оформление бороды'])('«%s» не задаёт стиль сайта', (text) => {
+    expect(STYLE_WORDS.test(letters(text))).toBe(false)
   })
 })

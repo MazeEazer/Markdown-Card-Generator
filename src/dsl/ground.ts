@@ -1,15 +1,7 @@
-// Проверка по описанию: каждый контакт и ссылка в ответе нейросети должны встречаться в описании пользователя.
-// Только для AI-генерации (generate.ts). Запреты в промпте модель соблюдает не всегда: на шаге 8 она подставила
-// телефон из примера промпта, придумала instagram по названию студии и аватар example.com. Валидатор этого
-// не видит — поля заполнены правильно по форме, — поэтому проверяем содержание по описанию, без нейросети.
-// Адрес и город сравниваются по основам слов и числам: нейросеть склоняет («на Садовой» → «ул. Садовая»)
-// и сокращает («екб»), поэтому точное совпадение не подходит; ложное удаление хуже пропущенной выдумки.
-import { isMap, isScalar, isSeq, type Node, type Pair, type YAMLMap } from 'yaml'
 import { MAX_LINK, USERNAME_CONTACTS, usernameFromLink } from './contacts.ts'
-import { parseDocument } from './parser.ts'
 import { parseRussianPhone } from './phone.ts'
-import type { ContactName } from './schema/frontmatter.ts'
-import type { Range } from './types.ts'
+import type { DocumentJson } from './schema/document.ts'
+import { CONTACT_NAMES, type ContactName } from './schema/frontmatter.ts'
 import { CITY_ALIASES } from './cities.ts'
 import { letters, stemMatcher, wordsOf } from './words.ts'
 
@@ -28,12 +20,6 @@ const CURRENCY_WORDS: Record<string, RegExp> = {
   EUR: /евро|€|\beur\b/i,
   BYN: /белорусск\S* руб|бел\.\s*руб|\bbyn\b/i,
   UAH: /гривн|₴|\buah\b/i,
-}
-
-export interface GroundResult {
-  text: string
-  /** По коду на каждое удалённое поле */
-  removed: string[]
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -70,6 +56,12 @@ const ADDRESS_STOP_WORDS = new Set([
   'этаж', 'эт', 'район', 'р-н', 'мкр', 'микрорайон', 'г', 'город', 'пос', 'поселок', 'вход', 'street', 'st', 'avenue', 'ave',
 ])
 
+const LATIN = [
+  'a', 'b', 'v', 'g', 'd', 'e', 'zh', 'z', 'i', 'y', 'k', 'l', 'm', 'n', 'o', 'p',
+  'r', 's', 't', 'u', 'f', 'kh', 'ts', 'ch', 'sh', 'shch', '', 'y', '', 'e', 'yu', 'ya',
+]
+const transliterate = (word: string) => letters(word).replace(/[а-я]/g, (char) => LATIN[char.charCodeAt(0) - 1072])
+
 const numbersOf = (text: string) => text.match(/\d+/g) ?? []
 
 /** Что есть в описании: телефоны, слова-имена и адреса. */
@@ -89,6 +81,14 @@ function groundTruth(description: string) {
   // Граница имени: «olga.nails» не найдено в «olga.nails.ekb» — точка перед буквой продолжает имя
   const descNumbers = new Set(numbersOf(description))
   const hasStem = stemMatcher(description)
+  const latinWords = new Set(wordsOf(description).filter((word) => /^[a-z-]{4,}$/.test(word)))
+  const hasStreet = (word: string) => {
+    if (hasStem(word)) return true
+    if (!/^[а-я-]+$/u.test(word)) return false
+    const latin = transliterate(word)
+    // «ул. Баумана» в русском адресе может быть «Bauman st.» в описании.
+    return latinWords.has(latin) || (word.endsWith('а') && latinWords.has(latin.slice(0, -1)))
+  }
   const hasWord = (word: string) => new RegExp(`(?<![\\w.])${escape(word.toLowerCase())}(?![\\w]|\\.\\w)`, 'u').test(lower)
   return {
     /** Номер есть в описании и дан для мессенджера или без уточнения (для whatsapp) */
@@ -107,7 +107,8 @@ function groundTruth(description: string) {
     /** Адрес: каждое значимое слово — по основе, каждое число (дом, этаж, кабинет) — как есть */
     address(value: string): boolean {
       const words = wordsOf(value).filter((w) => w.length >= 3 && !ADDRESS_STOP_WORDS.has(w))
-      return words.every(hasStem) && numbersOf(value).every((n) => descNumbers.has(n))
+      return words.every(hasStreet)
+        && numbersOf(value).every((n) => descNumbers.has(n))
     },
     /** Город: по основе слов или по сокращению / английскому названию */
     city(value: string): boolean {
@@ -154,101 +155,55 @@ function grounded(truth: Truth, contact: string, value: string): boolean {
   }
 }
 
-const scalarText = (node: unknown): string | null =>
-  isScalar(node) && node.value !== null ? String((node as { source?: string }).source ?? node.value) : null
+// «1500 тг ivan» может указывать Telegram. В конце цены «1500 тг» — сумма в тенге.
+const FOREIGN_AMOUNT = /(?:\d\s*(?:тенге|доллар|евро|гривн|белорусск|бел\.\s*руб|фунт|юан|йен|иен|дирхам|(?:(?!₽)\p{Sc}))|(?:(?!₽)\p{Sc})\s*\d)/iu
+const CURRENCY_CODES = new Set(Intl.supportedValuesOf('currency'))
+const COMMON_CODES = new Set(['KZT', 'USD', 'EUR', 'BYN', 'UAH', 'GBP', 'CNY', 'JPY', 'AED'])
+const TENGE_AMOUNT = /\d\s*тг(?![\p{L}\d]|\s*[@a-z0-9_])/iu
+const FOREIGN_PRICE_LABEL = /(?:цены|цен[аы]|стоимость)\s+в\s+(?:тенге|доллар|евро|гривн|белорусск|фунт|юан|дирхам|kzt|usd|eur|byn|uah|gbp|cny|aed)/iu
 
-/** Начало строки и конец строки (с переводом) вокруг [from, to). */
-function wholeLines(text: string, from: number, to: number): Range {
-  const start = text.lastIndexOf('\n', from - 1) + 1
-  const newline = text.indexOf('\n', Math.max(from, to - 1))
-  return { from: start, to: newline === -1 ? text.length : newline + 1 }
+export function namesForeignCurrency(description: string, currency?: string): boolean {
+  if (FOREIGN_AMOUNT.test(description) || FOREIGN_PRICE_LABEL.test(description) || TENGE_AMOUNT.test(description)) return true
+  for (const match of description.matchAll(/\d\s*([a-z]{3})\b/gi)) {
+    const code = match[1].toUpperCase()
+    if (code !== 'RUB' && (COMMON_CODES.has(code) || (match[1] === code && CURRENCY_CODES.has(code)))) return true
+  }
+  if (!currency || currency === 'RUB') return false
+  const named = CURRENCY_WORDS[currency]
+  // Символ доллара вне денежного контекста может быть частью кода или ссылки.
+  if (named && currency !== 'USD' && named.test(description)) return true
+  return new RegExp(`\\b${escape(currency)}\\b`, 'i').test(description)
 }
 
-export function groundContacts(text: string, description: string): GroundResult {
-  const ast = parseDocument(text)
-  const frontmatter = ast.frontmatter
-  if (!frontmatter || frontmatter.errors.length || !isMap(frontmatter.yaml.contents)) return { text, removed: [] }
-
+export function groundContacts(document: DocumentJson, description: string, fixed: string[]): void {
   const truth = groundTruth(description)
-  const cuts: Range[] = []
-  const removed: string[] = []
-  // Диапазон узла YAML — в абсолютных смещениях документа, целыми строками
-  const lines = (node: Node | Pair) => {
-    const range = isScalar(node) || isMap(node) || isSeq(node) ? node.range : null
-    const [from, to] = range
-      ? [range[0], range[1]]
-      : [((node as Pair).key as Node).range![0], (((node as Pair).value ?? (node as Pair).key) as Node).range![1]]
-    return wholeLines(text, frontmatter.yamlFrom + from, frontmatter.yamlFrom + to)
+  const drop = () => { fixed.push(UNGROUNDED) }
+  if (document.phone && !truth.callPhone(document.phone)) { delete document.phone; drop() }
+  if (document.address && !truth.address(document.address)) { delete document.address; drop() }
+  if (document.city && !truth.city(document.city)) { delete document.city; drop() }
+  if (document.avatar && !truth.url(document.avatar)) { delete document.avatar; drop() }
+  if (document.links) {
+    document.links = document.links.filter(({ url }) => {
+      if (truth.url(url)) return true
+      drop()
+      return false
+    })
   }
-  const cut = (node: Node | Pair) => {
-    cuts.push(lines(node))
-    removed.push(UNGROUNDED)
+  if (document.contacts) {
+    for (const key of CONTACT_NAMES) {
+      const value = document.contacts[key]
+      if (value && !grounded(truth, key, value)) { delete document.contacts[key]; drop() }
+    }
   }
-
-  const root = frontmatter.yaml.contents as YAMLMap
-  // Заранее: phone может стоять в шапке после contacts, а primary: phone зависит от него
-  const phone = scalarText(root.get('phone', true))
-  const phoneRemoved = phone !== null && !truth.callPhone(phone)
-  for (const pair of root.items) {
-    const key = scalarText(pair.key)
-    if (key === 'phone') {
-      if (phoneRemoved) cut(pair)
-    } else if (key === 'currency') {
-      // RUB — по умолчанию; другая валюта — только если она прямо названа в описании
-      const value = (scalarText(pair.value) ?? '').trim().toUpperCase()
-      const named = CURRENCY_WORDS[value] ?? new RegExp(`\\b${escape(value)}\\b`, 'i')
-      if (value && value !== 'RUB' && !named.test(description)) {
-        cuts.push(lines(pair))
-        removed.push(UNGROUNDED_CURRENCY)
-      }
-    } else if (key === 'avatar' || key === 'address' || key === 'city') {
-      const value = scalarText(pair.value)
-      const ok = key === 'avatar' ? truth.url : key === 'address' ? truth.address : truth.city
-      if (value && !ok(value)) cut(pair)
-    } else if (key === 'links' && isSeq(pair.value)) {
-      const items = pair.value.items.filter((item) => isMap(item))
-      const bad = items.filter((item) => {
-        const url = scalarText((item as YAMLMap).get('url', true))
-        return url !== null && !truth.url(url)
-      })
-      if (bad.length && bad.length === items.length) cut(pair)
-      else for (const item of bad) cut(item as YAMLMap)
-    } else if (key === 'contacts' && isMap(pair.value)) {
-      const entries = pair.value.items.map((item) => ({ item, name: scalarText(item.key) ?? '', value: scalarText(item.value) }))
-      const contacts = entries.filter((e) => e.name !== 'primary' && e.value)
-      const bad = contacts.filter((e) => !grounded(truth, e.name, e.value!))
-      const kept = new Set(contacts.filter((e) => !bad.includes(e)).map((e) => e.name))
-      const primary = entries.find((e) => e.name === 'primary')
-      // primary без своего контакта убирается всегда: и если контакт удалили мы, и если модель его не написала
-      const target = primary?.value ?? ''
-      const phoneKept = phone !== null && !phoneRemoved
-      const primaryGone = Boolean(primary) && !(kept.has(target) || (target === 'phone' && phoneKept))
-      if (!kept.size && (bad.length || primaryGone)) {
-        // Не осталось ни одного контакта — убираем contacts целиком (с primary)
-        cuts.push(lines(pair))
-        removed.push(...bad.map(() => UNGROUNDED))
-      } else {
-        for (const e of bad) cut(e.item)
-        if (primaryGone) cuts.push(lines(primary!.item))
+  for (const section of document.sections) {
+    if (section.type === 'map' && section.address && !truth.address(section.address)) {
+      delete section.address
+      drop()
+    }
+    if (section.type === 'cards') {
+      for (const item of section.items) {
+        if (item.url && !truth.url(item.url)) { delete item.url; drop() }
       }
     }
   }
-
-  // Ссылки в карточках (url, link) — по той же проверке
-  for (const section of ast.sections) {
-    for (const block of section.blocks) {
-      for (const item of block.items) {
-        for (const field of item.fields) {
-          if ((field.key === 'url' || field.key === 'link') && field.value && !truth.url(field.value)) {
-            cuts.push(wholeLines(text, field.from, field.to))
-            removed.push(UNGROUNDED)
-          }
-        }
-      }
-    }
-  }
-
-  let result = text
-  for (const { from, to } of cuts.sort((a, b) => b.from - a.from)) result = result.slice(0, from) + result.slice(to)
-  return { text: result, removed }
 }

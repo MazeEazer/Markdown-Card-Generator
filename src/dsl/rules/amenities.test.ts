@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseCardMarkdown } from '../../lib/parser.ts'
 import { serialize } from '../serialize.ts'
-import { pruneEmptyBlocks } from '../prune.ts'
 import { doc, findAll, findOne, fixAndRecheck, underlined } from './testHelpers.ts'
 
 const amenities = (...items: string[]) => doc('phone: +7 999 123-45-67', `## Удобства\n:::amenities\n${items.join('\n\n')}\n:::`)
@@ -75,10 +74,5 @@ describe(':::amenities — разбор, запись и очистка', () => 
     const again = parseCardMarkdown(serialize(data)).data!
     expect(again.sections[0].amenities).toEqual(data.sections[0].amenities)
     expect(serialize(data)).toContain(':::amenities\nkey: parking\ntext: бесплатная, 10 мест\n\nkey: wifi\n:::')
-  })
-
-  it('пустой блок удаляется вместе с разделом (как у остальных блоков)', () => {
-    const text = doc('phone: +7 999 123-45-67', '## Удобства\n:::amenities\n:::\n')
-    expect(pruneEmptyBlocks(text)).toEqual({ text: doc('phone: +7 999 123-45-67', ''), removed: ['empty-block'] })
   })
 })

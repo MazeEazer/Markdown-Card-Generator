@@ -1,6 +1,6 @@
 // Песочница генерации (/playground): доступ, черновик описания и разбор журнала запуска.
 // Без React и Supabase — чтобы проверялось тестами. Запрос к generation_logs делает компонент.
-import { dropEmptyJsonFields, extractDocument } from '../dsl/generate'
+import { dropEmptyJsonFields, extractDocument } from '../dsl/generation/decode'
 import { documentSchema } from '../dsl/schema/document'
 import { fromJson } from '../dsl/fromJson'
 import { serialize } from '../dsl/serialize'
@@ -153,8 +153,7 @@ export function removedLines(before: string, after: string): string[] {
 }
 
 /**
- * Журнал запуска → сводка. Итоговая строка — та, что с is_final: autofix лучшей попытки; если документа не было,
- * model последней. Для «что убрала обработка» берём ответ модели той же попытки.
+ * Журнал запуска → сводка. Итог помечен is_final. Для сравнения до и после очистки берём сырой ответ той же попытки.
  */
 export function summarizeRun(rows: readonly RunLogRow[], finalMarkdown: string | null): RunSummary | null {
   const final = rows.find((row) => row.is_final) ?? rows.at(-1)

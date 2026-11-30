@@ -1,19 +1,13 @@
-// Проверка чисел по описанию: цены, длительности услуг и часы работы. Только для AI-генерации (generate.ts).
-// На коротком описании («Маникюр тольятти») GigaChat-3-Lightning дописывал цены «1500 / от 800», «60 мин» и
-// часы «пн–пт: 10:00–20:00» — по примерам промпта. Правила консервативные: ложное удаление настоящих данных
-// хуже пропущенной выдумки, поэтому сомнение — в пользу ответа.
-import { parseHoursBody } from './hours.ts'
-import { parseDocument } from './parser.ts'
+import { namesForeignCurrency } from './ground.ts'
+import { formatHoursLine, parseHoursLine, parseTime } from './hours.ts'
 import { parseRussianPhone } from './phone.ts'
-import type { Range } from './types.ts'
+import { normalizePrice } from './price.ts'
+import type { DocumentJson } from './schema/document.ts'
+import { letters, stem } from './words.ts'
+import type { HoursRow } from '../types/card.ts'
 
 /** Код в журнале (fixed_codes): удалена цена, длительность или блок часов, которых нет в описании. */
 export const UNGROUNDED_NUMBER = 'ungrounded-number'
-
-export interface GroundNumbersResult {
-  text: string
-  removed: string[]
-}
 
 /** Числа в тексте: «1500», «1 500» и «40 000» (как одно число), «1,5». */
 function numbersIn(text: string): Set<string> {
@@ -78,49 +72,88 @@ function timeGrounded(facts: Facts, time: string): boolean {
   return new RegExp(`(?<!\\d)(?:${h}|${h > 12 ? h - 12 : h})[:.\\s]${mm}(?!\\d)`).test(facts.text)
 }
 
-/** Строки целиком вокруг [from, to). */
-function wholeLines(text: string, from: number, to: number): Range {
-  const start = text.lastIndexOf('\n', from - 1) + 1
-  const newline = text.indexOf('\n', Math.max(from, to - 1))
-  return { from: start, to: newline === -1 ? text.length : newline + 1 }
+const scheduleWords = (text: string): string[] =>
+  (letters(text).match(/[\p{L}\d]+/gu) ?? []).map((word) => /\d/u.test(word) ? word : stem(word))
+
+function mentionsScheduleNote(description: string[], note: string): boolean {
+  const words = scheduleWords(note)
+  return words.length >= 3 && description.some((_, start) =>
+    words.every((word, offset) => {
+      const actual = description[start + offset]
+      return actual === word || Boolean(actual && word.length >= 4 && actual.length >= 4
+        && (actual.startsWith(word) || word.startsWith(actual)))
+    }),
+  )
 }
 
-export function groundNumbers(text: string, description: string): GroundNumbersResult {
-  const facts = descriptionFacts(description)
-  const ast = parseDocument(text)
-  const cuts: Range[] = []
-  const removed: string[] = []
+function readSchedule(lines: string[], description: string): { rows: HoursRow[]; notes: string[] } | null {
+  const rows: HoursRow[] = []
+  const notes: string[] = []
+  let bareTime: { open: string; close: string } | undefined
+  const source = scheduleWords(description)
+  for (const line of lines) {
+    const parsed = parseHoursLine(line.replace(/\s+[—–]\s+(?=выходной|закрыто)/i, ': '))
+    if (parsed.ok) {
+      rows.push(parsed.row)
+      continue
+    }
+    const time = parseTime(line)
+    if (time && typeof time === 'object') {
+      if (bareTime) return null
+      bareTime = time
+      continue
+    }
+    const note = line.replace(/выходной\s*\((санитарный день)\)/i, '$1')
+    if (!mentionsScheduleNote(source, note)) return null
+    notes.push(line.trim())
+  }
 
-  for (const section of ast.sections) {
-    for (const block of section.blocks) {
-      if (block.name === 'services') {
-        for (const item of block.items) {
-          for (const field of item.fields) {
-            const ok = field.key === 'price' ? priceGrounded(facts, field.value) : field.key === 'duration' ? durationGrounded(facts, field.value) : true
-            if (!ok) {
-              cuts.push(wholeLines(text, field.from, field.to))
-              removed.push(UNGROUNDED_NUMBER)
-            }
+  if (bareTime) {
+    const closed = new Set(rows.filter((row) => row.closed).flatMap((row) => row.days))
+    if (rows.some((row) => !row.closed) || (!closed.size && !/ежедневно|каждый день/i.test(description))) return null
+    const days = [0, 1, 2, 3, 4, 5, 6].filter((day) => !closed.has(day))
+    if (days.length) rows.unshift({ days, ...bareTime })
+  }
+  return { rows, notes }
+}
+
+export function groundNumbers(document: DocumentJson, description: string, fixed: string[]): string[] {
+  const facts = descriptionFacts(description)
+  const notes: string[] = []
+  for (const section of document.sections) {
+    if (section.type === 'services') {
+      for (const item of section.items) {
+        if (item.price) {
+          const price = normalizePrice(item.price) ?? item.price
+          if (namesForeignCurrency(price) || !priceGrounded(facts, price)) {
+            delete item.price
+            fixed.push(UNGROUNDED_NUMBER)
+          } else if (price !== item.price) {
+            item.price = price
+            fixed.push('price-not-number')
           }
         }
-      } else if (block.name === 'hours') {
-        // Часы подтверждаются целиком или не показываются: половина расписания хуже, чем никакого
-        const rows = parseHoursBody(text.slice(block.bodyRange.from, block.bodyRange.to))
-        const ok = rows.every((row) => {
-          if (row.closed) return true
-          if (row.allDay) return facts.allDay || facts.numbers.has('24')
-          return [row.open, row.close].every((time) => !time || timeGrounded(facts, time))
-        })
-        // Очищаем тело: пустые часы (hours-empty) затем убирает prune — вместе с разделом, если в нём больше ничего нет
-        if (!ok && block.bodyRange.to > block.bodyRange.from) {
-          cuts.push(wholeLines(text, block.bodyRange.from, block.bodyRange.to))
-          removed.push(UNGROUNDED_NUMBER)
+        if (item.duration && !durationGrounded(facts, item.duration)) {
+          delete item.duration
+          fixed.push(UNGROUNDED_NUMBER)
         }
       }
     }
+    if (section.type === 'hours') {
+      const schedule = readSchedule(section.lines, description)
+      const grounded = schedule?.rows.every((row) => {
+        if (row.closed) return true
+        if (row.allDay) return facts.allDay || facts.numbers.has('24')
+        return [row.open, row.close].every((time) => !time || timeGrounded(facts, time))
+      })
+      if (!grounded || !schedule) {
+        section.lines = []
+        fixed.push(UNGROUNDED_NUMBER)
+      } else {
+        section.lines = schedule.rows.map(formatHoursLine)
+        notes.push(...schedule.notes)
+      }
+    }
   }
-
-  let result = text
-  for (const { from, to } of cuts.sort((a, b) => b.from - a.from)) result = result.slice(0, from) + result.slice(to)
-  return { text: result, removed }
+  return notes
 }
