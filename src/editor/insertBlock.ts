@@ -1,6 +1,6 @@
 // «Добавить блок»: поля формы по схеме блока → разметка → место вставки и проверка валидатором.
 import { z } from 'zod'
-import { enumOptions } from '../dsl/rules/helpers'
+import { enumOptions } from '../dsl/schema/fields'
 import { type BlockDefinition, BLOCKS, type BlockName } from '../dsl/schema/blocks'
 import { FENCE_CLOSE } from '../dsl/parser'
 import { oneLine } from '../dsl/serialize'
@@ -59,13 +59,13 @@ export interface BlockForm {
 /** Описание формы для блока — целиком из схемы. */
 export function blockForm(name: BlockName): BlockForm {
   const block: BlockDefinition = BLOCKS[name]
-  const exampleBody = block.example.split('\n').slice(1, -1).join('\n')
-  const hasBody = !block.item && exampleBody !== ''
+  const exampleBody = block.bodyExample
+  const hasBody = exampleBody !== undefined
   return {
     name,
     label: block.label,
     description: block.description,
-    attrs: formFields(block.attrs),
+    attrs: block.attrs ? formFields(block.attrs) : [],
     item: block.item ? formFields(block.item) : null,
     itemLabel: (block.item?.meta() as { description?: string } | undefined)?.description ?? 'Элемент',
     body: hasBody ? { placeholder: exampleBody, hint: block.body ?? '' } : null,

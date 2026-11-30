@@ -1,7 +1,9 @@
 // Синтаксис шапки: незакрытая шапка и ошибки YAML — с понятным сообщением вместо английского текста библиотеки.
+import { yamlValue } from '../frontmatter.ts'
 import type { Diagnostic, DiagnosticFix, Range } from '../types.ts'
 import type { Rule } from '../validate.ts'
-import { indentBeforeFrontmatter, lineAt } from './helpers.ts'
+import { lineAt } from '../position.ts'
+import { indentBeforeFrontmatter } from './helpers.ts'
 
 /** Значение после первого `ключ: ` в строке, если в нём есть двоеточие. */
 function valueWithColon(text: string, line: Range): Range | null {
@@ -71,8 +73,7 @@ function closingPoint(text: string): number | null {
   return yamlLike ? at : null
 }
 
-export const frontmatterSyntaxRule: Rule = ({ text, ast }) => {
-  const frontmatter = ast.frontmatter
+export const frontmatterSyntaxRule: Rule = ({ text, frontmatter }) => {
 
   // Шапка есть, но не с первой строки — парсер её не видит; остальные проблемы шапки — после исправления
   const indent = indentBeforeFrontmatter(text)
@@ -107,14 +108,14 @@ export const frontmatterSyntaxRule: Rule = ({ text, ast }) => {
     ]
   }
 
-  if (!frontmatter.errors.length) {
+  if (!frontmatter.yaml.errors.length) {
     const name = frontmatter.fields.find((field) => field.key === 'name')
     if (!name) return [{
       from: 0, to: 3, severity: 'error', code: 'missing-name',
       message: 'В шапке нет названия (name) — сайт не покажется',
       fix: { label: 'Добавить поле name', replace: 'name: Моё название\n', from: frontmatter.yamlFrom, to: frontmatter.yamlFrom },
     }]
-    if (!String(name.value ?? '').trim()) return [{
+    if (!String(yamlValue(name.node) ?? '').trim()) return [{
       ...name.keyRange, severity: 'error', code: 'missing-name',
       message: 'Название (name) пустое — сайт не покажется',
     }]
@@ -124,13 +125,14 @@ export const frontmatterSyntaxRule: Rule = ({ text, ast }) => {
   // Одна ошибка на строку: библиотека часто выдаёт по несколько на одну причину
   const seenLines = new Set<number>()
   const diagnostics: Diagnostic[] = []
-  for (const error of frontmatter.errors) {
-    const line = lineAt(text, error.from)
+  for (const error of frontmatter.yaml.errors) {
+    const range = { from: frontmatter.yamlFrom + error.pos[0], to: frontmatter.yamlFrom + error.pos[1] }
+    const line = lineAt(text, range.from)
     if (seenLines.has(line.from)) continue
     seenLines.add(line.from)
 
     // Подчёркиваем всю строку: позиция ошибки YAML часто указывает на один символ, где разбор остановился
-    diagnostics.push({ ...line, severity: 'error', code: 'invalid-yaml', ...describe(error.code, text, error) })
+    diagnostics.push({ ...line, severity: 'error', code: 'invalid-yaml', ...describe(error.code, text, range) })
   }
   return diagnostics
 }

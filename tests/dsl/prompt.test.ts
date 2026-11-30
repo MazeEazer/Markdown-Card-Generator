@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { buildSystemPrompt, getJsonSchema } from '../../src/dsl/prompt.ts'
-import { BLOCK_NAMES, BLOCKS } from '../../src/dsl/schema/blocks.ts'
+import { blockExample, BLOCK_NAMES } from '../../src/dsl/schema/blocks.ts'
 import { documentSchema } from '../../src/dsl/schema/document.ts'
 import { BUSINESS_NAMES, frontmatterSchema, THEME_NAMES } from '../../src/dsl/schema/frontmatter.ts'
 
@@ -16,7 +16,7 @@ describe('системный промпт', () => {
       expect(prompt, fact).not.toContain(fact)
     }
     expect(frontmatterSchema.shape.phone.unwrap().meta()?.examples).toEqual(['+7 999 123-45-67'])
-    expect(BLOCKS.accordion.example).toContain('Можно ли оплатить картой?')
+    expect(blockExample('accordion')).toContain('Нужна ли запись заранее?')
   })
 
   it('схема сохраняет все типы, темы и строгую проверку', () => {

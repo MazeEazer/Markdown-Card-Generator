@@ -1,13 +1,9 @@
 import type { CardSection } from '../types/card.ts'
-import type { BlockItemNode, SectionNode } from './ast.ts'
+import type { SectionNode } from './ast.ts'
 import { parseRating } from './rating.ts'
 
 // В смешанной секции сохраняем исторический приоритет и первый блок выбранного типа.
 const BLOCK_PRIORITY = ['code', 'accordion', 'cards', 'services', 'hours', 'reviews', 'amenities', 'map', 'contacts'] as const
-
-function itemFields(item: BlockItemNode): Record<string, string> {
-  return Object.fromEntries(item.fields.map(({ key, value }) => [key, value]))
-}
 
 export function buildSection(section: SectionNode): CardSection {
   const { title, content } = section
@@ -19,7 +15,9 @@ export function buildSection(section: SectionNode): CardSection {
     return section.table ? { ...base, type: 'table', table: section.table } : { ...base, type: 'text' }
   }
 
-  const items = block.items.map(itemFields)
+  const items: Record<string, string>[] = block.items.map(({ fields }) =>
+    Object.fromEntries(fields.map(({ key, value }) => [key, value])),
+  )
   switch (name) {
     case 'code': {
       const lang = block.attrs.match(/lang\s*=\s*["']?([\w#+-]+)["']?/i)?.[1].toLowerCase() ?? ''

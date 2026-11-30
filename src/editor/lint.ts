@@ -2,7 +2,7 @@
 import type { Diagnostic as EditorDiagnostic } from '@codemirror/lint'
 import { Annotation, type Text } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
-import { fixChange } from '../dsl/fix'
+import { fixChange } from '../dsl/textEdit'
 import type { Diagnostic } from '../dsl/types'
 import { validate } from '../dsl/validate'
 

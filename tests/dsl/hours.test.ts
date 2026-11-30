@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { HoursRow } from '../../src/types/card.ts'
-import { formatDays, formatHoursLine, hoursStatus, parseDays, parseHoursBody, parseHoursLine, parseTime } from '../../src/dsl/hours.ts'
+import { formatDays, formatHoursLine, hoursStatus, parseDays, parseHoursLine, parseTime } from '../../src/dsl/hours.ts'
+
+function parseHoursBody(text: string) {
+  return text.split('\n').flatMap((line) => {
+    const parsed = parseHoursLine(line)
+    return parsed.ok ? [parsed.row] : []
+  })
+}
 
 describe('parseDays', () => {
   it.each([
@@ -71,15 +78,6 @@ describe('parseHoursLine', () => {
     ['пн–пт: утром', 'time'],
   ])('%s → проблема %s', (line, problem) => {
     expect(parseHoursLine(line)).toMatchObject({ ok: false, problem })
-  })
-})
-
-describe('parseHoursBody', () => {
-  it('пропускает пустые и непонятные строки', () => {
-    expect(parseHoursBody('пн–пт: 10–20\n\nчто-то\nвс: выходной')).toEqual([
-      { days: [0, 1, 2, 3, 4], open: '10:00', close: '20:00' },
-      { days: [6], closed: true },
-    ])
   })
 })
 

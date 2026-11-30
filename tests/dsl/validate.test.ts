@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { defaultTemplate } from '../../src/data/defaultTemplate.ts'
 import { offsetToLineCol } from '../../src/dsl/position.ts'
-import { BLOCK_NAMES, BLOCKS } from '../../src/dsl/schema/blocks.ts'
-import { FRONTMATTER_EXAMPLE } from '../../src/dsl/schema/frontmatter.ts'
+import { blockExample, BLOCK_NAMES, BLOCKS } from '../../src/dsl/schema/blocks.ts'
+import { FRONTMATTER_EXAMPLE } from '../fixtures/frontmatter.ts'
 import { validate } from '../../src/dsl/validate.ts'
 
 describe('validate', () => {
@@ -11,7 +11,7 @@ describe('validate', () => {
   })
 
   it('пример из схемы со всеми блоками — только подсказка об услуге без описания', () => {
-    const text = `${FRONTMATTER_EXAMPLE}\n${BLOCK_NAMES.map((name) => `## ${BLOCKS[name].label}\n${BLOCKS[name].example}`).join('\n\n')}\n`
+    const text = `${FRONTMATTER_EXAMPLE}\n${BLOCK_NAMES.map((name) => `## ${BLOCKS[name].label}\n${blockExample(name)}`).join('\n\n')}\n`
     expect(validate(text).map((d) => d.code)).toEqual([])
   })
 

@@ -3,8 +3,8 @@
 import { autocompletion, type CompletionContext, type CompletionResult, snippet } from '@codemirror/autocomplete'
 import type { Extension } from '@codemirror/state'
 import type { z } from 'zod'
-import { unwrap } from '../dsl/rules/helpers'
-import { BLOCK_NAMES, BLOCKS, type BlockName } from '../dsl/schema/blocks'
+import { unwrap } from '../dsl/schema/fields'
+import { blockExample, BLOCK_NAMES, BLOCKS, type BlockName } from '../dsl/schema/blocks'
 import { BUSINESSES, CONTACTS, frontmatterSchema, PRIMARY_TARGETS, THEMES } from '../dsl/schema/frontmatter'
 import { AMENITIES, AMENITY_KEYS } from '../dsl/schema/amenities'
 import { ICONS } from '../dsl/schema/icons'
@@ -111,7 +111,7 @@ const plain = (value: string) => value.replace(/[{}]/g, '')
  * `${0}` после закрывающего `:::` — куда встанет курсор после последнего поля: иначе Tab там сделал бы отступ.
  */
 export function blockSnippet(name: BlockName): string {
-  const lines = BLOCKS[name].example.split('\n')
+  const lines = blockExample(name).split('\n')
   let field = 0
   const placeholder = (value: string) => `\${${++field}:${plain(value)}}`
   const open = lines[0].replace(/="([^"]*)"/g, (_, value: string) => `="${placeholder(value)}"`)

@@ -1,6 +1,5 @@
 import { MISSING_DATA_CODES } from './codes.ts'
 import { toCardData } from './cardData.ts'
-import { fromJson } from './fromJson.ts'
 import { cleanDocument } from './generation/cleanDocument.ts'
 import { buildJsonRepairRequest, decodeModelJson } from './generation/decode.ts'
 import { parseDocument } from './parser.ts'
@@ -170,25 +169,26 @@ export function processResponse(output: string, description: string, { business,
   const { document, fixedCodes } = decoded
   if (business) document.business = business
   cleanDocument(document, description, fixedCodes, checkPhrases)
-  const card = fromJson(document)
-  const markdown = serialize(card)
+  const markdown = serialize(document)
   const ast = parseDocument(markdown)
   const restored = toCardData(ast).data
   const diagnostics = validateDocument(ast, restored)
 
   // Зарезервированные строки в тексте и разделители таблиц могут поменять структуру
   // даже при синтаксически правильном DSL. Такой результат не отправляем в редактор.
-  if (!restored || card.sections.length !== restored.sections.length || card.sections.some((section, index) => {
+  const sections = document.sections.filter((section) => section.type !== 'text' || section.content.trim())
+  if (!restored || sections.length !== restored.sections.length || sections.some((section, index) => {
     const actual = restored.sections[index]
-    if (section.type !== actual.type || oneLine(section.title) !== actual.title) return true
-    if (section.type === 'text') return section.content !== actual.content
-    if (section.type === 'code-block') return section.code?.code !== actual.code?.code || section.code?.lang !== actual.code?.lang
+    const type = section.type === 'code' ? 'code-block' : section.type === 'cards' ? 'card-grid' : section.type
+    if (type !== actual.type || oneLine(section.title) !== actual.title) return true
+    if (section.type === 'text') return section.content.trim() !== actual.content
+    if (section.type === 'code') {
+      return section.code.trim() !== actual.code?.code || (section.lang ?? '').toLowerCase() !== actual.code?.lang
+    }
     if (section.type !== 'table') return false
-    const table = section.table
-    const parsed = actual.table
-    return !table || !parsed
-      || JSON.stringify(table.headers.map(oneLine)) !== JSON.stringify(parsed.headers)
-      || JSON.stringify(table.rows.map((row) => row.map(oneLine))) !== JSON.stringify(parsed.rows)
+    const { headers, rows } = section
+    return JSON.stringify(headers.map(oneLine)) !== JSON.stringify(actual.table?.headers)
+      || JSON.stringify(rows.map((row) => headers.map((_, i) => oneLine(row[i] ?? '')))) !== JSON.stringify(actual.table?.rows)
   })) {
     diagnostics.push({
       from: 0, to: 0, severity: 'error', code: 'dsl-roundtrip',

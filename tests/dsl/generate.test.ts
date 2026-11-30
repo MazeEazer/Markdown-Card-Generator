@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toCardData } from '../../src/dsl/cardData.ts'
 import { parseDocument } from '../../src/dsl/parser.ts'
-import { fromJson } from '../../src/dsl/fromJson.ts'
 import {
   type ChatMessage,
   type ChatModel,
@@ -13,7 +12,7 @@ import {
   outcomeMessage,
 } from '../../src/dsl/generate.ts'
 import { extractDocument } from '../../src/dsl/generation/decode.ts'
-import { logRows, pipelineFingerprint, type GenerationLogRow, type LogContext } from '../../src/dsl/generation/journal.ts'
+import { logRows, PIPELINE_VERSION, type GenerationLogRow, type LogContext } from '../../src/dsl/generation/journal.ts'
 import { UNGROUNDED_PHRASE } from '../../src/dsl/groundPhrases.ts'
 import { EXAMPLE_JSON } from '../fixtures/generation/promptExample.ts'
 import { buildSystemPrompt } from '../../src/dsl/prompt.ts'
@@ -325,7 +324,7 @@ describe('generateSite: разбор JSON', () => {
     expect(result.outcome).toBe('valid')
     expect(result.attempts.at(-1)!.model.output).toBe(`\`\`\`json\n${example}\n\`\`\``)
     // Пример JSON — с заглушками «… — из описания»: после обработки их нет
-    expect(serialize(fromJson(EXAMPLE_JSON))).toContain('из описания')
+    expect(serialize(EXAMPLE_JSON)).toContain('из описания')
     expect(result.attempts.at(-1)!.autofix!.output).not.toContain('из описания')
   })
 
@@ -485,11 +484,9 @@ describe('logRows: строки журнала generation_logs', () => {
   })
 })
 
-it('отпечаток детерминирован и учитывает обработку зондов', () => {
-  expect(pipelineFingerprint()).toBe(pipelineFingerprint())
-  expect(JSON.parse(pipelineFingerprint())).toMatchObject({ modelStage: 'json', maxAttempts: 2 })
-  expect(pipelineFingerprint()).toContain('ungrounded-phrase')
-  expect(pipelineFingerprint()).toContain('ungrounded-review')
+it('версия обработки отличима от исторических отпечатков', () => {
+  expect(PIPELINE_VERSION).toBe('mdcard-json-direct-v1')
+  expect(PIPELINE_VERSION).not.toMatch(/^[a-f0-9]{12}$/)
 })
 
 describe('несколько адресов: раздел «Адреса» проходит проверку и обработку', () => {

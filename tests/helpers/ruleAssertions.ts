@@ -1,6 +1,6 @@
 // Помощники для тестов правил (только для *.test.ts).
 import { expect } from 'vitest'
-import { applyFix } from '../../src/dsl/fix.ts'
+import { applyTextChange, fixChange } from '../../src/dsl/textEdit.ts'
 import type { Diagnostic } from '../../src/dsl/types.ts'
 import { validate } from '../../src/dsl/validate.ts'
 
@@ -24,7 +24,7 @@ export function underlined(text: string, diagnostic: Diagnostic): string {
 /** Применяет fix и проверяет, что проблема с этим кодом исчезла. Возвращает исправленный текст. */
 export function fixAndRecheck(text: string, diagnostic: Diagnostic): string {
   expect(diagnostic.fix, 'ожидалось автоисправление').toBeDefined()
-  const fixed = applyFix(text, diagnostic)
+  const fixed = applyTextChange(text, fixChange(diagnostic))
   expect(findAll(fixed, diagnostic.code)).toEqual([])
   return fixed
 }

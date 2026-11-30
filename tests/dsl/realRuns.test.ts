@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_REAL_RUNS } from '../fixtures/generation/allRuns.ts'
 import { extractHistoricalMarkdown } from '../fixtures/generation/historicalResponses.ts'
-import { applyFix } from '../../src/dsl/fix.ts'
+import { applyTextChange, fixChange } from '../../src/dsl/textEdit.ts'
 import { processResponse } from '../../src/dsl/generate.ts'
 import { parseDocument } from '../../src/dsl/parser.ts'
 import { validate } from '../../src/dsl/validate.ts'
@@ -22,7 +22,7 @@ describe('архив этапа 5', () => {
       let text = extractHistoricalMarkdown(run.output)
       const diagnostic = validate(text).find((item) => item.code === 'unclosed-frontmatter' && item.fix)
       if (diagnostic) {
-        text = applyFix(text, diagnostic)
+        text = applyTextChange(text, fixChange(diagnostic))
         repaired++
       }
       expect(parseDocument(text).frontmatter, run.name).not.toBeNull()

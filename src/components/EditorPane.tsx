@@ -2,7 +2,7 @@ import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState
 import { setDiagnostics } from '@codemirror/lint'
 import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { frontmatterFieldChange } from '../dsl/frontmatterEdit'
+import { frontmatterFieldChange } from '../dsl/textEdit'
 import type { Diagnostic } from '../dsl/types'
 import { historyEdit } from '../editor/historyEdit'
 import { imageDrop } from '../editor/imageDrop'

@@ -1,4 +1,4 @@
-import type { LineCol } from './types.ts'
+import type { LineCol, Range } from './types.ts'
 
 /** Смещения начала каждой строки. Строки делятся по `\n`, так что `\r` из CRLF остаётся в конце строки. */
 export function lineStarts(text: string): number[] {
@@ -23,4 +23,17 @@ export function offsetToLineCol(text: string, offset: number, starts = lineStart
   }
 
   return { line: low + 1, column: pos - starts[low] + 1 }
+}
+
+
+/** Конец строки перед LF, включая CR при CRLF. */
+export function lineEnd(text: string, offset: number): number {
+  const newline = text.indexOf('\n', offset)
+  return newline === -1 ? text.length : newline
+}
+
+export function lineAt(text: string, offset: number): Range {
+  const from = offset > 0 ? text.lastIndexOf('\n', offset - 1) + 1 : 0
+  const to = lineEnd(text, offset)
+  return { from, to: text[to - 1] === '\r' ? to - 1 : to }
 }

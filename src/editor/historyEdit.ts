@@ -2,7 +2,7 @@
 // целиком и не склеивает с соседним набором. Выделение сдвигается вместе с текстом, прокрутка не меняется.
 import { isolateHistory } from '@codemirror/commands'
 import type { TransactionSpec } from '@codemirror/state'
-import type { TextChange } from '../dsl/frontmatterEdit'
+import type { TextChange } from '../dsl/textEdit'
 
 export function historyEdit(change: TextChange, userEvent: string): TransactionSpec {
   return { changes: change, userEvent, annotations: isolateHistory.of('full') }

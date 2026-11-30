@@ -1,22 +1,11 @@
 // Парсер DSL: текст → дерево разбора (AST) с позициями каждого узла.
 // Правила разбора совпадают со старым src/lib/parser.ts (секции, `##` без названия, блоки `:::`),
 // чтобы CardData не менялся; позиции нужны валидатору и редактору.
-import { isMap, isNode, isScalar, parseDocument as parseYamlDocument } from 'yaml'
 import type { TableData } from '../types/card.ts'
-import type {
-  BlockFieldNode,
-  BlockItemNode,
-  BlockNode,
-  DocumentNode,
-  FrontmatterField,
-  FrontmatterNode,
-  SectionNode,
-  SourceLine,
-} from './ast.ts'
+import type { BlockFieldNode, BlockItemNode, BlockNode, DocumentNode, SectionNode, SourceLine } from './ast.ts'
+import { parseFrontmatter } from './frontmatter.ts'
 import { parseHoursLine } from './hours.ts'
 import type { Range } from './types.ts'
-
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
 
 /** Маркер «куска» секции: `##` без названия превращается в разделитель. */
 const SECTION_DIVIDER = '***'
@@ -38,48 +27,6 @@ function trimmedRange(line: SourceLine, index: number, part: string): Range {
   return { from, to: from + part.trim().length }
 }
 
-function parseFrontmatter(text: string): { frontmatter: FrontmatterNode | null; bodyFrom: number } {
-  const match = text.match(FRONTMATTER)
-  if (!match) return { frontmatter: null, bodyFrom: 0 }
-
-  const yamlText = match[1]
-  const yamlFrom = text.startsWith('---\r\n') ? 5 : 4
-  const bodyFrom = text.length - match[2].length
-  const head = text.slice(0, bodyFrom)
-  const to = bodyFrom - (head.endsWith('\r\n') ? 2 : head.endsWith('\n') ? 1 : 0)
-
-  const yaml = parseYamlDocument(yamlText)
-  const errors = yaml.errors.map((error) => ({
-    from: yamlFrom + error.pos[0],
-    to: yamlFrom + error.pos[1],
-    code: error.code,
-    message: error.message,
-  }))
-
-  let data: Record<string, unknown> = {}
-  if (!errors.length) {
-    const js: unknown = yaml.toJS()
-    if (js && typeof js === 'object' && !Array.isArray(js)) data = js as Record<string, unknown>
-  }
-
-  const fields: FrontmatterField[] = []
-  if (isMap(yaml.contents)) {
-    for (const pair of yaml.contents.items) {
-      if (!isScalar(pair.key) || !pair.key.range) continue
-      const value = pair.value
-      const empty = !isNode(value) || !value.range || (isScalar(value) && value.value === null && value.range[0] === value.range[1])
-      fields.push({
-        key: String(pair.key.value),
-        keyRange: { from: yamlFrom + pair.key.range[0], to: yamlFrom + pair.key.range[1] },
-        valueRange: empty ? null : { from: yamlFrom + value.range![0], to: yamlFrom + value.range![1] },
-        value: isNode(value) ? value.toJS(yaml) : value,
-      })
-    }
-  }
-
-  return { frontmatter: { from: 0, to, yamlFrom, yaml, data, fields, errors }, bodyFrom }
-}
-
 /** Разбивает строки тела блока на элементы (по пустым строкам) и поля `key: value`. */
 function parseItems(lines: SourceLine[], singleItem = false): BlockItemNode[] {
   const items: BlockItemNode[] = []
@@ -98,18 +45,15 @@ function parseItems(lines: SourceLine[], singleItem = false): BlockItemNode[] {
 
     const lineRange = trimmedRange(line, 0, line.text)
     if (!item) {
-      item = { from: lineRange.from, to: lineRange.to, fields: [], stray: [] }
+      item = { from: lineRange.from, fields: [], stray: [] }
       items.push(item)
     }
-    item.to = lineRange.to
 
     const match = trimmed.match(FIELD_LINE)
     if (match) {
       const keyFrom = lineRange.from
       const valueIndex = leadingSpaces(line.text) + trimmed.length - match[2].length
       field = {
-        from: keyFrom,
-        to: lineRange.to,
         key: match[1].toLowerCase(),
         keyRange: { from: keyFrom, to: keyFrom + match[1].length },
         value: match[2].trim(),
@@ -120,7 +64,6 @@ function parseItems(lines: SourceLine[], singleItem = false): BlockItemNode[] {
       const wasEmpty = !field.value
       field.value = wasEmpty ? trimmed : `${field.value} ${trimmed}`
       field.valueRange = { from: wasEmpty ? lineRange.from : field.valueRange.from, to: lineRange.to }
-      field.to = lineRange.to
     } else {
       item.stray.push(lineRange)
     }
@@ -130,35 +73,24 @@ function parseItems(lines: SourceLine[], singleItem = false): BlockItemNode[] {
 }
 
 function openBlock(line: SourceLine, match: RegExpMatchArray): BlockNode {
-  const nameIndex = line.text.indexOf(match[1], 3)
-  const attrsIndex = line.text.length - match[2].length
-  const attrsRange = trimmedRange(line, attrsIndex, match[2])
+  const from = line.from + line.text.indexOf(match[1], 3)
   return {
-    from: line.from,
-    to: line.to,
     name: match[1].toLowerCase(),
-    nameRange: { from: line.from + nameIndex, to: line.from + nameIndex + match[1].length },
+    nameRange: { from, to: from + match[1].length },
     attrs: match[2].trim(),
-    attrsRange,
     openRange: { from: line.from, to: line.to },
     closeRange: null,
-    bodyRange: { from: line.to + 1, to: line.to + 1 },
     items: [],
     lines: [],
   }
 }
 
-function closeBlock(node: BlockNode, close: SourceLine | null, end: number): void {
-  const body = node.lines
-  node.closeRange = close ? { from: close.from, to: close.to } : null
-  node.to = close ? close.to : end
-  node.bodyRange = body.length
-    ? { from: body[0].from, to: body[body.length - 1].to }
-    : { from: Math.min(node.openRange.to + 1, node.to), to: Math.min(node.openRange.to + 1, node.to) }
-  if (node.name === 'hours') {
-    node.hours = body.filter((line) => line.text.trim()).map((line) => ({ line, result: parseHoursLine(line.text) }))
-  } else if (node.name !== 'code' && node.name !== 'contacts') {
-    node.items = parseItems(body, node.name === 'map')
+function closeBlock(block: BlockNode, close?: SourceLine): void {
+  if (close) block.closeRange = { from: close.from, to: close.to }
+  if (block.name === 'hours') {
+    block.hours = block.lines.filter((line) => line.text.trim()).map((line) => ({ line, result: parseHoursLine(line.text) }))
+  } else if (block.name !== 'code' && block.name !== 'contacts') {
+    block.items = parseItems(block.lines, block.name === 'map')
   }
 }
 
@@ -191,112 +123,70 @@ function parseTable(source: readonly string[]): TableData | undefined {
   return { headers, rows }
 }
 
-interface OpenSection {
-  node: SectionNode
-  lines: string[]
-}
-
 function parseSections(text: string, bodyFrom: number, invalidHeadings: Range[]): SectionNode[] {
   const sections: SectionNode[] = []
-  let section: OpenSection | null = null
-  let block: BlockNode | null = null
+  let section: SectionNode | undefined
+  let block: BlockNode | undefined
+  let content: string[] = []
   let offset = bodyFrom
-
-  const start = (line: SourceLine, title: string, heading: boolean, titleRange: Range | null = null): OpenSection => ({
-    node: {
-      from: line.from,
-      to: line.to,
-      title,
-      headingRange: heading ? { from: line.from, to: line.to } : null,
-      titleRange,
-      content: '',
-      blocks: [],
-    },
-    lines: [],
-  })
 
   const flush = () => {
     if (!section) return
-    section.node.content = section.lines.join('\n').trim()
-    section.node.table = parseTable(section.lines)
-    sections.push(section.node)
-    section = null
+    section.content = content.join('\n').trim()
+    section.table = parseTable(content)
+    sections.push(section)
+    content = []
   }
 
   for (const raw of text.slice(bodyFrom).split('\n')) {
-    const lineText = raw.replace(/\r$/, '')
-    const line: SourceLine = { text: lineText, from: offset, to: offset + lineText.length }
+    const value = raw.replace(/\r$/, '')
+    const line = { text: value, from: offset, to: offset + value.length }
     offset += raw.length + 1
 
-    // Внутри :::code / :::accordion / :::cards заголовки не ищем
-    if (block && section) {
-      section.lines.push(line.text)
-      section.node.to = line.to
-      if (FENCE_CLOSE.test(line.text)) {
-        closeBlock(block, line, line.to)
-        block = null
+    if (block) {
+      content.push(value)
+      if (FENCE_CLOSE.test(value)) {
+        closeBlock(block, line)
+        block = undefined
       } else {
         block.lines.push(line)
       }
       continue
     }
 
-    const firstContent = /^\s+:::/.test(line.text) && (!section || section.lines.every((value) => !value.trim()))
-    const fence = (firstContent ? line.text.trimStart() : line.text).match(FENCE_OPEN)
-    if (fence) {
-      section ??= start(line, '', false)
-      section.lines.push(line.text)
-      section.node.to = line.to
-      block = openBlock(line, fence)
-      section.node.blocks.push(block)
+    const heading = value.match(SECTION_HEADING)
+    if (heading) {
+      const title = (heading[1] ?? '').trim()
+      if (title || !section) {
+        flush()
+        section = { from: line.from, title, content: '', blocks: [] }
+      } else {
+        content.push(SECTION_DIVIDER)
+      }
       continue
     }
-
-    if (/^##[^\s#]/.test(line.text)) {
-      invalidHeadings.push({ from: line.from, to: line.from + line.text.trimEnd().length })
+    if (/^##[^\s#]/.test(value)) {
+      invalidHeadings.push({ from: line.from, to: line.from + value.trimEnd().length })
     }
-    const heading = line.text.match(SECTION_HEADING)
-    const headingTitle = heading ? (heading[1] ?? '').trim() : null
 
-    if (headingTitle) {
-      // ## Название — начинаем новую секцию
-      flush()
-      section = start(line, headingTitle, true, trimmedRange(line, line.text.length - heading![1].length, heading![1]))
-    } else if (headingTitle === '') {
-      // ## без названия — «кусок» раздела: содержимое остаётся в текущей секции
-      if (section) {
-        section.lines.push(SECTION_DIVIDER)
-        section.node.to = line.to
-      } else {
-        section = start(line, '', true)
-      }
-    } else {
-      // обычная строка: текст до первого ## тоже сохраняем (безымянный блок)
-      if (!section && line.text.trim()) section = start(line, '', false)
-      if (section) {
-        section.lines.push(line.text)
-        section.node.to = line.to
-      }
+    if (!section && !value.trim()) continue
+    section ??= { from: line.from, title: '', content: '', blocks: [] }
+    const first = /^\s+:::/.test(value) && !content.some((line) => line.trim())
+    content.push(value)
+    const fence = (first ? value.trimStart() : value).match(FENCE_OPEN)
+    if (fence) {
+      block = openBlock(line, fence)
+      section.blocks.push(block)
     }
   }
 
-  // Незакрытый ::: тянется до конца документа
-  if (block) closeBlock(block, null, text.length)
+  if (block) closeBlock(block)
   flush()
   return sections
 }
 
-/** Разбирает текст DSL в дерево с позициями. Не бросает исключений и не проверяет смысл — это делает validate(). */
 export function parseDocument(text: string): DocumentNode {
-  const { frontmatter, bodyFrom } = parseFrontmatter(text)
+  const frontmatter = parseFrontmatter(text)
   const invalidHeadings: Range[] = []
-  return {
-    from: 0,
-    to: text.length,
-    text,
-    frontmatter,
-    bodyFrom,
-    sections: parseSections(text, bodyFrom, invalidHeadings),
-    invalidHeadings,
-  }
+  return { text, frontmatter, sections: parseSections(text, frontmatter?.end ?? 0, invalidHeadings), invalidHeadings }
 }

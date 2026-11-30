@@ -1,7 +1,7 @@
 import { history, undo } from '@codemirror/commands'
 import { EditorSelection, EditorState, type Transaction, type TransactionSpec } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
-import { frontmatterFieldChange } from '../../src/dsl/frontmatterEdit'
+import { frontmatterFieldChange } from '../../src/dsl/textEdit'
 import { historyEdit } from '../../src/editor/historyEdit'
 
 const TEXT = '---\nname: Барбершоп\nphone: +7 900 000-00-00\n---\n\n## О нас\nСтрижём.\n'

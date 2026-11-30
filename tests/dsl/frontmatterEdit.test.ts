@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseCardMarkdown } from '../../src/lib/parser.ts'
 import { templateMarkdown, TEMPLATES } from '../../src/data/templates/index.ts'
-import { applyTextChange, frontmatterFieldChange } from '../../src/dsl/frontmatterEdit.ts'
+import { applyTextChange, frontmatterFieldChange } from '../../src/dsl/textEdit.ts'
 import { validate } from '../../src/dsl/validate.ts'
 
 const PHOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ'

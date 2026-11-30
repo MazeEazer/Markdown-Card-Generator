@@ -103,17 +103,6 @@ export function parseHoursLine(line: string): HoursLineResult {
   return { ok: true, row: { days, ...time } }
 }
 
-/** Строки блока → часы работы (непонятные строки пропускаются — о них предупреждает валидатор). */
-export function parseHoursBody(body: string): HoursRow[] {
-  return body
-    .split(/\r?\n/)
-    .filter((line) => line.trim())
-    .flatMap((line) => {
-      const result = parseHoursLine(line)
-      return result.ok ? [result.row] : []
-    })
-}
-
 /** [0,1,2,3,4] → «пн–пт», [0,2,4] → «пн, ср, пт», все дни → «ежедневно». */
 export function formatDays(days: number[]): string {
   if (days.length === 7) return 'ежедневно'

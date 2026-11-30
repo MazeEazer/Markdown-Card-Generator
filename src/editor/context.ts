@@ -1,7 +1,7 @@
 // Где в документе стоит курсор: шапка или тело, какой блок открыт, под каким ключом шапки строка.
 // Общее для автодополнения и справки при наведении.
 import type { z } from 'zod'
-import { unwrap } from '../dsl/rules/helpers'
+import { unwrap } from '../dsl/schema/fields'
 import { FRONTMATTER_ALIASES } from '../dsl/schema/frontmatter'
 import { type DslState, stateAfterLines } from './language'
 

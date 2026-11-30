@@ -4,7 +4,8 @@ import { parseAccent } from '../cardData.ts'
 import { contrast, MIN_TEXT_CONTRAST, readableAccent } from '../color.ts'
 import type { Diagnostic } from '../types.ts'
 import type { Rule } from '../validate.ts'
-import { lineAt, yamlValue } from './helpers.ts'
+import { yamlValue } from '../frontmatter.ts'
+import { lineAt } from '../position.ts'
 
 const CANONICAL = /^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$/
 
@@ -18,10 +19,9 @@ export const accentBackgrounds: Record<string, { color: string; label: string }>
   noir: { color: '#14141f', label: 'тёмном' },
 }
 
-export const accentRule: Rule = ({ text, ast }) => {
-  const frontmatter = ast.frontmatter
+export const accentRule: Rule = ({ text, frontmatter }) => {
   const field = frontmatter?.fields.find((f) => f.key === 'accent')
-  if (!frontmatter || frontmatter.errors.length || !field) return []
+  if (!frontmatter || frontmatter.yaml.errors.length || !field) return []
 
   if (!field.valueRange) {
     const line = lineAt(text, field.keyRange.from)
@@ -42,9 +42,9 @@ export const accentRule: Rule = ({ text, ast }) => {
     ]
   }
 
-  const value = String(yamlValue(frontmatter.yaml.get('accent', true) as never) ?? '').trim()
+  const value = String(yamlValue(field.node) ?? '').trim()
   if (CANONICAL.test(value)) {
-    const theme = String(yamlValue(frontmatter.yaml.get('theme', true) as never) ?? '').trim()
+    const theme = String(yamlValue(frontmatter.fields.find((field) => field.key === 'theme')?.node ?? null) ?? '').trim()
     const background = accentBackgrounds[theme]
     if (value === 'auto' || !background) return []
     const ratio = contrast(value, background.color)

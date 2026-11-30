@@ -2,6 +2,7 @@
 // без изменений; новые поля бизнеса (phone, contacts, ...) читаются из исходного текста YAML.
 import { isMap, isScalar, type Document } from 'yaml'
 import type { CardContacts, CardData, CardLink, ParseResult, ThemeName } from '../types/card.ts'
+import { yamlValue } from './frontmatter.ts'
 import type { DocumentNode, FrontmatterNode, SectionNode } from './ast.ts'
 import { CONTACT_NAMES, THEME_NAMES } from './schema/frontmatter.ts'
 import { buildSection } from './sections.ts'
@@ -22,7 +23,6 @@ function parseLinks(raw: unknown): CardLink[] {
 function parseTheme(raw: unknown): CardData['theme'] {
   if (typeof raw !== 'string') return 'auto'
   const normalized = raw.split('#')[0].toLowerCase().trim()
-  if (normalized === 'auto') return 'auto'
   return THEME_NAMES.includes(normalized as ThemeName) ? (normalized as ThemeName) : 'auto'
 }
 
@@ -36,19 +36,9 @@ export function parseAccent(raw: unknown): string {
     .trim()
     .toLowerCase()
 
-  if (value === 'auto' || !value) return 'auto'
-
   const hex = value.replace('#', '')
-  if (/^[0-9a-f]{3}$/.test(hex)) {
-    return `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`
-  }
-  if (/^[0-9a-f]{4}$/.test(hex)) {
-    return `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`
-  }
-  if (/^[0-9a-f]{6}$/.test(hex)) return `#${hex}`
-  if (/^[0-9a-f]{8}$/.test(hex)) return `#${hex.slice(0, 6)}`
-
-  return 'auto'
+  if (/^[0-9a-f]{3,4}$/.test(hex)) return `#${[...hex.slice(0, 3)].map((digit) => digit + digit).join('')}`
+  return /^(?:[0-9a-f]{6}|[0-9a-f]{8})$/.test(hex) ? `#${hex.slice(0, 6)}` : 'auto'
 }
 
 /**
@@ -58,7 +48,7 @@ export function parseAccent(raw: unknown): string {
 function scalarText(yaml: Document, path: string[]): string | undefined {
   const node = yaml.getIn(path, true)
   if (!isScalar(node) || node.value === null || node.value === undefined) return undefined
-  const text = (node.type === 'PLAIN' && node.source !== undefined ? node.source : String(node.value)).trim()
+  const text = String(yamlValue(node)).trim()
   return text || undefined
 }
 
@@ -129,7 +119,7 @@ export function visibleSections(ast: DocumentNode): SectionNode[] {
 export function previewTargets(ast: DocumentNode): { header: number; sections: number[] } {
   const name = ast.frontmatter?.fields.find((field) => field.key === 'name')
   return {
-    header: name?.keyRange.from ?? ast.frontmatter?.from ?? 0,
+    header: name?.keyRange.from ?? 0,
     sections: visibleSections(ast).map((section) => section.from),
   }
 }

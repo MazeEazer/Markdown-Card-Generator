@@ -3,9 +3,9 @@ import { BLOCKS } from './blocks.ts'
 import { frontmatterSchema } from './frontmatter.ts'
 
 // Весь документ в виде JSON — для AI-режима «JSON по схеме» (этап 5): нейросеть заполняет данные,
-// fromJson.ts превращает их в CardData, serialize.ts — в разметку. Поля блоков — те же, что в blocks.ts.
+// serialize.ts превращает их в разметку. Поля блоков — те же, что в blocks.ts.
 
-const title = z.string().meta({ description: 'Название раздела', examples: ['Цены'] })
+const title = z.string().meta({ description: 'Название раздела' })
 
 const sectionSchema = z.discriminatedUnion('type', [
   z
@@ -19,8 +19,8 @@ const sectionSchema = z.discriminatedUnion('type', [
     .strictObject({
       type: z.literal('table'),
       title,
-      headers: z.array(z.string()).meta({ description: 'Заголовки столбцов', examples: [['Услуга', 'Цена']] }),
-      rows: z.array(z.array(z.string())).meta({ description: 'Строки таблицы', examples: [[['Стрижка', '1500']]] }),
+      headers: z.array(z.string()).meta({ description: 'Заголовки столбцов' }),
+      rows: z.array(z.array(z.string())).meta({ description: 'Строки таблицы' }),
     })
     .meta({ description: 'Таблица, например цены' }),
   z
@@ -54,7 +54,7 @@ const sectionSchema = z.discriminatedUnion('type', [
       title,
       lines: z
         .array(z.string())
-        .meta({ description: BLOCKS.hours.body, examples: [['пн–пт: 10:00–20:00', 'сб: 11:00–18:00', 'вс: выходной']] }),
+        .meta({ description: BLOCKS.hours.body }),
     })
     .meta({ description: BLOCKS.hours.description }),
   z

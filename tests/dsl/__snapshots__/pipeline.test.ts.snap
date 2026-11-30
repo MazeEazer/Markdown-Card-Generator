@@ -1,0 +1,285 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`контрольный ответ: Барбершоп в Самаре. Стрижка 1500р. С 10… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "phone-format",
+    "ungrounded-contact",
+    "ungrounded-contact",
+    "price-not-number",
+    "ungrounded-number",
+    "city-filled",
+    "map-no-address",
+    "empty-block",
+  ],
+  "markdown": "---
+name: Барбершоп
+city: Самара
+contacts:
+  telegram: https://t.me/probe_barber
+---
+
+## Цены
+:::services
+title: Стрижка
+price: 1500
+:::
+
+## Часы
+:::hours
+ежедневно: 10:00–20:00
+:::
+",
+}
+`;
+
+exports[`контрольный ответ: Груминг: стрижка собак и кошек, Самара.… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "city-filled",
+  ],
+  "markdown": "---
+name: Груминг
+business: barbershop
+phone: +7 999 000-33-45
+city: Самара
+---
+
+## О нас
+Стрижка собак и кошек.
+",
+}
+`;
+
+exports[`контрольный ответ: Кофейня «Зерно», Самара. Кофе 200. Звон… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "city-filled",
+    "ungrounded-phrase",
+    "ungrounded-phrase",
+  ],
+  "markdown": "---
+name: Зерно
+phone: +7 999 123-45-67
+city: Самара
+---
+
+## О нас
+Уютная кофейня.
+
+## Услуги
+:::services
+title: Кофе с собой
+price: 200
+description: Опыт бариста — 10 лет.
+:::
+",
+}
+`;
+
+exports[`контрольный ответ: Маникюр тольятти 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "json-null-field",
+    "placeholder-value",
+    "placeholder-value",
+    "placeholder-value",
+    "placeholder-value",
+    "city-filled",
+    "empty-block",
+  ],
+  "markdown": "---
+name: Маникюр Тольятти
+city: Тольятти
+---
+
+## Услуги
+:::services
+title: Педикюр
+:::
+",
+}
+`;
+
+exports[`контрольный ответ: Мастер маникюра Лена, Самара. Маникюр 1… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "city-filled",
+  ],
+  "markdown": "---
+name: Лена
+business: nails
+phone: +7 999 000-33-44
+city: Самара
+---
+
+## Контакты
+:::contacts
+:::
+
+## Прайс
+:::services
+title: Маникюр
+price: 1500
+:::
+
+## Кто я
+Мастер маникюра.
+",
+}
+`;
+
+exports[`контрольный ответ: Репетитор 1`] = `
+{
+  "errors": [
+    "json-schema",
+  ],
+  "fixes": undefined,
+  "markdown": undefined,
+}
+`;
+
+exports[`контрольный ответ: Репетитор Анна 1`] = `
+{
+  "errors": [
+    "json-schema",
+  ],
+  "fixes": undefined,
+  "markdown": undefined,
+}
+`;
+
+exports[`контрольный ответ: Репетитор Анна, Самара. Звоните 8-999-1… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "ungrounded-review",
+    "ungrounded-review",
+    "ungrounded-review",
+    "ungrounded-review",
+    "city-filled",
+  ],
+  "markdown": "---
+name: Анна
+phone: +7 999 123-45-67
+city: Самара
+---
+
+## Отзывы
+:::reviews
+text: Сдала ЕГЭ на 92
+:::
+",
+}
+`;
+
+exports[`контрольный ответ: Студия «Лапки», Тольятти. Маникюр 1800.… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "placeholder-stripped",
+    "empty-field",
+    "phone-format",
+    "phone-format",
+    "ungrounded-contact",
+    "city-filled",
+  ],
+  "markdown": "---
+name: Лапки
+phone: +7 937 111-22-33
+city: Тольятти
+contacts:
+  telegram: lapki_tlt
+---
+
+## Услуги
+:::services
+title: Маникюр
+price: 1800
+:::
+",
+}
+`;
+
+exports[`контрольный ответ: Студия маникюра «Лапки» в Самаре, ул. Л… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "json-null-field",
+    "json-null-field",
+    "ungrounded-contact",
+    "map-added",
+  ],
+  "markdown": "---
+name: Лапки
+address: ул. Ленинградская, 40
+city: Самара
+---
+
+## Услуги
+:::services
+title: Маникюр
+price: 900
+:::
+
+## Как добраться
+:::map
+:::
+
+## Контакты
+:::contacts
+:::
+",
+}
+`;
+
+exports[`контрольный ответ: Студия маникюра «Лапки», Самара. Есть п… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "ungrounded-amenity-text",
+    "ungrounded-amenity",
+    "city-filled",
+  ],
+  "markdown": "---
+name: Лапки
+phone: +7 999 000-11-22
+city: Самара
+---
+
+## Удобства
+:::amenities
+key: parking
+
+key: card
+:::
+",
+}
+`;
+
+exports[`контрольный ответ: Фотограф Олег, Тула. Звоните 8-999-000-… 1`] = `
+{
+  "errors": [],
+  "fixes": [
+    "city-filled",
+  ],
+  "markdown": "---
+name: Фотограф Олег
+title: Тула
+theme: minimal
+accent: "#8e44ad"
+business: photographer
+phone: +7 999 000-44-55
+city: Тула
+---
+
+## Обо мне
+Фотограф Олег.
+",
+}
+`;

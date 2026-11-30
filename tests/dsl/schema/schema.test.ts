@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import type { ThemeName } from '../../../src/types/card.ts'
 import { parseDocument } from '../../../src/dsl/parser.ts'
-import { BLOCK_NAMES, BLOCKS } from '../../../src/dsl/schema/blocks.ts'
-import { contactsSchema, FRONTMATTER_EXAMPLE, frontmatterSchema, THEME_NAMES } from '../../../src/dsl/schema/frontmatter.ts'
+import { blockExample, BLOCK_NAMES, BLOCKS } from '../../../src/dsl/schema/blocks.ts'
+import { contactsSchema, frontmatterSchema, THEME_NAMES } from '../../../src/dsl/schema/frontmatter.ts'
+import { FRONTMATTER_EXAMPLE } from '../../fixtures/frontmatter.ts'
 import { ICON_NAMES, iconSchema } from '../../../src/dsl/schema/icons.ts'
 
 /** Описание поля из .meta(), с учётом обёртки .optional(). */
@@ -71,13 +72,13 @@ describe('схема: блоки', () => {
     const block = BLOCKS[name]
     expect(block.label).toMatch(/[а-яё]/i)
     expect(block.description).toMatch(/[а-яё]/i)
-    const fields = [...allFields(block.attrs.shape), ...(block.item ? allFields(block.item.shape) : [])]
+    const fields = [...("attrs" in block ? allFields(block.attrs.shape) : []), ...(block.item ? allFields(block.item.shape) : [])]
     for (const [path, field] of fields) expect(descriptionOf(field), `${name}.${path}`).toMatch(/[а-яё]/i)
   })
 
   it.each(BLOCK_NAMES)('%s: пример разбирается в этот блок, элементы проходят схему', (name) => {
     const block = BLOCKS[name]
-    const blocks = parseDocument(block.example).sections.flatMap((section) => section.blocks)
+    const blocks = parseDocument(blockExample(name)).sections.flatMap((section) => section.blocks)
     expect(blocks.map((b) => [b.name, b.closeRange !== null])).toEqual([[name, true]])
 
     if (!block.item) return
@@ -118,7 +119,7 @@ describe('JSON Schema (для режима «JSON по схеме» в этап�
 
   it.each(BLOCK_NAMES)('строится для блока %s', (name) => {
     const block = BLOCKS[name]
-    expect(() => z.toJSONSchema(block.attrs)).not.toThrow()
+    if ("attrs" in block) expect(() => z.toJSONSchema(block.attrs)).not.toThrow()
     if (block.item) {
       const first = Object.keys(block.item.shape)[0]
       expect(z.toJSONSchema(block.item)).toHaveProperty(`properties.${first}.description`)

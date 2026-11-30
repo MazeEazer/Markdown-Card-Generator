@@ -1,12 +1,16 @@
 import { isMap, isScalar, isSeq } from 'yaml'
 import { z } from 'zod'
-import type { BlockFieldNode, DocumentNode, FrontmatterNode } from '../ast.ts'
+import type { BlockFieldNode, BlockNode, FrontmatterNode, FrontmatterField } from '../ast.ts'
+import { yamlFields, yamlValue } from '../frontmatter.ts'
 import { AMENITY_ALIASES, AMENITY_KEYS } from '../schema/amenities.ts'
+import { enumOptions, unwrap } from '../schema/fields.ts'
 import { BLOCKS, type BlockName } from '../schema/blocks.ts'
 import { CONTACT_ALIASES, CONTACT_NAMES, contactsSchema, FRONTMATTER_ALIASES, frontmatterSchema, linkSchema } from '../schema/frontmatter.ts'
 import { suggest } from '../suggest.ts'
 import type { Diagnostic, DiagnosticFix, Range } from '../types.ts'
-import { didYouMean, enumOptions, lineAt, type TextField, unwrap, yamlPairs, yamlValue } from './helpers.ts'
+import { checkItemDetail } from './blockDetails.ts'
+import { lineAt } from '../position.ts'
+import { didYouMean, type TextField } from './helpers.ts'
 
 /** Похоже на адрес сайта без https:// — `example.ru`, `t.me/ivan`. */
 const BARE_DOMAIN = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/
@@ -48,14 +52,14 @@ function explain(key: string, value: unknown, schema: z.ZodType): { message: str
 
 function checkValue(key: string, value: unknown, schema: z.ZodType | undefined, range: Range | null): Diagnostic[] {
   if (!schema || !range || value === undefined || value === '') return []
-  if (unwrap(schema).safeParse(value).success) return []
+  if (schema.safeParse(value).success) return []
   return [{ ...range, severity: 'warning', code: 'invalid-value', ...explain(key, value, schema) }]
 }
 
 /** Поле элемента блока, которого нет в схеме. Частый случай — продолжение текста, начавшееся со «слова:». */
 function unknownBlockField(field: BlockFieldNode, previous: boolean, text: string, block: string, known: string[]): Diagnostic {
   const base = { ...field.keyRange, severity: 'warning' as const, code: 'unknown-field' }
-  const lineText = text.slice(field.from, lineAt(text, field.from).to)
+  const lineText = text.slice(field.keyRange.from, lineAt(text, field.keyRange.from).to)
 
   const suggestion = suggest(field.key, known)
   if (suggestion) {
@@ -85,15 +89,15 @@ export interface CheckedFields {
 }
 
 function checkYamlFields(
-  frontmatter: FrontmatterNode, node: unknown, schema: z.ZodObject, where: string, fields: CheckedFields, aliases?: Record<string, string>,
+  pairs: FrontmatterField[], offset: number, schema: z.ZodObject, where: string, fields: CheckedFields, aliases?: Record<string, string>,
 ): Diagnostic[] {
   const shape = schema.shape as Record<string, z.ZodType>
   const known = Object.keys(shape)
   const root = schema === frontmatterSchema
   const map = root ? fields.root : schema === contactsSchema ? fields.contacts : null
 
-  return yamlPairs(frontmatter, node).flatMap((pair): Diagnostic[] => {
-    const scalar = isScalar(pair.value) ? yamlValue(pair.value) : undefined
+  return pairs.flatMap((pair): Diagnostic[] => {
+    const scalar = isScalar(pair.node) ? yamlValue(pair.node) : undefined
     if (map && pair.valueRange && scalar !== undefined && typeof scalar !== 'object') {
       const text = String(scalar).trim()
       if (text) map.set(pair.key, { value: text, valueRange: pair.valueRange })
@@ -113,11 +117,11 @@ function checkYamlFields(
       return [{ ...base, message }]
     }
     if (!pair.valueRange || (root && pair.key === 'accent')) return []
-    if (root && pair.key === 'contacts' && isMap(pair.value)) {
-      return checkYamlFields(frontmatter, pair.value, contactsSchema, 'в contacts', fields, CONTACT_ALIASES)
+    if (root && pair.key === 'contacts' && isMap(pair.node)) {
+      return checkYamlFields(yamlFields(pair.node, offset), offset, contactsSchema, 'в contacts', fields, CONTACT_ALIASES)
     }
-    if (root && pair.key === 'links' && isSeq(pair.value)) {
-      return pair.value.items.flatMap((link) => checkYamlFields(frontmatter, link, linkSchema, 'в ссылке', fields))
+    if (root && pair.key === 'links' && isSeq(pair.node)) {
+      return pair.node.items.flatMap((link) => checkYamlFields(yamlFields(link, offset), offset, linkSchema, 'в ссылке', fields))
     }
     if (root && (pair.key === 'links' || pair.key === 'contacts')) {
       return [{
@@ -127,71 +131,73 @@ function checkYamlFields(
           : 'Ссылки пишутся списком: каждая с новой строки, начиная с «- label: …»',
       }]
     }
-    return checkValue(pair.key, isScalar(pair.value) ? scalar : yamlValue(pair.value), shape[pair.key], pair.valueRange)
+    return checkValue(pair.key, isScalar(pair.node) ? scalar : yamlValue(pair.node), shape[pair.key], pair.valueRange)
   })
 }
 
-function checkItems(ast: DocumentNode): Diagnostic[] {
+export function checkBlockFields(block: BlockNode, text: string, serviceTitles: Set<string>): Diagnostic[] {
   const diagnostics: Diagnostic[] = []
-  for (const block of ast.sections.flatMap(({ blocks }) => blocks)) {
-    if (!Object.hasOwn(BLOCKS, block.name)) continue
-    const item = BLOCKS[block.name as BlockName].item
-    if (!item) continue
-    const shape = item.shape as Record<string, z.ZodType>
-    const keys = Object.keys(shape)
-    const required = keys.filter((key) => !(shape[key] instanceof z.ZodOptional))
-    for (const element of block.items) {
-      const seen = new Set<string>()
-      for (const [index, field] of element.fields.entries()) {
-        const key = field.key
-        if (!Object.hasOwn(shape, key)) {
-          diagnostics.push(unknownBlockField(field, index > 0, ast.text, block.name, keys))
+  if (!Object.hasOwn(BLOCKS, block.name)) return []
+  const schema = BLOCKS[block.name as BlockName].item
+  if (!schema) return []
+  const duplicates = block.name === 'services' ? serviceTitles : new Set<string>()
+  const shape = schema.shape as Record<string, z.ZodType>
+  const keys = Object.keys(shape)
+  const required = keys.filter((key) => !(shape[key] instanceof z.ZodOptional))
+  for (const element of block.items) {
+    const seen = new Set<string>()
+    for (const [index, field] of element.fields.entries()) {
+      const key = field.key
+      if (!Object.hasOwn(shape, key)) {
+        diagnostics.push(unknownBlockField(field, index > 0, text, block.name, keys))
+        continue
+      }
+      const repeated = seen.has(key)
+      if (repeated) {
+        diagnostics.push({
+          ...field.keyRange, severity: 'warning', code: 'duplicate-field',
+          message: `Поле «${key}» уже есть в этом элементе — первое значение пропадёт. Если это следующий элемент, отделите его пустой строкой`,
+        })
+      }
+      seen.add(key)
+      if (block.name === 'amenities' && key === 'key') {
+        if (field.value && !shape[key].safeParse(field.value).success) {
+          const suggestion = suggest(field.value, AMENITY_KEYS, AMENITY_ALIASES)
+          const { hint, fix } = suggestion ? didYouMean(suggestion) : { hint: `Можно: ${AMENITY_KEYS.join(', ')}`, fix: undefined }
+          diagnostics.push({
+            ...field.valueRange, severity: 'error', code: 'amenity-unknown-key',
+            message: `Неизвестное удобство «${field.value}». ${hint}`, fix,
+          })
           continue
         }
-        if (seen.has(key)) {
-          diagnostics.push({
-            ...field.keyRange, severity: 'warning', code: 'duplicate-field',
-            message: `Поле «${key}» уже есть в этом элементе — первое значение пропадёт. Если это следующий элемент, отделите его пустой строкой`,
-          })
-        }
-        seen.add(key)
-        if (block.name === 'amenities' && key === 'key') {
-          if (field.value && !shape[key].safeParse(field.value).success) {
-            const suggestion = suggest(field.value, AMENITY_KEYS, AMENITY_ALIASES)
-            const { hint, fix } = suggestion ? didYouMean(suggestion) : { hint: `Можно: ${AMENITY_KEYS.join(', ')}`, fix: undefined }
-            diagnostics.push({
-              ...field.valueRange, severity: 'error', code: 'amenity-unknown-key',
-              message: `Неизвестное удобство «${field.value}». ${hint}`, fix,
-            })
-          }
-        } else {
-          diagnostics.push(...checkValue(key, field.value, shape[key], field.valueRange))
-        }
+      } else {
+        diagnostics.push(...checkValue(key, field.value, shape[key], field.valueRange))
       }
-      for (const range of element.stray) {
-        diagnostics.push({
-          ...range, severity: 'warning', code: 'stray-text',
-          message: `Текст без названия поля не попадёт на сайт. Начните строку с поля, например «${keys[0]}: …»`,
-        })
-      }
-      if (!element.fields.length) continue
-      for (const key of required) {
-        if (seen.has(key)) continue
-        diagnostics.push({
-          ...lineAt(ast.text, element.from), severity: 'warning', code: 'missing-item-field',
-          message: `В элементе блока :::${block.name} нет поля «${key}» (${(shape[key].description ?? '').toLowerCase()})`,
-        })
-      }
+      const detail = !repeated && checkItemDetail(block.name, field, duplicates)
+      if (detail) diagnostics.push(detail)
+    }
+    for (const range of element.stray) {
+      diagnostics.push({
+        ...range, severity: 'warning', code: 'stray-text',
+        message: `Текст без названия поля не попадёт на сайт. Начните строку с поля, например «${keys[0]}: …»`,
+      })
+    }
+    if (!element.fields.length) continue
+    for (const key of required) {
+      if (seen.has(key)) continue
+      diagnostics.push({
+        ...lineAt(text, element.from), severity: 'warning', code: 'missing-item-field',
+        message: `В элементе блока :::${block.name} нет поля «${key}» (${(shape[key].description ?? '').toLowerCase()})`,
+      })
     }
   }
   return diagnostics
 }
 
-export function checkFields(ast: DocumentNode): { fields: CheckedFields; diagnostics: Diagnostic[] } {
+export function checkHeaderFields(frontmatter: FrontmatterNode | null): { fields: CheckedFields; diagnostics: Diagnostic[] } {
   const fields = { root: new Map<string, TextField>(), contacts: new Map<string, TextField>() }
-  const { frontmatter } = ast
-  const header = frontmatter && !frontmatter.errors.length
-    ? checkYamlFields(frontmatter, frontmatter.yaml.contents, frontmatterSchema, 'в шапке', fields, FRONTMATTER_ALIASES)
+  const header = frontmatter && !frontmatter.yaml.errors.length
+    ? checkYamlFields(frontmatter.fields, frontmatter.yamlFrom, frontmatterSchema, 'в шапке', fields, FRONTMATTER_ALIASES)
     : []
-  return { fields, diagnostics: [...header, ...checkItems(ast)] }
+  return { fields, diagnostics: header }
 }

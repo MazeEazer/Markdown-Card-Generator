@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { textField } from './fields.ts'
 import { iconSchema } from './icons.ts'
 
 // Поля шапки документа (YAML между строками ---). Описания идут в подсказки редактора и в промпт для нейросети.
@@ -69,22 +70,21 @@ export const CONTACT_ALIASES: Record<string, string> = {
 /** Куда может вести главная кнопка: любой контакт или телефон из шапки. */
 export const PRIMARY_TARGETS = [...CONTACT_NAMES, 'phone'] as const
 
-const text = (description: string, example: string) => z.string().meta({ description, examples: [example] })
 export const linkSchema = z
   .strictObject({
-    label: text('Подпись ссылки', 'Telegram'),
-    url: text('Адрес ссылки', 'https://t.me/barber_ivan'),
+    label: textField('Подпись ссылки', 'Telegram'),
+    url: textField('Адрес ссылки', 'https://t.me/barber_ivan'),
     icon: iconSchema.optional(),
   })
   .meta({ description: 'Ссылка в шапке сайта' })
 
 export const contactsSchema = z
   .strictObject({
-    telegram: text(CONTACTS.telegram, 'barber_ivan').optional(),
-    whatsapp: text(CONTACTS.whatsapp, '+7 999 123-45-67').optional(),
-    vk: text(CONTACTS.vk, 'barber_samara').optional(),
-    max: text(CONTACTS.max, 'https://max.ru/u/f9LHodD0cOKGmHmt').optional(),
-    instagram: text(CONTACTS.instagram, 'barber.ivan').optional(),
+    telegram: textField(CONTACTS.telegram, 'barber_ivan').optional(),
+    whatsapp: textField(CONTACTS.whatsapp, '+7 999 123-45-67').optional(),
+    vk: textField(CONTACTS.vk, 'barber_samara').optional(),
+    max: textField(CONTACTS.max, 'https://max.ru/u/f9LHodD0cOKGmHmt').optional(),
+    instagram: textField(CONTACTS.instagram, 'barber.ivan').optional(),
     email: z.email().meta({ description: CONTACTS.email, examples: ['hello@example.ru'] }).optional(),
     website: z.url().meta({ description: CONTACTS.website, examples: ['https://example.ru'] }).optional(),
     primary: z
@@ -99,8 +99,8 @@ export const contactsSchema = z
 
 export const frontmatterSchema = z
   .strictObject({
-    name: text('Название бизнеса или имя мастера — главный заголовок сайта', 'Барбершоп «Борода»'),
-    title: text('Короткое описание под названием', 'Мужские стрижки и уход за бородой').optional(),
+    name: textField('Название бизнеса или имя мастера — главный заголовок сайта', 'Барбершоп «Борода»'),
+    title: textField('Короткое описание под названием', 'Мужские стрижки и уход за бородой').optional(),
     theme: z
       .enum([...THEME_NAMES, 'auto'])
       .meta({
@@ -126,9 +126,9 @@ export const frontmatterSchema = z
         examples: ['barbershop'],
       })
       .optional(),
-    phone: text('Телефон для звонков', '+7 999 123-45-67').optional(),
-    address: text('Адрес без города: улица, дом', 'ул. Ленина, 10').optional(),
-    city: text('Город', 'Самара').optional(),
+    phone: textField('Телефон для звонков', '+7 999 123-45-67').optional(),
+    address: textField('Адрес без города: улица, дом', 'ул. Ленина, 10').optional(),
+    city: textField('Город', 'Самара').optional(),
     currency: z
       .enum(['RUB'])
       .meta({ description: 'Валюта цен; по умолчанию RUB — рубли', examples: ['RUB'] })
@@ -157,19 +157,3 @@ export const FRONTMATTER_ALIASES: Record<string, string> = {
   валюта: 'currency',
   контакты: 'contacts',
 }
-
-/** Пример шапки — для тестов DSL. */
-export const FRONTMATTER_EXAMPLE = `---
-name: Барбершоп «Борода»
-title: Мужские стрижки и уход за бородой
-theme: noir
-business: barbershop
-phone: +7 900 000-00-00
-address: ул. Садовая, 5
-city: Самара
-currency: RUB
-contacts:
-  telegram: vash_telegram
-  whatsapp: +7 900 000-00-00
-  primary: telegram
----`

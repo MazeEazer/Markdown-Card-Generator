@@ -1,9 +1,10 @@
+import type { BlockNode } from '../ast.ts'
 import { CONTACT_LABELS, contactLinks } from '../contactLinks.ts'
 import { MAX_LINK, telegramUsernameProblem, USERNAME_CONTACTS, usernameFromLink } from '../contacts.ts'
 import { parseRussianPhone } from '../phone.ts'
 import { CONTACT_NAMES, PRIMARY_TARGETS } from '../schema/frontmatter.ts'
 import type { Diagnostic } from '../types.ts'
-import type { Rule } from '../validate.ts'
+import type { Rule, RuleContext } from '../validate.ts'
 import type { TextField } from './helpers.ts'
 
 /** Номер другой страны: «+» и не +7 — не трогаем, ссылка для звонка построится как есть. */
@@ -142,36 +143,29 @@ const noContactsRule: Rule = ({ header: card }) => {
   ]
 }
 
-const contactsBlockRule: Rule = ({ text, ast, header: card }) => {
-  const blocks = ast.sections.flatMap((section) => section.blocks).filter((block) => block.name === 'contacts')
-  if (!blocks.length) return []
-
-  const empty = card !== null && !contactLinks(card).length && !card.address
-
-  return blocks.flatMap((block): Diagnostic[] => {
-    const diagnostics: Diagnostic[] = []
-    if (empty) {
-      diagnostics.push({
-        ...block.nameRange,
-        severity: 'warning',
-        code: 'contacts-block-empty',
-        message: 'В блоке «Контакты» нечего показать: добавьте в шапку phone, address или contacts',
-      })
-    }
-    if (text.slice(block.bodyRange.from, block.bodyRange.to).trim()) {
-      diagnostics.push({
-        ...block.bodyRange,
-        severity: 'info',
-        code: 'contacts-block-text',
-        message: 'Текст внутри :::contacts не показывается: блок берёт телефон, адрес и мессенджеры из шапки',
-        fix: { label: 'Убрать текст из блока', replace: '' },
-      })
-    }
-    return diagnostics
-  })
+export function checkContactsBlock(block: BlockNode, card: RuleContext['header']): Diagnostic[] {
+  const diagnostics: Diagnostic[] = []
+  if (card && !contactLinks(card).length && !card.address) {
+    diagnostics.push({
+      ...block.nameRange,
+      severity: 'warning',
+      code: 'contacts-block-empty',
+      message: 'В блоке «Контакты» нечего показать: добавьте в шапку phone, address или contacts',
+    })
+  }
+  if (block.lines.some((line) => line.text.trim())) {
+    diagnostics.push({
+      from: block.lines[0].from, to: block.lines.at(-1)!.to,
+      severity: 'info',
+      code: 'contacts-block-text',
+      message: 'Текст внутри :::contacts не показывается: блок берёт телефон, адрес и мессенджеры из шапки',
+      fix: { label: 'Убрать текст из блока', replace: '' },
+    })
+  }
+  return diagnostics
 }
 
 export const contactsRule: Rule = (context) => [
   ...phoneRule(context), ...contactUsernameRule(context), ...primaryRule(context),
-  ...noContactsRule(context), ...contactsBlockRule(context),
+  ...noContactsRule(context),
 ]

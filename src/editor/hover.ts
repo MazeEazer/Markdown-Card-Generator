@@ -2,7 +2,7 @@
 import { type Extension, Facet } from '@codemirror/state'
 import { hoverTooltip } from '@codemirror/view'
 import { z } from 'zod'
-import { enumOptions, unwrap } from '../dsl/rules/helpers'
+import { enumOptions, unwrap } from '../dsl/schema/fields'
 import { type BlockDefinition, BLOCKS, type BlockName } from '../dsl/schema/blocks'
 import { contactsSchema, frontmatterSchema, linkSchema } from '../dsl/schema/frontmatter'
 import { FENCE_OPEN } from '../dsl/parser'

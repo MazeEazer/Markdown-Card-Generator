@@ -1,7 +1,7 @@
 // Тесты функции generate-site без Supabase и GigaChat: зависимости подменяются. Запуск — npm run test:functions
 import { assertEquals, assertMatch, assertNotEquals } from '@std/assert'
 import { type ChatModel, ModelNotReachedError } from '../../../src/dsl/generate.ts'
-import { type GenerationLogRow, pipelineFingerprint } from '../../../src/dsl/generation/journal.ts'
+import { type GenerationLogRow, PIPELINE_VERSION } from '../../../src/dsl/generation/journal.ts'
 import { buildSystemPrompt } from '../../../src/dsl/prompt.ts'
 import { promptVersion } from '../../../supabase/functions/_shared/promptVersion.ts'
 import { createHandler, type Deps } from '../../../supabase/functions/generate-site/handler.ts'
@@ -124,7 +124,6 @@ Deno.test('успех: документ, исход и журнал с prompt_ve
 
   const version = await promptVersion(buildSystemPrompt({ business: 'barbershop' }))
   const base = await promptVersion(buildSystemPrompt())
-  const pipeline = await promptVersion(pipelineFingerprint())
   assertEquals(calls.logs.map((r) => [r.stage, r.is_final]), [['model', false], ['autofix', true]])
   for (const row of calls.logs) {
     assertEquals(
@@ -132,7 +131,7 @@ Deno.test('успех: документ, исход и журнал с prompt_ve
       ['run-1', USER, SITE, 'generate', 'json', 'GigaChat-2-Pro', 'barbershop', DESCRIPTION, version, { temperature: 0.2, max_tokens: 4000, model_stage: 'json' }],
     )
     // Версия с нишей своя, базовая версия промпта и версия обработки общие
-    assertEquals([row.prompt_base_version, row.pipeline_version], [base, pipeline])
+    assertEquals([row.prompt_base_version, row.pipeline_version], [base, PIPELINE_VERSION])
   }
   assertNotEquals(version, base)
 })

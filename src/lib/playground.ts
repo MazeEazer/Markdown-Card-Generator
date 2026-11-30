@@ -2,7 +2,6 @@
 // Без React и Supabase — чтобы проверялось тестами. Запрос к generation_logs делает компонент.
 import { dropEmptyJsonFields, extractDocument } from '../dsl/generation/decode'
 import { documentSchema } from '../dsl/schema/document'
-import { fromJson } from '../dsl/fromJson'
 import { serialize } from '../dsl/serialize'
 
 export const PLAYGROUND_PATH = '/playground'
@@ -126,7 +125,7 @@ export function markdownBeforeFixes(output: string): string | null {
   const document = extractDocument(output)
   try {
     const parsed = documentSchema.safeParse(dropEmptyJsonFields(JSON.parse(document)).value)
-    return parsed.success ? serialize(fromJson(parsed.data)) : null
+    return parsed.success ? serialize(parsed.data) : null
   } catch {
     return null
   }

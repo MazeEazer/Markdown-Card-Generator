@@ -9,12 +9,11 @@ function at(text: string, range: Range | null | undefined): string | null {
 
 describe('parseDocument: шапка', () => {
   const text = '---\nname: Барбершоп\naccent: #abc\nphone: +7 999 123-45-67\n---\n## Услуги\nТекст'
-  const { frontmatter, bodyFrom } = parseDocument(text)
+  const { frontmatter } = parseDocument(text)
 
   it('находит шапку и начало тела', () => {
     expect(frontmatter).not.toBeNull()
-    expect(at(text, frontmatter)).toBe('---\nname: Барбершоп\naccent: #abc\nphone: +7 999 123-45-67\n---')
-    expect(text.slice(bodyFrom)).toBe('## Услуги\nТекст')
+    expect(text.slice(frontmatter!.end)).toBe('## Услуги\nТекст')
   })
 
   it('у полей есть позиции ключа и значения', () => {
@@ -29,23 +28,23 @@ describe('parseDocument: шапка', () => {
   it('без шапки — frontmatter null, тело с начала', () => {
     const ast = parseDocument('## О себе\nТекст')
     expect(ast.frontmatter).toBeNull()
-    expect(ast.bodyFrom).toBe(0)
+    expect(ast.sections[0].from).toBe(0)
   })
 
   it('ошибка YAML — с позицией в исходном тексте, данные пустые', () => {
     const broken = '---\nname: [Тест\n---\n'
     const fm = parseDocument(broken).frontmatter!
     expect(fm.data).toEqual({})
-    expect(fm.errors).toHaveLength(1)
-    expect(fm.errors[0].code).toBe('BAD_INDENT')
-    expect(fm.errors[0].from).toBeGreaterThanOrEqual(fm.yamlFrom)
+    expect(fm.yaml.errors).toHaveLength(1)
+    expect(fm.yaml.errors[0].code).toBe('BAD_INDENT')
+    expect(broken.slice(fm.yamlFrom + fm.yaml.errors[0].pos[0])).toContain("---")
   })
 
   it('позиции верны и при переводах строк CRLF', () => {
     const crlf = '---\r\nname: Анна\r\n---\r\nТекст'
     const ast = parseDocument(crlf)
     expect(at(crlf, ast.frontmatter!.fields[0].valueRange)).toBe('Анна')
-    expect(crlf.slice(ast.bodyFrom)).toBe('Текст')
+    expect(crlf.slice(ast.frontmatter!.end)).toBe('Текст')
   })
 })
 
@@ -54,15 +53,11 @@ describe('parseDocument: секции', () => {
   const { sections } = parseDocument(text)
 
   it('секции с заголовками и позициями', () => {
-    expect(sections.map((s) => [s.title, at(text, s.headingRange), at(text, s.titleRange), s.content])).toEqual([
-      ['', null, null, 'Вступление'],
-      ['О себе', '## О себе', 'О себе', 'Стригу\n***\nбороды'],
-      ['Пусто', '## Пусто', 'Пусто', ''],
+    expect(sections.map((s) => [s.title, text.slice(s.from).split('\n')[0], s.content])).toEqual([
+      ['', 'Вступление', 'Вступление'],
+      ['О себе', '## О себе', 'Стригу\n***\nбороды'],
+      ['Пусто', '## Пусто', ''],
     ])
-  })
-
-  it('диапазон секции — от заголовка до последней строки', () => {
-    expect(at(text, sections[1])).toBe('## О себе\nСтригу\n##\nбороды')
   })
 
   it('пустые секции остаются в AST (в CardData их нет)', () => {
@@ -94,7 +89,6 @@ describe('parseDocument: блоки', () => {
     expect(at(text, cards.nameRange)).toBe('cards')
     expect(at(text, cards.openRange)).toBe(':::cards  ')
     expect(at(text, cards.closeRange)).toBe(':::')
-    expect(at(text, code.attrsRange)).toBe('lang="js"')
     expect(code.attrs).toBe('lang="js"')
   })
 
@@ -111,8 +105,8 @@ describe('parseDocument: блоки', () => {
 
   it('незакрытый блок тянется до конца документа', () => {
     expect(code.closeRange).toBeNull()
-    expect(code.to).toBe(text.length)
-    expect(at(text, code.bodyRange)).toBe('let x')
+    expect(code.lines[0].text).toBe('let x')
+    expect(code.lines[0].to).toBe(text.length)
   })
 
   it('незакрытый блок поглощает следующие заголовки', () => {

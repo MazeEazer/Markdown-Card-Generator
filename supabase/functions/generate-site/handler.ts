@@ -12,7 +12,7 @@ import {
   generateSite,
   outcomeMessage,
 } from '../../../src/dsl/generate.ts'
-import { logRows, pipelineFingerprint, type GenerationLogRow } from '../../../src/dsl/generation/journal.ts'
+import { logRows, PIPELINE_VERSION, type GenerationLogRow } from '../../../src/dsl/generation/journal.ts'
 import { buildSystemPrompt } from '../../../src/dsl/prompt.ts'
 import { BUSINESS_NAMES, type BusinessName } from '../../../src/dsl/schema/frontmatter.ts'
 import { promptVersion } from '../_shared/promptVersion.ts'
@@ -100,7 +100,6 @@ function parseInput(body: unknown): Input {
 }
 
 /** Версия обработки ответа — одна на весь экземпляр функции: код не меняется между запросами. */
-let pipelineVersion: Promise<string> | null = null
 
 export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
   return async (req) => {
@@ -147,7 +146,7 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
         promptVersion: await promptVersion(result.systemPrompt),
         // Версия промпта без ниши — чтобы сравнивать запуски с разными видами бизнеса
         promptBaseVersion: await promptVersion(buildSystemPrompt()),
-        pipelineVersion: await (pipelineVersion ??= promptVersion(pipelineFingerprint())),
+        pipelineVersion: PIPELINE_VERSION,
         params: deps.params,
       })
       try {
