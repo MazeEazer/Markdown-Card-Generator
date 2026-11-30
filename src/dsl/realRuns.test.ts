@@ -2,18 +2,18 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_REAL_RUNS } from './__fixtures__/allRuns.ts'
 import { STEP8_RUN3_RAW } from './__fixtures__/step8run3.ts'
-import { processResponse } from './generate.ts'
+import { replayHistoricalResponse } from './__fixtures__/historicalResponses.ts'
 import { PLACEHOLDER_MARKER } from './placeholders.ts'
 
 const run3 = (id: string, mode: 'markdown' | 'json' = 'markdown', model = 'GigaChat-3-Lightning') => {
   const run = STEP8_RUN3_RAW.find((r) => r.id === id && r.mode === mode && r.model === model)!
-  return processResponse(run.output, run.mode, run.description).autofix!
+  return replayHistoricalResponse(run.output, run.mode, run.description)!
 }
 
 describe('настоящие ответы: после обработки нет ошибок и заглушек', () => {
   it(`все ${ALL_REAL_RUNS.length} ответов`, () => {
     for (const run of ALL_REAL_RUNS) {
-      const { autofix } = processResponse(run.output, run.mode, run.description)
+      const autofix = replayHistoricalResponse(run.output, run.mode, run.description)
       expect(autofix, run.name).not.toBeNull()
       expect(autofix!.counts.errors, run.name).toBe(0)
       expect(autofix!.output, run.name).not.toContain(PLACEHOLDER_MARKER)

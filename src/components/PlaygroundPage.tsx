@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DEFAULT_MODE, DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationModel } from '../dsl/generate'
-import type { PromptMode } from '../dsl/prompt'
+import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationModel } from '../dsl/generate'
 import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../dsl/schema/frontmatter'
 import type { Site } from '../hooks/useSites'
 import { type GenerateRequest, type GenerateResponse, type GenerateStatus, GenerateError } from '../lib/generateQueue'
@@ -38,10 +37,10 @@ const STATUS_TEXT: Record<GenerateStatus, string> = {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Журнал пишется функцией до ответа, но подстрахуемся от гонки: до трёх попыток. */
-async function fetchSummary(runId: string, mode: PromptMode, markdown: string | null): Promise<SummaryState> {
+async function fetchSummary(runId: string, markdown: string | null): Promise<SummaryState> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await supabase.from('generation_logs').select(RUN_LOG_COLUMNS).eq('run_id', runId)
-    if (!error && data?.length) return summarizeRun(data as RunLogRow[], mode, markdown) ?? 'unavailable'
+    if (!error && data?.length) return summarizeRun(data as RunLogRow[], markdown) ?? 'unavailable'
     await sleep(700)
   }
   return 'unavailable'
@@ -61,7 +60,6 @@ const ghostButton =
 export function PlaygroundPage({ createSite, onSiteCreated, onBack }: PlaygroundPageProps) {
   const [description, setDescription] = useState(loadDraft)
   const [business, setBusiness] = useState<BusinessName | ''>('')
-  const [mode, setMode] = useState<PromptMode>(DEFAULT_MODE)
   const [model, setModel] = useState<GenerationModel>(DEFAULT_MODEL)
   const [variants, setVariants] = useState<Variant[]>([])
   const [activeId, setActiveId] = useState<number | null>(null)
@@ -93,7 +91,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
     setFormError(null)
     setElapsed(0)
     controller.current = new AbortController()
-    const request: GenerateRequest = { description: description.trim(), mode, model, ...(business ? { business } : {}) }
+    const request: GenerateRequest = { description: description.trim(), model, ...(business ? { business } : {}) }
     const started = Date.now()
     let response: GenerateResponse | null = null
     let error: string | null = null
@@ -114,7 +112,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
       { id, request, response, error, summary: response ? 'loading' : 'unavailable', waitedMs: Date.now() - started },
     ])
     setActiveId(id)
-    if (response) patchVariant(id, { summary: await fetchSummary(response.runId, mode, response.markdown) })
+    if (response) patchVariant(id, { summary: await fetchSummary(response.runId, response.markdown) })
   }
 
   function handleRemove(id: number) {
@@ -140,7 +138,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">Песочница</h1>
-            <p className="text-sm text-zinc-500">Генерация без создания сайта: сравнивайте варианты, модели и режимы</p>
+            <p className="text-sm text-zinc-500">Генерация без создания сайта: сравнивайте варианты и модели</p>
           </div>
           <button onClick={onBack} className={ghostButton}>← К моим сайтам</button>
         </div>
@@ -159,18 +157,11 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
             placeholder="Вставьте описание — оно сохраняется в браузере между перезагрузками"
             className={`${field} mb-4 disabled:opacity-60`}
           />
-          <div className="grid gap-3 sm:grid-cols-3 mb-4 text-sm">
+          <div className="grid gap-3 sm:grid-cols-2 mb-4 text-sm">
             <label className="block">
               <span className="block mb-1 text-zinc-600 dark:text-zinc-400">Модель</span>
               <select value={model} onChange={(e) => setModel(e.target.value as GenerationModel)} disabled={busy} className={field}>
                 {GENERATION_MODELS.map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="block mb-1 text-zinc-600 dark:text-zinc-400">Режим</span>
-              <select value={mode} onChange={(e) => setMode(e.target.value as PromptMode)} disabled={busy} className={field}>
-                <option value="json">JSON по схеме (json)</option>
-                <option value="markdown">Разметка напрямую (markdown)</option>
               </select>
             </label>
             <label className="block">
@@ -218,7 +209,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
                   }`}
                 >
                   Вариант {variant.id}
-                  <span className="ml-2 text-xs text-zinc-500">{variant.request.model.replace('GigaChat-', '')} · {variant.request.mode}</span>
+                  <span className="ml-2 text-xs text-zinc-500">{variant.request.model.replace('GigaChat-', '')}</span>
                 </button>
               ))}
             </div>
@@ -310,7 +301,7 @@ function VariantView({
             <textarea
               readOnly
               value={markdown}
-              aria-label={`Разметка варианта ${variant.id} (${request.model}, ${request.mode})`}
+              aria-label={`Разметка варианта ${variant.id} (${request.model})`}
               className="w-full h-[640px] px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 font-mono text-xs"
             />
           </div>
@@ -334,7 +325,6 @@ function SummaryCard({ variant }: { variant: Variant }) {
   const { request, response, summary, waitedMs } = variant
   const rows: [string, string][] = [
     ['Модель', request.model],
-    ['Режим', request.mode],
     ['Ниша', request.business ? BUSINESSES[request.business] : 'не выбрана'],
     ['Исход', response?.outcome ?? 'нет ответа'],
     ['Попыток', response ? String(response.attempts) : '—'],

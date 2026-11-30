@@ -1,7 +1,6 @@
 // Песочница генерации (/playground): доступ, черновик описания и разбор журнала запуска.
 // Без React и Supabase — чтобы проверялось тестами. Запрос к generation_logs делает компонент.
 import { dropEmptyJsonFields, extractDocument } from '../dsl/generate'
-import type { PromptMode } from '../dsl/prompt'
 import { documentSchema } from '../dsl/schema/document'
 import { fromJson } from '../dsl/fromJson'
 import { serialize } from '../dsl/serialize'
@@ -122,10 +121,9 @@ export function countFixedCodes(codes: readonly string[]): FixedCode[] {
   return [...counts].map(([code, count]) => ({ code, count, label: CODE_LABELS[code] ?? code }))
 }
 
-/** Ответ модели в виде разметки до обработки: markdown — сам текст, json — через схему. null, если не разобрался. */
-export function markdownBeforeFixes(output: string, mode: PromptMode): string | null {
-  const document = extractDocument(output, mode)
-  if (mode === 'markdown') return document
+/** Ответ модели в виде разметки до обработки: JSON проверяется по схеме. При ошибке возвращается null. */
+export function markdownBeforeFixes(output: string): string | null {
+  const document = extractDocument(output)
   try {
     const parsed = documentSchema.safeParse(dropEmptyJsonFields(JSON.parse(document)).value)
     return parsed.success ? serialize(fromJson(parsed.data)) : null
@@ -158,12 +156,12 @@ export function removedLines(before: string, after: string): string[] {
  * Журнал запуска → сводка. Итоговая строка — та, что с is_final: autofix лучшей попытки; если документа не было,
  * model последней. Для «что убрала обработка» берём ответ модели той же попытки.
  */
-export function summarizeRun(rows: readonly RunLogRow[], mode: PromptMode, finalMarkdown: string | null): RunSummary | null {
+export function summarizeRun(rows: readonly RunLogRow[], finalMarkdown: string | null): RunSummary | null {
   const final = rows.find((row) => row.is_final) ?? rows.at(-1)
   if (!final) return null
   const modelRow = rows.find((row) => row.stage === 'model' && row.attempt === final.attempt)
   const autofix = final.stage === 'autofix' ? final : undefined
-  const before = modelRow?.output ? markdownBeforeFixes(modelRow.output, mode) : null
+  const before = modelRow?.output ? markdownBeforeFixes(modelRow.output) : null
   return {
     promptVersion: final.prompt_version,
     pipelineVersion: final.pipeline_version,

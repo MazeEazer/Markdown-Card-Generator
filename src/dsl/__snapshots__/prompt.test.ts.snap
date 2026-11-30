@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`buildSystemPrompt: всё из схемы попадает в промпт > снимок промпта (markdown) 1`] = `
+exports[`buildSystemPrompt: всё из схемы попадает в промпт > снимок JSON-промпта 1`] = `
 "Ты помогаешь владельцу малого бизнеса сделать сайт-визитку. По описанию бизнеса своими словами ты составляешь сайт на языке разметки MD Card.
 
 Правила:
@@ -25,15 +25,7 @@ exports[`buildSystemPrompt: всё из схемы попадает в пром�
 15. Адрес (address): если в описании нет улицы, но есть ориентир (метро, торговый центр, остановка), пиши в address ориентир так, как он назван в описании («метро …», «ТЦ …»), а не слова «центр» или «район» — по ним карта покажет весь город. Нет ни улицы, ни ориентира — address не заполняй.
 16. Вид бизнеса (business): если он указан выше — пиши его. Если не указан, пиши business, только когда вид бизнеса прямо назван в описании (барбершоп или парикмахерская, репетитор, маникюр, фотограф); иначе business: other. Не угадывай.
 
-Язык разметки MD Card:
-- Документ начинается с шапки между строками ---. В шапке — поля в формате YAML «поле: значение».
-- Значения с двоеточием или знаком # бери в кавычки: title: "Стрижки: мужские и детские".
-- После шапки — разделы. Раздел начинается строкой «## Название». Текст раздела — обычный Markdown.
-- Блоки внутри раздела: строка «:::имя», затем элементы, затем строка «:::». Каждый блок обязательно закрывай строкой «:::».
-- Элементы блока разделяются пустой строкой. Поле элемента — «поле: значение» одной строкой; названия полей — латиницей, как в описании.
-- Таблица — обычная Markdown-таблица: строка заголовков, строка | --- |, строки данных.
-
-Поля шапки:
+Поля сайта:
 - name (обязательно) — Название бизнеса или имя мастера — главный заголовок сайта. Пример: Барбершоп «Борода»
 - title — Короткое описание под названием
 - theme — Оформление сайта: glass — стекло: полупрозрачные карточки на цветном фоне; minimal — минимализм: светлый фон, много воздуха; noir — тёмная, контрастная; vercel — строгая чёрно-белая, технологичная; auto — подобрать автоматически
@@ -58,173 +50,81 @@ exports[`buildSystemPrompt: всё из схемы попадает в пром�
   - website — ссылка на другой сайт. Пример: https://example.ru
   - primary — Куда ведёт главная кнопка «Записаться / Связаться»: один из указанных контактов или phone. Значения: telegram, whatsapp, vk, max, instagram, email, website, phone
 
-Блоки:
-:::cards — Карточки: Сетка карточек: работы, преимущества, направления.
-Поля элемента:
-  - title (обязательно) — Заголовок карточки
-  - description — Текст карточки
-  - icon — Иконка: github — GitHub, mail — почта, telegram — Telegram, link — ссылка (по умолчанию), star — звезда, rocket — ракета, code — код, briefcase — портфель, работа, heart — сердце, globe — глобус, сайт, user — человек, zap — молния, phone — телефон, whatsapp — WhatsApp, vk — ВКонтакте, instagram — Instagram, max — MAX, map-pin — метка на карте, адрес
-  - url — Ссылка — карточка становится кликабельной. Пример: https://t.me/vash_telegram
-  - tags — Метки через запятую
-Пример:
-:::cards
-title: Заголовок карточки 1 — из описания
-description: Текст карточки 1 — из описания
-icon: star
-tags: Метки через запятую 1 — из описания
+Разделы (sections) — список объектов; поле type задаёт вид раздела: text — текст, table — таблица, cards — карточки, accordion — вопросы и ответы, code — код, services — услуги, hours — часы работы, reviews — отзывы, amenities — удобства, map — карта, contacts — контакты.
 
-title: Заголовок карточки 2 — из описания
-description: Текст карточки 2 — из описания
-icon: zap
-:::
+JSON Schema ответа:
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"name":{"type":"string","description":"Название бизнеса или имя мастера — главный заголовок сайта","examples":["Барбершоп «Борода»"]},"title":{"type":"string","description":"Короткое описание под названием"},"theme":{"type":"string","enum":["glass","minimal","noir","vercel","auto"],"description":"Оформление сайта: glass — стекло: полупрозрачные карточки на цветном фоне; minimal — минимализм: светлый фон, много воздуха; noir — тёмная, контрастная; vercel — строгая чёрно-белая, технологичная; auto — подобрать автоматически","examples":["noir"]},"accent":{"type":"string","pattern":"^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$","description":"Основной цвет в формате \\"#rrggbb\\" (в кавычках!) или auto","examples":["auto"]},"avatar":{"type":"string","format":"uri","description":"Ссылка на фото или логотип","examples":["https://example.ru/logo.png"]},"links":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string","description":"Подпись ссылки","examples":["Telegram"]},"url":{"type":"string","description":"Адрес ссылки","examples":["https://t.me/vash_telegram"]},"icon":{"type":"string","enum":["github","mail","telegram","link","star","rocket","code","briefcase","heart","globe","user","zap","phone","whatsapp","vk","instagram","max","map-pin"],"description":"Иконка: github — GitHub, mail — почта, telegram — Telegram, link — ссылка (по умолчанию), star — звезда, rocket — ракета, code — код, briefcase — портфель, работа, heart — сердце, globe — глобус, сайт, user — человек, zap — молния, phone — телефон, whatsapp — WhatsApp, vk — ВКонтакте, instagram — Instagram, max — MAX, map-pin — метка на карте, адрес","examples":["star"]}},"required":["label","url"],"additionalProperties":false,"description":"Ссылка в шапке сайта"},"description":"Дополнительные ссылки в шапке сайта"},"business":{"type":"string","enum":["barbershop","tutor","nails","photographer","other"],"description":"Вид бизнеса: barbershop — барбершоп, парикмахерская, tutor — репетитор, преподаватель, nails — мастер маникюра, photographer — фотограф, other — другое","examples":["barbershop"]},"phone":{"type":"string","description":"Телефон для звонков","examples":["+7 900 000-00-00"]},"address":{"type":"string","description":"Адрес без города: улица, дом","examples":["улица и дом — из описания"]},"city":{"type":"string","description":"Город","examples":["город — из описания"]},"currency":{"type":"string","enum":["RUB"],"description":"Валюта цен; по умолчанию RUB — рубли","examples":["RUB"]},"contacts":{"type":"object","properties":{"telegram":{"type":"string","description":"имя пользователя в Telegram, без @ и ссылки","examples":["vash_telegram"]},"whatsapp":{"type":"string","description":"номер телефона, привязанный к WhatsApp","examples":["+7 900 000-00-00"]},"vk":{"type":"string","description":"короткое имя страницы ВКонтакте","examples":["vasha_stranica"]},"max":{"type":"string","description":"ссылка на профиль в MAX: в приложении откройте профиль → значок QR-кода → «Поделиться»","examples":["https://max.ru/u/vash_profil"]},"instagram":{"type":"string","description":"имя пользователя в Instagram","examples":["vash.instagram"]},"email":{"type":"string","format":"email","pattern":"^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$","description":"адрес электронной почты","examples":["hello@example.ru"]},"website":{"type":"string","format":"uri","description":"ссылка на другой сайт","examples":["https://example.ru"]},"primary":{"type":"string","enum":["telegram","whatsapp","vk","max","instagram","email","website","phone"],"description":"Куда ведёт главная кнопка «Записаться / Связаться»: один из указанных контактов или phone","examples":["telegram"]}},"additionalProperties":false,"description":"Мессенджеры и соцсети: имена пользователей и номера, ссылки сайт строит сам"},"sections":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"text"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"content":{"type":"string","description":"Текст раздела, можно Markdown: **жирный**, списки через «- »"}},"required":["type","title","content"],"additionalProperties":false,"description":"Раздел с текстом"},{"type":"object","properties":{"type":{"type":"string","const":"table"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"headers":{"type":"array","items":{"type":"string"},"description":"Заголовки столбцов","examples":[["Услуга","Цена"]]},"rows":{"type":"array","items":{"type":"array","items":{"type":"string"}},"description":"Строки таблицы","examples":[[["Стрижка","1500"]]]}},"required":["type","title","headers","rows"],"additionalProperties":false,"description":"Таблица, например цены"},{"type":"object","properties":{"type":{"type":"string","const":"cards"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"items":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string","description":"Заголовок карточки"},"description":{"type":"string","description":"Текст карточки"},"icon":{"type":"string","enum":["github","mail","telegram","link","star","rocket","code","briefcase","heart","globe","user","zap","phone","whatsapp","vk","instagram","max","map-pin"],"description":"Иконка: github — GitHub, mail — почта, telegram — Telegram, link — ссылка (по умолчанию), star — звезда, rocket — ракета, code — код, briefcase — портфель, работа, heart — сердце, globe — глобус, сайт, user — человек, zap — молния, phone — телефон, whatsapp — WhatsApp, vk — ВКонтакте, instagram — Instagram, max — MAX, map-pin — метка на карте, адрес","examples":["star"]},"url":{"type":"string","format":"uri","description":"Ссылка — карточка становится кликабельной","examples":["https://t.me/vash_telegram"]},"tags":{"type":"string","description":"Метки через запятую"}},"required":["title"],"additionalProperties":false}}},"required":["type","title","items"],"additionalProperties":false,"description":"Сетка карточек: работы, преимущества, направления"},{"type":"object","properties":{"type":{"type":"string","const":"accordion"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"items":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string","description":"Вопрос"},"content":{"type":"string","description":"Ответ"}},"required":["title","content"],"additionalProperties":false,"description":"Вопрос и ответ"}}},"required":["type","title","items"],"additionalProperties":false,"description":"Раскрывающийся список: частые вопросы, условия, правила"},{"type":"object","properties":{"type":{"type":"string","const":"code"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"lang":{"type":"string","description":"Язык программирования для подсветки","examples":["js"]},"code":{"type":"string","description":"Текст кода"}},"required":["type","title","code"],"additionalProperties":false,"description":"Фрагмент программного кода с подсветкой"},{"type":"object","properties":{"type":{"type":"string","const":"services"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"items":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string","description":"Название услуги"},"price":{"type":"string","description":"Цена числом, без ₽: 1500, «от 1500» или «1500–2000»; валюта — в шапке (currency)","examples":["1500"]},"duration":{"type":"string","description":"Сколько длится","examples":["60 мин"]},"description":{"type":"string","description":"Что входит в услугу"}},"required":["title"],"additionalProperties":false,"description":"Услуга"}}},"required":["type","title","items"],"additionalProperties":false,"description":"Услуги с ценами и кнопкой «Записаться», которая ведёт на главный контакт (contacts.primary)"},{"type":"object","properties":{"type":{"type":"string","const":"hours"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"lines":{"type":"array","items":{"type":"string"},"description":"По строке на дни: «дни: время». Дни — пн, вт, ср, чт, пт, сб, вс, диапазон «пн–пт», «ежедневно», «будни», «выходные». Время — «10:00–20:00», «выходной» или «круглосуточно».","examples":[["пн–пт: 10:00–20:00","сб: 11:00–18:00","вс: выходной"]]}},"required":["type","title","lines"],"additionalProperties":false,"description":"Часы работы по дням и отметка «Открыто до 20:00» / «Закрыто, откроемся в 10:00»"},{"type":"object","properties":{"type":{"type":"string","const":"reviews"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"items":{"type":"array","items":{"type":"object","properties":{"author":{"type":"string","description":"Имя клиента — только если оно есть в описании"},"text":{"type":"string","description":"Текст отзыва"},"rating":{"type":"string","description":"Оценка от 1 до 5","examples":["5"]},"date":{"type":"string","description":"Когда оставлен отзыв","examples":["март 2026"]}},"required":["text"],"additionalProperties":false,"description":"Отзыв"}}},"required":["type","title","items"],"additionalProperties":false,"description":"Отзывы клиентов со звёздами. Только настоящие отзывы — придумывать их нельзя"},{"type":"object","properties":{"type":{"type":"string","const":"amenities"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"items":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["parking","wifi","card","accessible","kids","pets","coffee","waiting","delivery","ac","wardrobe","online","visit","certificate"],"description":"Какое удобство: parking — Парковка, wifi — Wi-Fi, card — Оплата картой, accessible — Доступная среда, kids — Можно с детьми, pets — Можно с животными, coffee — Кофе и чай для гостей, waiting — Зона ожидания, delivery — Доставка, ac — Кондиционер, wardrobe — Гардероб, online — Онлайн-формат, visit — Выезд к клиенту, certificate — Подарочные сертификаты","examples":["parking"]},"text":{"type":"string","description":"Уточнение к удобству"}},"required":["key"],"additionalProperties":false,"description":"Удобство"}}},"required":["type","title","items"],"additionalProperties":false,"description":"Удобства для клиентов: парковка, Wi-Fi, оплата картой и т. п. Название и иконку сайт подставляет сам. Только те, что названы в описании"},{"type":"object","properties":{"type":{"type":"string","const":"map"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]},"address":{"type":"string","description":"Другой адрес, если карта должна показывать не адрес из шапки","examples":["улица и дом — из описания"]}},"required":["type","title"],"additionalProperties":false,"description":"Карта Яндекса с адресом и кнопки «Яндекс Карты» и «2ГИС». Адрес берётся из шапки (city, address)"},{"type":"object","properties":{"type":{"type":"string","const":"contacts"},"title":{"type":"string","description":"Название раздела","examples":["Цены"]}},"required":["type","title"],"additionalProperties":false,"description":"Телефон, адрес и кнопки мессенджеров. Данные берутся из шапки: phone, address, city, contacts — ссылки сайт строит сам"}]},"description":"Разделы сайта по порядку"}},"required":["name","sections"],"additionalProperties":false,"description":"Сайт целиком: поля шапки и разделы"}
 
-:::accordion — Вопросы и ответы: Раскрывающийся список: частые вопросы, условия, правила.
-Поля элемента:
-  - title (обязательно) — Вопрос
-  - content (обязательно) — Ответ
-Пример:
-:::accordion
-title: Вопрос 1 — из описания
-content: Ответ 1 — из описания
+Пример ответа:
+{
+  "name": "Барбершоп «Борода»",
+  "title": "чем занимаетесь, коротко — из описания",
+  "theme": "noir",
+  "business": "barbershop",
+  "phone": "+7 900 000-00-00",
+  "address": "улица и дом — из описания",
+  "city": "город — из описания",
+  "currency": "RUB",
+  "contacts": {
+    "telegram": "vash_telegram",
+    "whatsapp": "+7 900 000-00-00",
+    "primary": "telegram"
+  },
+  "sections": [
+    {
+      "type": "text",
+      "title": "О нас",
+      "content": "Текст о бизнесе своими словами, без новых фактов — из описания"
+    },
+    {
+      "type": "services",
+      "title": "Услуги и цены",
+      "items": [
+        {
+          "title": "Название услуги 1 — из описания",
+          "price": "1500",
+          "duration": "60 мин",
+          "description": "Что входит в услугу 1 — из описания"
+        },
+        {
+          "title": "Название услуги 2 — из описания",
+          "price": "от 800"
+        }
+      ]
+    },
+    {
+      "type": "hours",
+      "title": "Часы работы",
+      "lines": [
+        "пн–пт: 10:00–20:00",
+        "сб: 11:00–18:00",
+        "вс: выходной"
+      ]
+    },
+    {
+      "type": "accordion",
+      "title": "Вопросы",
+      "items": [
+        {
+          "title": "Вопрос 1 — из описания",
+          "content": "Ответ 1 — из описания"
+        },
+        {
+          "title": "Вопрос 2 — из описания",
+          "content": "Ответ 2 — из описания"
+        }
+      ]
+    },
+    {
+      "type": "map",
+      "title": "Как добраться"
+    },
+    {
+      "type": "contacts",
+      "title": "Контакты"
+    }
+  ]
+}
 
-title: Вопрос 2 — из описания
-content: Ответ 2 — из описания
-:::
-
-:::code — Код: Фрагмент программного кода с подсветкой.
-Атрибуты в строке открытия:
-  - lang — Язык программирования для подсветки. Пример: js
-Внутри — текст кода как есть.
-Пример:
-:::code lang="js"
-console.log('Привет!')
-:::
-
-:::services — Услуги: Услуги с ценами и кнопкой «Записаться», которая ведёт на главный контакт (contacts.primary).
-Поля элемента:
-  - title (обязательно) — Название услуги
-  - price — Цена числом, без ₽: 1500, «от 1500» или «1500–2000»; валюта — в шапке (currency). Пример: 1500
-  - duration — Сколько длится. Пример: 60 мин
-  - description — Что входит в услугу
-Пример:
-:::services
-title: Название услуги 1 — из описания
-price: 1500
-duration: 60 мин
-description: Что входит в услугу 1 — из описания
-
-title: Название услуги 2 — из описания
-price: от 800
-:::
-
-:::hours — Часы работы: Часы работы по дням и отметка «Открыто до 20:00» / «Закрыто, откроемся в 10:00».
-По строке на дни: «дни: время». Дни — пн, вт, ср, чт, пт, сб, вс, диапазон «пн–пт», «ежедневно», «будни», «выходные». Время — «10:00–20:00», «выходной» или «круглосуточно».
-Пример:
-:::hours
-пн–пт: 10:00–20:00
-сб: 11:00–18:00
-вс: выходной
-:::
-
-:::reviews — Отзывы: Отзывы клиентов со звёздами. Только настоящие отзывы — придумывать их нельзя.
-Поля элемента:
-  - author — Имя клиента — только если оно есть в описании
-  - text (обязательно) — Текст отзыва
-  - rating — Оценка от 1 до 5. Пример: 5
-  - date — Когда оставлен отзыв. Пример: март 2026
-Пример:
-:::reviews
-author: Имя клиента — только если оно есть в описании 1 — из описания
-text: Текст отзыва 1 — из описания
-rating: 5
-date: март 2026
-
-author: Имя клиента — только если оно есть в описании 2 — из описания
-text: Текст отзыва 2 — из описания
-rating: 5
-:::
-
-:::amenities — Удобства: Удобства для клиентов: парковка, Wi-Fi, оплата картой и т. п. Название и иконку сайт подставляет сам. Только те, что названы в описании.
-Поля элемента:
-  - key (обязательно) — Какое удобство: parking — Парковка, wifi — Wi-Fi, card — Оплата картой, accessible — Доступная среда, kids — Можно с детьми, pets — Можно с животными, coffee — Кофе и чай для гостей, waiting — Зона ожидания, delivery — Доставка, ac — Кондиционер, wardrobe — Гардероб, online — Онлайн-формат, visit — Выезд к клиенту, certificate — Подарочные сертификаты
-  - text — Уточнение к удобству
-Пример:
-:::amenities
-key: parking
-text: Уточнение к удобству 1 — из описания
-
-key: wifi
-
-key: card
-:::
-
-:::map — Карта: Карта Яндекса с адресом и кнопки «Яндекс Карты» и «2ГИС». Адрес берётся из шапки (city, address).
-Поля элемента:
-  - address — Другой адрес, если карта должна показывать не адрес из шапки. Пример: улица и дом — из описания
-Пример:
-:::map
-:::
-
-:::contacts — Контакты: Телефон, адрес и кнопки мессенджеров. Данные берутся из шапки: phone, address, city, contacts — ссылки сайт строит сам.
-Внутри ничего писать не нужно: блок показывает контакты из шапки.
-Пример:
-:::contacts
-:::
-
-Пример документа:
----
-name: Барбершоп «Борода»
-title: чем занимаетесь, коротко — из описания
-theme: noir
-business: barbershop
-phone: +7 900 000-00-00
-address: улица и дом — из описания
-city: город — из описания
-currency: RUB
-contacts:
-  telegram: vash_telegram
-  whatsapp: +7 900 000-00-00
-  primary: telegram
----
-
-## О нас
-Текст о бизнесе своими словами, без новых фактов — из описания
-
-## Услуги и цены
-:::services
-title: Название услуги 1 — из описания
-price: 1500
-duration: 60 мин
-description: Что входит в услугу 1 — из описания
-
-title: Название услуги 2 — из описания
-price: от 800
-:::
-
-## Часы работы
-:::hours
-пн–пт: 10:00–20:00
-сб: 11:00–18:00
-вс: выходной
-:::
-
-## Вопросы
-:::accordion
-title: Вопрос 1 — из описания
-content: Ответ 1 — из описания
-
-title: Вопрос 2 — из описания
-content: Ответ 2 — из описания
-:::
-
-## Как добраться
-:::map
-:::
-
-## Контакты
-:::contacts
-:::
-
-
-Ответ — только документ на языке MD Card, начиная со строки ---. Без пояснений и без \`\`\` вокруг."
+Ответ — только JSON-объект по схеме. Без пояснений и без \`\`\` вокруг."
 `;

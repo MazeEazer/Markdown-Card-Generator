@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MANUAL_RUNS } from './__fixtures__/manual.ts'
 import { STEP8_RUNS } from './__fixtures__/step8.ts'
 import { STEP8_RUN2_RAW } from './__fixtures__/step8run2.ts'
+import { replayHistoricalResponse } from './__fixtures__/historicalResponses.ts'
 import { processResponse } from './generate.ts'
 import { groundNumbers, UNGROUNDED_NUMBER } from './groundNumbers.ts'
 
@@ -65,7 +66,13 @@ describe('groundNumbers: часы работы', () => {
     const text = '---\nname: A\n---\n\n## О нас\nТекст.\n\n## Часы работы\n:::hours\nпн–пт: 10:00–20:00\nсб: 11:00–18:00\n:::\n'
     const { removed } = groundNumbers(text, 'с 10 до 20')
     expect(removed).toEqual([UNGROUNDED_NUMBER])
-    const { autofix } = processResponse(text, 'markdown', 'с 10 до 20')
+    const { autofix } = processResponse(JSON.stringify({
+      name: 'A',
+      sections: [
+        { type: 'text', title: 'О нас', content: 'Текст.' },
+        { type: 'hours', title: 'Часы работы', lines: ['пн–пт: 10:00–20:00', 'сб: 11:00–18:00'] },
+      ],
+    }), 'с 10 до 20')
     expect(autofix!.output).toBe('---\nname: A\n---\n\n## О нас\nТекст.\n')
     expect(autofix!.fixedCodes).toEqual([UNGROUNDED_NUMBER, 'hours-empty'])
   })
@@ -96,7 +103,7 @@ describe('groundNumbers: на всех настоящих ответах — н�
 
   it('второй прогон (сырые ответы, оба режима, весь конвейер): ни одно число не удалено', () => {
     for (const r of STEP8_RUN2_RAW) {
-      expect(processResponse(r.output, r.mode, r.description).autofix!.fixedCodes, `${r.id}/${r.mode}`).not.toContain(UNGROUNDED_NUMBER)
+      expect(replayHistoricalResponse(r.output, r.mode, r.description)!.fixedCodes, `${r.id}/${r.mode}`).not.toContain(UNGROUNDED_NUMBER)
     }
   })
 })

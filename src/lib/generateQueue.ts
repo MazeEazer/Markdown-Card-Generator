@@ -2,22 +2,20 @@
 // функция generate-site отвечает code: busy. Повторяем сами, но не дольше maxWaitMs — потом понятное сообщение.
 // Без Supabase: вызов функции передаётся параметром (generateSite.ts), поэтому логика проверяется тестами.
 import type { BusinessName } from '../dsl/schema/frontmatter'
-import { DEFAULT_MODE, DEFAULT_MODEL, type GenerationModel, type Outcome } from '../dsl/generate'
-import type { PromptMode } from '../dsl/prompt'
+import { DEFAULT_MODEL, type GenerationModel, type Outcome } from '../dsl/generate'
 
 export interface GenerateRequest {
   description: string
   business?: BusinessName
-  mode: PromptMode
   model: GenerationModel
 }
 
 /**
- * Запрос из диалога «Сайт с ИИ»: модель и режим — всегда по умолчанию (Ultra, json — по итогам эксперимента 1).
- * Выбирать их можно только в песочнице /playground.
+ * Запрос из диалога «Сайт с ИИ»: модель по умолчанию — Ultra (по итогам эксперимента 1).
+ * Выбирать модель можно только в песочнице /playground.
  */
 export function defaultGenerateRequest(description: string, business?: BusinessName): GenerateRequest {
-  return { description: description.trim(), business, mode: DEFAULT_MODE, model: DEFAULT_MODEL }
+  return { description: description.trim(), business, model: DEFAULT_MODEL }
 }
 
 /** Ответ generate-site при успешном запуске (документа может не быть — тогда есть message). */

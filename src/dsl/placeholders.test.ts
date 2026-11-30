@@ -3,9 +3,10 @@ import { z } from 'zod'
 import { MANUAL_RUNS } from './__fixtures__/manual.ts'
 import { STEP8_RUNS } from './__fixtures__/step8.ts'
 import { STEP8_RUN3_RAW } from './__fixtures__/step8run3.ts'
-import { extractDocument, processResponse } from './generate.ts'
+import { processResponse } from './generate.ts'
 import { EMPTY_FIELD, isPlaceholder, isWholePlaceholder, PLACEHOLDER_MARKER, PLACEHOLDER_STRIPPED, PLACEHOLDER_VALUE, removePlaceholders, withoutMarker } from './placeholders.ts'
-import { EXAMPLE_DOCUMENT, EXAMPLE_JSON, promptExample } from './prompt.ts'
+import { EXAMPLE_JSON } from './__fixtures__/promptExample.ts'
+import { extractHistoricalMarkdown } from './__fixtures__/historicalResponses.ts'
 import { unwrap } from './rules/helpers.ts'
 import { BLOCK_NAMES, BLOCKS } from './schema/blocks.ts'
 import { frontmatterSchema } from './schema/frontmatter.ts'
@@ -33,7 +34,7 @@ describe('removePlaceholders: заглушки из примеров промп�
 
   it('7-nails-floor (Lightning, третий прогон): маркер у настоящих услуг отрезается — услуги и цены остаются', () => {
     const run = STEP8_RUN3_RAW.find((r) => r.model === 'GigaChat-3-Lightning' && r.id === '7-nails-floor' && r.mode === 'markdown')!
-    const { text } = removePlaceholders(extractDocument(run.output, 'markdown'), run.description)
+    const { text } = removePlaceholders(extractHistoricalMarkdown(run.output), run.description)
     expect(text).toContain('title: Маникюр с покрытием\nprice: 1800')
     expect(text).toContain('title: Снятие\nprice: 300')
     expect(text).not.toContain(PLACEHOLDER_MARKER)
@@ -109,7 +110,9 @@ function promptPlaceholders(): string[] {
   visit(frontmatterSchema)
   for (const name of BLOCK_NAMES) {
     if (BLOCKS[name].item) visit(BLOCKS[name].item!)
-    for (const line of promptExample(BLOCKS[name]).split('\n')) if (isPlaceholder(line)) values.push(line.replace(/^\w+: /, ''))
+  }
+  for (const value of JSON.stringify(EXAMPLE_JSON).matchAll(/"([^"]+)"/g)) {
+    if (isPlaceholder(value[1])) values.push(value[1])
   }
   return [...new Set(values)]
 }
@@ -123,13 +126,8 @@ describe('ни одна заглушка промпта не доходит до
   })
 
   // Худший случай: модель переписала пример из промпта целиком, а в описании ничего этого нет
-  const blocksDocument = `---\nname: Тест\n---\n\n${BLOCK_NAMES.map((name) => `## ${BLOCKS[name].label}\n${promptExample(BLOCKS[name])}`).join('\n\n')}\n`
-  it.each([
-    ['пример документа', EXAMPLE_DOCUMENT, 'markdown'],
-    ['примеры всех блоков', blocksDocument, 'markdown'],
-    ['пример JSON', JSON.stringify(EXAMPLE_JSON), 'json'],
-  ] as const)('%s', (_name, output, mode) => {
-    const { autofix } = processResponse(output, mode, 'Барбершоп в Самаре')
+  it('пример JSON', () => {
+    const { autofix } = processResponse(JSON.stringify(EXAMPLE_JSON), 'Барбершоп в Самаре')
     for (const value of placeholders) expect(autofix!.output, value).not.toContain(value)
     expect(autofix!.output).not.toContain(PLACEHOLDER_MARKER)
   })

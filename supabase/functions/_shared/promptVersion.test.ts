@@ -10,12 +10,11 @@ Deno.test('SHA-256 на эталонных примерах', async () => {
   assertEquals(await sha256Hex('Барбершоп «Борода»'), '10f7891de3bb33424775e87e391fea7cdec0ecdec728eb86e9b65df78bf03a77')
 })
 
-Deno.test('версия промпта — первые 12 знаков хеша, своя для каждого режима и вида бизнеса', async () => {
-  const markdown = await promptVersion(buildSystemPrompt({ mode: 'markdown' }))
-  assertMatch(markdown, /^[0-9a-f]{12}$/)
-  assertEquals(markdown, (await sha256Hex(buildSystemPrompt({ mode: 'markdown' }))).slice(0, 12))
-  assertNotEquals(markdown, await promptVersion(buildSystemPrompt({ mode: 'json' })))
-  assertNotEquals(markdown, await promptVersion(buildSystemPrompt({ mode: 'markdown', business: 'barbershop' })))
+Deno.test('версия промпта — первые 12 знаков хеша, своя для каждого вида бизнеса', async () => {
+  const base = await promptVersion(buildSystemPrompt())
+  assertMatch(base, /^[0-9a-f]{12}$/)
+  assertEquals(base, (await sha256Hex(buildSystemPrompt())).slice(0, 12))
+  assertNotEquals(base, await promptVersion(buildSystemPrompt({ business: 'barbershop' })))
   // Тот же текст — та же версия
-  assertEquals(markdown, await promptVersion(buildSystemPrompt({ mode: 'markdown' })))
+  assertEquals(base, await promptVersion(buildSystemPrompt()))
 })

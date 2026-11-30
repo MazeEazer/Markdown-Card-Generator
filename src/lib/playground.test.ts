@@ -90,34 +90,30 @@ describe('countFixedCodes', () => {
 })
 
 describe('markdownBeforeFixes', () => {
-  it('markdown: убирает обёртку ``` и пояснение', () => {
-    expect(markdownBeforeFixes('```markdown\n---\nname: A\n---\n```', 'markdown')).toBe('---\nname: A\n---\n')
-  })
   it('json: превращает ответ в разметку, null-поля отбрасывает', () => {
     const json = JSON.stringify({ name: 'Борода', title: 'Барбершоп', business: 'barbershop', phone: null, sections: [] })
-    const text = markdownBeforeFixes(json, 'json')
+    const text = markdownBeforeFixes(json)
     expect(text).toContain('name: Борода')
     expect(text).not.toContain('phone')
   })
   it('json: битый ответ — null', () => {
-    expect(markdownBeforeFixes('{ не json', 'json')).toBeNull()
+    expect(markdownBeforeFixes('{ не json')).toBeNull()
   })
 })
 
 describe('summarizeRun', () => {
   it('пустой журнал — null', () => {
-    expect(summarizeRun([], 'markdown', null)).toBeNull()
+    expect(summarizeRun([], null)).toBeNull()
   })
 
   it('берёт итоговую строку, коды обработки и убранные строки', () => {
-    const output = '---\nname: A\nphone: +7 900 000-00-00\n---\n'
+    const output = JSON.stringify({ name: 'A', phone: '+7 900 000-00-00', sections: [] })
     const final = '---\nname: A\n---\n'
     const summary = summarizeRun(
       [
         row({ output }),
         row({ stage: 'autofix', is_final: true, output: final, fixed_codes: ['ungrounded-contact'], warnings_count: 1 }),
       ],
-      'markdown',
       final,
     )
     expect(summary).toMatchObject({
@@ -132,7 +128,7 @@ describe('summarizeRun', () => {
   })
 
   it('запуск без документа: итог — model, обработки нет', () => {
-    const summary = summarizeRun([row({ is_final: true, output: 'Не могу' })], 'markdown', null)
+    const summary = summarizeRun([row({ is_final: true, output: 'Не могу' })], null)
     expect(summary?.fixedCodes).toEqual([])
     expect(summary?.removedLines).toEqual([])
   })

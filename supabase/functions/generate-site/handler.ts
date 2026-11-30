@@ -1,11 +1,10 @@
 // Логика функции generate-site без Supabase и GigaChat: зависимости передаются снаружи (index.ts),
 // поэтому авторизация, лимит и журнал проверяются тестами Deno.
-// Вход: POST { description, business?, mode?, model?, siteId? } с JWT пользователя.
+// Вход: POST { description, business?, model?, siteId? } с JWT пользователя.
 // Выход: { runId, outcome, markdown, message, attempts } или { error, code? }.
 
 import {
   type ChatModel,
-  DEFAULT_MODE,
   DEFAULT_MODEL,
   DESCRIPTION_LIMITS,
   type GenerationLogRow,
@@ -16,7 +15,7 @@ import {
   outcomeMessage,
   pipelineFingerprint,
 } from '../../../src/dsl/generate.ts'
-import { buildSystemPrompt, type PromptMode } from '../../../src/dsl/prompt.ts'
+import { buildSystemPrompt } from '../../../src/dsl/prompt.ts'
 import { BUSINESS_NAMES, type BusinessName } from '../../../src/dsl/schema/frontmatter.ts'
 import { promptVersion } from '../_shared/promptVersion.ts'
 
@@ -75,14 +74,13 @@ class PublicError extends Error {
 interface Input {
   description: string
   business?: BusinessName
-  mode: PromptMode
   model: GenerationModel
   siteId?: string
 }
 
 function parseInput(body: unknown): Input {
   if (!body || typeof body !== 'object') throw new PublicError('Не получилось прочитать запрос')
-  const { description, business, mode = DEFAULT_MODE, model = DEFAULT_MODEL, siteId } = body as Record<string, unknown>
+  const { description, business, mode, model = DEFAULT_MODEL, siteId } = body as Record<string, unknown>
 
   if (typeof description !== 'string' || description.trim().length < DESCRIPTION_LIMITS.min) {
     throw new PublicError('Опишите бизнес хотя бы одним-двумя предложениями: чем занимаетесь, где, как с вами связаться')
@@ -91,14 +89,13 @@ function parseInput(body: unknown): Input {
     throw new PublicError(`Описание слишком длинное — сократите его до ${DESCRIPTION_LIMITS.max} символов`)
   }
   if (business !== undefined && !BUSINESS_NAMES.includes(business as BusinessName)) throw new PublicError('Неизвестный вид бизнеса')
-  if (mode !== 'markdown' && mode !== 'json') throw new PublicError('Неизвестный режим генерации')
+  if (mode !== undefined && mode !== 'json') throw new PublicError('Поддерживается только генерация через JSON')
   if (!GENERATION_MODELS.includes(model as GenerationModel)) throw new PublicError('Неизвестная модель')
   if (siteId !== undefined && (typeof siteId !== 'string' || !UUID.test(siteId))) throw new PublicError('Неверный идентификатор сайта')
 
   return {
     description: description.trim(),
     business: business as BusinessName | undefined,
-    mode,
     model: model as GenerationModel,
     siteId: siteId as string | undefined,
   }
@@ -133,7 +130,6 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
       const runId = deps.randomUUID()
       const result = await generateSite({
         description: input.description,
-        mode: input.mode,
         business: input.business,
         model: deps.model(input.model),
         deadlineMs: DEADLINE_MS,
@@ -147,13 +143,12 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
         userId,
         siteId: input.siteId ?? null,
         kind: 'generate',
-        mode: input.mode,
         model: input.model,
         business: input.business ?? null,
         prompt: input.description,
         promptVersion: await promptVersion(result.systemPrompt),
-        // Общая версия режима без ниши — чтобы сравнивать запуски с разными видами бизнеса
-        promptBaseVersion: await promptVersion(buildSystemPrompt({ mode: input.mode })),
+        // Версия промпта без ниши — чтобы сравнивать запуски с разными видами бизнеса
+        promptBaseVersion: await promptVersion(buildSystemPrompt()),
         pipelineVersion: await (pipelineVersion ??= promptVersion(pipelineFingerprint())),
         params: deps.params,
       })

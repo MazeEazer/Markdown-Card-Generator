@@ -3,7 +3,7 @@ import { parseCardMarkdown } from '../lib/parser.ts'
 import { MANUAL_RUNS } from './__fixtures__/manual.ts'
 import { STEP8_RUNS } from './__fixtures__/step8.ts'
 import { STEP8_RUN2_RAW } from './__fixtures__/step8run2.ts'
-import { extractDocument } from './generate.ts'
+import { extractHistoricalMarkdown } from './__fixtures__/historicalResponses.ts'
 import { groundContacts, UNGROUNDED } from './ground.ts'
 import { validate } from './validate.ts'
 
@@ -182,7 +182,7 @@ describe('groundContacts: адрес и город', () => {
   it('на всех настоящих ответах (шаг 8, оба прогона, ручные тесты) — только ожидаемые удаления', () => {
     const all = [
       ...STEP8_RUNS.map((r) => ({ name: `run1/${r.id}/${r.mode}`, text: r.markdown, description: r.description })),
-      ...STEP8_RUN2_RAW.filter((r) => r.mode === 'markdown').map((r) => ({ name: `run2/${r.id}`, text: extractDocument(r.output, 'markdown'), description: r.description })),
+      ...STEP8_RUN2_RAW.filter((r) => r.mode === 'markdown').map((r) => ({ name: `run2/${r.id}`, text: extractHistoricalMarkdown(r.output), description: r.description })),
       ...MANUAL_RUNS.map((r) => ({ name: `manual/${r.id}`, text: r.markdown, description: r.description })),
     ]
     const removedLines = Object.fromEntries(

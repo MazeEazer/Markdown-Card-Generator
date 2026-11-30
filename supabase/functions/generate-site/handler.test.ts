@@ -9,9 +9,14 @@ const USER = '11111111-1111-4111-8111-111111111111'
 const SITE = '22222222-2222-4222-8222-222222222222'
 const NOW = Date.parse('2026-10-19T12:00:00Z')
 const VALID = '---\nname: Борода\nphone: +7 999 123-45-67\n---\n\n## Услуги\n:::services\ntitle: Стрижка\nprice: 1500\n:::\n'
+const RESPONSE = JSON.stringify({
+  name: 'Борода',
+  phone: '+7 999 123-45-67',
+  sections: [{ type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500' }] }],
+})
 const DESCRIPTION = 'Барбершоп «Борода», стрижка 1500 рублей, телефон +7 999 123-45-67'
 
-function fakeDeps(overrides: Partial<Deps> = {}, reply: () => ReturnType<ChatModel> = async () => ({ text: VALID, finishReason: 'stop' })) {
+function fakeDeps(overrides: Partial<Deps> = {}, reply: () => ReturnType<ChatModel> = async () => ({ text: RESPONSE, finishReason: 'stop' })) {
   const calls = { countRuns: [] as Date[], models: [] as string[], logs: [] as GenerationLogRow[] }
   const deps: Deps = {
     getUserId: async (auth) => (auth === 'Bearer good' ? USER : null),
@@ -71,6 +76,7 @@ Deno.test('проверка входных данных — 400 с понятн�
     { description: 'я'.repeat(3001) },
     { description: DESCRIPTION, model: 'GPT-5' },
     { description: DESCRIPTION, mode: 'yaml' },
+    { description: DESCRIPTION, mode: 'markdown' },
     { description: DESCRIPTION, business: 'bakery' },
     { description: DESCRIPTION, siteId: 'not-uuid' },
   ]) {
@@ -107,7 +113,7 @@ Deno.test('пользователь из GENERATION_UNLIMITED_USERS — лими
 
 Deno.test('успех: документ, исход и журнал с prompt_version, params и одной итоговой строкой', async () => {
   const { handler, calls } = fakeDeps()
-  const res = await call(handler, post({ description: `  ${DESCRIPTION}  `, business: 'barbershop', siteId: SITE, mode: 'markdown', model: 'GigaChat-2-Pro' }))
+  const res = await call(handler, post({ description: `  ${DESCRIPTION}  `, business: 'barbershop', siteId: SITE, model: 'GigaChat-2-Pro' }))
   assertEquals(res.status, 200)
   // Ниша выбрана — после обработки: business, тема и accent ниши, название раздела по профилю барбершопа
   const profiled =
@@ -115,28 +121,28 @@ Deno.test('успех: документ, исход и журнал с prompt_ve
   assertEquals(res.body, { runId: 'run-1', outcome: 'valid', markdown: profiled, message: null, attempts: 1 })
   assertEquals(calls.models, ['GigaChat-2-Pro'])
 
-  const version = await promptVersion(buildSystemPrompt({ mode: 'markdown', business: 'barbershop' }))
-  const base = await promptVersion(buildSystemPrompt({ mode: 'markdown' }))
+  const version = await promptVersion(buildSystemPrompt({ business: 'barbershop' }))
+  const base = await promptVersion(buildSystemPrompt())
   const pipeline = await promptVersion(pipelineFingerprint())
   assertEquals(calls.logs.map((r) => [r.stage, r.is_final]), [['model', false], ['autofix', true]])
   for (const row of calls.logs) {
     assertEquals(
       [row.run_id, row.user_id, row.site_id, row.kind, row.mode, row.model, row.business, row.prompt, row.prompt_version, row.params],
-      ['run-1', USER, SITE, 'generate', 'markdown', 'GigaChat-2-Pro', 'barbershop', DESCRIPTION, version, { temperature: 0.2, max_tokens: 4000 }],
+      ['run-1', USER, SITE, 'generate', 'json', 'GigaChat-2-Pro', 'barbershop', DESCRIPTION, version, { temperature: 0.2, max_tokens: 4000 }],
     )
-    // Версия с нишей своя, общая версия режима и версия обработки — одинаковы для всех запусков режима
+    // Версия с нишей своя, базовая версия промпта и версия обработки общие
     assertEquals([row.prompt_base_version, row.pipeline_version], [base, pipeline])
   }
   assertNotEquals(version, base)
 })
 
-Deno.test('режим json и выбранная модель доходят до генерации', async () => {
+Deno.test('явный mode: json принимается, выбранная модель используется', async () => {
   const { handler, calls } = fakeDeps({}, async () => ({ text: '{"name": "Борода", "sections": []}' }))
   const res = await call(handler, post({ description: DESCRIPTION, mode: 'json', model: 'GigaChat-3-Pro' }))
   assertEquals(res.status, 200)
   assertEquals(calls.models, ['GigaChat-3-Pro'])
   assertEquals(calls.logs[0].mode, 'json')
-  assertEquals(calls.logs[0].prompt_version, await promptVersion(buildSystemPrompt({ mode: 'json' })))
+  assertEquals(calls.logs[0].prompt_version, await promptVersion(buildSystemPrompt()))
 })
 
 Deno.test('GigaChat-3-Ultra принимается (эксперимент 1), неизвестная модель — 400', async () => {
@@ -147,7 +153,7 @@ Deno.test('GigaChat-3-Ultra принимается (эксперимент 1), �
   assertEquals((await call(handler, post({ description: DESCRIPTION, model: 'GigaChat-4' }))).status, 400)
 })
 
-Deno.test('по умолчанию — GigaChat-3-Ultra и режим json', async () => {
+Deno.test('по умолчанию — GigaChat-3-Ultra', async () => {
   const { handler, calls } = fakeDeps()
   await call(handler, post({ description: DESCRIPTION }))
   assertEquals(calls.models, ['GigaChat-3-Ultra'])
@@ -173,7 +179,7 @@ Deno.test('документа нет (отказ фильтра) — 200 с mark
 
 Deno.test('журнал не записался — сайт всё равно отдаётся', async () => {
   const { handler } = fakeDeps({ insertLogs: () => Promise.reject(new Error('db down')) })
-  const res = await call(handler, post({ description: DESCRIPTION, mode: 'markdown' }))
+  const res = await call(handler, post({ description: DESCRIPTION }))
   assertEquals(res.status, 200)
   assertEquals(res.body.markdown, VALID)
 })
