@@ -1,11 +1,11 @@
-// Системный промпт для нейросети — строится из той же схемы, что проверяет валидатор.
-// Добавили поле или блок в схему — оно само появилось в промпте и в JSON Schema.
+// Системный промпт: текстовые инструкции и примеры записаны явно для читаемости.
+// При изменении DSL обновляйте статические описания; JSON Schema строится из Zod автоматически.
 import { z } from 'zod'
 import { PROFILES } from './profiles/index.ts'
-import { enumOptions, unwrap } from './rules/helpers.ts'
-import { BLOCK_NAMES, BLOCKS, type BlockDefinition } from './schema/blocks.ts'
+import { unwrap } from './rules/helpers.ts'
+import { BLOCKS, type BlockDefinition } from './schema/blocks.ts'
 import { type DocumentJson, documentSchema } from './schema/document.ts'
-import { BUSINESSES, type BusinessName, FRONTMATTER_EXAMPLE, frontmatterSchema } from './schema/frontmatter.ts'
+import { BUSINESSES, type BusinessName, FRONTMATTER_EXAMPLE } from './schema/frontmatter.ts'
 import { PLACEHOLDER_BASES, placeholder } from './schema/placeholder.ts'
 
 export type PromptMode = 'markdown' | 'json'
@@ -124,55 +124,6 @@ export function getJsonSchema(): Record<string, unknown> {
   return withoutProseExamples(z.toJSONSchema(documentSchema)) as Record<string, unknown>
 }
 
-/** Строка описания поля: «- phone — Телефон для звонков. Пример: +7 900 000-00-00». Устаревшие поля не предлагаем. */
-function describeField(key: string, schema: z.ZodType, indent = ''): string[] {
-  const inner = unwrap(schema)
-  const meta = inner.meta() as
-    | { description?: string; examples?: unknown[]; deprecated?: boolean; prose?: boolean; promptExample?: string }
-    | undefined
-  if (meta?.deprecated) return []
-  const required = schema instanceof z.ZodOptional ? '' : ' (обязательно)'
-  let line = `${indent}- ${key}${required} — ${meta?.description ?? ''}`
-
-  const options = enumOptions(inner)
-  // У тем, видов бизнеса и иконок варианты уже перечислены в описании с пояснениями
-  if (options && !meta?.description?.includes(options[0])) line += `. Значения: ${options.join(', ')}`
-  // У свободного текста пример не показываем, у контактов — заглушку: нейросеть переписывает пример как факт
-  const example = meta?.prose ? undefined : (meta?.promptExample ?? meta?.examples?.[0])
-  if (example !== undefined && !options) line += `. Пример: ${example}`
-
-  if (inner instanceof z.ZodObject) {
-    return [`${line}:`, ...Object.entries(inner.shape as Record<string, z.ZodType>).flatMap(([k, v]) => describeField(k, v, `${indent}  `))]
-  }
-  if (inner instanceof z.ZodArray && inner.element instanceof z.ZodObject) {
-    const fields = Object.entries(inner.element.shape as Record<string, z.ZodType>)
-    return [`${line}. Список, у каждого элемента поля:`, ...fields.flatMap(([k, v]) => describeField(k, v, `${indent}  `))]
-  }
-  return [line]
-}
-
-function frontmatterReference(): string {
-  return Object.entries(frontmatterSchema.shape as Record<string, z.ZodType>)
-    .flatMap(([key, schema]) => describeField(key, schema))
-    .join('\n')
-}
-
-function blocksReference(): string {
-  return BLOCK_NAMES.map((name) => {
-    const block: BlockDefinition = BLOCKS[name]
-    const attrs = Object.entries(block.attrs.shape as Record<string, z.ZodType>).flatMap(([k, v]) => describeField(k, v, '  '))
-    const fields = block.item
-      ? Object.entries(block.item.shape as Record<string, z.ZodType>).flatMap(([k, v]) => describeField(k, v, '  '))
-      : []
-    return [
-      `:::${name} — ${block.label}: ${block.description}.`,
-      ...(attrs.length ? ['Атрибуты в строке открытия:', ...attrs] : []),
-      ...(fields.length ? ['Поля элемента:', ...fields] : [block.body ?? 'Внутри — текст как есть.']),
-      `Пример:\n${promptExample(block)}`,
-    ].join('\n')
-  }).join('\n\n')
-}
-
 /** Каркас ниши для промпта: разделы и их названия, «важное». Отзывы и вопросы в нём нет — их нельзя тянуть из списка. */
 function profileBlock(business: BusinessName): string | null {
   const profile = PROFILES[business]
@@ -230,13 +181,197 @@ export function buildSystemPrompt({ mode, business }: PromptOptions): string {
 - Таблица — обычная Markdown-таблица: строка заголовков, строка | --- |, строки данных.
 
 Поля шапки:
-${frontmatterReference()}
+- name (обязательно) — Название бизнеса или имя мастера — главный заголовок сайта. Пример: Барбершоп «Борода»
+- title — Короткое описание под названием
+- theme — Оформление сайта: glass — стекло: полупрозрачные карточки на цветном фоне; minimal — минимализм: светлый фон, много воздуха; noir — тёмная, контрастная; vercel — строгая чёрно-белая, технологичная; auto — подобрать автоматически
+- accent — Основной цвет в формате "#rrggbb" (в кавычках!) или auto. Пример: auto
+- avatar — Ссылка на фото или логотип. Пример: https://example.ru/logo.png
+- links — Дополнительные ссылки в шапке сайта. Список, у каждого элемента поля:
+  - label (обязательно) — Подпись ссылки. Пример: Telegram
+  - url (обязательно) — Адрес ссылки. Пример: https://t.me/vash_telegram
+  - icon — Иконка: github — GitHub, mail — почта, telegram — Telegram, link — ссылка (по умолчанию), star — звезда, rocket — ракета, code — код, briefcase — портфель, работа, heart — сердце, globe — глобус, сайт, user — человек, zap — молния, phone — телефон, whatsapp — WhatsApp, vk — ВКонтакте, instagram — Instagram, max — MAX, map-pin — метка на карте, адрес
+- business — Вид бизнеса: barbershop — барбершоп, парикмахерская, tutor — репетитор, преподаватель, nails — мастер маникюра, photographer — фотограф, other — другое
+- phone — Телефон для звонков. Пример: +7 900 000-00-00
+- address — Адрес без города: улица, дом. Пример: улица и дом — из описания
+- city — Город. Пример: город — из описания
+- currency — Валюта цен; по умолчанию RUB — рубли
+- contacts — Мессенджеры и соцсети: имена пользователей и номера, ссылки сайт строит сам:
+  - telegram — имя пользователя в Telegram, без @ и ссылки. Пример: vash_telegram
+  - whatsapp — номер телефона, привязанный к WhatsApp. Пример: +7 900 000-00-00
+  - vk — короткое имя страницы ВКонтакте. Пример: vasha_stranica
+  - max — ссылка на профиль в MAX: в приложении откройте профиль → значок QR-кода → «Поделиться». Пример: https://max.ru/u/vash_profil
+  - instagram — имя пользователя в Instagram. Пример: vash.instagram
+  - email — адрес электронной почты. Пример: hello@example.ru
+  - website — ссылка на другой сайт. Пример: https://example.ru
+  - primary — Куда ведёт главная кнопка «Записаться / Связаться»: один из указанных контактов или phone. Значения: telegram, whatsapp, vk, max, instagram, email, website, phone
 
 Блоки:
-${blocksReference()}
+:::cards — Карточки: Сетка карточек: работы, преимущества, направления.
+Поля элемента:
+  - title (обязательно) — Заголовок карточки
+  - description — Текст карточки
+  - icon — Иконка: github — GitHub, mail — почта, telegram — Telegram, link — ссылка (по умолчанию), star — звезда, rocket — ракета, code — код, briefcase — портфель, работа, heart — сердце, globe — глобус, сайт, user — человек, zap — молния, phone — телефон, whatsapp — WhatsApp, vk — ВКонтакте, instagram — Instagram, max — MAX, map-pin — метка на карте, адрес
+  - url — Ссылка — карточка становится кликабельной. Пример: https://t.me/vash_telegram
+  - tags — Метки через запятую
+Пример:
+:::cards
+title: Заголовок карточки 1 — из описания
+description: Текст карточки 1 — из описания
+icon: star
+tags: Метки через запятую 1 — из описания
+
+title: Заголовок карточки 2 — из описания
+description: Текст карточки 2 — из описания
+icon: zap
+:::
+
+:::accordion — Вопросы и ответы: Раскрывающийся список: частые вопросы, условия, правила.
+Поля элемента:
+  - title (обязательно) — Вопрос
+  - content (обязательно) — Ответ
+Пример:
+:::accordion
+title: Вопрос 1 — из описания
+content: Ответ 1 — из описания
+
+title: Вопрос 2 — из описания
+content: Ответ 2 — из описания
+:::
+
+:::code — Код: Фрагмент программного кода с подсветкой.
+Атрибуты в строке открытия:
+  - lang — Язык программирования для подсветки. Пример: js
+Внутри — текст кода как есть.
+Пример:
+:::code lang="js"
+console.log('Привет!')
+:::
+
+:::services — Услуги: Услуги с ценами и кнопкой «Записаться», которая ведёт на главный контакт (contacts.primary).
+Поля элемента:
+  - title (обязательно) — Название услуги
+  - price — Цена числом, без ₽: 1500, «от 1500» или «1500–2000»; валюта — в шапке (currency). Пример: 1500
+  - duration — Сколько длится. Пример: 60 мин
+  - description — Что входит в услугу
+Пример:
+:::services
+title: Название услуги 1 — из описания
+price: 1500
+duration: 60 мин
+description: Что входит в услугу 1 — из описания
+
+title: Название услуги 2 — из описания
+price: от 800
+:::
+
+:::hours — Часы работы: Часы работы по дням и отметка «Открыто до 20:00» / «Закрыто, откроемся в 10:00».
+По строке на дни: «дни: время». Дни — пн, вт, ср, чт, пт, сб, вс, диапазон «пн–пт», «ежедневно», «будни», «выходные». Время — «10:00–20:00», «выходной» или «круглосуточно».
+Пример:
+:::hours
+пн–пт: 10:00–20:00
+сб: 11:00–18:00
+вс: выходной
+:::
+
+:::reviews — Отзывы: Отзывы клиентов со звёздами. Только настоящие отзывы — придумывать их нельзя.
+Поля элемента:
+  - author — Имя клиента — только если оно есть в описании
+  - text (обязательно) — Текст отзыва
+  - rating — Оценка от 1 до 5. Пример: 5
+  - date — Когда оставлен отзыв. Пример: март 2026
+Пример:
+:::reviews
+author: Имя клиента — только если оно есть в описании 1 — из описания
+text: Текст отзыва 1 — из описания
+rating: 5
+date: март 2026
+
+author: Имя клиента — только если оно есть в описании 2 — из описания
+text: Текст отзыва 2 — из описания
+rating: 5
+:::
+
+:::amenities — Удобства: Удобства для клиентов: парковка, Wi-Fi, оплата картой и т. п. Название и иконку сайт подставляет сам. Только те, что названы в описании.
+Поля элемента:
+  - key (обязательно) — Какое удобство: parking — Парковка, wifi — Wi-Fi, card — Оплата картой, accessible — Доступная среда, kids — Можно с детьми, pets — Можно с животными, coffee — Кофе и чай для гостей, waiting — Зона ожидания, delivery — Доставка, ac — Кондиционер, wardrobe — Гардероб, online — Онлайн-формат, visit — Выезд к клиенту, certificate — Подарочные сертификаты
+  - text — Уточнение к удобству
+Пример:
+:::amenities
+key: parking
+text: Уточнение к удобству 1 — из описания
+
+key: wifi
+
+key: card
+:::
+
+:::map — Карта: Карта Яндекса с адресом и кнопки «Яндекс Карты» и «2ГИС». Адрес берётся из шапки (city, address).
+Поля элемента:
+  - address — Другой адрес, если карта должна показывать не адрес из шапки. Пример: улица и дом — из описания
+Пример:
+:::map
+:::
+
+:::contacts — Контакты: Телефон, адрес и кнопки мессенджеров. Данные берутся из шапки: phone, address, city, contacts — ссылки сайт строит сам.
+Внутри ничего писать не нужно: блок показывает контакты из шапки.
+Пример:
+:::contacts
+:::
 
 Пример документа:
-${EXAMPLE_DOCUMENT}
+---
+name: Барбершоп «Борода»
+title: чем занимаетесь, коротко — из описания
+theme: noir
+business: barbershop
+phone: +7 900 000-00-00
+address: улица и дом — из описания
+city: город — из описания
+currency: RUB
+contacts:
+  telegram: vash_telegram
+  whatsapp: +7 900 000-00-00
+  primary: telegram
+---
+
+## О нас
+Текст о бизнесе своими словами, без новых фактов — из описания
+
+## Услуги и цены
+:::services
+title: Название услуги 1 — из описания
+price: 1500
+duration: 60 мин
+description: Что входит в услугу 1 — из описания
+
+title: Название услуги 2 — из описания
+price: от 800
+:::
+
+## Часы работы
+:::hours
+пн–пт: 10:00–20:00
+сб: 11:00–18:00
+вс: выходной
+:::
+
+## Вопросы
+:::accordion
+title: Вопрос 1 — из описания
+content: Ответ 1 — из описания
+
+title: Вопрос 2 — из описания
+content: Ответ 2 — из описания
+:::
+
+## Как добраться
+:::map
+:::
+
+## Контакты
+:::contacts
+:::
+
 
 Ответ — только документ на языке MD Card, начиная со строки ---. Без пояснений и без \`\`\` вокруг.`
   }
@@ -245,15 +380,105 @@ ${EXAMPLE_DOCUMENT}
   return `${common}
 
 Поля сайта:
-${frontmatterReference()}
+- name (обязательно) — Название бизнеса или имя мастера — главный заголовок сайта. Пример: Барбершоп «Борода»
+- title — Короткое описание под названием
+- theme — Оформление сайта: glass — стекло: полупрозрачные карточки на цветном фоне; minimal — минимализм: светлый фон, много воздуха; noir — тёмная, контрастная; vercel — строгая чёрно-белая, технологичная; auto — подобрать автоматически
+- accent — Основной цвет в формате "#rrggbb" (в кавычках!) или auto. Пример: auto
+- avatar — Ссылка на фото или логотип. Пример: https://example.ru/logo.png
+- links — Дополнительные ссылки в шапке сайта. Список, у каждого элемента поля:
+  - label (обязательно) — Подпись ссылки. Пример: Telegram
+  - url (обязательно) — Адрес ссылки. Пример: https://t.me/vash_telegram
+  - icon — Иконка: github — GitHub, mail — почта, telegram — Telegram, link — ссылка (по умолчанию), star — звезда, rocket — ракета, code — код, briefcase — портфель, работа, heart — сердце, globe — глобус, сайт, user — человек, zap — молния, phone — телефон, whatsapp — WhatsApp, vk — ВКонтакте, instagram — Instagram, max — MAX, map-pin — метка на карте, адрес
+- business — Вид бизнеса: barbershop — барбершоп, парикмахерская, tutor — репетитор, преподаватель, nails — мастер маникюра, photographer — фотограф, other — другое
+- phone — Телефон для звонков. Пример: +7 900 000-00-00
+- address — Адрес без города: улица, дом. Пример: улица и дом — из описания
+- city — Город. Пример: город — из описания
+- currency — Валюта цен; по умолчанию RUB — рубли
+- contacts — Мессенджеры и соцсети: имена пользователей и номера, ссылки сайт строит сам:
+  - telegram — имя пользователя в Telegram, без @ и ссылки. Пример: vash_telegram
+  - whatsapp — номер телефона, привязанный к WhatsApp. Пример: +7 900 000-00-00
+  - vk — короткое имя страницы ВКонтакте. Пример: vasha_stranica
+  - max — ссылка на профиль в MAX: в приложении откройте профиль → значок QR-кода → «Поделиться». Пример: https://max.ru/u/vash_profil
+  - instagram — имя пользователя в Instagram. Пример: vash.instagram
+  - email — адрес электронной почты. Пример: hello@example.ru
+  - website — ссылка на другой сайт. Пример: https://example.ru
+  - primary — Куда ведёт главная кнопка «Записаться / Связаться»: один из указанных контактов или phone. Значения: telegram, whatsapp, vk, max, instagram, email, website, phone
 
-Разделы (sections) — список объектов; поле type задаёт вид раздела: text — текст, table — таблица, ${BLOCK_NAMES.map((name) => `${name} — ${BLOCKS[name].label.toLowerCase()}`).join(', ')}.
+Разделы (sections) — список объектов; поле type задаёт вид раздела: text — текст, table — таблица, cards — карточки, accordion — вопросы и ответы, code — код, services — услуги, hours — часы работы, reviews — отзывы, amenities — удобства, map — карта, contacts — контакты.
 
 JSON Schema ответа:
 ${JSON.stringify(getJsonSchema())}
 
 Пример ответа:
-${JSON.stringify(EXAMPLE_JSON, null, 2)}
+{
+  "name": "Барбершоп «Борода»",
+  "title": "чем занимаетесь, коротко — из описания",
+  "theme": "noir",
+  "business": "barbershop",
+  "phone": "+7 900 000-00-00",
+  "address": "улица и дом — из описания",
+  "city": "город — из описания",
+  "currency": "RUB",
+  "contacts": {
+    "telegram": "vash_telegram",
+    "whatsapp": "+7 900 000-00-00",
+    "primary": "telegram"
+  },
+  "sections": [
+    {
+      "type": "text",
+      "title": "О нас",
+      "content": "Текст о бизнесе своими словами, без новых фактов — из описания"
+    },
+    {
+      "type": "services",
+      "title": "Услуги и цены",
+      "items": [
+        {
+          "title": "Название услуги 1 — из описания",
+          "price": "1500",
+          "duration": "60 мин",
+          "description": "Что входит в услугу 1 — из описания"
+        },
+        {
+          "title": "Название услуги 2 — из описания",
+          "price": "от 800"
+        }
+      ]
+    },
+    {
+      "type": "hours",
+      "title": "Часы работы",
+      "lines": [
+        "пн–пт: 10:00–20:00",
+        "сб: 11:00–18:00",
+        "вс: выходной"
+      ]
+    },
+    {
+      "type": "accordion",
+      "title": "Вопросы",
+      "items": [
+        {
+          "title": "Вопрос 1 — из описания",
+          "content": "Ответ 1 — из описания"
+        },
+        {
+          "title": "Вопрос 2 — из описания",
+          "content": "Ответ 2 — из описания"
+        }
+      ]
+    },
+    {
+      "type": "map",
+      "title": "Как добраться"
+    },
+    {
+      "type": "contacts",
+      "title": "Контакты"
+    }
+  ]
+}
 
 Ответ — только JSON-объект по схеме. Без пояснений и без \`\`\` вокруг.`
 }
