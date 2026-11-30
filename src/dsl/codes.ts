@@ -9,9 +9,6 @@ export const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'map-no-address', // карта без адреса
   'contacts-block-empty', // в «Контактах» нечего показать
   'hours-empty', // блок часов без строк
-  'hours-day-missing', // не указаны какие-то дни недели (подсказка)
-  'service-no-description', // у услуги нет описания (подсказка)
-  'profile-section-missing', // для ниши обычно указывают раздел, которого нет (подсказка)
   'missing-item-field', // у отзыва нет автора, у услуги — названия…
   'telegram-username', // имя в Telegram не подходит — нужно настоящее
   'max-not-link', // в MAX нужна ссылка на профиль

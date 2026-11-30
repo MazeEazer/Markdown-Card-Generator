@@ -21,7 +21,7 @@ export interface ContactLink {
   icon: IconName
 }
 
-const META: Record<ContactKind, { label: string; action: string; icon: IconName }> = {
+export const CONTACT_LABELS: Record<ContactKind, { label: string; action: string; icon: IconName }> = {
   phone: { label: 'Телефон', action: 'Позвонить', icon: 'phone' },
   telegram: { label: 'Telegram', action: 'Написать в Telegram', icon: 'telegram' },
   whatsapp: { label: 'WhatsApp', action: 'Написать в WhatsApp', icon: 'whatsapp' },
@@ -87,7 +87,7 @@ export function contactLinks(card: Pick<CardData, 'phone' | 'contacts'>): Contac
   const values: Partial<Record<ContactKind, string>> = { ...card.contacts, phone: card.phone }
   return ORDER.flatMap((kind) => {
     const value = values[kind]?.trim()
-    return value ? [{ kind, ...META[kind], ...build(kind, value) }] : []
+    return value ? [{ kind, ...CONTACT_LABELS[kind], ...build(kind, value) }] : []
   })
 }
 

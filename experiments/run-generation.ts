@@ -7,7 +7,7 @@
 //   node experiments/run-generation.ts --models GigaChat-2-Pro --reps 1 --only b01-clean,t03-messenger-only
 //
 // Параметры: --models, --modes, --only (через запятую), --reps N, --prompts файл, --out папка (по умолчанию
-// experiments/results/exp1 — в .gitignore), --dry-run.
+// experiments/results/exp1 — в .gitignore), --dry-run, --once (один HTTP-запрос на запуск).
 // Порядок моделей — как в --models (по умолчанию 2-Pro, 2-Max, 3-Lightning, 3-Pro, 3-Ultra); --reverse — обратный.
 // Протокол: повтор 2 — в обратном порядке, чтобы дрейф GigaChat во времени не совпадал с моделью:
 //   повтор 1: --reps 1    повтор 2: --reps 2 --reverse    (повтор 3 отменён — PLAN.md, протокол эксперимента 1)
@@ -59,6 +59,7 @@ const { values: args } = parseArgs({
     out: { type: 'string' },
     reverse: { type: 'boolean', default: false },
     'dry-run': { type: 'boolean', default: false },
+    once: { type: 'boolean', default: false },
   },
 })
 
@@ -97,9 +98,9 @@ const tasks: Task[] = models.flatMap((model) =>
 
 const taskKeys = new Set(tasks.map((t) => t.key))
 // Сбой (failure) — запуск не готов, его повторяем; при нескольких записях ключа берётся последняя без сбоя
-const done = new Map(readRuns(runsPath).filter((r) => !r.failure).map((r) => [r.key, r]))
+const done = new Map(readRuns(runsPath).filter((r) => args.once || !r.failure).map((r) => [r.key, r]))
 /** model-error и busy из прошлых запусков, ещё не проверенные по журналу: не сбой ли это */
-const unchecked = [...done.values()].filter((r) => taskKeys.has(r.key) && FAILURE_OUTCOMES.includes(r.outcome) && r.failure === undefined)
+const unchecked = args.once ? [] : [...done.values()].filter((r) => taskKeys.has(r.key) && FAILURE_OUTCOMES.includes(r.outcome) && r.failure === undefined)
 // Описание поменяли после начала прогона — старые запуски уже не о том же тексте
 for (const task of tasks) {
   const old = done.get(task.key)
@@ -215,7 +216,7 @@ async function run(task: Task): Promise<RunRecord | null> {
         retries: [...retries],
       }
       const failure = await failureOf(record.runId, record.outcome)
-      if (!failure) return record
+      if (!failure || args.once) return failure ? { ...record, failure } : record
       // Сбой GigaChat внутри функции: запись — для подсчёта сбоев, запуск — заново
       appendFileSync(runsPath, JSON.stringify({ ...record, failure }) + '\n')
       const pause = ERROR_PAUSES[errors++]
@@ -228,6 +229,8 @@ async function run(task: Task): Promise<RunRecord | null> {
     }
 
     // Токен отозван раньше срока — один раз входим заново
+    if (args.once) return stop(`HTTP ${reply.http ?? '—'}: ${message}. Остановлено без повтора`)
+
     if (reply.http === 401 && !refreshed) {
       refreshed = true
       await session.refresh()

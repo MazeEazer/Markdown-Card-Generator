@@ -1,12 +1,10 @@
 import { z } from 'zod'
 import { AMENITY_KEYS, AMENITY_LIST } from './amenities.ts'
 import { iconSchema } from './icons.ts'
-import { PLACEHOLDER_BASES, placeholder } from './placeholder.ts'
 
 // Блоки `:::name … :::` внутри секций. Элементы блока разделяются пустой строкой, поля — `ключ: значение`.
 
 export interface BlockDefinition {
-  name: string
   /** Название для человека: в подсказках и справке */
   label: string
   description: string
@@ -21,27 +19,19 @@ export interface BlockDefinition {
 
 const text = (description: string, example: string) => z.string().meta({ description, examples: [example] })
 
-/**
- * Поле со свободным текстом (вопрос, отзыв, состав услуги). Пример значения нужен человеку в редакторе
- * (справка, заготовка блока, «+ Блок»), но не нейросети: правдоподобный пример она переписывает как факт.
- * В промпте у таких полей нет примера, а в примерах блоков значение заменено на условное (prompt.ts).
- */
-const prose = (description: string, example: string) => z.string().meta({ description, examples: [example], prose: true })
-
 export const BLOCKS = {
   cards: {
-    name: 'cards',
     label: 'Карточки',
     description: 'Сетка карточек: работы, преимущества, направления',
     attrs: z.strictObject({}),
     item: z
       .strictObject({
-        title: prose('Заголовок карточки', 'Мужская стрижка'),
-        description: prose('Текст карточки', 'Машинкой и ножницами, мытьё головы').optional(),
+        title: text('Заголовок карточки', 'Мужская стрижка'),
+        description: text('Текст карточки', 'Машинкой и ножницами, мытьё головы').optional(),
         icon: iconSchema.optional(),
-        url: z.url().meta({ description: 'Ссылка — карточка становится кликабельной', examples: ['https://t.me/barber_ivan'], promptExample: 'https://t.me/vash_telegram' }).optional(),
+        url: z.url().meta({ description: 'Ссылка — карточка становится кликабельной', examples: ['https://t.me/barber_ivan'] }).optional(),
         link: z.url().meta({ description: 'То же, что url (устаревшее)', deprecated: true }).optional(),
-        tags: prose('Метки через запятую', 'мужская, детская').optional(),
+        tags: text('Метки через запятую', 'мужская, детская').optional(),
       })
       .meta({ description: 'Карточка' }),
     example: `:::cards
@@ -56,14 +46,13 @@ icon: zap
 :::`,
   },
   accordion: {
-    name: 'accordion',
     label: 'Вопросы и ответы',
     description: 'Раскрывающийся список: частые вопросы, условия, правила',
     attrs: z.strictObject({}),
     item: z
       .strictObject({
-        title: prose('Вопрос', 'Нужна ли запись заранее?'),
-        content: prose('Ответ', 'Лучше записаться за день, но можно и прийти без записи'),
+        title: text('Вопрос', 'Нужна ли запись заранее?'),
+        content: text('Ответ', 'Лучше записаться за день, но можно и прийти без записи'),
       })
       .meta({ description: 'Вопрос и ответ' }),
     example: `:::accordion
@@ -75,7 +64,6 @@ content: Да, принимаем карты и СБП
 :::`,
   },
   code: {
-    name: 'code',
     label: 'Код',
     description: 'Фрагмент программного кода с подсветкой',
     attrs: z.strictObject({
@@ -88,16 +76,15 @@ console.log('Привет!')
 :::`,
   },
   services: {
-    name: 'services',
     label: 'Услуги',
     description: 'Услуги с ценами и кнопкой «Записаться», которая ведёт на главный контакт (contacts.primary)',
     attrs: z.strictObject({}),
     item: z
       .strictObject({
-        title: prose('Название услуги', 'Мужская стрижка'),
+        title: text('Название услуги', 'Мужская стрижка'),
         price: text('Цена числом, без ₽: 1500, «от 1500» или «1500–2000»; валюта — в шапке (currency)', '1500').optional(),
         duration: text('Сколько длится', '60 мин').optional(),
-        description: prose('Что входит в услугу', 'Машинкой и ножницами, мытьё головы и укладка').optional(),
+        description: text('Что входит в услугу', 'Машинкой и ножницами, мытьё головы и укладка').optional(),
       })
       .meta({ description: 'Услуга' }),
     example: `:::services
@@ -111,7 +98,6 @@ price: от 800
 :::`,
   },
   hours: {
-    name: 'hours',
     label: 'Часы работы',
     description: 'Часы работы по дням и отметка «Открыто до 20:00» / «Закрыто, откроемся в 10:00»',
     attrs: z.strictObject({}),
@@ -124,14 +110,13 @@ price: от 800
 :::`,
   },
   reviews: {
-    name: 'reviews',
     label: 'Отзывы',
     description: 'Отзывы клиентов со звёздами. Только настоящие отзывы — придумывать их нельзя',
     attrs: z.strictObject({}),
     item: z
       .strictObject({
-        author: prose('Имя клиента — только если оно есть в описании', 'Алексей').optional(),
-        text: prose('Текст отзыва', 'Лучший фейд в городе, мастер не торопится'),
+        author: text('Имя клиента — только если оно есть в описании', 'Алексей').optional(),
+        text: text('Текст отзыва', 'Лучший фейд в городе, мастер не торопится'),
         rating: text('Оценка от 1 до 5', '5').optional(),
         date: text('Когда оставлен отзыв', 'март 2026').optional(),
       })
@@ -148,7 +133,6 @@ rating: 5
 :::`,
   },
   amenities: {
-    name: 'amenities',
     label: 'Удобства',
     description: 'Удобства для клиентов: парковка, Wi-Fi, оплата картой и т. п. Название и иконку сайт подставляет сам. Только те, что названы в описании',
     attrs: z.strictObject({}),
@@ -157,7 +141,7 @@ rating: 5
         key: z
           .enum(AMENITY_KEYS)
           .meta({ description: `Какое удобство: ${AMENITY_LIST}`, examples: ['parking'] }),
-        text: prose('Уточнение к удобству', 'бесплатная, 10 мест').optional(),
+        text: text('Уточнение к удобству', 'бесплатная, 10 мест').optional(),
       })
       .meta({ description: 'Удобство' }),
     example: `:::amenities
@@ -170,7 +154,6 @@ key: card
 :::`,
   },
   map: {
-    name: 'map',
     label: 'Карта',
     description: 'Карта Яндекса с адресом и кнопки «Яндекс Карты» и «2ГИС». Адрес берётся из шапки (city, address)',
     attrs: z.strictObject({}),
@@ -178,7 +161,7 @@ key: card
       .strictObject({
         address: z
           .string()
-          .meta({ description: 'Другой адрес, если карта должна показывать не адрес из шапки', examples: ['ул. Ленина, 10'], promptExample: placeholder(PLACEHOLDER_BASES.address) })
+          .meta({ description: 'Другой адрес, если карта должна показывать не адрес из шапки', examples: ['ул. Ленина, 10'] })
           .optional(),
       })
       .meta({ description: 'Адрес для карты' }),
@@ -187,7 +170,6 @@ key: card
 :::`,
   },
   contacts: {
-    name: 'contacts',
     label: 'Контакты',
     description:
       'Телефон, адрес и кнопки мессенджеров. Данные берутся из шапки: phone, address, city, contacts — ссылки сайт строит сам',

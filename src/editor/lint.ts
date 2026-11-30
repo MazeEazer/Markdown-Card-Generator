@@ -1,6 +1,6 @@
 // Линтер редактора: диагностики валидатора DSL (этап 2) → подчёркивания CodeMirror с кнопками автоисправления.
-import { type Diagnostic as EditorDiagnostic, linter, lintGutter } from '@codemirror/lint'
-import { Annotation, type Extension, type Text } from '@codemirror/state'
+import type { Diagnostic as EditorDiagnostic } from '@codemirror/lint'
+import { Annotation, type Text } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { fixChange } from '../dsl/fix'
 import type { Diagnostic } from '../dsl/types'
@@ -46,12 +46,4 @@ export function applyFixInView(
   const change = target && fixChange(target)
   if (!change) return
   view.dispatch({ changes: change, userEvent: 'input.fix', annotations: fixApplied.of({ code: diagnostic.code, source }) })
-}
-
-/** Проверка текста после паузы в наборе + значки у номеров строк. */
-export function dslLinter(): Extension[] {
-  return [
-    linter((view) => toEditorDiagnostics(validate(view.state.doc.toString()), view.state.doc), { delay: 300 }),
-    lintGutter(),
-  ]
 }

@@ -2,6 +2,7 @@
 // Правила разбора совпадают со старым src/lib/parser.ts (секции, `##` без названия, блоки `:::`),
 // чтобы CardData не менялся; позиции нужны валидатору и редактору.
 import { isMap, isNode, isScalar, parseDocument as parseYamlDocument } from 'yaml'
+import type { TableData } from '../types/card.ts'
 import type {
   BlockFieldNode,
   BlockItemNode,
@@ -10,8 +11,9 @@ import type {
   FrontmatterField,
   FrontmatterNode,
   SectionNode,
+  SourceLine,
 } from './ast.ts'
-import { FENCE_CLOSE, FENCE_OPEN, FIELD_LINE } from './sections.ts'
+import { parseHoursLine } from './hours.ts'
 import type { Range } from './types.ts'
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
@@ -22,17 +24,16 @@ const SECTION_DIVIDER = '***'
 /** Заголовок секции: `## Название`, `## ` или `##` (без названия). */
 const SECTION_HEADING = /^##(?:\s+(.*))?$/
 
-/** Строка текста с её позицией. */
-interface Line extends Range {
-  text: string
-}
+export const FENCE_OPEN = /^:::\s*([A-Za-z][\w-]*)\s*(.*)$/
+export const FENCE_CLOSE = /^:::\s*$/
+const FIELD_LINE = /^([A-Za-z][\w-]*)\s*:\s?(.*)$/
 
 function leadingSpaces(text: string): number {
   return text.length - text.trimStart().length
 }
 
 /** Диапазон подстроки `part`, начинающейся с индекса `index` строки, без пробелов по краям. */
-function trimmedRange(line: Line, index: number, part: string): Range {
+function trimmedRange(line: SourceLine, index: number, part: string): Range {
   const from = line.from + index + leadingSpaces(part)
   return { from, to: from + part.trim().length }
 }
@@ -76,11 +77,11 @@ function parseFrontmatter(text: string): { frontmatter: FrontmatterNode | null; 
     }
   }
 
-  return { frontmatter: { from: 0, to, yamlFrom, yamlText, yaml, data, fields, errors }, bodyFrom }
+  return { frontmatter: { from: 0, to, yamlFrom, yaml, data, fields, errors }, bodyFrom }
 }
 
 /** Разбивает строки тела блока на элементы (по пустым строкам) и поля `key: value`. */
-function parseItems(lines: Line[]): BlockItemNode[] {
+function parseItems(lines: SourceLine[], singleItem = false): BlockItemNode[] {
   const items: BlockItemNode[] = []
   let item: BlockItemNode | null = null
   let field: BlockFieldNode | null = null
@@ -88,8 +89,10 @@ function parseItems(lines: Line[]): BlockItemNode[] {
   for (const line of lines) {
     const trimmed = line.text.trim()
     if (!trimmed) {
-      item = null
-      field = null
+      if (!singleItem) {
+        item = null
+        field = null
+      }
       continue
     }
 
@@ -126,40 +129,66 @@ function parseItems(lines: Line[]): BlockItemNode[] {
   return items
 }
 
-interface OpenBlock {
-  node: BlockNode
-  body: Line[]
-}
-
-function openBlock(line: Line, match: RegExpMatchArray): OpenBlock {
+function openBlock(line: SourceLine, match: RegExpMatchArray): BlockNode {
   const nameIndex = line.text.indexOf(match[1], 3)
   const attrsIndex = line.text.length - match[2].length
   const attrsRange = trimmedRange(line, attrsIndex, match[2])
   return {
-    node: {
-      from: line.from,
-      to: line.to,
-      name: match[1].toLowerCase(),
-      nameRange: { from: line.from + nameIndex, to: line.from + nameIndex + match[1].length },
-      attrs: match[2].trim(),
-      attrsRange,
-      openRange: { from: line.from, to: line.to },
-      closeRange: null,
-      bodyRange: { from: line.to + 1, to: line.to + 1 },
-      items: [],
-    },
-    body: [],
+    from: line.from,
+    to: line.to,
+    name: match[1].toLowerCase(),
+    nameRange: { from: line.from + nameIndex, to: line.from + nameIndex + match[1].length },
+    attrs: match[2].trim(),
+    attrsRange,
+    openRange: { from: line.from, to: line.to },
+    closeRange: null,
+    bodyRange: { from: line.to + 1, to: line.to + 1 },
+    items: [],
+    lines: [],
   }
 }
 
-function closeBlock(block: OpenBlock, close: Line | null, end: number): void {
-  const { node, body } = block
+function closeBlock(node: BlockNode, close: SourceLine | null, end: number): void {
+  const body = node.lines
   node.closeRange = close ? { from: close.from, to: close.to } : null
   node.to = close ? close.to : end
   node.bodyRange = body.length
     ? { from: body[0].from, to: body[body.length - 1].to }
     : { from: Math.min(node.openRange.to + 1, node.to), to: Math.min(node.openRange.to + 1, node.to) }
-  node.items = parseItems(body)
+  if (node.name === 'hours') {
+    node.hours = body.filter((line) => line.text.trim()).map((line) => ({ line, result: parseHoursLine(line.text) }))
+  } else if (node.name !== 'code' && node.name !== 'contacts') {
+    node.items = parseItems(body, node.name === 'map')
+  }
+}
+
+function isTableSeparator(line: string): boolean {
+  return line.includes('-') && /^\s*\|?[\s:|-]*\|?\s*$/.test(line)
+}
+
+function parseTable(source: readonly string[]): TableData | undefined {
+  const lines = source.map((line) => line.trim())
+  const rowsWithCells = lines.filter((line) => line.includes('|'))
+  if (!rowsWithCells.length) return undefined
+  if (!lines.some(isTableSeparator) && rowsWithCells.filter((line) => /^\|.*\|$/.test(line)).length < 2) return undefined
+
+  const cells = (line: string): string[] =>
+    line
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+      .map((cell) => cell.trim())
+
+  const headers = cells(rowsWithCells[0])
+  const rows = rowsWithCells
+    .slice(1)
+    .filter((line) => !isTableSeparator(line))
+    .map((line) => {
+      const row = cells(line)
+      return headers.map((_, index) => row[index] ?? '')
+    })
+
+  return { headers, rows }
 }
 
 interface OpenSection {
@@ -167,13 +196,13 @@ interface OpenSection {
   lines: string[]
 }
 
-function parseSections(text: string, bodyFrom: number): SectionNode[] {
+function parseSections(text: string, bodyFrom: number, invalidHeadings: Range[]): SectionNode[] {
   const sections: SectionNode[] = []
   let section: OpenSection | null = null
-  let block: OpenBlock | null = null
+  let block: BlockNode | null = null
   let offset = bodyFrom
 
-  const start = (line: Line, title: string, heading: boolean, titleRange: Range | null = null): OpenSection => ({
+  const start = (line: SourceLine, title: string, heading: boolean, titleRange: Range | null = null): OpenSection => ({
     node: {
       from: line.from,
       to: line.to,
@@ -189,13 +218,15 @@ function parseSections(text: string, bodyFrom: number): SectionNode[] {
   const flush = () => {
     if (!section) return
     section.node.content = section.lines.join('\n').trim()
+    section.node.table = parseTable(section.lines)
     sections.push(section.node)
     section = null
   }
 
   for (const raw of text.slice(bodyFrom).split('\n')) {
-    const line: Line = { text: raw, from: offset, to: offset + raw.length }
-    offset = line.to + 1
+    const lineText = raw.replace(/\r$/, '')
+    const line: SourceLine = { text: lineText, from: offset, to: offset + lineText.length }
+    offset += raw.length + 1
 
     // Внутри :::code / :::accordion / :::cards заголовки не ищем
     if (block && section) {
@@ -205,21 +236,25 @@ function parseSections(text: string, bodyFrom: number): SectionNode[] {
         closeBlock(block, line, line.to)
         block = null
       } else {
-        block.body.push(line)
+        block.lines.push(line)
       }
       continue
     }
 
-    const fence = line.text.match(FENCE_OPEN)
+    const firstContent = /^\s+:::/.test(line.text) && (!section || section.lines.every((value) => !value.trim()))
+    const fence = (firstContent ? line.text.trimStart() : line.text).match(FENCE_OPEN)
     if (fence) {
       section ??= start(line, '', false)
       section.lines.push(line.text)
       section.node.to = line.to
       block = openBlock(line, fence)
-      section.node.blocks.push(block.node)
+      section.node.blocks.push(block)
       continue
     }
 
+    if (/^##[^\s#]/.test(line.text)) {
+      invalidHeadings.push({ from: line.from, to: line.from + line.text.trimEnd().length })
+    }
     const heading = line.text.match(SECTION_HEADING)
     const headingTitle = heading ? (heading[1] ?? '').trim() : null
 
@@ -254,12 +289,14 @@ function parseSections(text: string, bodyFrom: number): SectionNode[] {
 /** Разбирает текст DSL в дерево с позициями. Не бросает исключений и не проверяет смысл — это делает validate(). */
 export function parseDocument(text: string): DocumentNode {
   const { frontmatter, bodyFrom } = parseFrontmatter(text)
+  const invalidHeadings: Range[] = []
   return {
     from: 0,
     to: text.length,
     text,
     frontmatter,
     bodyFrom,
-    sections: parseSections(text, bodyFrom),
+    sections: parseSections(text, bodyFrom, invalidHeadings),
+    invalidHeadings,
   }
 }

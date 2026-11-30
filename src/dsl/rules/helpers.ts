@@ -1,7 +1,7 @@
 // Общие помощники правил: строки текста, поля YAML с позициями, схема Zod.
-import { isMap, isScalar, isSeq, type Node } from 'yaml'
+import { isMap, isScalar, type Node } from 'yaml'
 import { z } from 'zod'
-import type { BlockNode, FrontmatterNode } from '../ast.ts'
+import type { FrontmatterNode } from '../ast.ts'
 import type { Range } from '../types.ts'
 
 /** Диапазон строки, в которой находится смещение (без перевода строки и `\r`). */
@@ -20,17 +20,6 @@ export function lineAt(text: string, offset: number): Range {
  */
 export function indentBeforeFrontmatter(text: string): number {
   return text.match(/^(?:[^\S\n]*\n)*[^\S\n]*(?=---\r?\n)/)?.[0].length ?? 0
-}
-
-/** Строки тела блока `:::` с позицией начала каждой (без `\r` в конце). */
-export function blockLines(text: string, block: BlockNode): { from: number; text: string }[] {
-  const lines: { from: number; text: string }[] = []
-  let offset = block.bodyRange.from
-  for (const line of text.slice(block.bodyRange.from, block.bodyRange.to).split('\n')) {
-    lines.push({ from: offset, text: line.replace(/\r$/, '') })
-    offset += line.length + 1
-  }
-  return lines
 }
 
 /** Пара `ключ: значение` в YAML-отображении с позициями в исходном тексте. */
@@ -66,11 +55,6 @@ export function yamlPairs(frontmatter: FrontmatterNode, node: unknown): YamlPair
   })
 }
 
-/** Элементы списка YAML (links). */
-export function yamlItems(node: unknown): unknown[] {
-  return isSeq(node) ? node.items : []
-}
-
 /**
  * Значение YAML для проверки схемой. Скаляры — как написал человек:
  * `phone: 89991234567` YAML прочитал бы как число, а схема ждёт строку.
@@ -87,32 +71,8 @@ export function yamlValue(node: Node | null): unknown {
 
 /** Поле со строковым значением и его позицией — для правил о контактах. */
 export interface TextField {
-  key: string
   value: string
   valueRange: Range
-}
-
-/** Непустые строковые поля отображения YAML (корень шапки или contacts). */
-export function textFields(frontmatter: FrontmatterNode, node: unknown): TextField[] {
-  return yamlPairs(frontmatter, node).flatMap((pair) => {
-    const value = yamlValue(pair.value)
-    if (!pair.valueRange || value === undefined || typeof value === 'object') return []
-    const text = String(value).trim()
-    return text ? [{ key: pair.key, value: text, valueRange: pair.valueRange }] : []
-  })
-}
-
-/** Поля шапки и contacts по ключу; пусто, если шапки нет или в ней ошибка YAML. */
-export function businessFields(frontmatter: FrontmatterNode | null): {
-  root: Map<string, TextField>
-  contacts: Map<string, TextField>
-} {
-  if (!frontmatter || frontmatter.errors.length) return { root: new Map(), contacts: new Map() }
-  const byKey = (fields: TextField[]) => new Map(fields.map((field) => [field.key, field]))
-  return {
-    root: byKey(textFields(frontmatter, frontmatter.yaml.contents)),
-    contacts: byKey(textFields(frontmatter, frontmatter.yaml.get('contacts', true))),
-  }
 }
 
 /** Снимает обёртку .optional(). */
@@ -132,9 +92,4 @@ export function didYouMean(suggestion: string): { hint: string; fix: { label: st
     hint: `Возможно, вы имели в виду «${suggestion}»?`,
     fix: { label: `Заменить на ${suggestion}`, replace: suggestion },
   }
-}
-
-/** Ключи объекта схемы. */
-export function shapeKeys(schema: z.ZodObject): string[] {
-  return Object.keys(schema.shape)
 }

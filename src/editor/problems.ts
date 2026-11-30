@@ -1,5 +1,5 @@
 // Данные для панели «Проблемы»: счётчик по важности и строки списка.
-import { offsetToLineCol } from '../dsl/position'
+import { lineStarts, offsetToLineCol } from '../dsl/position'
 import type { Diagnostic, Severity } from '../dsl/types'
 
 /** Форма слова для числа: plural(3, ['ошибка', 'ошибки', 'ошибок']) → «ошибки». */
@@ -40,5 +40,6 @@ export interface ProblemRow {
 
 /** Строки списка: в порядке текста (валидатор уже сортирует), с номером строки. */
 export function problemRows(text: string, diagnostics: Diagnostic[]): ProblemRow[] {
-  return diagnostics.map((diagnostic) => ({ diagnostic, line: offsetToLineCol(text, diagnostic.from).line }))
+  const starts = lineStarts(text)
+  return diagnostics.map((diagnostic) => ({ diagnostic, line: offsetToLineCol(text, diagnostic.from, starts).line }))
 }

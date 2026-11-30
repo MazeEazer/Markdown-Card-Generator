@@ -2,7 +2,7 @@
 import { HighlightStyle, StreamLanguage, type StreamParser, StringStream, syntaxHighlighting } from '@codemirror/language'
 import type { Extension } from '@codemirror/state'
 import { tags } from '@lezer/highlight'
-import { FENCE_CLOSE, FENCE_OPEN } from '../dsl/sections'
+import { FENCE_CLOSE, FENCE_OPEN } from '../dsl/parser'
 
 export interface DslState {
   /** Где мы: до текста, во frontmatter (`---` … `---`) или в теле */

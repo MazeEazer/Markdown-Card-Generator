@@ -5,7 +5,7 @@
 //
 // Печатает найденные проблемы со строкой и колонкой. Код выхода 1 — если есть ошибки (error).
 import { readFileSync } from 'node:fs'
-import { offsetToLineCol } from '../src/dsl/position.ts'
+import { lineStarts, offsetToLineCol } from '../src/dsl/position.ts'
 import { validate } from '../src/dsl/validate.ts'
 
 const SEVERITY = { error: 'ошибка', warning: 'внимание', info: 'совет' } as const
@@ -15,8 +15,9 @@ const text = readFileSync(file && file !== '-' ? file : 0, 'utf8')
 const name = file && file !== '-' ? file : 'stdin'
 const diagnostics = validate(text)
 
+const starts = lineStarts(text)
 for (const d of diagnostics) {
-  const { line, column } = offsetToLineCol(text, d.from)
+  const { line, column } = offsetToLineCol(text, d.from, starts)
   console.log(`${name}:${line}:${column}  ${SEVERITY[d.severity]}  [${d.code}]`)
   console.log(`  ${d.message.replace(/\n/g, '\n  ')}`)
   if (d.fix) console.log(`  Исправление: ${d.fix.label}`)

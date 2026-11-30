@@ -1,6 +1,7 @@
 // Настройка CodeMirror 6 для редактора DSL: базовые возможности, тема, подсветка, автодополнение, справка и линтер.
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, indentOnInput } from '@codemirror/language'
+import { lintGutter } from '@codemirror/lint'
 import type { Extension } from '@codemirror/state'
 import {
   drawSelection,
@@ -16,7 +17,6 @@ import { dataUrlFolding } from './dataUrl'
 import { type EditorLogger, editorEvents, NO_LOGGER } from './events'
 import { dslHover } from './hover'
 import { dslHighlighting } from './language'
-import { dslLinter } from './lint'
 
 /** Тёмная тема в цветах интерфейса (zinc из Tailwind), как у прежнего редактора. */
 const darkTheme = EditorView.theme(
@@ -125,7 +125,7 @@ export function baseExtensions(logger: EditorLogger = NO_LOGGER): Extension[] {
     dslHighlighting(),
     dslAutocomplete(),
     dslHover(),
-    dslLinter(),
+    lintGutter(),
     dataUrlFolding(),
     editorEvents(logger),
   ]

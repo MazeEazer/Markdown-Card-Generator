@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { saveAs } from 'file-saver'
 import { DEFAULT_TEMPLATE } from './data/templates'
 import { exportHtml } from './lib/exportHtml'
-import { parseCardMarkdown, previewTargetsFor, FALLBACK_CARD } from './lib/parser'
+import { parseCardMarkdown } from './lib/parser'
+import { FALLBACK_CARD, previewTargets } from './dsl/cardData'
+import { validateDocument } from './dsl/validate'
 import { resolveTheme } from './lib/themeEngine'
 import { persistTheme, resolveInitialTheme, type ThemePreference } from './lib/themePreference'
 import type { CardData } from './types/card'
@@ -54,7 +56,6 @@ export default function App() {
   const [themeOverride, setThemeOverride] = useState<ThemePreference>('auto')
   const [lastTheme, setLastTheme] = useState<ThemePreference>('auto')
   const [lastValidCard, setLastValidCard] = useState<CardData>(getInitialCard)
-  const [parseError, setParseError] = useState<string | null>(null)
   const [mobileTab, setMobileTab] = useState<MobileTab>('editor')
   
   // Состояния сохранения
@@ -69,36 +70,35 @@ export default function App() {
   // === ПАРСИНГ И ТЕМА ===
   const parsed = useMemo(() => parseCardMarkdown(markdown), [markdown])
 
-  const displayCard = useMemo(() => {
-    if (parsed.data) return parsed.data
-    return lastValidCard ?? FALLBACK_CARD
-  }, [parsed.data, lastValidCard])
+  const displayCard = parsed.data ?? lastValidCard
+  const checked = useDeferredValue(parsed)
+  const diagnostics = useMemo(
+    () => checked.ast ? validateDocument(checked.ast, checked.data) : [],
+    [checked],
+  )
 
-  // === СВЯЗЬ ПРЕВЬЮ → РЕДАКТОР ===
+  // Позиции относятся к тому же снимку текста, что и превью.
   const editorRef = useRef<EditorHandle>(null)
-  // Позиции секций нужны, только когда превью показывает текущий текст (а не последний удачный разбор)
-  const previewTargets = useMemo(() => (parsed.data ? previewTargetsFor(markdown) : null), [parsed.data, markdown])
+  const targets = useMemo(
+    () => parsed.data && parsed.ast ? previewTargets(parsed.ast) : null,
+    [parsed],
+  )
 
   const handleLocate = useCallback(
     (target: { kind: 'header' } | { kind: 'section'; index: number }) => {
-      if (!previewTargets) return
-      const offset = target.kind === 'header' ? previewTargets.header : previewTargets.sections[target.index]
+      if (!targets) return
+      const offset = target.kind === 'header' ? targets.header : targets.sections[target.index]
       if (offset === undefined) return
       // На телефоне редактор на соседней вкладке: сначала показываем его, переходим после отрисовки
       setMobileTab('editor')
       requestAnimationFrame(() => editorRef.current?.jumpTo(offset))
     },
-    [previewTargets],
+    [targets],
   )
 
   useEffect(() => {
-    if (parsed.data) {
-      setLastValidCard(parsed.data)
-      setParseError(null)
-    } else if (parsed.error) {
-      setParseError(parsed.error)
-    }
-  }, [parsed])
+    if (parsed.data) setLastValidCard(parsed.data)
+  }, [parsed.data])
 
   const resolved = useMemo(
     () => resolveTheme(displayCard, themeOverride === 'auto' ? undefined : themeOverride),
@@ -184,8 +184,10 @@ export default function App() {
   const handleEditSite = useCallback((site: Site) => {
     setCurrentSiteId(site.id)
     setCurrentSite(site)
-    setMarkdown(site.markdown)
-    setLastSaved(site.markdown)
+    // CodeMirror хранит строки с LF. Превью и редактор используют одинаковые смещения.
+    const text = site.markdown.replace(/\r\n?/g, '\n')
+    setMarkdown(text)
+    setLastSaved(text)
     // Восстанавливаем тему сайта: локально сохранённый выбор важнее значения из БД
     const theme = resolveInitialTheme(site.id, site.theme)
     setThemeOverride(theme)
@@ -313,7 +315,7 @@ const { url, error } = await deployToVercel(html, currentSiteId)
         onThemeChange={handleThemeChange}
         onLoadTemplate={handleLoadTemplate}
         onExportHtml={handleExportHtml}
-        parseError={parseError}
+        parseError={parsed.error}
         onSignOut={handleSignOut}
         userEmail={user.email ?? null}
         onBackToList={handleBackToList}
@@ -346,14 +348,21 @@ const { url, error } = await deployToVercel(html, currentSiteId)
       </div>
       <div className="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-0 overflow-hidden">
         <div className={`h-full min-h-0 ${mobileTab === 'editor' ? 'block' : 'hidden'} md:block`}>
-          <EditorPane ref={editorRef} value={markdown} onChange={setMarkdown} siteId={currentSiteId} />
+          <EditorPane
+            ref={editorRef}
+            value={markdown}
+            onChange={setMarkdown}
+            siteId={currentSiteId}
+            checkedText={checked.ast?.text ?? markdown}
+            diagnostics={diagnostics}
+          />
         </div>
         <div className={`h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800 ${mobileTab === 'preview' ? 'block' : 'hidden'} md:block`}>
           <PreviewPane
             data={displayCard}
             resolved={resolved}
             onImageUpload={handleImageUpload}
-            onLocate={previewTargets ? handleLocate : undefined}
+            onLocate={targets ? handleLocate : undefined}
           />
         </div>
       </div>

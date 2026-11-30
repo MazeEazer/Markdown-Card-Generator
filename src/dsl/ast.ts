@@ -1,4 +1,6 @@
 import type { Document } from 'yaml'
+import type { TableData } from '../types/card.ts'
+import type { HoursLineResult } from './hours.ts'
 import type { Range } from './types.ts'
 
 // Дерево разбора документа. Все диапазоны — смещения в исходном тексте целиком,
@@ -23,7 +25,6 @@ export interface FrontmatterField {
 export interface FrontmatterNode extends Range {
   /** Смещение начала YAML-текста: диапазоны внутри `yaml` считаются от него */
   yamlFrom: number
-  yamlText: string
   /** Документ библиотеки yaml — для правил, которым нужны вложенные поля (contacts) */
   yaml: Document
   /** Значение шапки как объект; при ошибках YAML или не-объекте — {} */
@@ -50,6 +51,10 @@ export interface BlockItemNode extends Range {
   stray: Range[]
 }
 
+export interface SourceLine extends Range {
+  text: string
+}
+
 /** Блок `:::name attrs … :::`. */
 export interface BlockNode extends Range {
   /** Имя блока в нижнем регистре */
@@ -64,6 +69,8 @@ export interface BlockNode extends Range {
   /** Строки между открытием и закрытием */
   bodyRange: Range
   items: BlockItemNode[]
+  lines: SourceLine[]
+  hours?: { line: SourceLine; result: HoursLineResult }[]
 }
 
 /** Секция `## Заголовок` (или текст до первого заголовка). */
@@ -74,6 +81,7 @@ export interface SectionNode extends Range {
   titleRange: Range | null
   /** Содержимое ровно так, как его видит CardData: обрезано, `##` без названия заменено на `***` */
   content: string
+  table?: TableData
   blocks: BlockNode[]
 }
 
@@ -84,4 +92,5 @@ export interface DocumentNode extends Range {
   bodyFrom: number
   /** Все секции, включая пустые (в CardData пустые не попадают) */
   sections: SectionNode[]
+  invalidHeadings: Range[]
 }

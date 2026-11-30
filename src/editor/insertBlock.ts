@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { enumOptions } from '../dsl/rules/helpers'
 import { type BlockDefinition, BLOCKS, type BlockName } from '../dsl/schema/blocks'
-import { FENCE_CLOSE } from '../dsl/sections'
+import { FENCE_CLOSE } from '../dsl/parser'
 import { oneLine } from '../dsl/serialize'
 import type { Diagnostic } from '../dsl/types'
 import { validate } from '../dsl/validate'

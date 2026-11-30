@@ -163,17 +163,18 @@ const stageOf = (output: string, diagnostics: Diagnostic[]): CheckedStage => ({
 })
 
 /** Обработка сохранённого ответа и ответа в рабочем пайплайне идут по одному пути. */
-export function processResponse(output: string, description: string, { business }: { business?: BusinessName } = {}) {
+export function processResponse(output: string, description: string, { business, checkPhrases = true }: { business?: BusinessName; checkPhrases?: boolean } = {}) {
   const decoded = decodeModelJson(output, description)
   if (!decoded.ok) return { ...decoded, model: stageOf(output, decoded.diagnostics), autofix: null }
 
   const { document, fixedCodes } = decoded
-  cleanDocument(document, description, business, fixedCodes)
+  if (business) document.business = business
+  cleanDocument(document, description, fixedCodes, checkPhrases)
   const card = fromJson(document)
   const markdown = serialize(card)
   const ast = parseDocument(markdown)
-  const diagnostics = validateDocument(ast)
   const restored = toCardData(ast).data
+  const diagnostics = validateDocument(ast, restored)
 
   // Зарезервированные строки в тексте и разделители таблиц могут поменять структуру
   // даже при синтаксически правильном DSL. Такой результат не отправляем в редактор.

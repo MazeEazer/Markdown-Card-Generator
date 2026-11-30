@@ -1,7 +1,6 @@
 // Разметка для поисковиков и мессенджеров: JSON-LD Schema.org LocalBusiness, description, Open Graph.
 import { contactLinks } from '../dsl/contactLinks'
 import { parsePrice } from '../dsl/price'
-import { profileOf } from '../dsl/profiles/index'
 import { AMENITIES, type AmenityKey } from '../dsl/schema/amenities'
 import type { CardData, CardSection } from '../types/card'
 
@@ -107,6 +106,12 @@ function reviews(card: CardData): Record<string, unknown> {
   }
 }
 
+const BUSINESS_TYPES: Record<string, string | string[]> = {
+  barbershop: 'HairSalon',
+  nails: 'NailSalon',
+  tutor: ['LocalBusiness', 'EducationalOrganization'],
+}
+
 /** JSON-LD LocalBusiness из данных сайта; null — это не сайт бизнеса. */
 export function localBusiness(card: CardData): Record<string, unknown> | null {
   if (!isBusinessSite(card)) return null
@@ -119,8 +124,7 @@ export function localBusiness(card: CardData): Record<string, unknown> | null {
 
   return {
     '@context': 'https://schema.org',
-    // Тип по профилю ниши (BarberShop в Schema.org нет — HairSalon; у репетитора и фотографа подходящего подтипа LocalBusiness нет)
-    '@type': profileOf(card.business)?.schemaType ?? 'LocalBusiness',
+    '@type': card.business && Object.hasOwn(BUSINESS_TYPES, card.business) ? BUSINESS_TYPES[card.business] : 'LocalBusiness',
     name: card.name,
     ...(siteDescription(card) ? { description: siteDescription(card) } : {}),
     ...(isAbsoluteUrl(card.avatar) ? { image: card.avatar } : {}),
@@ -140,7 +144,7 @@ export function localBusiness(card: CardData): Record<string, unknown> | null {
     ...(catalog ? { hasOfferCatalog: catalog } : {}),
     ...reviews(card),
     ...amenityFeatures(card),
-    ...(profileOf(card.business)?.schemaExtra ?? {}),
+    ...(card.business === 'photographer' ? { knowsAbout: ['Фотосъёмка'] } : {}),
     ...(sameAs.length ? { sameAs } : {}),
   }
 }

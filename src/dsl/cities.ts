@@ -77,9 +77,3 @@ function display(name: string): string {
     .map((part) => (part === 'на-' || part === 'на' ? part : part.charAt(0).toUpperCase() + part.slice(1)))
     .join('')
 }
-
-/** Слово — только название города (в любой форме)? «Тула», «Туле» — да; «Фотограф в Туле» — нет. */
-export function isCityOnly(value: string, city: string): boolean {
-  const words = wordsOf(value)
-  return words.length === 1 && isForm(words[0], city)
-}

@@ -58,7 +58,7 @@ function describe(code: string, text: string, range: Range): { message: string; 
  * GigaChat-3-Lightning часто не пишет закрывающую строку --- (шаг 8: 6 из 13 ответов), а исправить по просьбе
  * не может. Если между --- и разделом есть строки не вида «поле: значение» — граница неочевидна: это догадка.
  */
-function closingPoint(text: string): { at: number; guess: boolean } | null {
+function closingPoint(text: string): number | null {
   const lines = text.split('\n')
   const body = lines.findIndex((line, i) => i > 0 && /^(##(\s|$)|:::)/.test(line))
   if (body < 0) return null
@@ -68,7 +68,7 @@ function closingPoint(text: string): { at: number; guess: boolean } | null {
   const header = lines.slice(1, last + 1)
   const yamlLike = header.every((line) => !line.trim() || /^\s*(#|-\s|[\w-]+\s*:)/.test(line) || /^\s+\S/.test(line))
   const at = lines.slice(0, last + 1).join('\n').length + 1
-  return { at, guess: !yamlLike }
+  return yamlLike ? at : null
 }
 
 export const frontmatterSyntaxRule: Rule = ({ text, ast }) => {
@@ -90,7 +90,11 @@ export const frontmatterSyntaxRule: Rule = ({ text, ast }) => {
   }
 
   if (!frontmatter) {
-    if (!/^---\r?\n/.test(text)) return []
+    if (!/^---\r?\n/.test(text)) return [{
+      ...lineAt(text, 0), severity: 'error', code: 'missing-frontmatter',
+      message: 'Нет шапки с названием — сайт не покажется. Добавьте в начало шапку с полем name',
+      fix: { label: 'Добавить шапку', replace: '---\nname: Моё название\n---\n\n', from: 0, to: 0 },
+    }]
     const close = closingPoint(text)
     return [
       {
@@ -98,9 +102,23 @@ export const frontmatterSyntaxRule: Rule = ({ text, ast }) => {
         severity: 'error',
         code: 'unclosed-frontmatter',
         message: 'Шапка не закрыта: после последнего поля шапки нужна строка ---',
-        fix: close ? { label: 'Закрыть шапку', replace: '---\n', from: close.at, to: close.at, ...(close.guess ? { guess: true } : {}) } : undefined,
+        fix: close === null ? undefined : { label: 'Закрыть шапку', replace: '---\n', from: close, to: close },
       },
     ]
+  }
+
+  if (!frontmatter.errors.length) {
+    const name = frontmatter.fields.find((field) => field.key === 'name')
+    if (!name) return [{
+      from: 0, to: 3, severity: 'error', code: 'missing-name',
+      message: 'В шапке нет названия (name) — сайт не покажется',
+      fix: { label: 'Добавить поле name', replace: 'name: Моё название\n', from: frontmatter.yamlFrom, to: frontmatter.yamlFrom },
+    }]
+    if (!String(name.value ?? '').trim()) return [{
+      ...name.keyRange, severity: 'error', code: 'missing-name',
+      message: 'Название (name) пустое — сайт не покажется',
+    }]
+    return []
   }
 
   // Одна ошибка на строку: библиотека часто выдаёт по несколько на одну причину

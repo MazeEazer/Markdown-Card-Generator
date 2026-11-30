@@ -2,11 +2,9 @@
 // без изменений; новые поля бизнеса (phone, contacts, ...) читаются из исходного текста YAML.
 import { isMap, isScalar, type Document } from 'yaml'
 import type { CardContacts, CardData, CardLink, ParseResult, ThemeName } from '../types/card.ts'
-import type { DocumentNode, SectionNode } from './ast.ts'
+import type { DocumentNode, FrontmatterNode, SectionNode } from './ast.ts'
 import { CONTACT_NAMES, THEME_NAMES } from './schema/frontmatter.ts'
 import { buildSection } from './sections.ts'
-
-const CONTACT_KEYS: (keyof CardContacts)[] = [...CONTACT_NAMES, 'primary']
 
 function parseLinks(raw: unknown): CardLink[] {
   if (!Array.isArray(raw)) return []
@@ -68,27 +66,25 @@ function parseContacts(yaml: Document): CardContacts | undefined {
   if (!isMap(yaml.get('contacts', true))) return undefined
 
   const contacts: CardContacts = {}
-  for (const key of CONTACT_KEYS) {
+  for (const key of [...CONTACT_NAMES, 'primary'] as const) {
     const value = scalarText(yaml, ['contacts', key])
     if (value) contacts[key] = value
   }
   return Object.keys(contacts).length ? contacts : undefined
 }
 
-/** Собирает CardData из дерева разбора. Ошибка — только если нет name (как и раньше). */
-export function toCardData(ast: DocumentNode): ParseResult {
-  const frontmatter = ast.frontmatter
+export function readCardHeader(frontmatter: FrontmatterNode | null): Omit<CardData, 'sections'> | null {
   const data = frontmatter?.data ?? {}
 
   const name = String(data.name ?? '').trim()
   const title = String(data.title ?? '').trim()
 
   if (!frontmatter || !name) {
-    return { data: null, error: 'Укажите имя в frontmatter: name: ...' }
+    return null
   }
 
   const { yaml } = frontmatter
-  const card: CardData = {
+  return {
     name,
     title,
     theme: parseTheme(data.theme),
@@ -96,7 +92,6 @@ export function toCardData(ast: DocumentNode): ParseResult {
     avatar: data.avatar ? String(data.avatar) : undefined,
     location: data.location ? String(data.location) : undefined,
     links: parseLinks(data.links),
-    sections: visibleSections(ast).map((section) => buildSection(section.title, section.content)),
     business: scalarText(yaml, ['business']),
     phone: scalarText(yaml, ['phone']),
     address: scalarText(yaml, ['address']),
@@ -104,8 +99,13 @@ export function toCardData(ast: DocumentNode): ParseResult {
     currency: scalarText(yaml, ['currency']),
     contacts: parseContacts(yaml),
   }
+}
 
-  return { data: card, error: null }
+export function toCardData(ast: DocumentNode): ParseResult {
+  const header = readCardHeader(ast.frontmatter)
+  return header
+    ? { data: { ...header, sections: visibleSections(ast).map(buildSection) }, error: null }
+    : { data: null, error: 'Укажите имя в frontmatter: name: ...' }
 }
 
 export const FALLBACK_CARD: CardData = {

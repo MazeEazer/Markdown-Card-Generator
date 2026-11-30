@@ -1,4 +1,5 @@
-export type ThemeName = 'glass' | 'minimal' | 'noir' | 'vercel'
+import type { ContactName, ThemeName } from '../dsl/schema/frontmatter.ts'
+export type { ThemeName } from '../dsl/schema/frontmatter.ts'
 
 export interface CardLink {
   label: string
@@ -98,17 +99,7 @@ export interface CardSection {
 }
 
 /** Контакты бизнеса: имена пользователей и номера, ссылки строит генератор. */
-export interface CardContacts {
-  telegram?: string
-  whatsapp?: string
-  vk?: string
-  max?: string
-  instagram?: string
-  email?: string
-  website?: string
-  /** Куда ведёт главная кнопка «Записаться / Связаться» — имя одного из контактов или phone */
-  primary?: string
-}
+export type CardContacts = Partial<Record<ContactName | 'primary', string>>
 
 export interface CardData {
   name: string

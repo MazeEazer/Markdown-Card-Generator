@@ -10,9 +10,8 @@ export function lineStarts(text: string): number[] {
 }
 
 /** Смещение в тексте → строка и колонка (с 1). Смещение за пределами текста прижимается к границам. */
-export function offsetToLineCol(text: string, offset: number): LineCol {
+export function offsetToLineCol(text: string, offset: number, starts = lineStarts(text)): LineCol {
   const pos = Math.min(Math.max(offset, 0), text.length)
-  const starts = lineStarts(text)
 
   // Бинарный поиск последней строки, начинающейся не позже pos
   let low = 0
@@ -24,12 +23,4 @@ export function offsetToLineCol(text: string, offset: number): LineCol {
   }
 
   return { line: low + 1, column: pos - starts[low] + 1 }
-}
-
-/** Строка и колонка (с 1) → смещение в тексте. Колонка за концом строки прижимается к её концу. */
-export function lineColToOffset(text: string, { line, column }: LineCol): number {
-  const starts = lineStarts(text)
-  const index = Math.min(Math.max(line, 1), starts.length) - 1
-  const lineEnd = index + 1 < starts.length ? starts[index + 1] - 1 : text.length
-  return Math.min(starts[index] + Math.max(column, 1) - 1, lineEnd)
 }

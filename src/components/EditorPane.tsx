@@ -1,13 +1,13 @@
-import { type Ref, useCallback, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { setDiagnostics } from '@codemirror/lint'
 import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { frontmatterFieldChange } from '../dsl/frontmatterEdit'
 import type { Diagnostic } from '../dsl/types'
-import { validate } from '../dsl/validate'
 import { historyEdit } from '../editor/historyEdit'
 import { imageDrop } from '../editor/imageDrop'
 import { insertBlock } from '../editor/insertBlock'
-import { applyFixInView } from '../editor/lint'
+import { applyFixInView, toEditorDiagnostics } from '../editor/lint'
 import { baseExtensions } from '../editor/setup'
 import { createEditorLogger } from '../lib/editorEvents'
 import { compressImage } from '../lib/imageCompress'
@@ -23,13 +23,15 @@ export interface EditorHandle {
 
 interface EditorPaneProps {
   value: string
+  checkedText: string
+  diagnostics: Diagnostic[]
   onChange: (value: string) => void
   ref?: Ref<EditorHandle>
   /** Открытый сайт — к нему привязываются события журнала */
   siteId: string | null
 }
 
-export function EditorPane({ value, onChange, ref, siteId }: EditorPaneProps) {
+export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnostics }: EditorPaneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
   // Журнал событий для эксперимента: один на открытый редактор; выключен — ничего не пишет
@@ -87,18 +89,18 @@ export function EditorPane({ value, onChange, ref, siteId }: EditorPaneProps) {
     }
   }, [value])
 
-  // Панель «Проблемы»: проверка с отложенным текстом, чтобы набор не тормозил
-  const checkedText = useDeferredValue(value)
-  const diagnostics = useMemo(() => validate(checkedText), [checkedText])
-
   useEffect(() => {
+    const view = viewRef.current
+    if (!view || view.state.doc.toString() !== checkedText) return
+    view.dispatch(setDiagnostics(view.state, toEditorDiagnostics(diagnostics, view.state.doc)))
+
     if (externalChange.current) {
       externalChange.current = false
       logger.resetDiagnostics(diagnostics)
     } else {
       logger.diagnostics(diagnostics)
     }
-  }, [diagnostics, logger])
+  }, [checkedText, diagnostics, logger])
 
   const jumpToOffset = useCallback((offset: number) => {
     const view = viewRef.current

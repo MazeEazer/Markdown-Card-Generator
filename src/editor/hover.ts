@@ -4,8 +4,8 @@ import { hoverTooltip } from '@codemirror/view'
 import { z } from 'zod'
 import { enumOptions, unwrap } from '../dsl/rules/helpers'
 import { type BlockDefinition, BLOCKS, type BlockName } from '../dsl/schema/blocks'
-import { contactsSchema, frontmatterSchema } from '../dsl/schema/frontmatter'
-import { FENCE_OPEN } from '../dsl/sections'
+import { contactsSchema, frontmatterSchema, linkSchema } from '../dsl/schema/frontmatter'
+import { FENCE_OPEN } from '../dsl/parser'
 import { canonical, fieldMeta, lineContext, parentKey } from './context'
 
 /** Кому сообщить, что справка показана: (блок или ключ поля, вид) — для журнала событий. */
@@ -75,10 +75,7 @@ function frontmatterField(key: string, indent: string, linesAbove: string[]): z.
   if (indent === '') return frontmatterSchema.shape[canonical(key) as keyof typeof frontmatterSchema.shape]
   const parent = parentKey(linesAbove)
   if (parent === 'contacts') return contactsSchema.shape[key as keyof typeof contactsSchema.shape]
-  if (parent === 'links') {
-    const links = unwrap(frontmatterSchema.shape.links) as z.ZodArray<z.ZodObject>
-    return links.element.shape[key]
-  }
+  if (parent === 'links') return linkSchema.shape[key as keyof typeof linkSchema.shape]
   return undefined
 }
 
