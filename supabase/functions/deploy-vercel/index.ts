@@ -33,7 +33,7 @@ class PublicError extends Error {
 }
 
 /** Проверяет, что пользователь вошёл и сайт принадлежит ему. */
-async function assertSiteOwner(authHeader: string | null, siteId: string): Promise<void> {
+async function assertSiteOwner(authHeader: string | null, siteId: string) {
   if (!authHeader) throw new PublicError('Войдите в аккаунт, чтобы публиковать сайты', 401)
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -52,6 +52,7 @@ async function assertSiteOwner(authHeader: string | null, siteId: string): Promi
 
   if (error) throw new Error(`Не удалось проверить сайт: ${error.message}`)
   if (!site) throw new PublicError('Сайт не найден среди ваших сайтов', 404)
+  return { supabase, userId: userData.user.id }
 }
 
 /** Обёртка над Vercel API: токен и teamId подставляются автоматически. */
@@ -78,13 +79,13 @@ async function deploy(html: string, siteId: string): Promise<string> {
 
   // 1. Находим проект или создаём новый
   let project = await vercel(`/v9/projects/${projectName}`)
-  if (!project.ok) {
+  if (project.status === 404) {
     project = await vercel('/v9/projects', {
       method: 'POST',
       body: JSON.stringify({ name: projectName, framework: null }),
     })
-    if (!project.ok) throw new Error(`Vercel: не удалось создать проект — ${project.data.error?.message ?? project.status}`)
   }
+  if (!project.ok) throw new Error(`Vercel: проект недоступен — ${project.data.error?.message ?? project.status}`)
 
   // 2. Деплой в production
   const deployment = await vercel('/v13/deployments', {
@@ -103,12 +104,13 @@ async function deploy(html: string, siteId: string): Promise<string> {
   for (let i = 0; i < POLL_ATTEMPTS; i++) {
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
     const status = await vercel(`/v13/deployments/${deploymentId}`)
-    if (status.data.readyState === 'READY') break
-    if (status.data.readyState === 'ERROR') throw new PublicError('Vercel не смог собрать сайт, попробуйте ещё раз', 502)
+    if (!status.ok) throw new Error(`Vercel: не удалось проверить деплой — ${status.status}`)
+    if (status.data.readyState === 'READY') return `https://${project.data.name}.vercel.app`
+    if (status.data.readyState === 'ERROR' || status.data.readyState === 'CANCELED') {
+      throw new PublicError('Vercel не смог собрать сайт, попробуйте ещё раз', 502)
+    }
   }
-
-  // Стабильный адрес проекта, а не адрес конкретного деплоя
-  return `https://${project.data.name}.vercel.app`
+  throw new PublicError('Vercel ещё готовит сайт. Попробуйте позже', 504)
 }
 
 Deno.serve(async (req) => {
@@ -125,8 +127,16 @@ Deno.serve(async (req) => {
       throw new PublicError('Сайт слишком большой для публикации (больше 5 МБ). Уменьшите картинки')
     }
 
-    await assertSiteOwner(req.headers.get('Authorization'), siteId)
+    const { supabase, userId } = await assertSiteOwner(req.headers.get('Authorization'), siteId)
     const url = await deploy(html, siteId)
+    const { data: published, error } = await supabase
+      .from('sites')
+      .update({ public_url: url })
+      .eq('id', siteId)
+      .eq('user_id', userId)
+      .select('id')
+      .maybeSingle()
+    if (error || !published) throw new Error(`Не удалось сохранить адрес сайта: ${error?.message ?? siteId}`)
     return json({ url })
   } catch (err) {
     console.error('deploy-vercel:', err)

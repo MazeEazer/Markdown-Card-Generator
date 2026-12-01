@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationModel } from '../dsl/generate'
 import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../dsl/schema/frontmatter'
 import type { Site } from '../hooks/useSites'
-import { type GenerateRequest, type GenerateResponse, type GenerateStatus, GenerateError } from '../lib/generateQueue'
-import { generateSiteFromDescription } from '../lib/generateSite'
+import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
+import type { GenerateRequest, GenerateResponse } from '../lib/generateQueue'
 import { parseCardMarkdown } from '../lib/parser'
 import { loadDraft, RUN_LOG_COLUMNS, type RunLogRow, type RunSummary, saveDraft, summarizeRun } from '../lib/playground'
 import { supabase } from '../lib/supabase'
@@ -29,11 +29,6 @@ interface Variant {
   waitedMs: number
 }
 
-const STATUS_TEXT: Record<GenerateStatus, string> = {
-  generating: 'Нейросеть составляет сайт и проверяет его',
-  queued: 'Нейросеть занята другим запросом — в очереди, повторим автоматически',
-}
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Журнал пишется функцией до ответа, но подстрахуемся от гонки: до трёх попыток. */
@@ -46,7 +41,6 @@ async function fetchSummary(runId: string, markdown: string | null): Promise<Sum
   return 'unavailable'
 }
 
-const siteName = (markdown: string) => parseCardMarkdown(markdown).data?.name?.trim() || 'Новый сайт'
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 const field = 'w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900'
@@ -63,53 +57,28 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
   const [model, setModel] = useState<GenerationModel>(DEFAULT_MODEL)
   const [variants, setVariants] = useState<Variant[]>([])
   const [activeId, setActiveId] = useState<number | null>(null)
-  const [status, setStatus] = useState<GenerateStatus | null>(null)
-  const [elapsed, setElapsed] = useState(0)
-  const [formError, setFormError] = useState<string | null>(null)
+  const { generate, status, elapsed, cancel } = useGeneration()
   const nextId = useRef(1)
-  const controller = useRef<AbortController | null>(null)
 
   const busy = status !== null
   const tooShort = description.trim().length < DESCRIPTION_LIMITS.min
 
   useEffect(() => saveDraft(description), [description])
 
-  useEffect(() => {
-    if (!busy) return
-    const started = Date.now()
-    const timer = setInterval(() => setElapsed(Math.round((Date.now() - started) / 1000)), 1000)
-    return () => clearInterval(timer)
-  }, [busy])
-
-  useEffect(() => () => controller.current?.abort(), [])
-
   const patchVariant = (id: number, patch: Partial<Variant>) =>
     setVariants((all) => all.map((variant) => (variant.id === id ? { ...variant, ...patch } : variant)))
 
   async function handleGenerate() {
     if (tooShort || busy) return
-    setFormError(null)
-    setElapsed(0)
-    controller.current = new AbortController()
     const request: GenerateRequest = { description: description.trim(), model, ...(business ? { business } : {}) }
-    const started = Date.now()
-    let response: GenerateResponse | null = null
-    let error: string | null = null
-    try {
-      response = await generateSiteFromDescription(request, { onStatus: setStatus, signal: controller.current.signal })
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        setStatus(null)
-        return
-      }
-      error = err instanceof GenerateError ? err.message : 'Не удалось связаться с функцией. Попробуйте ещё раз'
-    }
-    setStatus(null)
+    const run = await generate(request)
+    if (!run) return
+    const { response, error, waitedMs } = run
 
     const id = nextId.current++
     setVariants((all) => [
       ...all,
-      { id, request, response, error, summary: response ? 'loading' : 'unavailable', waitedMs: Date.now() - started },
+      { id, request, response, error, summary: response ? 'loading' : 'unavailable', waitedMs },
     ])
     setActiveId(id)
     if (response) patchVariant(id, { summary: await fetchSummary(response.runId, response.markdown) })
@@ -175,10 +144,9 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
 
           {status && (
             <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-3" role="status" aria-live="polite">
-              {STATUS_TEXT[status]}… {elapsed > 0 && <span className="tabular-nums">{elapsed} с</span>}
+              {GENERATION_STATUS_TEXT[status]}… {elapsed > 0 && <span className="tabular-nums">{elapsed} с</span>}
             </p>
           )}
-          {formError && <p className="text-sm text-red-600 dark:text-red-400 mb-3" role="alert">{formError}</p>}
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -188,7 +156,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
             >
               {busy ? 'Генерируем…' : 'Сгенерировать'}
             </button>
-            {busy && <button onClick={() => controller.current?.abort()} className={ghostButton}>Остановить</button>}
+            {busy && <button onClick={cancel} className={ghostButton}>Остановить</button>}
             <button onClick={handleClear} disabled={!variants.length || busy} className={`${ghostButton} sm:ml-auto`}>Очистить все</button>
           </div>
         </section>
@@ -264,7 +232,7 @@ function VariantView({
     if (!markdown || creating) return
     setCreating(true)
     setCreateError(null)
-    const { data, error: saveError } = await createSite(siteName(markdown), markdown)
+    const { data, error: saveError } = await createSite(card?.data?.name?.trim() || 'Новый сайт', markdown)
     setCreating(false)
     if (saveError || !data) {
       setCreateError('Сайт не сохранился. Проверьте интернет и попробуйте ещё раз')

@@ -31,14 +31,5 @@ export async function deployToVercel(
     return { url: null, error: new Error(await errorMessage(error)) }
   }
 
-  const finalUrl = data.url
-
-  // Сохраняем локально
-  const sites: { id: string }[] = JSON.parse(localStorage.getItem('md-card-sites') || '[]')
-  const updatedSites = sites.map((site) =>
-    site.id === siteId ? { ...site, public_url: finalUrl } : site
-  )
-  localStorage.setItem('md-card-sites', JSON.stringify(updatedSites))
-
-  return { url: finalUrl, error: null }
+  return { url: data.url, error: null }
 }

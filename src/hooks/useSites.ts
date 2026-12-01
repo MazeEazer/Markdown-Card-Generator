@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { deployToVercel } from '../lib/vercelDeploy'
 import type { ThemePreference } from '../lib/themePreference'
 
 export interface Site {
@@ -22,25 +21,25 @@ export function useSites() {
   const [loading, setLoading] = useState(true)
   const [currentSiteId, setCurrentSiteId] = useState<string | null>(null)
 
-  // Загрузка списка сайтов
+  const userId = user?.id
   useEffect(() => {
-    if (!user) return
-    loadSites()
-  }, [user])
-
-  async function loadSites() {
+    if (!userId) return
+    let active = true
     setLoading(true)
-    const { data, error } = await supabase
+
+    void supabase
       .from('sites')
       .select('*')
-      .eq('user_id', user!.id)
+      .eq('user_id', userId)
       .order('updated_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!active) return
+        setSites(error ? [] : data ?? [])
+        setLoading(false)
+      })
 
-    if (!error && data) {
-      setSites(data)
-    }
-    setLoading(false)
-  }
+    return () => { active = false }
+  }, [userId])
 
   // Создание нового сайта
   async function createSite(
@@ -114,43 +113,13 @@ async function saveSite(
     
     return { error }
   }
-const currentSite = sites.find(s => s.id === currentSiteId) ?? null
-
-  // Загрузка сайта по ID
-  async function loadSite(id: string): Promise<Site | null> {
-    const { data, error } = await supabase
-      .from('sites')
-      .select('*')
-      .eq('id', id)
-      .eq('user_id', user!.id)
-      .single()
-
-    if (!error && data) {
-      setCurrentSiteId(id)
-      return data
-    }
-    return null
-  }
-async function publishSite(siteId: string, html: string): Promise<{ url: string | null; error: any }> {
-  const site = sites.find(s => s.id === siteId)
-  if (!site || !user) {
-    return { url: null, error: new Error('Site or user not found') }
-  }
-
-  return await deployToVercel(html, siteId)
-}
-
   return {
     sites,
     loading,
     currentSiteId,
     setCurrentSiteId,
-    currentSite,
     createSite,
     saveSite,
     deleteSite,
-    loadSite,
-    refreshSites: loadSites,
-    publishSite
   }
 }

@@ -21,7 +21,7 @@ type Panel = { kind: 'ai'; description?: string } | { kind: 'template' } | null
 
 export function SitesList({ onEditSite, onSignOut, onOpenPlayground }: SitesListProps) {
   const { sites, loading, createSite, deleteSite } = useSites()
-  const { profile } = useAuth()
+  const { user } = useAuth()
   // Кнопку первого экрана нажали до входа — сразу открываем выбранную форму
   const [panel, setPanel] = useState<Panel>(() => {
     const intent = takeStartIntent()
@@ -47,7 +47,7 @@ export function SitesList({ onEditSite, onSignOut, onOpenPlayground }: SitesList
   return (
     <div className="ui-page">
       <AppHeader>
-        {profile?.email && <span className="hidden truncate text-sm text-ink-muted sm:inline">{profile.email}</span>}
+        {user?.email && <span className="hidden truncate text-sm text-ink-muted sm:inline">{user.email}</span>}
         {onOpenPlayground && (
           <button onClick={onOpenPlayground} className="ui-btn-secondary px-3 py-1.5">Песочница</button>
         )}

@@ -73,11 +73,21 @@ describe('generateWithQueue', () => {
       ...options,
       signal: controller.signal,
       sleep: undefined, // настоящий sleep: прерывается сигналом
-      retryDelayMs: 60_000,
     })
     await new Promise((resolve) => setTimeout(resolve, 0))
     controller.abort()
     await expect(promise).rejects.toMatchObject({ name: 'AbortError' })
+    expect(calls).toHaveLength(1)
+  })
+
+  it('не запускает повтор, если таймер сработал после дедлайна', async () => {
+    let clock = 0
+    const { options, calls } = setup(BUSY)
+    await expect(generateWithQueue(REQUEST, {
+      ...options,
+      now: () => clock,
+      sleep: async () => { clock = 121_000 },
+    })).rejects.toEqual(new GenerateError(BUSY_TOO_LONG))
     expect(calls).toHaveLength(1)
   })
 

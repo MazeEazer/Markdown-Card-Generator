@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { DESCRIPTION_LIMITS } from '../dsl/generate'
 import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../dsl/schema/frontmatter'
 import type { Site } from '../hooks/useSites'
-import { defaultGenerateRequest, type GenerateResponse, type GenerateStatus, GenerateError } from '../lib/generateQueue'
-import { generateSiteFromDescription } from '../lib/generateSite'
+import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
+import { defaultGenerateRequest } from '../lib/generateQueue'
 import { parseCardMarkdown } from '../lib/parser'
 
 interface GenerateSiteDialogProps {
@@ -18,11 +18,6 @@ const PLACEHOLDER =
   'Например: Барбершоп «Борода» в Самаре, ул. Ленина, 10. Мужская стрижка — 1500 ₽, борода — 800 ₽. ' +
   'Работаем каждый день с 10 до 20. Звоните +7 999 123-45-67 или пишите в Telegram @barber_ivan.'
 
-const STATUS_TEXT: Record<GenerateStatus, string> = {
-  generating: 'Нейросеть составляет сайт и проверяет его. Обычно это 10–60 секунд',
-  queued: 'Нейросеть занята другим запросом — вы в очереди, повторим автоматически',
-}
-
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** Название сайта в списке — из шапки готового документа. */
@@ -34,62 +29,48 @@ function siteName(markdown: string): string {
 export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDescription = '' }: GenerateSiteDialogProps) {
   const [description, setDescription] = useState(initialDescription)
   const [business, setBusiness] = useState<BusinessName | undefined>()
-  const [status, setStatus] = useState<GenerateStatus | null>(null)
-  const [elapsed, setElapsed] = useState(0)
+  const { generate, status, elapsed, cancel } = useGeneration()
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Сайт создан, но есть что сказать (ответ обрезан, остались ошибки) — показываем перед переходом
   const [notice, setNotice] = useState<{ site: Site; message: string } | null>(null)
-  const controller = useRef<AbortController | null>(null)
-
-  const busy = status !== null
+  const busy = status !== null || saving
   const tooShort = description.trim().length < DESCRIPTION_LIMITS.min
-
-  useEffect(() => {
-    if (!busy) return
-    const started = Date.now()
-    const timer = setInterval(() => setElapsed(Math.round((Date.now() - started) / 1000)), 1000)
-    return () => clearInterval(timer)
-  }, [busy])
-
-  // Ушли со страницы — запрос больше не нужен
-  useEffect(() => () => controller.current?.abort(), [])
 
   async function handleGenerate() {
     if (tooShort || busy) return
     setError(null)
-    setElapsed(0)
-    controller.current = new AbortController()
-    let result: GenerateResponse
-    try {
-      result = await generateSiteFromDescription(
-        defaultGenerateRequest(description, business),
-        { onStatus: setStatus, signal: controller.current.signal },
-      )
-    } catch (err) {
-      setStatus(null)
-      if (err instanceof DOMException && err.name === 'AbortError') return
-      setError(err instanceof GenerateError ? err.message : 'Не удалось составить сайт. Попробуйте ещё раз')
+    const run = await generate(defaultGenerateRequest(description, business))
+    if (!run) return
+    const result = run.response
+    if (!result?.markdown) {
+      setError(run.error ?? result?.message ?? 'Не получилось составить сайт по описанию. Попробуйте описать бизнес подробнее')
       return
     }
 
-    if (!result.markdown) {
-      setStatus(null)
-      setError(result.message ?? 'Не получилось составить сайт по описанию. Попробуйте описать бизнес подробнее')
+    setSaving(true)
+    const saveError = 'Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз'
+    let data: Site | null
+    try {
+      const saved = await createSite(siteName(result.markdown), result.markdown)
+      if (saved.error || !saved.data) {
+        setError(saveError)
+        return
+      }
+      data = saved.data
+    } catch {
+      setError(saveError)
       return
-    }
-    const { data, error: saveError } = await createSite(siteName(result.markdown), result.markdown)
-    setStatus(null)
-    if (saveError || !data) {
-      setError('Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз')
-      return
+    } finally {
+      setSaving(false)
     }
     if (result.message) setNotice({ site: data, message: result.message })
     else onCreated(data)
   }
 
   function handleCancel() {
-    if (busy) controller.current?.abort()
-    else onClose()
+    if (status) cancel()
+    else if (!saving) onClose()
   }
 
   if (notice) {
@@ -148,9 +129,10 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
 
       {status && (
         <p className="text-sm text-ink-muted mb-4" role="status" aria-live="polite">
-          {STATUS_TEXT[status]}… {elapsed > 0 && <span className="tabular-nums">{elapsed} с</span>}
+          {GENERATION_STATUS_TEXT[status]}… {elapsed > 0 && <span className="tabular-nums">{elapsed} с</span>}
         </p>
       )}
+      {saving && <p className="text-sm text-ink-muted mb-4" role="status">Сохраняем сайт…</p>}
       {error && <p className="text-sm text-red-600 mb-4" role="alert">{error}</p>}
 
       <div className="flex flex-wrap gap-2">
@@ -159,13 +141,14 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
           disabled={busy || tooShort}
           className="ui-btn-primary"
         >
-          {busy ? 'Составляем…' : 'Создать сайт'}
+          {saving ? 'Сохраняем…' : status ? 'Составляем…' : 'Создать сайт'}
         </button>
         <button
           onClick={handleCancel}
+          disabled={saving}
           className="ui-btn-secondary"
         >
-          {busy ? 'Остановить' : 'Отмена'}
+          {status ? 'Остановить' : 'Отмена'}
         </button>
       </div>
     </div>
