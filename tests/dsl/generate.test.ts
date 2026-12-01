@@ -485,7 +485,7 @@ describe('logRows: строки журнала generation_logs', () => {
 })
 
 it('версия обработки отличима от исторических отпечатков', () => {
-  expect(PIPELINE_VERSION).toBe('mdcard-json-direct-v2')
+  expect(PIPELINE_VERSION).toBe('mdcard-json-direct-v3.1')
   expect(PIPELINE_VERSION).not.toMatch(/^[a-f0-9]{12}$/)
 })
 
@@ -759,6 +759,19 @@ it('сохраняет подтверждённую длительность с�
   const unknown = processResponse(output, 'Телескоп выдаём на три минуты.')
   expect(unknown.autofix?.output).not.toContain('duration:')
   expect(unknown.autofix?.fixedCodes).toContain('ungrounded-number')
+})
+
+it.each([
+  ['30 минут', 'полчаса'],
+  ['1,5 часа', 'полтора часа'],
+  ['90 минут', 'полтора часа'],
+])('сохраняет %s при указанной длительности «%s»', (duration, sourceDuration) => {
+  const output = JSON.stringify({
+    name: 'Студия',
+    sections: [{ type: 'services', title: 'Услуги', items: [{ title: 'Занятие', duration }] }],
+  })
+  expect(processResponse(output, `Занятие длится ${sourceDuration}.`).autofix?.output).toContain(`duration: ${duration}`)
+  expect(processResponse(output, 'Занятие длится двадцать минут.').autofix?.output).not.toContain('duration:')
 })
 
 it('сохраняет падежную форму автора и метаданные только у соответствующей цитаты', () => {

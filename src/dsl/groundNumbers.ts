@@ -30,6 +30,7 @@ function descriptionFacts(description: string) {
     numbers: numbersIn(withoutPhones),
     hasHour: /(?<![\p{L}])час/u.test(lower),
     hasHalfHour: /полчаса/.test(lower),
+    hasHourAndHalf: /(?<!\p{L})полтор[аы]\s+час(?:а|ов)?(?!\p{L})/u.test(lower),
     allDay: /круглосуточ|24\s*\/\s*7|24 часа/.test(lower),
     text: lower,
   }
@@ -57,6 +58,8 @@ function durationGrounded(facts: Facts, value: string): boolean {
     return true
   }
   const minutes = hours ? Number(number) * 60 : Number(number)
+  if (facts.hasHalfHour && /^30\s+мин(?:ут)?\.?$/u.test(lower)) return true
+  if (facts.hasHourAndHalf && /^(?:1[.,]5\s+часа|90\s+мин(?:ут)?)\.?$/u.test(lower)) return true
   if (facts.numbers.has(number) || facts.numbers.has(String(minutes))) return true
   // «60 мин», а в описании «час съёмки»; «2 часа», а в описании «120 минут»
   if (minutes % 60 === 0 && facts.hasHour && (minutes === 60 || facts.numbers.has(String(minutes / 60)))) return true

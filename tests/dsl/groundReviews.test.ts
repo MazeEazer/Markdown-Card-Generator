@@ -27,6 +27,17 @@ describe('отзывы по описанию', () => {
   })
 })
 
+it.each([
+  ['Сергей', [{ author: 'Сергей', text: 'Всё быстро' }]],
+  ['Андрей', [{ text: 'Всё быстро' }]],
+])('сверяет имя «%s» с формой «от Сергея» у цитаты', (author, expected) => {
+  const section: Extract<SectionJson, { type: 'reviews' }> = {
+    type: 'reviews', title: 'Отзывы', items: [{ author, text: 'Всё быстро' }],
+  }
+  groundReviews({ name: 'Мастерская', sections: [section] }, 'Отзыв от Сергея: «Всё быстро».', [])
+  expect(section.items).toEqual(expected)
+})
+
 it('не переносит автора и оценку от соседнего отзыва', () => {
   const section: Extract<SectionJson, { type: 'reviews' }> = {
     type: 'reviews', title: 'Отзывы', items: [{ author: 'Илья', text: 'Мне понравился свет', rating: '4' }],

@@ -2,7 +2,7 @@ import type { CheckedStage, GenerationResult, Outcome } from '../generate.ts'
 import type { Diagnostic } from '../types.ts'
 
 // Меняем при изменении обработки ответа. Исторические версии имеют вид 12 знаков SHA-256.
-export const PIPELINE_VERSION = 'mdcard-json-direct-v2'
+export const PIPELINE_VERSION = 'mdcard-json-direct-v3.1'
 
 /** Данные запуска, общие для всех строк журнала. */
 export interface LogContext {

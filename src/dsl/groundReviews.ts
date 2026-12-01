@@ -7,8 +7,8 @@ export const UNGROUNDED_REVIEW = 'ungrounded-review'
 const normalized = (value: string) => letters(value).replace(/[«»„“”]/g, '"').replace(/\s+/g, ' ').trim()
 const REVIEW = /отзыв|отклик|пишет|написал[аи]?/iu
 
-// Целые слова рядом с цитатой. Для имён допускаем различие в конечной гласной.
-const nameWords = (text: string) => ` ${wordsOf(text).map((word) => word.length >= 4 ? word.replace(/[аяыиеую]$/u, '') : word).join(' ')} `
+// Целые слова рядом с цитатой. Для имён допускаем различие в конечной гласной или «й».
+const nameWords = (text: string) => ` ${wordsOf(text).map((word) => word.length >= 4 ? word.replace(/[аяыиеуюй]$/u, '') : word).join(' ')} `
 
 export function groundReviews(document: DocumentJson, description: string, fixed: string[]): void {
   const source = normalized(description)

@@ -59,6 +59,7 @@ it.each([
 it.each([
   'Только онлайн. Для корреспонденции ул. Садовая, 8, Тула. Адрес не публикуй. Консультация 1300 ₽.',
   'Не публикуйте адрес: Садовая,8. Город Тула. Консультация 1300 ₽.',
+  'Только онлайн. Город Тула. Адрес для писем — ул. Садовая, 8, на сайте его не указывайте. Консультация 1300 ₽.',
 ])('убирает непубличный адрес из разметки, даже если его нет в шапке: %s', (description) => {
   const document: DocumentJson = {
     name: 'Репетитор', city: 'Тула',
@@ -85,9 +86,11 @@ it.each([
   expect(document.city).toBe('Тула')
 })
 
-it('скрывает непубличный адрес в URL и табличной ячейке', () => {
+it.each([
+  'Адрес не для публикации: ул. Садовая, 8.',
+  'Адрес для писем — Садовая, 8. На сайте его не указывайте.',
+])('скрывает непубличный адрес в URL и табличной ячейке: %s', (description) => {
   const query = encodeURIComponent('Садовая, 8')
-  const description = 'Адрес не для публикации: ул. Садовая, 8.'
   const document: DocumentJson = {
     name: 'Мастер',
     links: [{ label: 'Карта', url: `https://example.ru/?q=${query}` }],
@@ -101,4 +104,16 @@ it('скрывает непубличный адрес в URL и табличн�
   expect(document.sections).toEqual([
     { type: 'table', title: 'Информация', headers: ['Поле', 'Значение'], rows: [['Адрес', '']] },
   ])
+})
+
+it('сохраняет почтовый адрес, явно разрешённый к публикации', () => {
+  const document: DocumentJson = {
+    name: 'Мастерская', address: 'ул. Садовая, 8',
+    sections: [{ type: 'text', title: 'Почта', content: 'Адрес для писем — ул. Садовая, 8.' }],
+  }
+  const fixed: string[] = []
+  cleanDocument(document, 'Адрес для писем — ул. Садовая, 8, укажите его на сайте. Цены на сайте не указывайте.', fixed)
+  expect(document.address).toBe('ул. Садовая, 8')
+  expect(document.sections[0]).toMatchObject({ content: 'Адрес для писем — ул. Садовая, 8.' })
+  expect(fixed).not.toContain('private-address-hidden')
 })
