@@ -1,3 +1,4 @@
+import { Text } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import { parseDocument } from '../../src/dsl/parser'
 import { validateDocument } from '../../src/dsl/validate'
@@ -182,4 +183,9 @@ describe('автодополнение удобств', () => {
   it('«+ Блок»: заготовка с key', () => {
     expect(blockSnippet('amenities')).toContain('key: ')
   })
+})
+
+it('не предлагает значения для неизвестного ключа constructor в документе CodeMirror', () => {
+  const doc = Text.of(['---', 'constructor: ', '---'])
+  expect(completionsAt(doc, doc.line(2).to)).toBeNull()
 })

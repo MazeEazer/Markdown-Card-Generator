@@ -8,7 +8,7 @@ const PRICE = /\d\s*(?:₽|руб|тыс|[рк](?![а-яё]))/i
 const HANDLE = /(?:^|\s)@[a-z0-9_]{3,}/i
 const SENTENCE_BREAK = /[.!?]\s+[A-ZА-ЯЁ]/
 
-export const NAME_MAX_LENGTH = 60
+const NAME_MAX_LENGTH = 60
 
 export function looksLikeDescription(text: string): boolean {
   const value = text.trim()

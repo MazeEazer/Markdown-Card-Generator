@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultTemplate } from '../../src/data/defaultTemplate.ts'
+import { defaultTemplate } from '../fixtures/defaultTemplate.ts'
 import { offsetToLineCol } from '../../src/dsl/position.ts'
 import { blockExample, BLOCK_NAMES, BLOCKS } from '../../src/dsl/schema/blocks.ts'
 import { FRONTMATTER_EXAMPLE } from '../fixtures/frontmatter.ts'

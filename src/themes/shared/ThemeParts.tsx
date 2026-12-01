@@ -1,6 +1,6 @@
 import ReactMarkdown from 'react-markdown'
 import type { CardData, ThemeColors } from '../../types/card'
-import { LinkIcon } from './Icons'
+import { Icon } from './Icons'
 
 export interface ThemeProps {
   data: CardData
@@ -100,7 +100,7 @@ export function LinksList({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg transition-opacity hover:opacity-80"
           style={linkStyle}
         >
-          <LinkIcon icon={link.icon} color={isOutline ? colors.text : colors.accent} />
+          <Icon icon={link.icon} color={isOutline ? colors.text : colors.accent} />
           <span className="text-sm font-medium">{link.label}</span>
         </a>
       ))}

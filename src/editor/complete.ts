@@ -1,16 +1,16 @@
 // Автодополнение по схеме DSL: блоки после `:::` (с заготовкой), поля шапки и элементов блока,
 // значения полей (theme, business, currency, icon, contacts и contacts.primary).
 import { autocompletion, type CompletionContext, type CompletionResult, snippet } from '@codemirror/autocomplete'
-import type { Extension } from '@codemirror/state'
+import type { Extension, Text } from '@codemirror/state'
 import type { z } from 'zod'
 import { unwrap } from '../dsl/schema/fields'
 import { blockExample, BLOCK_NAMES, BLOCKS, type BlockName } from '../dsl/schema/blocks'
 import { BUSINESSES, CONTACTS, frontmatterSchema, PRIMARY_TARGETS, THEMES } from '../dsl/schema/frontmatter'
 import { AMENITIES, AMENITY_KEYS } from '../dsl/schema/amenities'
 import { ICONS } from '../dsl/schema/icons'
-import { canonical, fieldMeta, lineContext, parentKey, TOP_KEY } from './context'
+import { blockDefinition, canonical, fieldMeta, lineContext, parentKey, TOP_KEY } from './context'
 
-export interface ValueOption {
+interface ValueOption {
   label: string
   /** Пояснение справа от варианта */
   detail?: string
@@ -22,7 +22,7 @@ export interface ValueOption {
   snippet?: string
 }
 
-export interface ValueCompletion {
+interface ValueCompletion {
   /** Начало заменяемого текста */
   from: number
   options: ValueOption[]
@@ -49,17 +49,22 @@ const AMENITY_OPTIONS: ValueOption[] = AMENITY_KEYS.map((key) => ({ label: key, 
 const KEY_VALUE = /^(\s*)(?:-\s+)?([A-Za-zА-Яа-яЁё][\wА-Яа-яЁё-]*)\s*:[ \t]*(\S*)$/
 /** Начатый ключ с отступом (внутри contacts:) */
 const INDENTED_KEY = /^(\s+)([A-Za-z]*)$/
-/** Уже заполненные ключи внутри contacts: (вниз и вверх от текущей строки). */
-function filledContacts(allLines: string[], lineIndex: number): Set<string> {
+// Ключи соседних строк одного элемента или группы контактов.
+function nearbyKeys(doc: Text, lineNumber: number, inside: (line: string) => boolean, key: RegExp): Set<string> {
   const keys = new Set<string>()
-  const collect = (line: string) => {
-    const match = line.match(/^\s+([A-Za-z][\w-]*)\s*:\s*\S/)
-    if (match) keys.add(match[1])
-    return /^\s/.test(line) || line.trim() === ''
+  for (const step of [-1, 1]) {
+    for (let i = lineNumber + step; i >= 1 && i <= doc.lines; i += step) {
+      const line = doc.line(i).text
+      if (!inside(line)) break
+      const match = line.match(key)
+      if (match) keys.add(match[1])
+    }
   }
-  for (let i = lineIndex - 1; i >= 0 && collect(allLines[i]); i--);
-  for (let i = lineIndex + 1; i < allLines.length && allLines[i] !== '---' && collect(allLines[i]); i++);
   return keys
+}
+
+function filledContacts(doc: Text, lineNumber: number): Set<string> {
+  return nearbyKeys(doc, lineNumber, (line) => /^\s/.test(line) || line === '', /^\s+([A-Za-z][\w-]*)\s*:\s*\S/)
 }
 
 /** Поля объекта схемы, кроме устаревших и уже заполненных. Вставляется «ключ: ». */
@@ -79,26 +84,13 @@ const frontmatterApply = (key: string) =>
   key === 'contacts' ? 'contacts:\n  ' : key === 'links' ? 'links:\n  - label: ' : `${key}: `
 
 /** Ключи шапки верхнего уровня, уже записанные между `---`. */
-function filledFrontmatter(allLines: string[]): Set<string> {
+function filledFrontmatter(doc: Text): Set<string> {
   const keys = new Set<string>()
-  for (let i = 1; i < allLines.length && allLines[i] !== '---'; i++) {
-    const match = allLines[i].match(TOP_KEY)
+  for (const line of doc.iterLines(2)) {
+    if (/^---\r?$/.test(line)) break
+    const match = line.match(TOP_KEY)
     if (match) keys.add(canonical(match[1]))
   }
-  return keys
-}
-
-/** Ключи текущего элемента блока: строки до пустой строки или границы блока, вверх и вниз. */
-function filledItem(allLines: string[], lineIndex: number): Set<string> {
-  const keys = new Set<string>()
-  const collect = (line: string) => {
-    if (line.trim() === '' || line.startsWith(':::')) return false
-    const match = line.match(/^([A-Za-z][\w-]*)\s*:/)
-    if (match) keys.add(match[1])
-    return true
-  }
-  for (let i = lineIndex - 1; i >= 0 && collect(allLines[i]); i--);
-  for (let i = lineIndex + 1; i < allLines.length && collect(allLines[i]); i++);
   return keys
 }
 
@@ -137,22 +129,25 @@ const FENCE_START = /^:::\s*[\w-]*$/
 const LINE_START_KEY = /^([A-Za-z][\w-]*)?$/
 
 /** Что предложить в позиции `pos` текста `text`; null — подсказывать нечего. */
-export function completionsAt(text: string, pos: number): ValueCompletion | null {
-  const { lineStart, before, allLines, lineIndex, state, zone } = lineContext(text, pos)
+export function completionsAt(text: string | Text, pos: number): ValueCompletion | null {
+  const { doc, line, state } = lineContext(text, pos)
+  const before = line.text.slice(0, pos - line.from)
+  const inFrontmatter = state.zone === 'frontmatter'
 
-  if (zone === 'body' && state.block === null && FENCE_START.test(before)) {
-    return { from: lineStart, options: BLOCK_OPTIONS, validFor: FENCE_START, kind: 'block' }
+  if (!inFrontmatter && state.block === null && FENCE_START.test(before)) {
+    return { from: line.from, options: BLOCK_OPTIONS, validFor: FENCE_START, kind: 'block' }
   }
 
   const lineKey = before.match(LINE_START_KEY)
   if (lineKey) {
     const from = pos - (lineKey[1]?.length ?? 0)
-    if (zone === 'frontmatter') {
-      return { from, options: fieldOptions(frontmatterSchema, filledFrontmatter(allLines), frontmatterApply), kind: 'field' }
+    if (inFrontmatter) {
+      return { from, options: fieldOptions(frontmatterSchema, filledFrontmatter(doc), frontmatterApply), kind: 'field' }
     }
-    const block = state.block && state.block in BLOCKS ? BLOCKS[state.block as BlockName] : null
+    const block = blockDefinition(state.block)
     if (block?.item) {
-      return { from, options: fieldOptions(block.item, filledItem(allLines, lineIndex), (key) => `${key}: `), kind: 'field' }
+      const filled = nearbyKeys(doc, line.number, (line) => Boolean(line.trim()) && !line.startsWith(':::'), /^([A-Za-z][\w-]*)\s*:/)
+      return { from, options: fieldOptions(block.item, filled, (key) => `${key}: `), kind: 'field' }
     }
   }
 
@@ -163,11 +158,11 @@ export function completionsAt(text: string, pos: number): ValueCompletion | null
     const from = pos - word.length
 
     if (state.zone === 'frontmatter') {
-      if (indent === '' && TOP_LEVEL_VALUES[key]) return { from, options: TOP_LEVEL_VALUES[key], kind: 'value' }
+      if (indent === '' && Object.hasOwn(TOP_LEVEL_VALUES, key)) return { from, options: TOP_LEVEL_VALUES[key], kind: 'value' }
       if (key === 'icon') return { from, options: ICON_OPTIONS, kind: 'value' }
-      if (indent !== '' && key === 'primary' && parentKey(allLines.slice(0, lineIndex)) === 'contacts') {
+      if (indent !== '' && key === 'primary' && parentKey(doc, line.number) === 'contacts') {
         // Сначала заполненные контакты: главная кнопка должна вести туда, где есть данные
-        const filled = filledContacts(allLines, lineIndex)
+        const filled = filledContacts(doc, line.number)
         const options = PRIMARY_TARGETS.map((label) => ({
           label,
           detail: label === 'phone' ? 'звонок по телефону из шапки' : filled.has(label) ? 'указан' : 'не указан',
@@ -188,8 +183,8 @@ export function completionsAt(text: string, pos: number): ValueCompletion | null
 
   // Новая строка внутри contacts: — способы связи, которых ещё нет
   const indentedKey = before.match(INDENTED_KEY)
-  if (indentedKey && state.zone === 'frontmatter' && parentKey(allLines.slice(0, lineIndex)) === 'contacts') {
-    const filled = filledContacts(allLines, lineIndex)
+  if (indentedKey && state.zone === 'frontmatter' && parentKey(doc, line.number) === 'contacts') {
+    const filled = filledContacts(doc, line.number)
     const options = [...fromRecord(CONTACTS), { label: 'primary', detail: 'куда ведёт главная кнопка' }]
       .filter((option) => !filled.has(option.label))
       .map((option) => ({ ...option, apply: `${option.label}: ` }))
@@ -200,7 +195,7 @@ export function completionsAt(text: string, pos: number): ValueCompletion | null
 }
 
 function completionSource(context: CompletionContext): CompletionResult | null {
-  const result = completionsAt(context.state.doc.toString(), context.pos)
+  const result = completionsAt(context.state.doc, context.pos)
   if (!result) return null
   return {
     from: result.from,

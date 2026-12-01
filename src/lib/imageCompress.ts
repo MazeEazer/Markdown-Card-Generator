@@ -4,7 +4,7 @@
 // убирает EXIF — в нём бывают координаты съёмки, которым не место на публичном сайте.
 
 export const AVATAR_MAX_SIDE = 512
-export const AVATAR_QUALITY = 0.8
+const AVATAR_QUALITY = 0.8
 
 /** Размер, вписанный в квадрат max×max с сохранением пропорций; маленькие фото не увеличиваем. */
 export function fitWithin(width: number, height: number, max: number): { width: number; height: number } {
@@ -27,7 +27,7 @@ export interface ImageCodec {
   createCanvas(width: number, height: number): Canvas2D
 }
 
-export const browserCodec: ImageCodec = {
+const browserCodec: ImageCodec = {
   async decode(file) {
     // createImageBitmap учитывает поворот из EXIF (фото с телефона не ляжет набок)
     const image = await createImageBitmap(file)

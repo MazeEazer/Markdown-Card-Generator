@@ -12,6 +12,3 @@ export const THEMES: Record<ThemeName, ComponentType<ThemeProps>> = {
   noir: NoirTheme,
   vercel: VercelTheme,
 }
-
-export { GlassTheme, MinimalTheme, NoirTheme, VercelTheme }
-export type { ThemeProps }

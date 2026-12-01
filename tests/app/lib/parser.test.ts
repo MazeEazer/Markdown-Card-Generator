@@ -2,7 +2,7 @@
 // Странности помечены комментарием «текущее поведение»: их не чиним здесь,
 // но при рефакторинге решаем осознанно — оставить или исправить вместе с тестом.
 import { describe, expect, it } from 'vitest'
-import { defaultTemplate } from '../../../src/data/defaultTemplate'
+import { defaultTemplate } from '../../fixtures/defaultTemplate'
 import type { CardData } from '../../../src/types/card'
 import { parseCardMarkdown } from '../../../src/lib/parser'
 

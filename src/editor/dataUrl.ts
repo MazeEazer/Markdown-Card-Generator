@@ -7,7 +7,7 @@ import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemir
 /** Короче этого — не сворачиваем: такую строку видно целиком. */
 const MIN_BASE64 = 200
 
-export interface DataUrlRange {
+interface DataUrlRange {
   from: number
   to: number
   /** Размер изображения в байтах (из длины base64) */

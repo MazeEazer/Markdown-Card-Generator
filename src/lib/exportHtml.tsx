@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { CardData, ResolvedTheme } from '../types/card'
-import { getCardExportCss } from './cardStyles'
+import exportCss from '../themes/export.css?raw'
+import siteCss from '../themes/site.css?raw'
 import { Site } from '../themes/Site'
 import { hoursScript } from './hoursScript'
 import { headTags } from './structuredData'
@@ -23,7 +24,6 @@ export function exportHtml(data: CardData, resolved: ResolvedTheme): { html: str
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(data.name)}${data.title ? ` — ${escapeHtml(data.title)}` : ''}</title>
   ${headTags(data)}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,7 +34,8 @@ export function exportHtml(data: CardData, resolved: ResolvedTheme): { html: str
       --accent-light: ${resolved.colors.accentLight};
       --accent-dark: ${resolved.colors.accentDark};
     }
-    ${getCardExportCss()}
+    ${exportCss}
+    ${siteCss}
   </style>
 </head>
 <body>
@@ -43,12 +44,4 @@ export function exportHtml(data: CardData, resolved: ResolvedTheme): { html: str
 </html>`
 
   return { html, filename: `card-${slugify(data.name)}.html` }
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
 }

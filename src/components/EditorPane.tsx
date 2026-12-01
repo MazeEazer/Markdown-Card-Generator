@@ -4,7 +4,7 @@ import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import type { Diagnostic } from '../dsl/types'
 import { avatarEdit, imageDrop } from '../editor/imageDrop'
-import { insertBlock } from '../editor/insertBlock'
+import type { Insertion } from '../editor/insertBlock'
 import { applyFixInView, toEditorDiagnostics } from '../editor/lint'
 import { baseExtensions } from '../editor/setup'
 import { createEditorLogger } from '../lib/editorEvents'
@@ -62,10 +62,12 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
     })
     viewRef.current = view
     // Уход со страницы или из редактора — отправляем накопленные события
-    window.addEventListener('pagehide', logger.flush)
+    if (logger) window.addEventListener('pagehide', logger.flush)
     return () => {
-      window.removeEventListener('pagehide', logger.flush)
-      logger.flush()
+      if (logger) {
+        window.removeEventListener('pagehide', logger.flush)
+        logger.flush()
+      }
       view.destroy()
       viewRef.current = null
     }
@@ -78,26 +80,22 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
     if (!view) return
     const current = view.state.doc.toString()
     if (current !== value) {
-      externalChange.current = true
+      externalChange.current = Boolean(logger)
       view.dispatch({
         changes: { from: 0, to: current.length, insert: value },
         annotations: Transaction.addToHistory.of(false),
         userEvent: 'input.external',
       })
     }
-  }, [value])
+  }, [value, logger])
 
   useEffect(() => {
     const view = viewRef.current
     if (!view || view.state.doc.toString() !== checkedText) return
     view.dispatch(setDiagnostics(view.state, toEditorDiagnostics(diagnostics, view.state.doc)))
 
-    if (externalChange.current) {
-      externalChange.current = false
-      logger.resetDiagnostics(diagnostics)
-    } else {
-      logger.diagnostics(diagnostics)
-    }
+    logger?.diagnostics(diagnostics, externalChange.current)
+    externalChange.current = false
   }, [checkedText, diagnostics, logger])
 
   const jumpToOffset = useCallback((offset: number) => {
@@ -130,24 +128,19 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
     [checkedText],
   )
 
-  // «Добавить блок»: запоминаем текст и курсор на момент открытия — форма проверяет блок на его будущем месте
-  const [addBlock, setAddBlock] = useState<{ text: string; pos: number } | null>(null)
+  const [addBlockAt, setAddBlockAt] = useState<number | null>(null)
 
-  const openAddBlock = () => {
+  function openAddBlock() {
     const view = viewRef.current
-    if (!view) return
-    setAddBlock({ text: view.state.doc.toString(), pos: view.state.selection.main.head })
+    if (view) setAddBlockAt(view.state.selection.main.head)
   }
 
-  const insert = (markup: string, name: string) => {
+  function insert({ from, insert, blockStart }: Insertion, name: string) {
     const view = viewRef.current
-    if (!view || !addBlock) return
-    // Пока окно было открыто, текст мог смениться (например, сохранение) — считаем место заново по текущему
-    const pos = Math.min(addBlock.pos, view.state.doc.length)
-    const { from, insert, blockStart } = insertBlock(view.state.doc.toString(), pos, markup)
+    if (!view || view.state.doc.toString() !== value) return
     view.dispatch({ changes: { from, insert }, selection: { anchor: blockStart }, scrollIntoView: true, userEvent: 'input.block' })
-    logger.log('block_inserted', name)
-    setAddBlock(null)
+    logger?.log('block_inserted', name)
+    setAddBlockAt(null)
     view.focus()
   }
 
@@ -165,13 +158,13 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
       </div>
       <div ref={containerRef} className="flex-1 min-h-0" />
       <ProblemsPanel text={checkedText} diagnostics={diagnostics} onJump={jumpTo} onFix={fix} />
-      {addBlock && (
+      {addBlockAt !== null && (
         <AddBlockDialog
-          text={addBlock.text}
-          pos={addBlock.pos}
+          text={value}
+          pos={Math.min(addBlockAt, value.length)}
           onInsert={insert}
           onClose={() => {
-            setAddBlock(null)
+            setAddBlockAt(null)
             viewRef.current?.focus()
           }}
         />

@@ -1,4 +1,4 @@
-export type TokenType =
+type TokenType =
   | 'plain'
   | 'comment'
   | 'string'
@@ -11,7 +11,7 @@ export type TokenType =
   | 'operator'
   | 'punctuation'
 
-export interface Token {
+interface Token {
   text: string
   type: TokenType
 }

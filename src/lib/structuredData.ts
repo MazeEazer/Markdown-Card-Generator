@@ -17,7 +17,7 @@ function sectionsOf<T extends CardSection['type']>(card: CardData, type: T): Car
 }
 
 /** Сайт бизнеса, а не визитка человека: только для него LocalBusiness имеет смысл. */
-export function isBusinessSite(card: CardData): boolean {
+function isBusinessSite(card: CardData): boolean {
   return Boolean(
     card.business ||
       card.address ||
@@ -121,12 +121,13 @@ export function localBusiness(card: CardData): Record<string, unknown> | null {
   const sameAs = links.filter((link) => PROFILE_KINDS.includes(link.kind)).map((link) => link.href)
   const hours = openingHours(card)
   const catalog = offerCatalog(card, card.currency ?? 'RUB')
+  const description = siteDescription(card)
 
   return {
     '@context': 'https://schema.org',
     '@type': card.business && Object.hasOwn(BUSINESS_TYPES, card.business) ? BUSINESS_TYPES[card.business] : 'LocalBusiness',
     name: card.name,
-    ...(siteDescription(card) ? { description: siteDescription(card) } : {}),
+    ...(description ? { description } : {}),
     ...(isAbsoluteUrl(card.avatar) ? { image: card.avatar } : {}),
     ...(phone ? { telephone: phone.href!.replace(/^tel:/, '') } : {}),
     ...(email ? { email: email.display } : {}),
@@ -170,7 +171,7 @@ export function siteDescription(card: CardData): string {
   return plain.length > 160 ? `${plain.slice(0, 157).trimEnd()}…` : plain
 }
 
-function escapeAttribute(value: string): string {
+function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
@@ -178,9 +179,10 @@ function escapeAttribute(value: string): string {
 export function headTags(card: CardData): string {
   const description = siteDescription(card)
   const meta = (attr: 'name' | 'property', key: string, value: string) =>
-    `<meta ${attr}="${key}" content="${escapeAttribute(value)}" />`
+    `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`
 
   const tags = [
+    `<title>${escapeHtml(card.name)}${card.title ? ` — ${escapeHtml(card.title)}` : ''}</title>`,
     ...(description ? [meta('name', 'description', description)] : []),
     meta('property', 'og:type', 'website'),
     meta('property', 'og:locale', 'ru_RU'),

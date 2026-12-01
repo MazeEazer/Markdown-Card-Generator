@@ -2,19 +2,22 @@ import { useEffect, useMemo, useState } from 'react'
 import { BLOCK_NAMES, BLOCKS, type BlockName } from '../dsl/schema/blocks'
 import {
   blockForm,
+  type BlockForm,
   blockMarkup,
   blockProblems,
   type BlockValues,
   emptyValues,
   type FormField,
+  type Insertion,
+  insertBlock,
   missingRequired,
 } from '../editor/insertBlock'
 
 interface AddBlockDialogProps {
-  /** Текст документа и позиция курсора на момент открытия — для проверки блока на своём месте */
+  /** Текущий текст и позиция вставки — для проверки блока в документе */
   text: string
   pos: number
-  onInsert: (markup: string, name: BlockName) => void
+  onInsert: (insertion: Insertion, name: BlockName) => void
   onClose: () => void
 }
 
@@ -63,8 +66,7 @@ function FieldRow({ field, value, onChange, id }: { field: FormField; value: str
 
 /** Окно «Добавить блок»: выбор блока → форма по схеме → проверка валидатором → вставка разметки. */
 export function AddBlockDialog({ text, pos, onInsert, onClose }: AddBlockDialogProps) {
-  const [name, setName] = useState<BlockName | null>(null)
-  const [values, setValues] = useState<BlockValues | null>(null)
+  const [selection, setSelection] = useState<{ form: BlockForm; values: BlockValues } | null>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -72,24 +74,29 @@ export function AddBlockDialog({ text, pos, onInsert, onClose }: AddBlockDialogP
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const form = useMemo(() => (name ? blockForm(name) : null), [name])
-  const markup = form && values ? blockMarkup(form, values) : ''
-  const missing = form && values ? missingRequired(form, values) : []
-  // Пропущенные обязательные поля форма показывает сама (missing) — то же сообщение валидатора не дублируем
+  const form = selection?.form
+  const values = selection?.values
+  const markup = selection ? blockMarkup(selection.form, selection.values) : ''
+  const missing = selection ? missingRequired(selection.form, selection.values) : []
+  const insertion = useMemo(() => markup ? insertBlock(text, pos, markup) : null, [text, pos, markup])
   const problems = useMemo(
-    () => (markup ? blockProblems(text, pos, markup).filter((d) => d.code !== 'missing-item-field') : []),
-    [markup, text, pos],
+    () => insertion ? blockProblems(text, insertion).filter((d) => d.code !== 'missing-item-field') : [],
+    [text, insertion],
   )
   const hasErrors = problems.some((d) => d.severity === 'error')
 
-  const choose = (block: BlockName) => {
-    const next = blockForm(block)
-    setName(block)
-    setValues(emptyValues(next))
+  function choose(block: BlockName) {
+    const form = blockForm(block)
+    setSelection({ form, values: emptyValues(form) })
   }
 
-  const setItem = (index: number, key: string, value: string) =>
-    setValues((v) => v && { ...v, items: v.items.map((item, i) => (i === index ? { ...item, [key]: value } : item)) })
+  function setValues(values: BlockValues) {
+    if (form) setSelection({ form, values })
+  }
+
+  function setItem(index: number, key: string, value: string) {
+    if (values) setValues({ ...values, items: values.items.map((item, i) => i === index ? { ...item, [key]: value } : item) })
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -229,7 +236,7 @@ export function AddBlockDialog({ text, pos, onInsert, onClose }: AddBlockDialogP
             <>
               <button
                 type="button"
-                onClick={() => onInsert(markup, form.name)}
+                onClick={() => insertion && onInsert(insertion, form.name)}
                 disabled={missing.length > 0 || hasErrors}
                 className="whitespace-nowrap px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-50 transition-colors text-sm"
               >
@@ -238,8 +245,7 @@ export function AddBlockDialog({ text, pos, onInsert, onClose }: AddBlockDialogP
               <button
                 type="button"
                 onClick={() => {
-                  setName(null)
-                  setValues(null)
+                  setSelection(null)
                 }}
                 className={BUTTON_SECONDARY}
               >

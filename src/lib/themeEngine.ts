@@ -23,7 +23,7 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`
 }
 
-export function generatePalette(seed: string): ThemeColors {
+function generatePalette(seed: string): ThemeColors {
   const hash = hashString(seed)
   const hue = hash % 360
   const accent = hslToHex(hue, 72, 55)

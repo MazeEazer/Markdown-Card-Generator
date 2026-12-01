@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultTemplate } from '../../../src/data/defaultTemplate'
+import { defaultTemplate } from '../../fixtures/defaultTemplate'
 import { parseCardMarkdown } from '../../../src/lib/parser'
 import { headTags, localBusiness, siteDescription } from '../../../src/lib/structuredData'
 

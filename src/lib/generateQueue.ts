@@ -33,7 +33,7 @@ export type GenerateReply = { data: GenerateResponse } | { error: string; code?:
 /** generating — нейросеть составляет сайт; queued — нейросеть занята, ждём своей очереди */
 export type GenerateStatus = 'generating' | 'queued'
 
-export interface QueueOptions {
+interface QueueOptions {
   invoke: (request: GenerateRequest, signal?: AbortSignal) => Promise<GenerateReply>
   onStatus?: (status: GenerateStatus) => void
   signal?: AbortSignal

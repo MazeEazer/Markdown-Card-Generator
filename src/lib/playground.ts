@@ -67,7 +67,7 @@ export interface RunLogRow {
 export const RUN_LOG_COLUMNS =
   'stage, attempt, is_final, output, fixed_codes, prompt_version, pipeline_version, response_model, latency_ms, tokens_in, tokens_out, errors_count, warnings_count'
 
-export interface FixedCode {
+interface FixedCode {
   code: string
   count: number
   label: string

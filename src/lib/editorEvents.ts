@@ -1,5 +1,5 @@
 // Журнал событий редактора → таблица editor_events в Supabase. Выключен, пока не включён флагом.
-import { createLogger, type EditorLogger, NO_LOGGER } from '../editor/events'
+import { createLogger, type EditorLogger } from '../editor/events'
 import { supabase } from './supabase'
 
 const STORAGE_KEY = 'md-card:editor-events'
@@ -8,7 +8,7 @@ const STORAGE_KEY = 'md-card:editor-events'
  * Включено ли логирование. Порядок: localStorage (`on` / `off` — включить на одном компьютере для эксперимента,
  * без пересборки), затем переменная сборки VITE_EDITOR_EVENTS=on. По умолчанию — выключено.
  */
-export function editorEventsEnabled(): boolean {
+function editorEventsEnabled(): boolean {
   try {
     const local = localStorage.getItem(STORAGE_KEY)
     if (local === 'on') return true
@@ -20,8 +20,8 @@ export function editorEventsEnabled(): boolean {
 }
 
 /** Журнал для одного открытого редактора: свой session_id, события привязаны к сайту. */
-export function createEditorLogger(siteId: string | null): EditorLogger {
-  if (!editorEventsEnabled()) return NO_LOGGER
+export function createEditorLogger(siteId: string): EditorLogger | null {
+  if (!editorEventsEnabled()) return null
   const sessionId = crypto.randomUUID()
   return createLogger((events) => {
     const rows = events.map((event) => ({ ...event, site_id: siteId, session_id: sessionId }))

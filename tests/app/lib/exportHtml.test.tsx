@@ -12,6 +12,20 @@ function exported(markdown: string): string {
 const withHours = '---\nname: Борода\n---\n## Часы\n:::hours\nпн–пт: 10:00–20:00\nсб, вс: выходной\n:::\n'
 
 describe('экспорт HTML', () => {
+  it('встраивает общие стили сайта и базовые стили автономной страницы', () => {
+    const html = exported(withHours)
+    expect(html).toContain('.md-accordion summary')
+    expect(html).toContain('@container md-site (max-width: 640px)')
+    expect(html).toContain('.min-h-full')
+    expect(html).not.toContain('.preview-locate')
+  })
+
+  it('экранирует название в title, метаданных и теле', () => {
+    const html = exported('---\nname: "А & <Б>"\n---\n')
+    expect(html).toContain('<title>А &amp; &lt;Б&gt;</title>')
+    expect(html).toContain('property="og:title" content="А &amp; &lt;Б&gt;"')
+  })
+
   it('скрипт часов работы — только если есть блок :::hours', () => {
     expect(exported(withHours)).toContain('<script>')
     expect(exported('---\nname: Борода\n---\n## О нас\nТекст\n')).not.toContain('<script>')

@@ -32,7 +32,7 @@ export function problemsSummary(diagnostics: Diagnostic[]): string {
   return parts.length > 0 ? parts.join(' · ') : 'Проблем нет'
 }
 
-export interface ProblemRow {
+interface ProblemRow {
   diagnostic: Diagnostic
   /** Номер строки с 1, как у редактора */
   line: number

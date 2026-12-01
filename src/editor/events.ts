@@ -7,7 +7,7 @@ import type { Diagnostic, Severity } from '../dsl/types'
 import { hoverListener } from './hover'
 import { fixApplied } from './lint'
 
-export type EditorEventName =
+type EditorEventName =
   | 'completion_shown'
   | 'completion_accepted'
   | 'hover_shown'
@@ -25,23 +25,8 @@ export interface EditorEvent {
 
 export interface EditorLogger {
   log: (event: EditorEventName, code?: string | null, detail?: Record<string, unknown>) => void
-  /** Новый список диагностик после правки: появившиеся и исчезнувшие ошибки пишутся после паузы в наборе */
-  diagnostics: (list: Diagnostic[]) => void
-  /** Текст заменён целиком (открыли сайт, загрузили пример): это не «ошибки появились», а новая точка отсчёта */
-  resetDiagnostics: (list: Diagnostic[]) => void
-  /** Исправление нажато — исчезновение этой ошибки запишем как «исправлена кнопкой» */
-  noteFix: (code: string) => void
-  /** Отправить накопленное сейчас (уход со страницы) и остановить таймеры */
+  diagnostics: (list: Diagnostic[], reset?: boolean) => void
   flush: () => void
-}
-
-/** Ничего не пишет — когда логирование выключено. */
-export const NO_LOGGER: EditorLogger = {
-  log: () => {},
-  diagnostics: () => {},
-  resetDiagnostics: () => {},
-  noteFix: () => {},
-  flush: () => {},
 }
 
 type Counts = Map<string, { count: number; severity: Severity }>
@@ -56,7 +41,7 @@ export function diagnosticCounts(list: Diagnostic[]): Counts {
   return counts
 }
 
-export interface DiagnosticChange {
+interface DiagnosticChange {
   code: string
   severity: Severity
   /** На сколько штук стало больше (appeared) или меньше (resolved) */
@@ -77,7 +62,7 @@ export function diffDiagnostics(before: Counts, after: Counts): { appeared: Diag
   return { appeared, resolved }
 }
 
-export interface LoggerOptions {
+interface LoggerOptions {
   /** Пауза в наборе, после которой сравниваем ошибки: промежуточные состояния при наборе не пишем */
   settleMs?: number
   /** Как часто отправлять накопленное */
@@ -106,6 +91,7 @@ export function createLogger(send: (events: EditorEvent[]) => void, options: Log
   }
 
   const log: EditorLogger['log'] = (event, code = null, detail = {}) => {
+    if (event === 'fix_applied' && code !== null) fixed.add(code)
     queue.push({ event, code, detail, occurred_at: now().toISOString() })
     if (queue.length >= maxBatch) flush()
     else flushTimer ??= setTimeout(flush, flushMs)
@@ -130,24 +116,18 @@ export function createLogger(send: (events: EditorEvent[]) => void, options: Log
 
   return {
     log,
-    diagnostics: (list) => {
-      // Самый первый список — точка отсчёта: ошибки, которые уже были в тексте, не «появились»
-      if (!baseline && !pending) {
+    diagnostics: (list, reset) => {
+      if (settleTimer) clearTimeout(settleTimer)
+      if (!baseline || reset) {
+        settleTimer = null
+        pending = null
+        fixed.clear()
         baseline = diagnosticCounts(list)
-        return
+      } else {
+        pending = list
+        settleTimer = setTimeout(settle, settleMs)
       }
-      pending = list
-      if (settleTimer) clearTimeout(settleTimer)
-      settleTimer = setTimeout(settle, settleMs)
     },
-    resetDiagnostics: (list) => {
-      if (settleTimer) clearTimeout(settleTimer)
-      settleTimer = null
-      pending = null
-      fixed.clear()
-      baseline = diagnosticCounts(list)
-    },
-    noteFix: (code) => fixed.add(code),
     flush: () => {
       settle()
       flush()
@@ -169,10 +149,7 @@ export function editorEvents(logger: EditorLogger): Extension {
         const picked = tr.annotation(pickedCompletion)
         if (picked) logger.log('completion_accepted', picked.label, { kind: picked.type ?? null })
         const fix = tr.annotation(fixApplied)
-        if (fix) {
-          logger.noteFix(fix.code)
-          logger.log('fix_applied', fix.code, { source: fix.source })
-        }
+        if (fix) logger.log('fix_applied', fix.code, { source: fix.source })
       }
     }),
     hoverListener.of((code, kind) => logger.log('hover_shown', code, { kind })),

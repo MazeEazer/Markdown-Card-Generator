@@ -138,7 +138,7 @@ describe('вставка', () => {
   it('в конец документа и в пустой документ', () => {
     const { from, insert } = insertBlock('Текст', 5, markup)
     expect('Текст'.slice(0, from) + insert).toBe(`Текст\n\n${markup}\n`)
-    expect(insertBlock('', 0, markup)).toEqual({ from: 0, insert: `${markup}\n`, blockStart: 0 })
+    expect(insertBlock('', 0, markup)).toEqual({ from: 0, insert: `${markup}\n`, blockStart: 0, blockEnd: markup.length })
   })
 
   it('blockStart — начало заголовка блока', () => {
@@ -152,17 +152,17 @@ describe('проверка вставляемого блока валидато�
   const doc = '---\nname: Борода\nphone: +7 999 123-45-67\n---\n\n## О нас\nТекст\n'
 
   it('замечания только к самому блоку', () => {
-    const problems = blockProblems(doc, doc.length, '## Цены\n:::services\ntitle: Стрижка\nprice: дорого\n:::')
+    const problems = blockProblems(doc, insertBlock(doc, doc.length, '## Цены\n:::services\ntitle: Стрижка\nprice: дорого\n:::'))
     expect(problems.map((d) => d.code).sort()).toEqual(['price-not-number'])
   })
 
   it('хороший блок — без замечаний', () => {
-    expect(blockProblems(doc, doc.length, '## Часы\n:::hours\nежедневно: 10:00–20:00\n:::')).toEqual([])
+    expect(blockProblems(doc, insertBlock(doc, doc.length, '## Часы\n:::hours\nежедневно: 10:00–20:00\n:::'))).toEqual([])
   })
 
   it('карта видит адрес из шапки документа', () => {
-    expect(blockProblems(doc, doc.length, ':::map\n:::').length).toBeGreaterThan(0)
+    expect(blockProblems(doc, insertBlock(doc, doc.length, ':::map\n:::')).length).toBeGreaterThan(0)
     const withAddress = doc.replace('---\n\n', 'address: ул. Ленина, 1\ncity: Самара\n---\n\n')
-    expect(blockProblems(withAddress, withAddress.length, ':::map\n:::')).toEqual([])
+    expect(blockProblems(withAddress, insertBlock(withAddress, withAddress.length, ':::map\n:::'))).toEqual([])
   })
 })

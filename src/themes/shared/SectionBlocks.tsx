@@ -28,7 +28,7 @@ import { SectionContent, SkillsTags, isMonochromeAccent, isSkillsSection } from 
  * и в экспортированном автономном HTML (без внешнего CSS).
  * ------------------------------------------------------------------------- */
 
-export function TableBlock({ data, colors }: { data: TableData; colors: ThemeColors }) {
+function TableBlock({ data, colors }: { data: TableData; colors: ThemeColors }) {
   const { headers, rows } = data
   if (!headers.length && !rows.length) return null
 
@@ -79,7 +79,7 @@ export function TableBlock({ data, colors }: { data: TableData; colors: ThemeCol
   )
 }
 
-export function AccordionBlock({ items, colors }: { items: AccordionItem[]; colors: ThemeColors }) {
+function AccordionBlock({ items, colors }: { items: AccordionItem[]; colors: ThemeColors }) {
   if (!items.length) return null
 
   return (
@@ -119,7 +119,7 @@ export function AccordionBlock({ items, colors }: { items: AccordionItem[]; colo
   )
 }
 
-export function CodeBlockView({ data, colors }: { data: CodeBlockData; colors: ThemeColors }) {
+function CodeBlockView({ data, colors }: { data: CodeBlockData; colors: ThemeColors }) {
   const tokens = useMemo(() => highlightCode(data.code, data.lang), [data.code, data.lang])
   // в монохромной теме «светофоры» кодового блока тоже нейтральные
   const dots = isMonochromeAccent(colors.accent)
@@ -197,7 +197,7 @@ function prettyUrl(url: string): string {
   }
 }
 
-export function CardGridBlock({ cards, colors }: { cards: CardGridItem[]; colors: ThemeColors }) {
+function CardGridBlock({ cards, colors }: { cards: CardGridItem[]; colors: ThemeColors }) {
   if (!cards.length) return null
 
   return (
@@ -326,7 +326,7 @@ function ContactAnchor({ link, style, children }: { link: ContactLink; style: CS
 }
 
 /** Блок :::contacts — телефон, адрес и мессенджеры из шапки. */
-export function ContactsBlock({ card, colors }: { card: CardData; colors: ThemeColors }) {
+function ContactsBlock({ card, colors }: { card: CardData; colors: ThemeColors }) {
   const links = contactLinks(card)
   const phone = links.find((link) => link.kind === 'phone')
   const others = links.filter((link) => link.kind !== 'phone')
@@ -381,7 +381,7 @@ export function ContactsBlock({ card, colors }: { card: CardData; colors: ThemeC
 }
 
 /** Блок :::services — услуги с ценой и кнопкой «Записаться» на главный контакт. */
-export function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; card: CardData; colors: ThemeColors }) {
+function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; card: CardData; colors: ThemeColors }) {
   if (!services.length) return null
   const contact = primaryLink(card)
 
@@ -457,7 +457,7 @@ function weekTime(date: Date): { weekday: number; minutes: number } {
  * Блок :::hours — часы по дням и бейдж «Открыто до 20:00». В превью статус пересчитывается раз в минуту;
  * в экспортированном HTML его пересчитывает встроенный скрипт (src/lib/hoursScript.ts) по атрибутам data-md-*.
  */
-export function HoursBlock({ hours, colors }: { hours: HoursRow[]; colors: ThemeColors }) {
+function HoursBlock({ hours, colors }: { hours: HoursRow[]; colors: ThemeColors }) {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000)
@@ -534,7 +534,7 @@ function Stars({ rating, colors, size = '0.95rem' }: { rating: number; colors: T
 }
 
 /** Блок :::reviews — средняя оценка и карточки отзывов со звёздами. */
-export function ReviewsBlock({ reviews, colors }: { reviews: ReviewItem[]; colors: ThemeColors }) {
+function ReviewsBlock({ reviews, colors }: { reviews: ReviewItem[]; colors: ThemeColors }) {
   if (!reviews.length) return null
   const rated = reviews.filter((review) => review.rating)
   const average = rated.length ? rated.reduce((sum, review) => sum + review.rating!, 0) / rated.length : null
@@ -578,7 +578,7 @@ export function ReviewsBlock({ reviews, colors }: { reviews: ReviewItem[]; color
 }
 
 /** Блок :::amenities — удобства: иконка, название (по умолчанию из списка) и необязательное уточнение. */
-export function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; colors: ThemeColors }) {
+function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; colors: ThemeColors }) {
   if (!amenities.length) return null
 
   return (
@@ -613,7 +613,7 @@ export function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]
 }
 
 /** Блок :::map — карта Яндекса по адресу (загружается лениво) и кнопки «Яндекс Карты» / «2ГИС». */
-export function MapBlock({ address, card, colors }: { address?: string; card: CardData; colors: ThemeColors }) {
+function MapBlock({ address, card, colors }: { address?: string; card: CardData; colors: ThemeColors }) {
   const query = mapQuery(card, address)
   if (!query) return null
   const links = mapLinks(query)

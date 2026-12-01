@@ -89,3 +89,8 @@ describe('справка по полю', () => {
     expect(at(':::hours\nп|н–пт: 10:00–20:00\n:::')).toBeNull()
   })
 })
+
+it('не пытается читать схему для унаследованного имени поля', () => {
+  const text = '---\nconstructor: неизвестное поле\n---'
+  expect(hoverInfoAt(text, text.indexOf('constructor'))).toBeNull()
+})

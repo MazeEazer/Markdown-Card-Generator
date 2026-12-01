@@ -1,23 +1,23 @@
 // Справка при наведении: описание блока (`:::services`) или поля (`price:`) из схемы DSL.
-import { type Extension, Facet } from '@codemirror/state'
+import { type Extension, Facet, type Text } from '@codemirror/state'
 import { hoverTooltip } from '@codemirror/view'
 import { z } from 'zod'
 import { enumOptions, unwrap } from '../dsl/schema/fields'
 import { type BlockDefinition, BLOCKS, type BlockName } from '../dsl/schema/blocks'
 import { contactsSchema, frontmatterSchema, linkSchema } from '../dsl/schema/frontmatter'
 import { FENCE_OPEN } from '../dsl/parser'
-import { canonical, fieldMeta, lineContext, parentKey } from './context'
+import { blockDefinition, canonical, fieldMeta, lineContext, parentKey } from './context'
 
 /** Кому сообщить, что справка показана: (блок или ключ поля, вид) — для журнала событий. */
 export const hoverListener = Facet.define<(code: string, kind: 'block' | 'field') => void>()
 
-export interface HoverField {
+interface HoverField {
   key: string
   required: boolean
   description: string
 }
 
-export interface HoverInfo {
+interface HoverInfo {
   /** Диапазон слова, над которым справка */
   from: number
   to: number
@@ -70,47 +70,42 @@ function fieldInfo(key: string, schema: z.ZodType, from: number, to: number): Ho
   return { from, to, title: `${key} — ${isRequired(schema) ? 'обязательное' : 'необязательное'} поле`, lines, code: key, kind: 'field' }
 }
 
-/** Схема поля шапки по строке: верхний уровень, внутри contacts: или в элементе links:. */
-function frontmatterField(key: string, indent: string, linesAbove: string[]): z.ZodType | undefined {
-  if (indent === '') return frontmatterSchema.shape[canonical(key) as keyof typeof frontmatterSchema.shape]
-  const parent = parentKey(linesAbove)
-  if (parent === 'contacts') return contactsSchema.shape[key as keyof typeof contactsSchema.shape]
-  if (parent === 'links') return linkSchema.shape[key as keyof typeof linkSchema.shape]
-  return undefined
+function schemaField(schema: z.ZodObject | null | undefined, key: string): z.ZodType | undefined {
+  return schema && Object.hasOwn(schema.shape, key) ? schema.shape[key] : undefined
 }
 
 /** Справка для позиции `pos` текста `text`; null — справки нет (обычный текст, неизвестное слово). */
-export function hoverInfoAt(text: string, pos: number): HoverInfo | null {
-  const { lineStart, allLines, lineIndex, state, zone } = lineContext(text, pos)
-  const line = allLines[lineIndex]
-  const column = pos - lineStart
+export function hoverInfoAt(text: string | Text, pos: number): HoverInfo | null {
+  const { doc, line, state } = lineContext(text, pos)
+  const column = pos - line.from
 
-  if (zone === 'body' && state.block === null) {
-    const fence = line.match(FENCE_OPEN)
+  if (state.zone !== 'frontmatter' && state.block === null) {
+    const fence = line.text.match(FENCE_OPEN)
     if (!fence) return null
-    const nameStart = line.indexOf(fence[1], 3)
-    const nameEnd = nameStart + fence[1].length
-    if (column > nameEnd || !(fence[1] in BLOCKS)) return null
-    return blockInfo(fence[1] as BlockName, lineStart, lineStart + nameEnd)
+    const nameEnd = line.text.indexOf(fence[1], 3) + fence[1].length
+    if (column > nameEnd || !blockDefinition(fence[1])) return null
+    return blockInfo(fence[1] as BlockName, line.from, line.from + nameEnd)
   }
 
-  const match = line.match(KEY_LINE)
+  const match = line.text.match(KEY_LINE)
   if (!match) return null
   const [, indent, dash = '', key] = match
   const keyStart = indent.length + dash.length
   const keyEnd = keyStart + key.length
   if (column < keyStart || column > keyEnd) return null
-  const from = lineStart + keyStart
-  const to = lineStart + keyEnd
+  const from = line.from + keyStart
+  const to = line.from + keyEnd
 
-  if (zone === 'frontmatter') {
-    const schema = frontmatterField(key, indent, allLines.slice(0, lineIndex))
-    return schema ? fieldInfo(key, schema, from, to) : null
+  if (state.zone === 'frontmatter') {
+    const parent = indent ? parentKey(doc, line.number) : null
+    const schema = !indent ? frontmatterSchema : parent === 'contacts' ? contactsSchema : parent === 'links' ? linkSchema : undefined
+    const field = schemaField(schema, indent ? key : canonical(key))
+    return field ? fieldInfo(key, field, from, to) : null
   }
 
   // Поля элемента блока пишутся без отступа (как FIELD_LINE в src/dsl/sections.ts)
-  const block = state.block && state.block in BLOCKS ? BLOCKS[state.block as BlockName] : null
-  const schema = indent === '' && !dash && block?.item ? (block.item.shape as Record<string, z.ZodType>)[key] : undefined
+  const block = blockDefinition(state.block)
+  const schema = !indent && !dash ? schemaField(block?.item, key) : undefined
   return schema ? fieldInfo(key, schema, from, to) : null
 }
 
@@ -144,7 +139,7 @@ function render(info: HoverInfo): HTMLElement {
 
 export function dslHover(): Extension {
   return hoverTooltip((view, pos) => {
-    const info = hoverInfoAt(view.state.doc.toString(), pos)
+    const info = hoverInfoAt(view.state.doc, pos)
     if (!info) return null
     return {
       pos: info.from,

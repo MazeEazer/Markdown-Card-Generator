@@ -2,12 +2,11 @@
 import { z } from 'zod'
 import { enumOptions } from '../dsl/schema/fields'
 import { type BlockDefinition, BLOCKS, type BlockName } from '../dsl/schema/blocks'
-import { FENCE_CLOSE } from '../dsl/parser'
 import { oneLine } from '../dsl/serialize'
 import type { Diagnostic } from '../dsl/types'
 import { validate } from '../dsl/validate'
-import { fieldMeta } from './context'
-import { stateAfterLines } from './language'
+import { fieldMeta, lineContext } from './context'
+import { advanceLine } from './language'
 
 export interface FormField {
   key: string
@@ -96,9 +95,10 @@ export function blockMarkup(form: BlockForm, values: BlockValues): string {
     .map((field) => ` ${field.key}="${oneLine(values.attrs[field.key]).replace(/"/g, "'")}"`)
     .join('')
   const lines = [`:::${form.name}${attrs}`]
-  if (form.item) {
+  const fields = form.item
+  if (fields) {
     const items = values.items.filter(filled).map((item) =>
-      form.item!.filter((field) => item[field.key]?.trim()).map((field) => `${field.key}: ${oneLine(item[field.key])}`).join('\n'),
+      fields.filter((field) => item[field.key]?.trim()).map((field) => `${field.key}: ${oneLine(item[field.key])}`).join('\n'),
     )
     if (items.length) lines.push(items.join('\n\n'))
   } else if (form.body && values.body.trim()) {
@@ -112,15 +112,15 @@ export function blockMarkup(form: BlockForm, values: BlockValues): string {
 
 /** Что мешает вставить: пустые обязательные поля в заполненных элементах, пустой блок. Пустой список — можно. */
 export function missingRequired(form: BlockForm, values: BlockValues): string[] {
-  if (form.item) {
+  const fields = form.item
+  if (fields) {
     const items = values.items.filter(filled)
     // У :::map поле одно и необязательное — пустой блок допустим
-    if (items.length === 0 && form.item.some((field) => field.required)) {
+    if (items.length === 0 && fields.some((field) => field.required)) {
       return [`Заполните хотя бы один элемент «${form.itemLabel}»`]
     }
     return items.flatMap((item, index) =>
-      form
-        .item!.filter((field) => field.required && !item[field.key]?.trim())
+      fields.filter((field) => field.required && !item[field.key]?.trim())
         .map((field) => `${form.itemLabel} ${index + 1}: заполните «${field.label}»`),
     )
   }
@@ -128,28 +128,16 @@ export function missingRequired(form: BlockForm, values: BlockValues): string[] 
   return []
 }
 
-/** Конец строки `index` (смещение перед `\n`). */
-function lineEnd(lines: string[], index: number): number {
-  return lines.slice(0, index + 1).reduce((sum, line) => sum + line.length + 1, 0) - 1
-}
-
-/**
- * Куда вставить блок, если курсор в `pos`: после текущей строки; если курсор в шапке или внутри блока —
- * после их конца, чтобы не разорвать их.
- */
+/** После текущей строки, либо после закрытия шапки или блока. */
 export function insertionPoint(text: string, pos: number): number {
-  const lines = text.split('\n')
-  const lineIndex = text.slice(0, pos).split('\n').length - 1
-  const state = stateAfterLines(lines.slice(0, lineIndex + 1))
-  let target = lineIndex
-  if (state.zone === 'frontmatter') {
-    const close = lines.findIndex((line, i) => i > 0 && /^---\r?$/.test(line))
-    target = close >= 0 ? close : lines.length - 1
-  } else if (state.block !== null) {
-    const close = lines.findIndex((line, i) => i > lineIndex && FENCE_CLOSE.test(line))
-    target = close >= 0 ? close : lines.length - 1
+  const { doc, line, state } = lineContext(text, pos)
+  advanceLine(line.text, state)
+  for (let i = line.number + 1; state.zone === 'frontmatter' || state.block !== null; i++) {
+    if (i > doc.lines) return doc.length
+    const next = doc.line(i)
+    if (advanceLine(next.text, state) === 'delimiter') return next.to
   }
-  return Math.min(lineEnd(lines, target), text.length)
+  return line.to
 }
 
 export interface Insertion {
@@ -157,6 +145,7 @@ export interface Insertion {
   insert: string
   /** Где окажется начало блока — туда ставим курсор */
   blockStart: number
+  blockEnd: number
 }
 
 /** Вставка с пустыми строками вокруг блока — чтобы он не слипся с соседним текстом. */
@@ -166,13 +155,12 @@ export function insertBlock(text: string, pos: number, markup: string): Insertio
   const after = text.slice(from)
   const prefix = before === '' || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
   const suffix = after === '' ? '\n' : after === '\n' || after.startsWith('\n\n') ? '' : '\n'
-  return { from, insert: prefix + markup + suffix, blockStart: from + prefix.length }
+  const blockStart = from + prefix.length
+  return { from, insert: prefix + markup + suffix, blockStart, blockEnd: blockStart + markup.length }
 }
 
 /** Замечания валидатора к вставляемому блоку — в настоящем документе, с его шапкой и соседями. */
-export function blockProblems(text: string, pos: number, markup: string): Diagnostic[] {
-  const { from, insert, blockStart } = insertBlock(text, pos, markup)
+export function blockProblems(text: string, { from, insert, blockStart, blockEnd }: Insertion): Diagnostic[] {
   const result = text.slice(0, from) + insert + text.slice(from)
-  const blockEnd = blockStart + markup.length
   return validate(result).filter((d) => d.from >= blockStart && d.from < blockEnd)
 }

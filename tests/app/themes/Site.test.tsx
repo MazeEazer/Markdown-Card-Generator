@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { THEME_NAMES } from '../../../src/dsl/schema/frontmatter'
-import { getCardExportCss } from '../../../src/lib/cardStyles'
+import siteCss from '../../../src/themes/site.css?raw'
 import { parseCardMarkdown } from '../../../src/lib/parser'
 import { resolveTheme } from '../../../src/lib/themeEngine'
 import { readableOn } from '../../../src/themes/shared/colors'
@@ -41,14 +41,14 @@ describe('панель связи', () => {
 
   it('сайт обёрнут в контейнер, а CSS показывает панель только на узком экране', () => {
     expect(render(contacts)).toMatch(/^<div class="md-site">/)
-    const css = getCardExportCss()
-    expect(css).toContain('.md-site { container: md-site / inline-size;')
-    expect(css).toContain('.md-contact-bar { display: none; }')
-    expect(css).toContain('@container md-site (max-width: 640px) { .md-contact-bar { display: flex; } }')
+    const css = siteCss
+    expect(css).toMatch(/\.md-site\s*\{\s*container: md-site \/ inline-size;/)
+    expect(css).toMatch(/\.md-contact-bar\s*\{\s*display: none;/)
+    expect(css).toMatch(/@container md-site \(max-width: 640px\)\s*\{\s*\.md-contact-bar\s*\{\s*display: flex;/)
   })
 
   it('сплошной текст без пробелов переносится, а не вылезает за блок', () => {
-    expect(getCardExportCss()).toMatch(/\.md-site \{[^}]*overflow-wrap: anywhere;/)
+    expect(siteCss).toMatch(/\.md-site \{[^}]*overflow-wrap: anywhere;/)
   })
 })
 

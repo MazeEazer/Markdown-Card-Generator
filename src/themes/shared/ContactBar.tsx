@@ -16,7 +16,7 @@ function barBackground(colors: ThemeColors): string {
 
 /**
  * Панель связи на телефоне: до трёх кнопок, главный контакт (contacts.primary) — первым и залитым.
- * Видна только на узком экране — правило @container md-site в CSS (index.css и cardStyles.ts),
+ * Видна только на узком экране — правило @container md-site в CSS (site.css),
  * поэтому работает и в узком превью редактора, и на опубликованном сайте.
  */
 export function ContactBar({ card, colors, font }: { card: CardData; colors: ThemeColors; font: string }) {

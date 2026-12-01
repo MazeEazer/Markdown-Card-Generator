@@ -85,17 +85,20 @@ describe('createLogger', () => {
   it('исправлена кнопкой — by: fix', () => {
     const log = logger()
     log.diagnostics([d('phone-format')])
-    log.noteFix('phone-format')
+    log.log('fix_applied', 'phone-format', { source: 'panel' })
     log.diagnostics([])
     log.flush()
-    expect(events()).toEqual([['diagnostic_resolved', 'phone-format', { severity: 'warning', count: 1, by: 'fix' }]])
+    expect(events()).toEqual([
+      ['fix_applied', 'phone-format', { source: 'panel' }],
+      ['diagnostic_resolved', 'phone-format', { severity: 'warning', count: 1, by: 'fix' }],
+    ])
   })
 
   it('открыли другой сайт или загрузили пример — новая точка отсчёта без событий', () => {
     const log = logger()
     log.diagnostics([])
     log.diagnostics([d('unknown-field')])
-    log.resetDiagnostics([d('phone-format'), d('unclosed-fence', 'error')])
+    log.diagnostics([d('phone-format'), d('unclosed-fence', 'error')], true)
     vi.advanceTimersByTime(1500)
     log.flush()
     expect(events()).toEqual([])

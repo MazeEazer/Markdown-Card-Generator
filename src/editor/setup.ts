@@ -14,7 +14,7 @@ import {
 } from '@codemirror/view'
 import { dslAutocomplete } from './complete'
 import { dataUrlFolding } from './dataUrl'
-import { type EditorLogger, editorEvents, NO_LOGGER } from './events'
+import { type EditorLogger, editorEvents } from './events'
 import { dslHover } from './hover'
 import { dslHighlighting } from './language'
 
@@ -109,7 +109,7 @@ const darkTheme = EditorView.theme(
 )
 
 /** Все расширения редактора; logger — журнал событий для эксперимента (по умолчанию ничего не пишет). */
-export function baseExtensions(logger: EditorLogger = NO_LOGGER): Extension[] {
+export function baseExtensions(logger: EditorLogger | null): Extension[] {
   return [
     lineNumbers(),
     highlightActiveLineGutter(),
@@ -122,11 +122,11 @@ export function baseExtensions(logger: EditorLogger = NO_LOGGER): Extension[] {
     placeholder('Введите Markdown...'),
     keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
     darkTheme,
-    dslHighlighting(),
+    dslHighlighting,
     dslAutocomplete(),
     dslHover(),
     lintGutter(),
     dataUrlFolding(),
-    editorEvents(logger),
+    logger ? editorEvents(logger) : [],
   ]
 }
