@@ -17,7 +17,7 @@ import { isPlaygroundPath, PLAYGROUND_PATH, playgroundAllowed } from './lib/play
 import { useAuth } from './contexts/AuthContext'
 import { AuthPage } from './components/auth/AuthPage'
 import { useSites, type Site } from './hooks/useSites'
-import { deployToVercel } from './lib/vercelDeploy'
+import { publishSite } from './lib/publishSite'
 import { takeStartIntent, type StartIntent } from './lib/startIntent'
 type MobileTab = 'editor' | 'preview'
 
@@ -234,7 +234,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
     setPublishing(true)
     try {
       const { html } = exportHtml(parsed.data, resolved)
-      const { url, error } = await deployToVercel(html, site.id)
+      const { url, error } = await publishSite(html, site.id)
       if (!url) {
         alert(`Ошибка публикации: ${error?.message ?? 'Ссылка недоступна'}`)
         return

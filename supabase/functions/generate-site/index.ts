@@ -4,8 +4,7 @@
 //   GIGACHAT_AUTH_KEY, GIGACHAT_CA_CERT_B64 — доступ к GigaChat (см. _shared/gigachat.ts)
 //   GENERATION_DAILY_LIMIT      — запусков в сутки на пользователя (по умолчанию 20)
 //   GENERATION_UNLIMITED_USERS  — user_id без лимита через запятую (для эксперимента)
-//   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY — встроенные переменные Supabase.
-//   Не путать с пользовательским секретом SERVICE_ROLE_KEY: в нём лежит anon-ключ (PLAN.md, этап 0).
+//   SUPABASE_URL, SUPABASE_ANON_KEY (sb_publishable_), SUPABASE_SERVICE_ROLE_KEY (sb_secret_) задаются в TatNet Functions.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { gigachatModel, gigachatParams } from '../_shared/gigachatModel.ts'
@@ -33,6 +32,7 @@ const unlimitedUsers = new Set(
 
 Deno.serve(createHandler({
   async getUserId(authHeader) {
+    if (!/^Bearer\s+\S+$/i.test(authHeader)) return null
     const { data, error } = await userClient(authHeader).auth.getUser(authHeader.replace(/^Bearer\s+/i, ''))
     return error || !data.user ? null : data.user.id
   },

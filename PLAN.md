@@ -4,6 +4,10 @@
 
 Локально прошли 1148 тестов Vitest, 32 теста Deno, TypeScript, сборка и 5 офлайн-сценариев v35. Первая и повторная публикации с записью `public_url` проверены на заглушках.
 
+## Российская версия (ru-backend)
+
+Фронтенд и две функции работают на TatNet. Ручная приёмка и полный сценарий на синтетических данных завершены. [Архитектура, тариф и ограничения](docs/tatnet.md)
+
 ## Запуск
 
 В `.env.local` задать `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` выбранного проекта. В браузер передавать только публичный ключ. Для проверки выпуска в рабочем проекте использовать отдельную синтетическую учётную запись и новый сайт.
@@ -13,10 +17,10 @@ npm ci
 npm run dev       # http://localhost:5173
 npm run build     # TypeScript и production-сборка
 npm run preview   # http://localhost:4173
-npm test -- tests/app/lib/v35Replay.test.ts tests/app/lib/generateQueue.test.ts tests/app/functions/deployVercel.test.ts
+npm test -- tests/app/lib/v35Replay.test.ts tests/app/lib/generateQueue.test.ts tests/app/functions/publishSite.test.ts
 ```
 
-## Выпуск и откат deploy-vercel
+## История выпуска и отката deploy-vercel
 
 1. Сверить project ref, версию и JWT. Скачать активный `deploy-vercel` через `supabase functions download deploy-vercel --project-ref "$PROJECT_REF" --use-api`. Сохранить исходник, метаданные и контрольные суммы вне временной директории, проверить копию командой `deno check`.
 2. В рабочем проекте использовать новый синтетический сайт с отдельным владельцем. До выпуска подтвердить доступ владельца, пустой `public_url` и отсутствие публикации по тестовому адресу.

@@ -17,7 +17,7 @@ import { buildSystemPrompt } from '../../../src/dsl/prompt.ts'
 import { BUSINESS_NAMES, type BusinessName } from '../../../src/dsl/schema/frontmatter.ts'
 import { promptVersion } from '../_shared/promptVersion.ts'
 
-/** Ответ функции должен уйти за 150 с (request idle timeout Supabase) — 30 с запаса на JWT, лимит и журнал. */
+/** Бюджет самой генерации. JWT, подсчёт лимита и запись журнала занимают дополнительное время. */
 export const DEADLINE_MS = 120_000
 /** Предел одного запроса к GigaChat; фактический — не больше времени до дедлайна. */
 export const REQUEST_TIMEOUT_MS = 90_000
@@ -31,7 +31,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export interface Deps {
   /** id пользователя по заголовку Authorization или null, если сессия недействительна */
   getUserId(authHeader: string): Promise<string | null>
-  /** Сайт принадлежит пользователю — проверка с его JWT, как в deploy-vercel */
+  /** Сайт принадлежит пользователю — проверка с его JWT */
   siteBelongsToUser(authHeader: string, siteId: string, userId: string): Promise<boolean>
   /** Сколько запусков generate с обращением к модели у пользователя с момента since */
   countRuns(userId: string, since: Date): Promise<number>

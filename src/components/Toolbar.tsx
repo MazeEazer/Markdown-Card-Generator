@@ -95,13 +95,13 @@ export function Toolbar({
               {saving ? 'Сохранение...' : 'Сохранить'}
             </button>
 
-            {/* Кнопка Опубликовать на Vercel */}
+            {/* Кнопка Опубликовать сайт */}
             {onPublish && (
               <button
                 type="button"
                 onClick={onPublish}
                 disabled={publishing || dirty}
-                title={dirty ? 'Сначала сохраните изменения' : 'Опубликовать на Vercel'}
+                title={dirty ? 'Сначала сохраните изменения' : 'Опубликовать сайт'}
                 className="text-sm px-4 py-1.5 rounded-lg font-medium transition-colors bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed"
               >
                 {publishing ? 'Публикация...' : publishUrl ? 'Обновить' : 'Опубликовать'}
