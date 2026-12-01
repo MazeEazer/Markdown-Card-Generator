@@ -65,13 +65,17 @@ function existingProject(readyState: string) {
 }
 
 describe('публикация на Vercel', () => {
-  it('сохраняет постоянный URL после READY', async () => {
+  it('сохраняет тот же URL после первой и повторной публикации', async () => {
     existingProject('READY')
     const response = await publish()
     const url = 'https://md-card-12345678.vercel.app'
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ url })
-    expect(update).toHaveBeenCalledWith({ public_url: url })
+    existingProject('READY')
+    const repeated = await publish()
+    expect(repeated.status).toBe(200)
+    expect(await repeated.json()).toEqual({ url })
+    expect(update.mock.calls).toEqual([[{ public_url: url }], [{ public_url: url }]])
     expect(createClient.mock.calls[0][2].global.headers.Authorization).toBe('Bearer test')
   })
 

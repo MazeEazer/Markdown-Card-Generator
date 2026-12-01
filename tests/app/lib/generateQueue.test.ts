@@ -100,13 +100,10 @@ describe('generateWithQueue', () => {
   })
 })
 
-describe('defaultGenerateRequest: диалог «Сайт с ИИ»', () => {
-  it('модель по умолчанию — Ultra, описание обрезано, ниша передаётся', () => {
-    expect(defaultGenerateRequest('  Барбершоп в Самаре  ', 'barbershop')).toEqual({
-      description: 'Барбершоп в Самаре',
-      business: 'barbershop',
-      model: 'GigaChat-3-Ultra',
-    })
-    expect(defaultGenerateRequest('Торты на заказ')).toMatchObject({ business: undefined, model: DEFAULT_MODEL })
-  })
+it('обычная форма отправляет тот же JSON, что и прежний вариант «Не важно»', () => {
+  const request = defaultGenerateRequest('  Барбершоп в Самаре  ')
+  const previous = { description: 'Барбершоп в Самаре', business: undefined, model: DEFAULT_MODEL }
+
+  expect(request).not.toHaveProperty('business')
+  expect(JSON.stringify(request)).toBe(JSON.stringify(previous))
 })

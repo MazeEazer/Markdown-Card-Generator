@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { templateMarkdown, type SiteTemplate } from '../data/templates'
 import type { Site } from '../hooks/useSites'
-import { takeStartIntent } from '../lib/startIntent'
+import type { StartIntent } from '../lib/startIntent'
 import { GenerateSiteDialog } from './GenerateSiteDialog'
 import { AppHeader } from './home/AppHeader'
 import { CreateButtons } from './home/CreateButtons'
@@ -13,22 +12,18 @@ interface SitesListProps {
   userEmail?: string
   createSite: (name: string, markdown: string) => Promise<{ data: Site | null; error: unknown }>
   deleteSite: (id: string) => Promise<{ error: { message: string } | null }>
+  panel: StartIntent | null
+  initialDescription: string
+  onPanelChange: (panel: StartIntent | null, description?: string) => void
   onEditSite: (site: Site) => void
   onSignOut: () => void
   /** Есть — в шапке появляется пункт «Песочница» (только в dev или для VITE_PLAYGROUND_USER_IDS) */
   onOpenPlayground?: () => void
 }
 
-/** Открытая форма создания: генерация с ИИ (с текстом, если пришли из формы шаблона) или шаблон. */
-type Panel = { kind: 'ai'; description?: string } | { kind: 'template' } | null
-
-export function SitesList({ sites, userEmail, createSite, deleteSite, onEditSite, onSignOut, onOpenPlayground }: SitesListProps) {
-  // Кнопку первого экрана нажали до входа — сразу открываем выбранную форму
-  const [panel, setPanel] = useState<Panel>(() => {
-    const intent = takeStartIntent()
-    return intent ? { kind: intent } : null
-  })
-
+export function SitesList({
+  sites, userEmail, createSite, deleteSite, panel, initialDescription, onPanelChange, onEditSite, onSignOut, onOpenPlayground,
+}: SitesListProps) {
   async function handleCreateFromTemplate(name: string, templateId: SiteTemplate['id']) {
     // Название сайта в БД = то, что ввёл пользователь; оно же подставляется в шаблон как name
     const { data, error } = await createSite(name, templateMarkdown(templateId, name))
@@ -41,8 +36,8 @@ export function SitesList({ sites, userEmail, createSite, deleteSite, onEditSite
     if (error) alert('Ошибка при удалении: ' + error.message)
   }
 
-  const openAi = () => setPanel({ kind: 'ai' })
-  const openTemplate = () => setPanel({ kind: 'template' })
+  const openAi = () => onPanelChange('ai')
+  const openTemplate = () => onPanelChange('template')
   const showHero = sites?.length === 0 && !panel
 
   return (
@@ -65,18 +60,18 @@ export function SitesList({ sites, userEmail, createSite, deleteSite, onEditSite
           <p className="mt-2 text-ink-muted">Создайте новый сайт или откройте готовый, чтобы поправить.</p>
 
           <div className="mt-8">
-            {panel?.kind === 'ai' ? (
+            {panel === 'ai' ? (
               <GenerateSiteDialog
-                initialDescription={panel.description}
+                initialDescription={initialDescription}
                 createSite={createSite}
                 onCreated={onEditSite}
-                onClose={() => setPanel(null)}
+                onClose={() => onPanelChange(null)}
               />
-            ) : panel?.kind === 'template' ? (
+            ) : panel === 'template' ? (
               <TemplateForm
                 onCreate={handleCreateFromTemplate}
-                onUseAi={(description) => setPanel({ kind: 'ai', description })}
-                onCancel={() => setPanel(null)}
+                onUseAi={(description) => onPanelChange('ai', description)}
+                onCancel={() => onPanelChange(null)}
               />
             ) : (
               <CreateButtons onAi={openAi} onTemplate={openTemplate} layout="row" />

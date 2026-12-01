@@ -1,11 +1,10 @@
-// Диалог «Сайт с ИИ»: выбора модели и режима нет (только в песочнице), выбор ниши есть.
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { GENERATION_MODELS } from '../../../src/dsl/generate'
 import { GenerateSiteDialog } from '../../../src/components/GenerateSiteDialog'
 
 // Вызов функции generate-site в разметке не нужен — без него тест не тянет клиент Supabase
-vi.mock('../lib/generateSite', () => ({ generateSiteFromDescription: vi.fn() }))
+vi.mock('../../../src/lib/generateSite', () => ({ generateSiteFromDescription: vi.fn() }))
 
 describe('GenerateSiteDialog', () => {
   const html = renderToStaticMarkup(
@@ -19,9 +18,9 @@ describe('GenerateSiteDialog', () => {
     expect(html).not.toContain('markdown')
   })
 
-  it('выбор вида бизнеса на месте', () => {
-    expect(html).toContain('aria-label="Вид бизнеса"')
-    expect(html).toContain('Не важно')
-    expect(html).toContain('Барбершоп')
+  it('для генерации есть поле описания без выбора ниши', () => {
+    expect(html).toContain('<textarea')
+    expect(html).not.toContain('role="radiogroup"')
+    expect(html).not.toContain('aria-label="Вид бизнеса"')
   })
 })

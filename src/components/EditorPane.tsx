@@ -3,7 +3,7 @@ import { setDiagnostics } from '@codemirror/lint'
 import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import type { Diagnostic } from '../dsl/types'
-import { avatarEdit, imageDrop } from '../editor/imageDrop'
+import { frontmatterEdit, imageDrop } from '../editor/imageDrop'
 import type { Insertion } from '../editor/insertBlock'
 import { applyFixInView, toEditorDiagnostics } from '../editor/lint'
 import { baseExtensions } from '../editor/setup'
@@ -14,7 +14,7 @@ import { ProblemsPanel } from './ProblemsPanel'
 
 export interface EditorHandle {
   jumpTo: (offset: number) => void
-  setAvatar: (dataUrl: string) => void
+  setFrontmatterField: (field: 'avatar' | 'accent', value: string) => void
 }
 
 interface EditorPaneProps {
@@ -49,7 +49,7 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
           // Фото бросили прямо в редактор — сжимаем и пишем в avatar шапки, как при броске на превью
           imageDrop((file) => {
             compressImage(file)
-              .then((dataUrl) => setAvatar(dataUrl))
+              .then((dataUrl) => setFrontmatterField('avatar', dataUrl))
               .catch((err) => console.error('Не удалось обработать фото:', err))
           }),
           EditorView.updateListener.of((update) => {
@@ -107,14 +107,13 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
     view.focus()
   }, [])
 
-  // Фото перетащили на превью или в редактор: правим только строку шапки, одной транзакцией в истории — Cmd+Z отменяет её целиком
-  const setAvatar = useCallback((dataUrl: string) => {
+  const setFrontmatterField: EditorHandle['setFrontmatterField'] = useCallback((field, value) => {
     const view = viewRef.current
     if (!view) return
-    view.dispatch(avatarEdit(view.state.doc.toString(), dataUrl))
+    view.dispatch(frontmatterEdit(view.state.doc.toString(), field, value))
   }, [])
 
-  useImperativeHandle(ref, () => ({ jumpTo: jumpToOffset, setAvatar }), [jumpToOffset, setAvatar])
+  useImperativeHandle(ref, () => ({ jumpTo: jumpToOffset, setFrontmatterField }), [jumpToOffset, setFrontmatterField])
 
   const jumpTo = useCallback((diagnostic: Diagnostic) => jumpToOffset(diagnostic.from), [jumpToOffset])
 

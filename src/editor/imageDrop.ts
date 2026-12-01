@@ -25,11 +25,11 @@ export function imageDrop(onImage: (file: File) => void): Extension {
   })
 }
 
-// Фото в шапке отменяется отдельно от набранного текста.
-export function avatarEdit(text: string, dataUrl: string): TransactionSpec {
+// Правка шапки из интерфейса отменяется отдельно от набранного текста.
+export function frontmatterEdit(text: string, field: 'avatar' | 'accent', value: string): TransactionSpec {
   return {
-    changes: frontmatterFieldChange(text, 'avatar', dataUrl),
-    userEvent: 'input.avatar',
+    changes: frontmatterFieldChange(text, field, value),
+    userEvent: `input.${field}`,
     annotations: isolateHistory.of('full'),
   }
 }

@@ -14,8 +14,8 @@ export interface GenerateRequest {
  * Запрос из диалога «Сайт с ИИ»: модель по умолчанию — Ultra (по итогам эксперимента 1).
  * Выбирать модель можно только в песочнице /playground.
  */
-export function defaultGenerateRequest(description: string, business?: BusinessName): GenerateRequest {
-  return { description: description.trim(), business, model: DEFAULT_MODEL }
+export function defaultGenerateRequest(description: string): GenerateRequest {
+  return { description: description.trim(), model: DEFAULT_MODEL }
 }
 
 /** Ответ generate-site при успешном запуске (документа может не быть — тогда есть message). */

@@ -1,8 +1,21 @@
 import type { ThemeName } from '../types/card'
 import { THEME_LABELS } from '../lib/themeEngine'
 
+const ACCENT_PRESETS = [
+  ['Красный', '#dc2626'],
+  ['Синий', '#2563eb'],
+  ['Зелёный', '#16834b'],
+  ['Фиолетовый', '#7c3aed'],
+  ['Оранжевый', '#c4510c'],
+  ['Розовый', '#db2777'],
+]
+
 interface ToolbarProps {
   themeOverride: ThemeName | 'auto'
+  accent: string
+  accentPreview: string
+  monochrome: boolean
+  onAccentChange: (color: string) => void
   onThemeChange: (theme: ThemeName | 'auto') => void
   onLoadTemplate: () => void
   onExportHtml: () => void
@@ -23,6 +36,10 @@ interface ToolbarProps {
 
 export function Toolbar({
   themeOverride,
+  accent,
+  accentPreview,
+  monochrome,
+  onAccentChange,
   onThemeChange,
   onLoadTemplate,
   onExportHtml,
@@ -65,84 +82,116 @@ export function Toolbar({
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Кнопка Сохранить */}
-          <button
-            type="button"
-            onClick={onSave}
-            disabled={!canSave}
-            title="Сохранить (Ctrl/Cmd + S)"
-            className="text-sm px-4 py-1.5 rounded-lg font-medium transition-colors bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed"
-          >
-            {saving ? 'Сохранение...' : 'Сохранить'}
-          </button>
-
-          {/* Кнопка Опубликовать на Vercel */}
-          {onPublish && (
+        <div className="flex w-full flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Кнопка Сохранить */}
             <button
               type="button"
-              onClick={onPublish}
-              disabled={publishing || dirty}
-              title={dirty ? 'Сначала сохраните изменения' : 'Опубликовать на Vercel'}
-              className="text-sm px-4 py-1.5 rounded-lg font-medium transition-colors bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed"
+              onClick={onSave}
+              disabled={!canSave}
+              title="Сохранить (Ctrl/Cmd + S)"
+              className="text-sm px-4 py-1.5 rounded-lg font-medium transition-colors bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed"
             >
-              {publishing ? 'Публикация...' : publishUrl ? 'Обновить' : 'Опубликовать'}
+              {saving ? 'Сохранение...' : 'Сохранить'}
             </button>
-          )}
 
-          {/* Ссылка на опубликованный сайт */}
-          {publishUrl && (
-            <a
-              href={publishUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors"
-              title="Открыть опубликованный сайт"
+            {/* Кнопка Опубликовать на Vercel */}
+            {onPublish && (
+              <button
+                type="button"
+                onClick={onPublish}
+                disabled={publishing || dirty}
+                title={dirty ? 'Сначала сохраните изменения' : 'Опубликовать на Vercel'}
+                className="text-sm px-4 py-1.5 rounded-lg font-medium transition-colors bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed"
+              >
+                {publishing ? 'Публикация...' : publishUrl ? 'Обновить' : 'Опубликовать'}
+              </button>
+            )}
+
+            {/* Ссылка на опубликованный сайт */}
+            {publishUrl && (
+              <a
+                href={publishUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors"
+                title="Открыть опубликованный сайт"
+              >
+                ↗ Открыть сайт
+              </a>
+            )}
+          </div>
+
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+            {userEmail && (
+              <span className="text-xs text-zinc-500 hidden sm:inline">{userEmail}</span>
+            )}
+
+            <select
+              value={themeOverride}
+              onChange={(e) => onThemeChange(e.target.value as ThemeName | 'auto')}
+              className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200"
             >
-              ↗ Открыть сайт
-            </a>
-          )}
+              <option value="auto">Тема: авто</option>
+              {(Object.entries(THEME_LABELS) as [ThemeName, string][]).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
 
-          {userEmail && (
-            <span className="text-xs text-zinc-500 hidden sm:inline">{userEmail}</span>
-          )}
+            <div
+              role="group"
+              aria-label="Цветовой акцент"
+              className="flex items-center gap-1.5"
+            >
+              {ACCENT_PRESETS.map(([label, color]) => (
+                <button
+                  key={color}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={accent === color}
+                  onClick={() => onAccentChange(color)}
+                  className="size-5 rounded-full border border-black/20 outline-offset-2 aria-pressed:outline aria-pressed:outline-2"
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+              <input
+                type="color"
+                aria-label="Произвольный цвет акцента"
+                title="Произвольный цвет акцента"
+                value={accent === 'auto' ? accentPreview : accent.toLowerCase().replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/, '#$1$1$2$2$3$3')}
+                onInput={(event) => onAccentChange(event.currentTarget.value)}
+                className="h-7 w-8 cursor-pointer rounded border border-zinc-300 dark:border-zinc-700"
+              />
+              {monochrome && <span className="text-xs text-zinc-500">Vercel · монохром</span>}
+            </div>
 
-          <select
-            value={themeOverride}
-            onChange={(e) => onThemeChange(e.target.value as ThemeName | 'auto')}
-            className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200"
-          >
-            <option value="auto">Тема: авто</option>
-            {(Object.entries(THEME_LABELS) as [ThemeName, string][]).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+            <button
+              type="button"
+              onClick={onLoadTemplate}
+              className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            >
+              Загрузить пример
+            </button>
 
-          <button
-            type="button"
-            onClick={onLoadTemplate}
-            className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            Загрузить пример
-          </button>
+            <button
+              type="button"
+              onClick={onExportHtml}
+              className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            >
+              Экспорт HTML
+            </button>
 
-          <button
-            type="button"
-            onClick={onExportHtml}
-            className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          >
-            Экспорт HTML
-          </button>
-
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-          >
-            Выйти
-          </button>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+            >
+              Выйти
+            </button>
+          </div>
         </div>
       </div>
 

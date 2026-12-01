@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { DESCRIPTION_LIMITS } from '../dsl/generate'
-import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../dsl/schema/frontmatter'
 import type { Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
 import { defaultGenerateRequest } from '../lib/generateQueue'
@@ -18,8 +17,6 @@ const PLACEHOLDER =
   'Например: Барбершоп «Борода» в Самаре, ул. Ленина, 10. Мужская стрижка — 1500 ₽, борода — 800 ₽. ' +
   'Работаем каждый день с 10 до 20. Звоните +7 999 123-45-67 или пишите в Telegram @barber_ivan.'
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
 /** Название сайта в списке — из шапки готового документа. */
 function siteName(markdown: string): string {
   return parseCardMarkdown(markdown).data?.name?.trim() || 'Новый сайт'
@@ -28,7 +25,6 @@ function siteName(markdown: string): string {
 /** Форма «Создать сайт по описанию»: описание → generate-site → новый сайт открывается в редакторе. */
 export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDescription = '' }: GenerateSiteDialogProps) {
   const [description, setDescription] = useState(initialDescription)
-  const [business, setBusiness] = useState<BusinessName | undefined>()
   const { generate, status, elapsed, cancel } = useGeneration()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -40,7 +36,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
   async function handleGenerate() {
     if (tooShort || busy) return
     setError(null)
-    const run = await generate(defaultGenerateRequest(description, business))
+    const run = await generate(defaultGenerateRequest(description))
     if (!run) return
     const result = run.response
     if (!result?.markdown) {
@@ -108,24 +104,6 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
         autoFocus
         className="ui-field mb-4"
       />
-
-      <p className="text-sm font-medium mb-2">Вид бизнеса</p>
-      <div className="flex flex-wrap gap-2 mb-4" role="radiogroup" aria-label="Вид бизнеса">
-        {[undefined, ...BUSINESS_NAMES].map((name) => (
-          <button
-            key={name ?? 'any'}
-            type="button"
-            role="radio"
-            aria-checked={business === name}
-            disabled={busy}
-            onClick={() => setBusiness(name)}
-            className="ui-choice py-1.5 disabled:opacity-60"
-          >
-            {name ? capitalize(BUSINESSES[name]) : 'Не важно'}
-          </button>
-        ))}
-      </div>
-
 
       {status && (
         <p className="text-sm text-ink-muted mb-4" role="status" aria-live="polite">
