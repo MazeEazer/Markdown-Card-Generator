@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { templateMarkdown, type SiteTemplate } from '../data/templates'
-import { useSites, type Site } from '../hooks/useSites'
-import { useAuth } from '../contexts/AuthContext'
+import type { Site } from '../hooks/useSites'
 import { takeStartIntent } from '../lib/startIntent'
 import { GenerateSiteDialog } from './GenerateSiteDialog'
 import { AppHeader } from './home/AppHeader'
@@ -10,6 +9,10 @@ import { Hero } from './home/Hero'
 import { TemplateForm } from './home/TemplateForm'
 
 interface SitesListProps {
+  sites: Site[] | null
+  userEmail?: string
+  createSite: (name: string, markdown: string) => Promise<{ data: Site | null; error: unknown }>
+  deleteSite: (id: string) => Promise<{ error: { message: string } | null }>
   onEditSite: (site: Site) => void
   onSignOut: () => void
   /** Есть — в шапке появляется пункт «Песочница» (только в dev или для VITE_PLAYGROUND_USER_IDS) */
@@ -19,9 +22,7 @@ interface SitesListProps {
 /** Открытая форма создания: генерация с ИИ (с текстом, если пришли из формы шаблона) или шаблон. */
 type Panel = { kind: 'ai'; description?: string } | { kind: 'template' } | null
 
-export function SitesList({ onEditSite, onSignOut, onOpenPlayground }: SitesListProps) {
-  const { sites, loading, createSite, deleteSite } = useSites()
-  const { user } = useAuth()
+export function SitesList({ sites, userEmail, createSite, deleteSite, onEditSite, onSignOut, onOpenPlayground }: SitesListProps) {
   // Кнопку первого экрана нажали до входа — сразу открываем выбранную форму
   const [panel, setPanel] = useState<Panel>(() => {
     const intent = takeStartIntent()
@@ -42,19 +43,19 @@ export function SitesList({ onEditSite, onSignOut, onOpenPlayground }: SitesList
 
   const openAi = () => setPanel({ kind: 'ai' })
   const openTemplate = () => setPanel({ kind: 'template' })
-  const showHero = sites.length === 0 && !panel
+  const showHero = sites?.length === 0 && !panel
 
   return (
     <div className="ui-page">
       <AppHeader>
-        {user?.email && <span className="hidden truncate text-sm text-ink-muted sm:inline">{user.email}</span>}
+        {userEmail && <span className="hidden truncate text-sm text-ink-muted sm:inline">{userEmail}</span>}
         {onOpenPlayground && (
           <button onClick={onOpenPlayground} className="ui-btn-secondary px-3 py-1.5">Песочница</button>
         )}
         <button onClick={onSignOut} className="ui-btn-secondary px-3 py-1.5">Выйти</button>
       </AppHeader>
 
-      {loading ? (
+      {!sites ? (
         <p className="py-24 text-center text-ink-muted">Загрузка…</p>
       ) : showHero ? (
         <Hero onAi={openAi} onTemplate={openTemplate} />
@@ -67,7 +68,7 @@ export function SitesList({ onEditSite, onSignOut, onOpenPlayground }: SitesList
             {panel?.kind === 'ai' ? (
               <GenerateSiteDialog
                 initialDescription={panel.description}
-                createSite={(name, markdown) => createSite(name, markdown)}
+                createSite={createSite}
                 onCreated={onEditSite}
                 onClose={() => setPanel(null)}
               />

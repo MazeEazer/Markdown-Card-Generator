@@ -2,10 +2,8 @@ import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState
 import { setDiagnostics } from '@codemirror/lint'
 import { EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { frontmatterFieldChange } from '../dsl/textEdit'
 import type { Diagnostic } from '../dsl/types'
-import { historyEdit } from '../editor/historyEdit'
-import { imageDrop } from '../editor/imageDrop'
+import { avatarEdit, imageDrop } from '../editor/imageDrop'
 import { insertBlock } from '../editor/insertBlock'
 import { applyFixInView, toEditorDiagnostics } from '../editor/lint'
 import { baseExtensions } from '../editor/setup'
@@ -14,11 +12,9 @@ import { compressImage } from '../lib/imageCompress'
 import { AddBlockDialog } from './AddBlockDialog'
 import { ProblemsPanel } from './ProblemsPanel'
 
-/** Что редактор умеет по просьбе снаружи: перевести курсор к позиции (клик по превью), записать поле шапки (фото). */
 export interface EditorHandle {
   jumpTo: (offset: number) => void
-  /** Записать поле в шапку одной правкой (фото → avatar); false — редактора ещё нет */
-  setFrontmatterField: (key: string, value: string) => boolean
+  setAvatar: (dataUrl: string) => void
 }
 
 interface EditorPaneProps {
@@ -28,7 +24,7 @@ interface EditorPaneProps {
   onChange: (value: string) => void
   ref?: Ref<EditorHandle>
   /** Открытый сайт — к нему привязываются события журнала */
-  siteId: string | null
+  siteId: string
 }
 
 export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnostics }: EditorPaneProps) {
@@ -53,11 +49,13 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
           // Фото бросили прямо в редактор — сжимаем и пишем в avatar шапки, как при броске на превью
           imageDrop((file) => {
             compressImage(file)
-              .then((dataUrl) => setFrontmatterField('avatar', dataUrl))
+              .then((dataUrl) => setAvatar(dataUrl))
               .catch((err) => console.error('Не удалось обработать фото:', err))
           }),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) onChangeRef.current(update.state.doc.toString())
+            if (update.docChanged && !update.transactions.some((tr) => tr.isUserEvent('input.external'))) {
+              onChangeRef.current(update.state.doc.toString())
+            }
           }),
         ],
       }),
@@ -74,8 +72,7 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
     // eslint-disable-next-line react-hooks/exhaustive-deps -- начальный текст нужен только при создании
   }, [])
 
-  // Текст сменился снаружи (открыли другой сайт, выбрали шаблон, вставили картинку) — переносим в редактор.
-  // В историю не пишем: Cmd+Z не должен возвращать текст предыдущего сайта
+  // Загрузка примера заменяет текст без обратной отправки в React.
   useEffect(() => {
     const view = viewRef.current
     if (!view) return
@@ -85,6 +82,7 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
       view.dispatch({
         changes: { from: 0, to: current.length, insert: value },
         annotations: Transaction.addToHistory.of(false),
+        userEvent: 'input.external',
       })
     }
   }, [value])
@@ -112,14 +110,13 @@ export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnost
   }, [])
 
   // Фото перетащили на превью или в редактор: правим только строку шапки, одной транзакцией в истории — Cmd+Z отменяет её целиком
-  const setFrontmatterField = useCallback((key: string, value: string) => {
+  const setAvatar = useCallback((dataUrl: string) => {
     const view = viewRef.current
-    if (!view) return false
-    view.dispatch(historyEdit(frontmatterFieldChange(view.state.doc.toString(), key, value), `input.${key}`))
-    return true
+    if (!view) return
+    view.dispatch(avatarEdit(view.state.doc.toString(), dataUrl))
   }, [])
 
-  useImperativeHandle(ref, () => ({ jumpTo: jumpToOffset, setFrontmatterField }), [jumpToOffset, setFrontmatterField])
+  useImperativeHandle(ref, () => ({ jumpTo: jumpToOffset, setAvatar }), [jumpToOffset, setAvatar])
 
   const jumpTo = useCallback((diagnostic: Diagnostic) => jumpToOffset(diagnostic.from), [jumpToOffset])
 

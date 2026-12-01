@@ -1,5 +1,8 @@
 import { type RefObject, useEffect } from 'react'
-import { parallaxOffset } from '../lib/parallax'
+export function parallaxOffset(scrollY: number, limit: number, reducedMotion: boolean): number {
+  if (reducedMotion) return 0
+  return Math.round(Math.min(Math.max(scrollY, 0), Math.max(limit, 0)))
+}
 
 /**
  * Пишет прокрутку страницы в CSS-переменную --parallax элемента — без библиотек: один слушатель прокрутки

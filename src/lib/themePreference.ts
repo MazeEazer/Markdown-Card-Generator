@@ -16,7 +16,7 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 /**
  * Тема, сохранённая локально для конкретного сайта (без глобального фолбэка).
  */
-export function readSiteTheme(siteId: string | null | undefined): ThemePreference | null {
+function readSiteTheme(siteId: string | null | undefined): ThemePreference | null {
   if (!siteId) return null
   try {
     const value = localStorage.getItem(SITE_THEME_PREFIX + siteId)
@@ -28,21 +28,13 @@ export function readSiteTheme(siteId: string | null | undefined): ThemePreferenc
 }
 
 /** Последняя использованная тема (любой сайт). */
-export function readLastTheme(): ThemePreference | null {
+function readLastTheme(): ThemePreference | null {
   try {
     const value = localStorage.getItem(LAST_THEME_KEY)
     return isThemePreference(value) ? value : null
   } catch {
     return null
   }
-}
-
-/**
- * Тема, сохранённая локально: сначала для конкретного сайта,
- * затем — последняя использованная.
- */
-export function readStoredTheme(siteId: string | null | undefined): ThemePreference | null {
-  return readSiteTheme(siteId) ?? readLastTheme()
 }
 
 /** Запоминает выбранную тему для сайта и как «последнюю использованную». */

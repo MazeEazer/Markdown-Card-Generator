@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../contexts/AuthContext'
 import type { ThemePreference } from '../lib/themePreference'
 
 export interface Site {
@@ -15,111 +14,71 @@ export interface Site {
   public_url: string | null
 }
 
-export function useSites() {
-  const { user } = useAuth()
-  const [sites, setSites] = useState<Site[]>([])
-  const [loading, setLoading] = useState(true)
-  const [currentSiteId, setCurrentSiteId] = useState<string | null>(null)
+export function useSites(userId: string) {
+  const [sites, setSites] = useState<Site[] | null>(null)
 
-  const userId = user?.id
   useEffect(() => {
-    if (!userId) return
-    let active = true
-    setLoading(true)
-
+    const request = new AbortController()
     void supabase
       .from('sites')
       .select('*')
       .eq('user_id', userId)
       .order('updated_at', { ascending: false })
+      .abortSignal(request.signal)
       .then(({ data, error }) => {
-        if (!active) return
-        setSites(error ? [] : data ?? [])
-        setLoading(false)
+        if (!request.signal.aborted) setSites(error ? [] : data ?? [])
       })
-
-    return () => { active = false }
+    return () => request.abort()
   }, [userId])
 
-  // Создание нового сайта
-  async function createSite(
-    name: string,
-    markdown: string,
-    theme: ThemePreference = 'auto',
-  ): Promise<{ data: Site | null; error: any }> {
-    // Добавляем timestamp, чтобы slug ВСЕГДА был уникальным
+  async function createSite(name: string, markdown: string) {
     const baseSlug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').slice(0, 40)
-    const uniqueSlug = `${baseSlug}-${Date.now()}`
-    
+    const result = await supabase
+      .from('sites')
+      .insert({ user_id: userId, name, markdown, theme: 'auto', slug: `${baseSlug}-${crypto.randomUUID()}` })
+      .select('*')
+      .single<Site>()
+
+    if (result.data) {
+      const site = result.data
+      setSites((previous) => [site, ...(previous ?? [])])
+    }
+    return result
+  }
+
+  async function saveSite(id: string, markdown: string, theme: ThemePreference) {
     const { data, error } = await supabase
       .from('sites')
-      .insert({
-        user_id: user!.id,
-        name,
-        markdown,
-        theme,
-        slug: uniqueSlug // <-- Вот это гарантирует отсутствие ошибки 409
-      })
-      .select()
-      .single()
+      .update({ markdown, theme, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('user_id', userId)
+      .select('markdown, theme, updated_at')
+      .single<Pick<Site, 'markdown' | 'theme' | 'updated_at'>>()
 
-    if (!error && data) {
-      setSites(prev => [data, ...prev])
-      setCurrentSiteId(data.id)
+    if (data) {
+      setSites((previous) => previous
+        ?.map((site) => site.id === id ? { ...site, ...data } : site)
+        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)) ?? null)
     }
-    
-    return { data, error }
-  }
-  // Сохранение существующего сайта
-async function saveSite(
-  id: string,
-  markdown: string,
-  theme?: ThemePreference,
-): Promise<{ error: any }> {
-  const updatedAt = new Date().toISOString()
-  const { error } = await supabase
-    .from('sites')
-    .update({
-      markdown,
-      ...(theme ? { theme } : {}),
-      updated_at: updatedAt,
-    })
-    .eq('id', id)
-    .eq('user_id', user!.id)
-
-  if (!error) {
-    setSites(prev => prev.map(s =>
-      s.id === id ? { ...s, markdown, ...(theme ? { theme } : {}), updated_at: updatedAt } : s
-    ))
+    return { error }
   }
 
-  return { error }
-}
-
-  // Удаление сайта
-  async function deleteSite(id: string): Promise<{ error: any }> {
+  async function deleteSite(id: string) {
     const { error } = await supabase
       .from('sites')
       .delete()
       .eq('id', id)
-      .eq('user_id', user!.id)
+      .eq('user_id', userId)
+      .select('id')
+      .single()
 
-    if (!error) {
-      setSites(prev => prev.filter(s => s.id !== id))
-      if (currentSiteId === id) {
-        setCurrentSiteId(null)
-      }
-    }
-    
+    if (!error) setSites((previous) => previous?.filter((site) => site.id !== id) ?? null)
     return { error }
   }
-  return {
-    sites,
-    loading,
-    currentSiteId,
-    setCurrentSiteId,
-    createSite,
-    saveSite,
-    deleteSite,
+
+  function updatePublishedUrl(id: string, url: string) {
+    setSites((previous) => previous?.map((site) => site.id === id ? { ...site, public_url: url } : site) ?? null)
   }
+
+  return { sites, createSite, saveSite, deleteSite, updatePublishedUrl }
 }

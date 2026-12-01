@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parallaxOffset } from '../../../src/lib/parallax'
+import { parallaxOffset } from '../../../src/hooks/useParallax'
 
 describe('parallaxOffset', () => {
   it('прокрутка в пределах первого экрана — как есть', () => {

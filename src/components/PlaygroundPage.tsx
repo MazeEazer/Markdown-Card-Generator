@@ -277,7 +277,7 @@ function VariantView({
             <h3 className="text-sm font-medium mb-2">Превью</h3>
             <div className="h-[640px] rounded-lg overflow-hidden border border-zinc-300 dark:border-zinc-700">
               {card?.data && resolved ? (
-                <PreviewPane data={card.data} resolved={resolved} onImageUpload={() => {}} />
+                <PreviewPane data={card.data} resolved={resolved} />
               ) : (
                 <p className="p-4 text-sm text-red-600 dark:text-red-400">В разметке остались ошибки, превью не построено: {card?.error}</p>
               )}
