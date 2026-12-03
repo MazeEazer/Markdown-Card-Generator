@@ -1,8 +1,8 @@
-// GigaChat как ChatModel для цикла generateSite (src/dsl/generate.ts).
+// GigaChat как ChatModel для цикла generateSite (src/dsl/generation/generate.ts).
 // Параметры генерации — из GENERATION_PARAMS; «занято» и «нет доступа» → ModelNotReachedError
 // (запуск не расходует лимит), остальные ошибки пробрасываются как есть — запрос до модели дошёл.
 
-import { type ChatModel, GENERATION_PARAMS, ModelNotReachedError } from '../../../src/dsl/generate.ts'
+import { type ChatModel, GENERATION_PARAMS, ModelNotReachedError } from '../../../src/dsl/generation/generate.ts'
 import { callGigaChat, GigaChatError } from './gigachat.ts'
 
 /** Паузы перед повтором при 429: у физлица один поток — соседний запрос обычно заканчивается за секунды. */

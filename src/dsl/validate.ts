@@ -1,14 +1,20 @@
-import { contrast, MIN_TEXT_CONTRAST, parseAccent, readableAccent } from './color.ts'
-import { contactLinks } from './contactLinks.ts'
-import { MAX_LINK, telegramUsernameProblem, USERNAME_CONTACTS, usernameFromLink } from './contacts.ts'
-import { parseHoursLine } from './hours.ts'
-import { mapQuery } from './mapLinks.ts'
-import { parseRussianPhone } from './phone.ts'
-import { isValidPrice } from './price.ts'
-import { parseRating } from './rating.ts'
+import { contrast, MIN_TEXT_CONTRAST, parseAccent, readableAccent } from './domain/color.ts'
+import { contactLinks } from './domain/contactLinks.ts'
+import { MAX_LINK, telegramUsernameProblem, USERNAME_CONTACTS, usernameFromLink } from './domain/contacts.ts'
+import { parseHoursLine } from './domain/hours.ts'
+import { mapQuery } from './domain/mapLinks.ts'
+import { parseRussianPhone } from './domain/phone.ts'
+import { isValidPrice } from './domain/price.ts'
+import { parseRating } from './domain/rating.ts'
 import { sectionSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
 import { CONTACT_NAMES, frontmatterSchema } from './schema/frontmatter.ts'
-import type { Diagnostic } from './types.ts'
+export interface Diagnostic {
+  severity: 'error' | 'warning'
+  code: string
+  message: string
+  field?: string
+  section?: number
+}
 
 export function contactProblem(key: string, value: string): Diagnostic | undefined {
   const warning = (code: string, message: string): Diagnostic => ({ severity: 'warning', code, message, field: key })

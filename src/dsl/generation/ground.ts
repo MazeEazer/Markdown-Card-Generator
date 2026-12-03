@@ -1,7 +1,7 @@
-import { MAX_LINK, USERNAME_CONTACTS, usernameFromLink } from './contacts.ts'
-import { parseRussianPhone } from './phone.ts'
-import type { DocumentJson } from './schema/document.ts'
-import { CONTACT_NAMES, type ContactName } from './schema/frontmatter.ts'
+import { MAX_LINK, USERNAME_CONTACTS, usernameFromLink } from '../domain/contacts.ts'
+import { parseRussianPhone } from '../domain/phone.ts'
+import type { DocumentJson } from '../schema/document.ts'
+import { CONTACT_NAMES, type ContactName } from '../schema/frontmatter.ts'
 import { CITY_ALIASES } from './cities.ts'
 import { letters, stemMatcher, wordsOf } from './words.ts'
 

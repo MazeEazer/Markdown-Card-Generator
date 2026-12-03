@@ -160,7 +160,7 @@ CREATE TABLE public.generation_logs (
     errors_count integer NOT NULL DEFAULT 0,
     -- Все предупреждения (severity = warning), включая «нехватку данных»
     warnings_count integer NOT NULL DEFAULT 0,
-    -- Замечания «нехватки данных» любой важности (src/dsl/codes.ts, MISSING_DATA_CODES)
+    -- Замечания «нехватки данных» любой важности (MISSING_DATA_CODES в src/dsl/generation/generate.ts)
     missing_data_count integer NOT NULL DEFAULT 0,
     -- Коды применённых автоисправлений (только stage = autofix)
     fixed_codes text[] NOT NULL DEFAULT '{}',
@@ -175,7 +175,7 @@ CREATE TABLE public.generation_logs (
     latency_ms integer,
     -- Чем закончился запуск (valid, no-progress, deadline, blacklist…) — одинаково во всех строках запуска
     outcome text NOT NULL,
-    -- Итог запуска — ровно одна строка на запуск (правило — logRows в src/dsl/generate.ts, закреплено тестом):
+    -- Итог запуска — ровно одна строка на запуск (правило — logRows в src/dsl/generation/journal.ts, закреплено тестом):
     -- autofix-строка лучшей попытки; если документа не дала ни одна — model-строка последней попытки.
     -- Так неудачные запуски (blacklist, битый JSON, length) остаются в выборке эксперимента
     is_final boolean NOT NULL DEFAULT false,
@@ -204,9 +204,8 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.generation_logs FROM anon, aut
 -- Версии для анализа эксперимента 1: по журналу отбираются запуски с одинаковыми правилами.
 --   prompt_version      (уже есть) — хеш промпта, ушедшего нейросети; с нишей он у каждой ниши свой.
 --   prompt_base_version — хеш промпта того же режима без ниши: общий для всех запусков режима.
---   pipeline_version    — хеш отпечатка обработки ответа без нейросети (автоисправления, проверка по описанию,
---                         удаление пустых блоков, очистка JSON): pipelineFingerprint в src/dsl/generate.ts.
--- Считает Edge Function generate-site (первые 12 знаков SHA-256), ручных номеров нет.
+--   pipeline_version    — версия обработки ответа без нейросети, заданная в src/dsl/generation/journal.ts.
+-- Версии записывает функция generate-site.
 
 ALTER TABLE public.generation_logs
     ADD COLUMN prompt_base_version text,

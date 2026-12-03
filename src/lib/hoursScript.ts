@@ -1,4 +1,4 @@
-import { hoursStatus } from '../dsl/hours'
+import { hoursStatus } from '../dsl/domain/hours'
 
 /**
  * Встроенный скрипт экспортированного сайта: пересчитывает бейдж «Открыто до …» и выделение сегодняшнего дня

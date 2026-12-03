@@ -1,4 +1,4 @@
-// AI-генерация сайта по описанию: цикл «генерация → проверка → исправление» (src/dsl/generate.ts)
+// AI-генерация сайта по описанию: цикл «генерация → проверка → исправление» (src/dsl/generation/generate.ts)
 // с GigaChat, лимитом в сутки и журналом generation_logs. Логика — в handler.ts.
 // Секреты и переменные:
 //   GIGACHAT_AUTH_KEY, GIGACHAT_CA_CERT_B64 — доступ к GigaChat (см. _shared/gigachat.ts)

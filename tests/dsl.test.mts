@@ -6,17 +6,19 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { createServer } from 'vite'
+import { z } from 'zod'
 import { toCardData } from '../src/dsl/cardData.ts'
-import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, processResponse } from '../src/dsl/generate.ts'
-import { buildSystemPrompt } from '../src/dsl/prompt.ts'
+import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, processResponse } from '../src/dsl/generation/generate.ts'
+import { buildSystemPrompt, getJsonSchema } from '../src/dsl/generation/prompt.ts'
 import { parseMarkdown } from '../src/dsl/parser.ts'
 import { serializeChecked } from '../src/dsl/serialize.ts'
 import { validateDocument } from '../src/dsl/validate.ts'
-import type { DocumentJson } from '../src/dsl/schema/document.ts'
+import { documentSchema, type DocumentJson } from '../src/dsl/schema/document.ts'
+import { BUSINESS_NAMES } from '../src/dsl/schema/frontmatter.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixtureCommit = '267f8aa415051dd0f78911d43e99030cc15587dd'
-const baselineCommits = ['cba3ec3', '846090f'] as const
+const baselineCommits = ['cba3ec3', '846090f', '26fe5109a3dcd6488bcce428fc6c2a20fcad5ad6'] as const
 
 function checkoutFiles(target: string, commit: string, path: string) {
   mkdirSync(target)
@@ -46,7 +48,14 @@ function responseSummary(result: ReturnType<typeof processResponse>) {
   }
 }
 
-test('регрессия относительно cba3ec3 и 846090f на архиве ответов', async () => {
+test('явная JSON Schema побайтово совпадает с выводом Zod', () => {
+  const expected = z.toJSONSchema(documentSchema, {
+    override: ({ jsonSchema }) => { delete jsonSchema.examples },
+  })
+  assert.equal(JSON.stringify(getJsonSchema()), JSON.stringify(expected))
+})
+
+test('регрессия промптов и архивных ответов относительно трёх исходных версий', async () => {
   const temp = mkdtempSync(join(tmpdir(), 'md-card-regression-'))
   try {
     const fixtures = join(temp, 'archive')
@@ -75,9 +84,13 @@ test('регрессия относительно cba3ec3 и 846090f на арх
       assert.deepEqual(GENERATION_PARAMS, previous.GENERATION_PARAMS)
       assert.equal(DEFAULT_MODEL, previous.DEFAULT_MODEL)
       assert.equal(MAX_ATTEMPTS, previous.MAX_ATTEMPTS)
-      assert.equal(buildSystemPrompt({}), previousPrompt.buildSystemPrompt({}))
-      assert.equal(buildSystemPrompt({ business: 'photographer' }), previousPrompt.buildSystemPrompt({ business: 'photographer' }))
-      const { parseDocument } = await load(join(baseline, 'src/dsl/parser.ts'))
+      assert.equal(buildSystemPrompt(), previousPrompt.buildSystemPrompt(), commit)
+      assert.equal(JSON.stringify(getJsonSchema()), JSON.stringify(previousPrompt.getJsonSchema()), commit)
+      for (const business of BUSINESS_NAMES) {
+        assert.equal(buildSystemPrompt({ business }), previousPrompt.buildSystemPrompt({ business }), `${commit} ${business}`)
+      }
+      const previousParser = await load(join(baseline, 'src/dsl/parser.ts'))
+      const usesDocumentModel = commit === baselineCommits[2]
       const previousCard = await load(join(baseline, 'src/dsl/cardData.ts'))
       assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'json').length, 32)
       assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'markdown').length, 51)
@@ -87,7 +100,8 @@ test('регрессия относительно cba3ec3 и 846090f на арх
         if (run.mode === 'json') {
           const actual = processResponse(run.output, run.description)
           const expected = previous.processResponse(run.output, run.description)
-          assert.deepEqual(responseSummary(actual), responseSummary(expected), label)
+          if (usesDocumentModel) assert.deepEqual(actual, expected, label)
+          else assert.deepEqual(responseSummary(actual), responseSummary(expected), label)
           assert.equal(actual.autofix?.counts.errors, 0, label)
           markdown = actual.autofix!.output
         } else {
@@ -99,8 +113,10 @@ test('регрессия относительно cba3ec3 и 846090f на арх
           continue
         }
         const document = parseMarkdown(markdown)
-        const expected = rendered(previousCard.toCardData(parseDocument(markdown)).data)
-        if (migratedPrimary[run.name]) expected.contacts.primary = migratedPrimary[run.name]
+        const expected = usesDocumentModel
+          ? rendered(previousCard.toCardData(previousParser.parseMarkdown(markdown)))
+          : rendered(previousCard.toCardData(previousParser.parseDocument(markdown)).data)
+        if (!usesDocumentModel && migratedPrimary[run.name]) expected.contacts.primary = migratedPrimary[run.name]
         assert.deepEqual(rendered(toCardData(document)), expected, label)
         assert.deepEqual(rendered(toCardData(parseMarkdown(serializeChecked(document)))), expected, label)
         const edited = { ...document, name: `${document.name} — тест` }

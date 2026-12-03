@@ -1,10 +1,10 @@
 import { namesForeignCurrency } from './ground.ts'
-import { formatHoursLine, parseHoursLine, parseTime } from './hours.ts'
-import { parseRussianPhone } from './phone.ts'
-import { normalizePrice } from './price.ts'
-import type { DocumentJson } from './schema/document.ts'
+import { formatHoursLine, parseHoursLine, parseTime } from '../domain/hours.ts'
+import { parseRussianPhone } from '../domain/phone.ts'
+import { normalizePrice } from '../domain/price.ts'
+import type { DocumentJson } from '../schema/document.ts'
 import { letters, stem } from './words.ts'
-import type { HoursRow } from '../types/card.ts'
+import type { HoursRow } from '../../types/card.ts'
 
 /** Код в журнале (fixed_codes): удалена цена, длительность или блок часов, которых нет в описании. */
 export const UNGROUNDED_NUMBER = 'ungrounded-number'

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DESCRIPTION_LIMITS } from '../dsl/generate'
+import { DESCRIPTION_LIMITS } from '../dsl/generation/generate'
 import type { Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
 import { defaultGenerateRequest } from '../lib/generateQueue'

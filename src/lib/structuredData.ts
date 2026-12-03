@@ -1,6 +1,6 @@
 // Разметка для поисковиков и мессенджеров: JSON-LD Schema.org LocalBusiness, description, Open Graph.
-import { contactLinks } from '../dsl/contactLinks'
-import { parsePrice } from '../dsl/price'
+import { contactLinks } from '../dsl/domain/contactLinks'
+import { parsePrice } from '../dsl/domain/price'
 import { AMENITIES, type AmenityKey } from '../dsl/schema/amenities'
 import type { CardData, CardSection } from '../types/card'
 

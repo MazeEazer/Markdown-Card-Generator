@@ -1,5 +1,5 @@
-import type { CheckedStage, GenerationResult, Outcome } from '../generate.ts'
-import type { Diagnostic } from '../types.ts'
+import type { CheckedStage, GenerationResult, Outcome } from './generate.ts'
+import type { Diagnostic } from '../validate.ts'
 
 // Меняем при изменении обработки ответа. Исторические версии имеют вид 12 знаков SHA-256.
 export const PIPELINE_VERSION = 'mdcard-json-direct-v3.2'

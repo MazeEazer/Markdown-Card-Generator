@@ -2,7 +2,7 @@
 // функция generate-site отвечает code: busy. Повторяем сами, но не дольше двух минут — потом понятное сообщение.
 // Без Supabase: вызов функции передаётся параметром (generateSite.ts), поэтому логика проверяется тестами.
 import type { BusinessName } from '../dsl/schema/frontmatter'
-import { DEFAULT_MODEL, type GenerationModel, type Outcome } from '../dsl/generate'
+import { DEFAULT_MODEL, type GenerationModel, type Outcome } from '../dsl/generation/generate'
 
 export interface GenerateRequest {
   description: string

@@ -1,5 +1,5 @@
-import { AMENITIES } from './schema/amenities.ts'
-import type { DocumentJson } from './schema/document.ts'
+import { AMENITIES } from '../schema/amenities.ts'
+import type { DocumentJson } from '../schema/document.ts'
 import { letters } from './words.ts'
 
 export const UNGROUNDED_AMENITY = 'ungrounded-amenity'

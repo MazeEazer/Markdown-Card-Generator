@@ -1,5 +1,5 @@
 // Часы работы по-русски: «пн–пт: 10:00–20:00», «сб: 11–18», «вс: выходной», «ежедневно с 9 до 21».
-import type { HoursRow } from '../types/card.ts'
+import type { HoursRow } from '../../types/card.ts'
 
 /** Варианты написания дней: короткие формы и начала полных названий (понедельник, среда, суббота…). */
 const DAY_FORMS: { short: string[]; stems: string[] }[] = [

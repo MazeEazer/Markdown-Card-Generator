@@ -1,11 +1,30 @@
-import { MISSING_DATA_CODES } from './codes.ts'
-import { cleanDocument } from './generation/cleanDocument.ts'
-import { buildJsonRepairRequest, decodeModelJson } from './generation/decode.ts'
+import { cleanDocument } from './cleanDocument.ts'
+import { buildJsonRepairRequest, decodeModelJson } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
-import type { BusinessName } from './schema/frontmatter.ts'
-import { checkRoundTrip, serialize } from './serialize.ts'
-import type { Diagnostic } from './types.ts'
-import { validateDocument } from './validate.ts'
+import type { BusinessName } from '../schema/frontmatter.ts'
+import { checkRoundTrip, serialize } from '../serialize.ts'
+import { validateDocument, type Diagnostic } from '../validate.ts'
+
+/**
+ * Нехватка данных: исправить можно только фактом, которого нет в описании (телефон, город, цена числом,
+ * настоящее имя в Telegram). Нейросети такие замечания не отправляются никогда — иначе она их выдумает.
+ * Владелец видит их в редакторе как предупреждения.
+ */
+const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
+  'no-contacts', // нет ни телефона, ни мессенджера
+  'address-without-city', // адрес без города
+  'map-no-address', // карта без адреса
+  'contacts-block-empty', // в «Контактах» нечего показать
+  'hours-empty', // блок часов без строк
+  'missing-item-field', // у отзыва нет автора, у услуги — названия…
+  'telegram-username', // имя в Telegram не подходит — нужно настоящее
+  'max-not-link', // в MAX нужна ссылка на профиль
+  'whatsapp-not-phone', // в WhatsApp нужен номер телефона
+  // У трёх кодов ниже обычный случай чинит автоисправление; остаётся только то, что без данных не исправить
+  'phone-format', // не 10 цифр после +7
+  'price-not-number', // цена словами — числа в описании нет
+  'rating-invalid', // оценка не из 1–5
+])
 
 /** Параметры генерации — в одном месте: одинаковы для всех запусков и пишутся в журнал. */
 export const GENERATION_PARAMS = {

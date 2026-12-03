@@ -12,10 +12,10 @@ import type {
   TableData,
   ThemeColors,
 } from '../../types/card'
-import { contactLinks, primaryLink, type ContactLink } from '../../dsl/contactLinks'
-import { formatDays, formatHoursTime, hoursStatus } from '../../dsl/hours'
-import { mapLinks, mapQuery } from '../../dsl/mapLinks'
-import { formatPrice } from '../../dsl/price'
+import { contactLinks, primaryLink, type ContactLink } from '../../dsl/domain/contactLinks'
+import { formatDays, formatHoursTime, hoursStatus } from '../../dsl/domain/hours'
+import { mapLinks, mapQuery } from '../../dsl/domain/mapLinks'
+import { formatPrice } from '../../dsl/domain/price'
 import { TOKEN_COLORS, highlightCode } from '../../lib/highlight'
 import { AMENITIES, type AmenityKey } from '../../dsl/schema/amenities'
 import { AmenityIcon } from './AmenityIcons'

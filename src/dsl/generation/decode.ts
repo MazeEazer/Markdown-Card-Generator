@@ -1,8 +1,8 @@
-import { namesForeignCurrency, UNGROUNDED_CURRENCY } from '../ground.ts'
-import { cleanPlaceholderValue } from '../placeholders.ts'
+import { namesForeignCurrency, UNGROUNDED_CURRENCY } from './ground.ts'
+import { cleanPlaceholderValue } from './placeholders.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
 import { linkSchema } from '../schema/frontmatter.ts'
-import type { Diagnostic } from '../types.ts'
+import type { Diagnostic } from '../validate.ts'
 
 /** Ответ без обёртки: убирает ```…``` вокруг и пояснения до документа. */
 export function extractDocument(output: string): string {

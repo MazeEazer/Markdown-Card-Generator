@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHandler, type Deps } from '../supabase/functions/generate-site/handler.ts'
-import { DEFAULT_MODEL } from '../src/dsl/generate.ts'
+import { DEFAULT_MODEL } from '../src/dsl/generation/generate.ts'
 import { parseMarkdown } from '../src/dsl/parser.ts'
 
 test('generate-site возвращает ответ для редактора и записи для журнала Supabase', async () => {

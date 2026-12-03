@@ -1,8 +1,8 @@
 // JSON проверен схемой. Записываем его сразу в MD Card.
 import { stringify } from 'yaml'
-import { parseAccent } from './color.ts'
+import { parseAccent } from './domain/color.ts'
 import { parseMarkdown, UNTITLED_SECTION_TITLE } from './parser.ts'
-import { normalizeRating } from './rating.ts'
+import { normalizeRating } from './domain/rating.ts'
 import { BLOCKS } from './schema/blocks.ts'
 import type { DocumentJson, SectionJson } from './schema/document.ts'
 import { contactsSchema, frontmatterSchema } from './schema/frontmatter.ts'

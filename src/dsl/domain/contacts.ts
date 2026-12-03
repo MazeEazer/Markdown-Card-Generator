@@ -1,6 +1,6 @@
 // Имена пользователей в мессенджерах и соцсетях: владелец часто вставляет ссылку или @имя вместо имени.
 // Генератор ссылок этапа 3 строит https://t.me/<имя> и т.п. сам.
-import type { ContactName } from './schema/frontmatter.ts'
+import type { ContactName } from '../schema/frontmatter.ts'
 
 /** Ссылки на профиль, из которых можно достать имя пользователя. */
 const PROFILE_LINKS: Partial<Record<ContactName, RegExp>> = {

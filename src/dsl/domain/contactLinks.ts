@@ -1,10 +1,10 @@
 // Ссылки на контакты бизнеса: владелец пишет номер и имя пользователя, ссылки строит генератор.
 // Используется блоками сайта (:::contacts, кнопка «Записаться», панель связи) и разметкой Schema.org.
-import type { CardData } from '../types/card.ts'
+import type { CardData } from '../../types/card.ts'
 import { MAX_LINK, usernameFromLink } from './contacts.ts'
 import { parseRussianPhone } from './phone.ts'
-import type { ContactName } from './schema/frontmatter.ts'
-import type { IconName } from './schema/icons.ts'
+import type { ContactName } from '../schema/frontmatter.ts'
+import type { IconName } from '../schema/icons.ts'
 
 export type ContactKind = 'phone' | ContactName
 

@@ -1,5 +1,5 @@
-import { parseRating } from './rating.ts'
-import type { DocumentJson } from './schema/document.ts'
+import { parseRating } from '../domain/rating.ts'
+import type { DocumentJson } from '../schema/document.ts'
 import { letters, wordsOf } from './words.ts'
 
 export const UNGROUNDED_REVIEW = 'ungrounded-review'

@@ -1,4 +1,4 @@
-import type { DocumentJson } from './schema/document.ts'
+import type { DocumentJson } from '../schema/document.ts'
 import { letters } from './words.ts'
 
 export const UNGROUNDED_PHRASE = 'ungrounded-phrase'

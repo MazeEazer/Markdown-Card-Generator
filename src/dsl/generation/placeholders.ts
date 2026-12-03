@@ -1,4 +1,4 @@
-import type { DocumentJson } from './schema/document.ts'
+import type { DocumentJson } from '../schema/document.ts'
 import { letters } from './words.ts'
 
 const LEGACY_MARKER = /(?:^|\s|[—–-])из описания[.!]?$/iu

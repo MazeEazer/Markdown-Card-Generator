@@ -11,9 +11,9 @@ import {
   type GenerationModel,
   generateSite,
   outcomeMessage,
-} from '../../../src/dsl/generate.ts'
+} from '../../../src/dsl/generation/generate.ts'
 import { logRows, PIPELINE_VERSION, type GenerationLogRow } from '../../../src/dsl/generation/journal.ts'
-import { buildSystemPrompt } from '../../../src/dsl/prompt.ts'
+import { buildSystemPrompt } from '../../../src/dsl/generation/prompt.ts'
 import { BUSINESS_NAMES, type BusinessName } from '../../../src/dsl/schema/frontmatter.ts'
 import { promptVersion } from '../_shared/promptVersion.ts'
 

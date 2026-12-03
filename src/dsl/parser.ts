@@ -1,5 +1,5 @@
 import { isMap, isScalar, parseDocument as parseYaml } from 'yaml'
-import { parseAccent } from './color.ts'
+import { parseAccent } from './domain/color.ts'
 import { BLOCKS, type BlockName } from './schema/blocks.ts'
 import { sectionSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
 import { frontmatterSchema } from './schema/frontmatter.ts'
