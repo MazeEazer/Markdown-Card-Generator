@@ -111,15 +111,3 @@ export const FALLBACK_CARD: CardData = {
 export function visibleSections(ast: DocumentNode): SectionNode[] {
   return ast.sections.filter((section) => section.content)
 }
-
-/**
- * Куда перевести курсор редактора при клике по превью: шапка сайта → поле name,
- * i-я секция на сайте → начало i-й видимой секции в тексте.
- */
-export function previewTargets(ast: DocumentNode): { header: number; sections: number[] } {
-  const name = ast.frontmatter?.fields.find((field) => field.key === 'name')
-  return {
-    header: name?.keyRange.from ?? 0,
-    sections: visibleSections(ast).map((section) => section.from),
-  }
-}

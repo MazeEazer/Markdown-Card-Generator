@@ -7,7 +7,7 @@ import { frontmatterSchema } from './frontmatter.ts'
 
 const title = z.string().meta({ description: 'Название раздела' })
 
-const sectionSchema = z.discriminatedUnion('type', [
+export const sectionSchema = z.discriminatedUnion('type', [
   z
     .strictObject({
       type: z.literal('text'),

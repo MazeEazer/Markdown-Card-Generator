@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react'
 import type { CardData, ResolvedTheme } from '../types/card'
 import { Site } from '../themes/Site'
 import { DropZone } from './DropZone'
@@ -7,31 +6,13 @@ interface PreviewPaneProps {
   data: CardData
   resolved: ResolvedTheme
   onImageUpload?: (dataUrl: string) => void
-  targets?: { header: number; sections: number[] } | null
-  onLocate?: (offset: number) => void
 }
 
-export function PreviewPane({ data, resolved, onImageUpload, targets, onLocate }: PreviewPaneProps) {
-  function locate(event: MouseEvent<HTMLDivElement>) {
-    if (!targets || !onLocate || !(event.target instanceof Element)) return
-    const element = event.target
-    if (element.closest('a, button, summary, input, iframe')) return
-
-    const root = event.currentTarget
-    const section = element.closest('section')
-    const header = element.closest('header')
-    const offset = section && root.contains(section)
-      ? targets.sections[Array.from(root.querySelectorAll('section')).indexOf(section)]
-      : header && root.contains(header) ? targets.header : undefined
-    if (offset !== undefined) onLocate(offset)
-  }
-
+export function PreviewPane({ data, resolved, onImageUpload }: PreviewPaneProps) {
   const preview = (
     <div
       id="card-preview"
       data-card-content="true"
-      className={targets ? 'preview-locate' : undefined}
-      onClick={targets ? locate : undefined}
     >
       <Site data={data} resolved={resolved} />
     </div>

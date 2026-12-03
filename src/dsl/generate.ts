@@ -5,7 +5,7 @@ import { buildJsonRepairRequest, decodeModelJson } from './generation/decode.ts'
 import { parseDocument } from './parser.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import type { BusinessName } from './schema/frontmatter.ts'
-import { oneLine, serialize } from './serialize.ts'
+import { matchesSection, serialize } from './serialize.ts'
 import type { Diagnostic } from './types.ts'
 import { validateDocument } from './validate.ts'
 
@@ -177,19 +177,8 @@ export function processResponse(output: string, description: string, { business,
   // Зарезервированные строки в тексте и разделители таблиц могут поменять структуру
   // даже при синтаксически правильном DSL. Такой результат не отправляем в редактор.
   const sections = document.sections.filter((section) => section.type !== 'text' || section.content.trim())
-  if (!restored || sections.length !== restored.sections.length || sections.some((section, index) => {
-    const actual = restored.sections[index]
-    const type = section.type === 'code' ? 'code-block' : section.type === 'cards' ? 'card-grid' : section.type
-    if (type !== actual.type || oneLine(section.title) !== actual.title) return true
-    if (section.type === 'text') return section.content.trim() !== actual.content
-    if (section.type === 'code') {
-      return section.code.trim() !== actual.code?.code || (section.lang ?? '').toLowerCase() !== actual.code?.lang
-    }
-    if (section.type !== 'table') return false
-    const { headers, rows } = section
-    return JSON.stringify(headers.map(oneLine)) !== JSON.stringify(actual.table?.headers)
-      || JSON.stringify(rows.map((row) => headers.map((_, i) => oneLine(row[i] ?? '')))) !== JSON.stringify(actual.table?.rows)
-  })) {
+  if (!restored || sections.length !== restored.sections.length ||
+      sections.some((section, index) => !matchesSection(section, restored.sections[index]))) {
     diagnostics.push({
       from: 0, to: 0, severity: 'error', code: 'dsl-roundtrip',
       message: 'Разметка меняет структуру исходного документа',

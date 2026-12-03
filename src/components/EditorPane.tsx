@@ -1,173 +1,188 @@
-import { type Ref, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { setDiagnostics } from '@codemirror/lint'
-import { EditorState, Transaction } from '@codemirror/state'
-import { EditorView } from '@codemirror/view'
-import type { Diagnostic } from '../dsl/types'
-import { frontmatterEdit, imageDrop } from '../editor/imageDrop'
-import type { Insertion } from '../editor/insertBlock'
-import { applyFixInView, toEditorDiagnostics } from '../editor/lint'
-import { baseExtensions } from '../editor/setup'
-import { createEditorLogger } from '../lib/editorEvents'
+import { useState } from 'react'
+import { BLOCKS, type BlockName } from '../dsl/schema/blocks'
+import { contactsSchema, frontmatterSchema, linkSchema } from '../dsl/schema/frontmatter'
+import type { SectionJson } from '../dsl/schema/document'
+import type { SectionNode } from '../dsl/ast'
+import type { CardData } from '../types/card'
+import { MAX_LINK, telegramUsernameProblem, usernameFromLink } from '../dsl/contacts'
+import { parseRussianPhone } from '../dsl/phone'
 import { compressImage } from '../lib/imageCompress'
-import { AddBlockDialog } from './AddBlockDialog'
-import { ProblemsPanel } from './ProblemsPanel'
+import { matchesSection } from '../dsl/serialize'
+import { buildSection } from '../dsl/sections'
+import { parseCardMarkdown } from '../lib/parser'
+import { AddBlockDialog, button, HeaderFields, input } from './AddBlockDialog'
 
-export interface EditorHandle {
-  jumpTo: (offset: number) => void
-  setFrontmatterField: (field: 'avatar' | 'accent', value: string) => void
+type Parsed = ReturnType<typeof parseCardMarkdown>
+const untitled = '## <!-- md-card -->'
+
+function sectionValues(section: SectionNode): SectionJson | undefined {
+  const { title } = section
+  const [block] = section.blocks
+  if (!block) {
+    if (!section.table) return { type: 'text', title, content: section.content }
+    if (section.content.split('\n').some((line) => line.trim() && !line.includes('|'))) return undefined
+    return { type: 'table', title, ...section.table }
+  }
+  const lines = block.lines.map(({ text }) => text)
+  const blockMarkup = [block.attrs ? `:::${block.name} ${block.attrs}` : `:::${block.name}`, ...lines, ':::'].join('\n')
+  // Смешанные старые секции сохраняются целиком при перемещении.
+  if (section.blocks.length !== 1 || section.content !== blockMarkup || !Object.hasOwn(BLOCKS, block.name)) return undefined
+  const type = block.name as BlockName
+  if (type === 'code') return { type, title, code: lines.join('\n'), lang: block.attrs.match(/lang\s*=\s*["']?([\w#+-]+)/i)?.[1] }
+  if (type === 'hours') return block.hours?.every(({ result }) => result.ok) ? { type, title, lines: lines.filter((line) => line.trim()) } : undefined
+  if (type === 'contacts') return { type, title }
+  const shape = BLOCKS[type].item.shape
+  if (block.items.some(({ fields, stray }) => stray.length || fields.some(({ key }) => !Object.hasOwn(shape, key)))) return undefined
+  const items = block.items.map(({ fields }) => Object.fromEntries(fields.map(({ key, value }) => [key, value])))
+  if (type === 'map') return { type, title, address: items[0]?.address }
+  if (type === 'cards') {
+    for (const item of items) {
+      if (item.link) item.url ||= item.link
+      delete item.link
+    }
+  }
+  return { type, title, items } as SectionJson
 }
 
-interface EditorPaneProps {
-  value: string
-  checkedText: string
-  diagnostics: Diagnostic[]
-  onChange: (value: string) => void
-  ref?: Ref<EditorHandle>
-  /** Открытый сайт — к нему привязываются события журнала */
-  siteId: string
+function contactProblem(key: string, value: string): string | null {
+  if (key === 'phone' || key === 'whatsapp') {
+    return parseRussianPhone(value) || /^\+(?!7)[\d\s().-]+$/.test(value) ? null : 'Проверьте номер телефона.'
+  }
+  if (key === 'max') return MAX_LINK.test(value) ? null : 'Укажите ссылку на профиль MAX.'
+  if (key === 'telegram' || key === 'vk' || key === 'instagram') {
+    const username = usernameFromLink(key, value) ?? value
+    if (key === 'telegram') return telegramUsernameProblem(username)
+    return /^[\w.]+$/.test(username) ? null : 'Проверьте имя пользователя.'
+  }
+  return null
 }
 
-export function EditorPane({ value, onChange, ref, siteId, checkedText, diagnostics }: EditorPaneProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const viewRef = useRef<EditorView | null>(null)
-  // Журнал событий для эксперимента: один на открытый редактор; выключен — ничего не пишет
-  const [logger] = useState(() => createEditorLogger(siteId))
-  // Текст заменили снаружи — следующий список ошибок станет новой точкой отсчёта, а не «появившимися ошибками»
-  const externalChange = useRef(false)
-  // Слушатель CodeMirror создаётся один раз, поэтому свежий onChange берём из ref
-  const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
-
-  // Редактор создаётся один раз; дальше он сам хранит текст, историю отмен и курсор
-  useEffect(() => {
-    const view = new EditorView({
-      parent: containerRef.current!,
-      state: EditorState.create({
-        doc: value,
-        extensions: [
-          baseExtensions(logger),
-          // Фото бросили прямо в редактор — сжимаем и пишем в avatar шапки, как при броске на превью
-          imageDrop((file) => {
-            compressImage(file)
-              .then((dataUrl) => setFrontmatterField('avatar', dataUrl))
-              .catch((err) => console.error('Не удалось обработать фото:', err))
-          }),
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged && !update.transactions.some((tr) => tr.isUserEvent('input.external'))) {
-              onChangeRef.current(update.state.doc.toString())
-            }
-          }),
-        ],
-      }),
-    })
-    viewRef.current = view
-    // Уход со страницы или из редактора — отправляем накопленные события
-    if (logger) window.addEventListener('pagehide', logger.flush)
-    return () => {
-      if (logger) {
-        window.removeEventListener('pagehide', logger.flush)
-        logger.flush()
-      }
-      view.destroy()
-      viewRef.current = null
+function HeaderEditor({ markdown, header, onChange, onClose }: { markdown: string; header: CardData; onChange: (value: string) => void; onClose: () => void }) {
+  const [values, setValues] = useState<Record<string, string>>(() => ({
+    name: header.name, title: header.title, theme: header.theme, business: header.business ?? '',
+    phone: header.phone ?? '', address: header.address ?? '', city: header.city ?? '',
+    currency: header.currency ?? '', avatar: header.avatar ?? '',
+  }))
+  const [contacts, setContacts] = useState<Record<string, string>>(header.contacts ?? {})
+  const [links, setLinks] = useState<Record<string, string>[]>(header.links.map(({ label, url, icon }) => ({ label, url, ...(icon ? { icon } : {}) })))
+  const [error, setError] = useState('')
+  function save() {
+    const clean = (data: Record<string, string>): Record<string, string> => Object.fromEntries(
+      Object.entries(data).flatMap(([key, value]) => value.trim() ? [[key, value.trim()] as const] : []),
+    )
+    const root = clean(values)
+    const contact = clean(contacts)
+    const linkList = links.map(clean)
+    for (const key of ['telegram', 'vk', 'instagram'] as const) {
+      if (contact[key]) contact[key] = usernameFromLink(key, contact[key]) ?? contact[key]
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- начальный текст нужен только при создании
-  }, [])
-
-  // Загрузка примера заменяет текст без обратной отправки в React.
-  useEffect(() => {
-    const view = viewRef.current
-    if (!view) return
-    const current = view.state.doc.toString()
-    if (current !== value) {
-      externalChange.current = Boolean(logger)
-      view.dispatch({
-        changes: { from: 0, to: current.length, insert: value },
-        annotations: Transaction.addToHistory.of(false),
-        userEvent: 'input.external',
-      })
+    const contactError = Object.entries({ ...root, ...contact }).map(([key, value]) => contactProblem(key, value)).find(Boolean)
+    const problem = contactError ?? (contact.primary && !(contact.primary === 'phone' ? root.phone : contact[contact.primary]) ? 'Заполните контакт для главной кнопки.'
+      : !root.name || !frontmatterSchema.omit({ contacts: true, links: true }).safeParse(root).success ||
+        !contactsSchema.safeParse(contact).success || linkList.some((link) => !linkSchema.safeParse(link).success) ? 'Проверьте обязательные поля, адреса и ссылки.' : null)
+    if (problem) { setError(problem); return }
+    const ast = parseCardMarkdown(markdown).ast
+    if (!ast?.frontmatter) return
+    const { end, yaml } = ast.frontmatter
+    for (const key of Object.keys(values)) {
+      if (root[key]) yaml.set(key, root[key])
+      else yaml.delete(key)
     }
-  }, [value, logger])
+    for (const field of Object.keys(contactsSchema.shape)) {
+      if (contact[field]) yaml.setIn(['contacts', field], contact[field])
+      else yaml.deleteIn(['contacts', field])
+    }
+    const originalLinks = header.links.map(({ label, url, icon }) => ({ label, url, ...(icon ? { icon } : {}) }))
+    if (JSON.stringify(linkList) !== JSON.stringify(originalLinks)) {
+      if (linkList.length) yaml.set('links', linkList)
+      else yaml.delete('links')
+    }
+    onChange(`---\n${yaml.toString({ lineWidth: 0 })}---\n${markdown.slice(end)}`)
+    onClose()
+  }
+  return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save() }}>
+    <HeaderFields validate={contactProblem} values={values} contacts={contacts} links={links} change={(next, contact, link) => { setValues(next); setContacts(contact); setLinks(link) }} />
+    <label className="block">Загрузить фото или логотип
+      <input type="file" accept="image/*" className={input} onChange={(event) => {
+        const file = event.target.files?.[0]
+        if (file) void compressImage(file).then((avatar) => setValues((current) => ({ ...current, avatar }))).catch(() => setError('Не удалось загрузить изображение.'))
+      }} />
+    </label>
+    {error && <p role="alert" className="text-red-600">{error}</p>}
+    <button className={button} type="submit">Применить</button>{' '}
+    <button className={button} type="button" onClick={onClose}>Отмена</button>
+  </form>
+}
 
-  useEffect(() => {
-    const view = viewRef.current
-    if (!view || view.state.doc.toString() !== checkedText) return
-    view.dispatch(setDiagnostics(view.state, toEditorDiagnostics(diagnostics, view.state.doc)))
+export function EditorPane({ value, parsed, onChange }: { value: string; parsed: Parsed; onChange: (value: string) => void }) {
+  const [editing, setEditing] = useState<number | 'new' | 'header' | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(false)
+  const { ast, data, error } = parsed
+  const sections = ast?.sections ?? []
+  const parts = sections.map((section, index) => {
+    const raw = value.slice(section.from, sections[index + 1]?.from).trimEnd()
+    if (section.title || raw.startsWith(untitled)) return raw
+    return `${untitled}\n${raw.replace(/^##[^\S\n]*\n/, '')}`
+  })
 
-    logger?.diagnostics(diagnostics, externalChange.current)
-    externalChange.current = false
-  }, [checkedText, diagnostics, logger])
-
-  const jumpToOffset = useCallback((offset: number) => {
-    const view = viewRef.current
-    if (!view) return
-    const anchor = Math.min(Math.max(offset, 0), view.state.doc.length)
-    // Строку ставим в середину экрана, а не к краю: так видно и её, и что вокруг
-    view.dispatch({ selection: { anchor }, effects: EditorView.scrollIntoView(anchor, { y: 'center' }) })
-    view.focus()
-  }, [])
-
-  const setFrontmatterField: EditorHandle['setFrontmatterField'] = useCallback((field, value) => {
-    const view = viewRef.current
-    if (!view) return
-    view.dispatch(frontmatterEdit(view.state.doc.toString(), field, value))
-  }, [])
-
-  useImperativeHandle(ref, () => ({ jumpTo: jumpToOffset, setFrontmatterField }), [jumpToOffset, setFrontmatterField])
-
-  const jumpTo = useCallback((diagnostic: Diagnostic) => jumpToOffset(diagnostic.from), [jumpToOffset])
-
-  const fix = useCallback(
-    (diagnostic: Diagnostic) => {
-      const view = viewRef.current
-      if (!view) return
-      applyFixInView(view, diagnostic, view.state.doc.toString() !== checkedText, diagnostic.from, 'panel')
-      view.focus()
-    },
-    [checkedText],
-  )
-
-  const [addBlockAt, setAddBlockAt] = useState<number | null>(null)
-
-  function openAddBlock() {
-    const view = viewRef.current
-    if (view) setAddBlockAt(view.state.selection.main.head)
+  function replace(next: string[], edit?: { index: number; section: SectionJson }) {
+    const prefix = value.slice(0, sections[0]?.from ?? value.length).trimEnd()
+    const markdown = `${prefix}\n${next.length ? `\n${next.join('\n\n')}\n` : ''}`
+    const check = parseCardMarkdown(markdown)
+    if (!check.data || check.ast?.sections.length !== next.length) return check.error ?? 'Не удалось сохранить структуру разделов.'
+    if (edit && !matchesSection(edit.section, buildSection(check.ast.sections[edit.index]))) {
+      return 'Содержимое меняет тип или структуру раздела. Проверьте текст и ячейки таблицы.'
+    }
+    onChange(markdown)
+    setEditing(null)
   }
 
-  function insert({ from, insert, blockStart }: Insertion, name: string) {
-    const view = viewRef.current
-    if (!view || view.state.doc.toString() !== value) return
-    view.dispatch({ changes: { from, insert }, selection: { anchor: blockStart }, scrollIntoView: true, userEvent: 'input.block' })
-    logger?.log('block_inserted', name)
-    setAddBlockAt(null)
-    view.focus()
-  }
-
-  return (
-    <div className="h-full flex flex-col min-h-0 bg-zinc-950">
-      <div className="shrink-0 flex items-center gap-2 px-4 py-1.5 border-b border-zinc-800 text-xs text-zinc-500 font-mono">
-        markdown
-        <button
-          type="button"
-          onClick={openAddBlock}
-          className="ml-auto px-2.5 py-1 rounded font-sans text-xs text-zinc-200 bg-zinc-800 hover:bg-zinc-700 transition-colors"
-        >
-          + Блок
-        </button>
+  return <div className="h-full overflow-auto p-4 space-y-4">
+    <details>
+      <summary className="cursor-pointer">Markdown</summary>
+      <button type="button" className={button + ' my-2'} onClick={() => {
+        setCopyError(false)
+        void navigator.clipboard.writeText(value).then(() => setCopied(true)).catch(() => setCopyError(true))
+      }}>{copied ? 'Скопировано' : 'Копировать'}</button>
+      {copyError && <p role="alert">Выделите и скопируйте разметку вручную.</p>}
+      <textarea aria-label="Markdown сайта" className={input + ' font-mono'} rows={10} value={value} readOnly />
+    </details>
+    {error && <p role="alert" className="text-red-600">{error} Оригинал доступен в разделе Markdown.</p>}
+    {data && <>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Шапка сайта</h2>
+        <button type="button" className={button} onClick={() => setEditing('header')}>Редактировать</button>
       </div>
-      <div ref={containerRef} className="flex-1 min-h-0" />
-      <ProblemsPanel text={checkedText} diagnostics={diagnostics} onJump={jumpTo} onFix={fix} />
-      {addBlockAt !== null && (
-        <AddBlockDialog
-          text={value}
-          pos={Math.min(addBlockAt, value.length)}
-          onInsert={insert}
-          onClose={() => {
-            setAddBlockAt(null)
-            viewRef.current?.focus()
-          }}
-        />
-      )}
-    </div>
-  )
+      {editing === 'header' && <HeaderEditor markdown={value} header={data} onChange={onChange} onClose={() => setEditing(null)} />}
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Разделы</h2>
+        <button type="button" className={button} onClick={() => setEditing('new')}>Добавить раздел</button>
+      </div>
+      {sections.map((section, index) => {
+        const initial = sectionValues(section)
+        function move(step: number) {
+          const next = [...parts]
+          const other = index + step
+          next[index] = parts[other]
+          next[other] = parts[index]
+          return replace(next)
+        }
+        return <div key={index} className="rounded border border-zinc-300 dark:border-zinc-700 p-3 space-y-3">
+          <div className="flex flex-wrap gap-2 items-center">
+            <h3 className="font-medium mr-auto">{section.title || 'Раздел без заголовка'}</h3>
+            <button type="button" className={button} disabled={!initial} title={initial ? undefined : 'Смешанная разметка сохранена в исходном виде'} onClick={() => setEditing(index)}>Редактировать</button>
+            <button type="button" className={button} aria-label="Переместить вверх" disabled={index === 0} onClick={() => move(-1)}>↑</button>
+            <button type="button" className={button} aria-label="Переместить вниз" disabled={index === sections.length - 1} onClick={() => move(1)}>↓</button>
+            <button type="button" className={button} onClick={() => {
+              if (window.confirm('Удалить раздел?')) replace(parts.filter((_, i) => i !== index))
+            }}>Удалить</button>
+          </div>
+          {initial && editing === index && <AddBlockDialog initial={initial} onClose={() => setEditing(null)} onSave={(markup, section) =>
+            replace(parts.map((part, i) => i === index ? markup : part), { index, section })} />}
+        </div>
+      })}
+      {editing === 'new' && <AddBlockDialog onClose={() => setEditing(null)} onSave={(markup, section) => replace([...parts, markup], { index: parts.length, section })} />}
+    </>}
+  </div>
 }

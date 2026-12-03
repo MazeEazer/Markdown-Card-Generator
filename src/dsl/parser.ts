@@ -156,8 +156,10 @@ function parseSections(text: string, bodyFrom: number, invalidHeadings: Range[])
 
     const heading = value.match(SECTION_HEADING)
     if (heading) {
-      const title = (heading[1] ?? '').trim()
-      if (title || !section) {
+      const label = (heading[1] ?? '').trim()
+      const untitled = label === '<!-- md-card -->'
+      const title = untitled ? '' : label
+      if (title || untitled || !section) {
         flush()
         section = { from: line.from, title, content: '', blocks: [] }
       } else {

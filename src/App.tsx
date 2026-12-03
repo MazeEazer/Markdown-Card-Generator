@@ -1,14 +1,13 @@
-import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { saveAs } from 'file-saver'
 import { DEFAULT_TEMPLATE } from './data/templates'
 import { exportHtml } from './lib/exportHtml'
-import { parseCardMarkdown } from './lib/parser'
-import { FALLBACK_CARD, previewTargets } from './dsl/cardData'
-import { validateDocument } from './dsl/validate'
+import { parseCardMarkdown, setHeaderField } from './lib/parser'
+import { FALLBACK_CARD } from './dsl/cardData'
 import { resolveTheme } from './lib/themeEngine'
 import { isThemePreference, persistTheme, resolveInitialTheme, type ThemePreference } from './lib/themePreference'
-import { EditorPane, type EditorHandle } from './components/EditorPane'
+import { EditorPane } from './components/EditorPane'
 import { PreviewPane } from './components/PreviewPane'
 import { Toolbar } from './components/Toolbar'
 import { SitesList } from './components/SitesList'
@@ -145,31 +144,14 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
-  const editorRef = useRef<EditorHandle>(null)
-
-  const parsed = useMemo(() => ({ text: markdown, ...parseCardMarkdown(markdown) }), [markdown])
-  const checked = useDeferredValue(parsed)
-  const diagnostics = useMemo(
-    () => checked.ast ? validateDocument(checked.ast, checked.data) : [],
-    [checked],
-  )
-  const targets = useMemo(
-    () => parsed.data && parsed.ast ? previewTargets(parsed.ast) : null,
-    [parsed],
-  )
-
-  const [lastValidCard, setLastValidCard] = useState(() => parsed.data ?? FALLBACK_CARD)
-  useEffect(() => {
-    if (parsed.data) setLastValidCard(parsed.data)
-  }, [parsed.data])
-
-  const displayCard = parsed.data ?? lastValidCard
+  const parsed = useMemo(() => parseCardMarkdown(markdown), [markdown])
+  const displayCard = parsed.data ?? FALLBACK_CARD
   const resolved = useMemo(
     () => resolveTheme(displayCard, themeOverride === 'auto' ? undefined : themeOverride),
     [displayCard, themeOverride],
   )
   const dirty = markdown !== savedText || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
-  const canSave = dirty && !saving
+  const canSave = dirty && !saving && Boolean(parsed.data)
 
   async function handleSave() {
     if (!canSave) return
@@ -207,11 +189,6 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
       window.removeEventListener('beforeunload', onBeforeUnload)
     }
   }, [dirty, dirtyEditor])
-
-  function handleLocate(offset: number) {
-    setMobileTab('editor')
-    requestAnimationFrame(() => editorRef.current?.jumpTo(offset))
-  }
 
   function handleExportHtml() {
     if (!parsed.data) return
@@ -264,7 +241,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
         accentPreview={resolved.colors.accent}
         monochrome={resolved.theme === 'vercel'}
         onAccentChange={(color) => {
-          if (color !== displayCard.accent) editorRef.current?.setFrontmatterField('accent', `"${color}"`)
+          if (color !== displayCard.accent) setMarkdown((current) => setHeaderField(current, 'accent', color))
         }}
         onThemeChange={(theme) => {
           setThemeOverride(theme)
@@ -308,22 +285,13 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
       </div>
       <div className="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-0 overflow-hidden">
         <div className={`h-full min-h-0 ${mobileTab === 'editor' ? 'block' : 'hidden'} md:block`}>
-          <EditorPane
-            ref={editorRef}
-            value={markdown}
-            onChange={setMarkdown}
-            siteId={site.id}
-            checkedText={checked.text}
-            diagnostics={diagnostics}
-          />
+          <EditorPane value={markdown} parsed={parsed} onChange={setMarkdown} />
         </div>
         <div className={`h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800 ${mobileTab === 'preview' ? 'block' : 'hidden'} md:block`}>
           <PreviewPane
             data={displayCard}
             resolved={resolved}
-            onImageUpload={(dataUrl) => editorRef.current?.setFrontmatterField('avatar', dataUrl)}
-            targets={targets}
-            onLocate={handleLocate}
+            onImageUpload={parsed.data ? (dataUrl) => setMarkdown((current) => setHeaderField(current, 'avatar', dataUrl)) : undefined}
           />
         </div>
       </div>

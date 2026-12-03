@@ -1,5 +1,6 @@
 // JSON проверен схемой. Записываем его сразу в MD Card.
 import { stringify } from 'yaml'
+import type { CardSection } from '../types/card.ts'
 import { parseAccent } from './cardData.ts'
 import { normalizeRating } from './rating.ts'
 import { BLOCKS } from './schema/blocks.ts'
@@ -32,7 +33,7 @@ function block(name: string, body: string): string {
   return `:::${name}\n${body}\n:::`
 }
 
-function sectionBody(section: SectionJson): string {
+export function sectionBody(section: SectionJson): string {
   if (section.type === 'text') return section.content.trim()
   if (section.type === 'table') {
     const row = (cells: string[]) => `| ${cells.map(oneLine).join(' | ')} |`
@@ -67,4 +68,18 @@ export function serialize(document: DocumentJson): string {
     return index === 0 ? body : `##\n${body}`
   })
   return `${frontmatter(document)}\n${sections.length ? `\n${sections.join('\n\n')}\n` : ''}`
+}
+
+/** Проверяет, сохранились ли тип, заголовок и содержимое секции при разборе Markdown. */
+export function matchesSection(section: SectionJson, actual: CardSection): boolean {
+  const type = section.type === 'code' ? 'code-block' : section.type === 'cards' ? 'card-grid' : section.type
+  if (type !== actual.type || oneLine(section.title) !== actual.title) return false
+  if (section.type === 'text') return section.content.trim() === actual.content
+  if (section.type === 'code') {
+    return section.code.trim() === actual.code?.code && (section.lang ?? '').toLowerCase() === actual.code?.lang
+  }
+  if (section.type !== 'table') return true
+  const { headers, rows } = section
+  return JSON.stringify(headers.map(oneLine)) === JSON.stringify(actual.table?.headers)
+    && JSON.stringify(rows.map((row) => headers.map((_, i) => oneLine(row[i] ?? '')))) === JSON.stringify(actual.table?.rows)
 }
