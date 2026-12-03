@@ -5,6 +5,7 @@ import { letters, wordsOf } from './words.ts'
 export const UNGROUNDED_REVIEW = 'ungrounded-review'
 
 const normalized = (value: string) => letters(value).replace(/[«»„“”]/g, '"').replace(/\s+/g, ' ').trim()
+const REVIEW_BOUNDARY = /[!?;"]|(?<!\d)\.|\.(?!\d)/u
 const REVIEW = /отзыв|отклик|пишет|написал[аи]?/iu
 
 // Целые слова рядом с цитатой. Для имён допускаем различие в конечной гласной или «й».
@@ -17,8 +18,8 @@ export function groundReviews(document: DocumentJson, description: string, fixed
     section.items = section.items.filter((item) => {
       const quote = normalized(item.text).replace(/^"|"$/g, '')
       const at = source.indexOf(quote)
-      const before = source.slice(Math.max(0, at - 100), Math.max(0, at)).replace(/"$/, '').split(/[.!?;"]/).at(-1) ?? ''
-      const after = source.slice(at + quote.length).replace(/^"/, '').split(/[.!?;"]/)[0]
+      const before = source.slice(Math.max(0, at - 100), Math.max(0, at)).replace(/"$/, '').split(REVIEW_BOUNDARY).at(-1) ?? ''
+      const after = source.slice(at + quote.length).replace(/^"/, '').split(REVIEW_BOUNDARY)[0]
       if (!quote || at < 0 || !REVIEW.test(before) || /придумай|выдумай|добавь|отзывов нет/u.test(before)) {
         fixed.push(UNGROUNDED_REVIEW)
         return false
@@ -34,7 +35,8 @@ export function groundReviews(document: DocumentJson, description: string, fixed
       if (item.rating) {
         const rating = parseRating(item.rating)
         const ratingText = new RegExp(`(?:^|[^\\d])${rating}\\s*(?:/\\s*5|из\\s*5|звезд|★|⭐)`, 'u')
-        if (!rating || !ratingText.test(before) && !ratingText.test(after)) {
+        const labeledRating = new RegExp(`(?<!\\p{L})(?<!не\\s)оценка\\s*[:–—-]?\\s*${rating}(?![\\p{L}\\d]|[.,]\\d|\\s*(?:/|из\\s+\\d))`, 'u')
+        if (!rating || ![before, after].some((context) => ratingText.test(context) || labeledRating.test(context))) {
           delete item.rating
           fixed.push(UNGROUNDED_REVIEW)
         }

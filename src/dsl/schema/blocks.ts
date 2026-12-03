@@ -57,7 +57,7 @@ export const BLOCKS = {
     item: z
       .strictObject({
         title: textField('Название услуги', 'Мужская стрижка'),
-        price: textField('Цена числом, без ₽: 1500, «от 1500» или «1500–2000»; валюта — в шапке (currency)', '1500').optional(),
+        price: textField('Цена без ₽: 1500, «от 1500», «1500–2000», «бесплатно», «по договорённости» или «договорная»; валюта — в шапке (currency)', '1500').optional(),
         duration: textField('Сколько длится', '60 мин').optional(),
         description: textField('Что входит в услугу', 'Машинкой и ножницами, мытьё головы и укладка').optional(),
       })

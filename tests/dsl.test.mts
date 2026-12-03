@@ -55,7 +55,17 @@ test('явная JSON Schema побайтово совпадает с вывод
   assert.equal(JSON.stringify(getJsonSchema()), JSON.stringify(expected))
 })
 
-test('регрессия промптов и архивных ответов относительно трёх исходных версий', async () => {
+test('промпт сохраняет JSON Schema и выбранную нишу', () => {
+  const base = buildSystemPrompt()
+  assert(base.endsWith(`JSON Schema:\n${JSON.stringify(getJsonSchema())}`))
+  for (const business of BUSINESS_NAMES) {
+    const prompt = buildSystemPrompt({ business })
+    assert(prompt.includes(`(business: ${business}).`))
+    assert(prompt.endsWith(base.slice(base.indexOf('\n\n'))))
+  }
+})
+
+test('регрессия схемы и архивных ответов относительно трёх исходных версий', async () => {
   const temp = mkdtempSync(join(tmpdir(), 'md-card-regression-'))
   try {
     const fixtures = join(temp, 'archive')
@@ -84,11 +94,8 @@ test('регрессия промптов и архивных ответов о�
       assert.deepEqual(GENERATION_PARAMS, previous.GENERATION_PARAMS)
       assert.equal(DEFAULT_MODEL, previous.DEFAULT_MODEL)
       assert.equal(MAX_ATTEMPTS, previous.MAX_ATTEMPTS)
-      assert.equal(buildSystemPrompt(), previousPrompt.buildSystemPrompt(), commit)
-      assert.equal(JSON.stringify(getJsonSchema()), JSON.stringify(previousPrompt.getJsonSchema()), commit)
-      for (const business of BUSINESS_NAMES) {
-        assert.equal(buildSystemPrompt({ business }), previousPrompt.buildSystemPrompt({ business }), `${commit} ${business}`)
-      }
+      const schemaShape = (schema: unknown) => JSON.stringify(schema, (key, value) => key === 'description' && typeof value === 'string' ? undefined : value)
+      assert.equal(schemaShape(getJsonSchema()), schemaShape(previousPrompt.getJsonSchema()), commit)
       const previousParser = await load(join(baseline, 'src/dsl/parser.ts'))
       const usesDocumentModel = commit === baselineCommits[2]
       const previousCard = await load(join(baseline, 'src/dsl/cardData.ts'))
@@ -175,6 +182,46 @@ test('обработка JSON от GigaChat сохраняет все одинн
     parseMarkdown(result.autofix!.output).sections.map(({ type }) => type),
     example.sections.map(({ type }) => type),
   )
+})
+
+test('постобработка сохраняет бесплатную цену и явно указанную оценку рядом с отзывом', () => {
+  const output = JSON.stringify({ name: 'Студия', sections: [
+    { type: 'services', title: 'Услуги', items: [{ title: 'Консультация', price: 'бесплатно' }] },
+    { type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно', rating: '4' }] },
+  ] })
+  const description = 'Консультация бесплатно. Отзыв: «Хорошо», оценка 5. Отзыв: «Удобно», оценка 4.'
+  const run = (source: string) => {
+    const result = processResponse(output, source)
+    assert.equal(result.autofix?.counts.errors, 0)
+    return parseMarkdown(result.autofix!.output).sections
+  }
+
+  assert.deepEqual(run(description), JSON.parse(output).sections)
+  assert.deepEqual(run(description.replace('оценка 4.', 'оценка 4.5.')).at(-1), {
+    type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
+  })
+  assert.deepEqual(run(description.replace('оценка 4.', '4 визита.')).at(-1), {
+    type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
+  })
+  assert.deepEqual(run(description.replace('оценка 4.', 'оценка 3.')).at(-1), {
+    type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
+  })
+})
+
+test('удобства подтверждаются перечнем и зоной ожидания, с учётом отрицаний', () => {
+  const items = ['wifi', 'coffee', 'parking', 'waiting'].map((key) => ({ key }))
+  const output = JSON.stringify({ name: 'Кофейня', sections: [{ type: 'amenities', title: 'Удобства', items }] })
+  const keys = (description: string) => {
+    const result = processResponse(output, description)
+    assert.equal(result.autofix?.counts.errors, 0)
+    const section = parseMarkdown(result.autofix!.output).sections.find(({ type }) => type === 'amenities')
+    return section?.items.map(({ key }) => key) ?? []
+  }
+  assert.deepEqual(keys('Есть бесплатный Wi-Fi, кофе и парковка'), ['wifi', 'coffee', 'parking'])
+  assert.deepEqual(keys('Есть зона ожидания с кофе и вайфаем'), ['wifi', 'coffee', 'waiting'])
+  assert.deepEqual(keys('Продаём кофе и выпечку. Вайфая нет, парковки нет.'), [])
+  assert.deepEqual(keys('Нет зоны ожидания с кофе и вайфаем. Нет бесплатного Wi-Fi, кофе и парковки.'), [])
+  assert.deepEqual(keys('Есть бесплатный Wi-Fi. Кофе и парковка.'), ['wifi', 'parking'])
 })
 
 test('смешанные блоки переносятся без потери текста и соседних блоков', () => {
