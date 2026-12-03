@@ -1,11 +1,9 @@
 import { MISSING_DATA_CODES } from './codes.ts'
-import { toCardData } from './cardData.ts'
 import { cleanDocument } from './generation/cleanDocument.ts'
 import { buildJsonRepairRequest, decodeModelJson } from './generation/decode.ts'
-import { parseDocument } from './parser.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import type { BusinessName } from './schema/frontmatter.ts'
-import { matchesSection, serialize } from './serialize.ts'
+import { checkRoundTrip, serialize } from './serialize.ts'
 import type { Diagnostic } from './types.ts'
 import { validateDocument } from './validate.ts'
 
@@ -170,19 +168,11 @@ export function processResponse(output: string, description: string, { business,
   if (business) document.business = business
   cleanDocument(document, description, fixedCodes, checkPhrases)
   const markdown = serialize(document)
-  const ast = parseDocument(markdown)
-  const restored = toCardData(ast).data
-  const diagnostics = validateDocument(ast, restored)
-
-  // Зарезервированные строки в тексте и разделители таблиц могут поменять структуру
-  // даже при синтаксически правильном DSL. Такой результат не отправляем в редактор.
-  const sections = document.sections.filter((section) => section.type !== 'text' || section.content.trim())
-  if (!restored || sections.length !== restored.sections.length ||
-      sections.some((section, index) => !matchesSection(section, restored.sections[index]))) {
-    diagnostics.push({
-      from: 0, to: 0, severity: 'error', code: 'dsl-roundtrip',
-      message: 'Разметка меняет структуру исходного документа',
-    })
+  const diagnostics = validateDocument(document)
+  try {
+    checkRoundTrip(document, markdown)
+  } catch {
+    diagnostics.push({ severity: 'error', code: 'dsl-roundtrip', message: 'Разметка меняет структуру исходного документа' })
   }
   return { ok: true as const, model: stageOf(output, []), autofix: { ...stageOf(markdown, diagnostics), fixedCodes } }
 }

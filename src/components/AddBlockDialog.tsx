@@ -4,8 +4,8 @@ import { BLOCKS, BLOCK_NAMES, type BlockDefinition } from '../dsl/schema/blocks'
 import { contactsSchema, frontmatterSchema, linkSchema } from '../dsl/schema/frontmatter'
 import { enumOptions, unwrap } from '../dsl/schema/fields'
 import { formatHoursLine, parseHoursLine } from '../dsl/hours'
-import { isValidPrice, parsePrice } from '../dsl/price'
-import { parseRating } from '../dsl/rating'
+import { parsePrice } from '../dsl/price'
+import { validateSection } from '../dsl/validate'
 import { sectionSchema, type SectionJson } from '../dsl/schema/document'
 import type { HoursRow } from '../types/card'
 
@@ -151,26 +151,6 @@ function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['
   function save() {
     const clean = (values: Fields) => Object.fromEntries(Object.entries(values).filter(([, value]) => value.trim()).map(([key, value]) => [key, value.trim()]))
     const populated = items.map(clean)
-    if (type === 'services' && items.some(({ price }) => price && !isValidPrice(price))) {
-      setError('Проверьте сумму услуги.')
-      return
-    }
-    if (type === 'reviews' && populated.some(({ rating }) => rating && parseRating(rating) === null)) {
-      setError('Укажите оценку от 1 до 5.')
-      return
-    }
-    const itemSchema = block?.item
-    if (itemSchema && type !== 'map' && (!items.length || populated.some((item) => !itemSchema.safeParse(item).success))) {
-      setError('Добавьте элементы и заполните обязательные поля.')
-      return
-    }
-    if ((type === 'text' && (!text.trim() || /^(?:##(?:\s|$)|:::)/m.test(text))) ||
-        (type === 'code' && (!text.trim() || /^:::\s*$/m.test(text) || (fields.lang && !/^[\w#+-]+$/.test(fields.lang)))) ||
-        (type === 'table' && [...table.headers, ...table.rows.flat()].some((cell) => cell.includes('|'))) ||
-        (type === 'hours' && (!hours.length || hours.some((row) => !parseHoursLine(formatHoursLine(row)).ok)))) {
-      setError('Проверьте содержимое раздела. Заголовки разделов задаются отдельным полем.')
-      return
-    }
     const extra = type === 'text' ? { content: text }
       : type === 'table' ? table
       : type === 'code' ? { ...clean(fields), code: text }
@@ -182,7 +162,9 @@ function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['
       setError('Проверьте значения полей раздела.')
       return
     }
-    setError(onSave(section.data) ?? '')
+    const problem = validateSection(section.data).find(({ code, severity }) => severity === 'error' ||
+      ['missing-item-field', 'price-not-number', 'rating-invalid', 'hours-empty', 'hours-syntax', 'hours-day-twice', 'amenity-duplicate'].includes(code))
+    setError(problem?.message ?? onSave(section.data) ?? '')
   }
 
   return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save() }}>

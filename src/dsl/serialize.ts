@@ -1,7 +1,7 @@
 // JSON проверен схемой. Записываем его сразу в MD Card.
 import { stringify } from 'yaml'
-import type { CardSection } from '../types/card.ts'
-import { parseAccent } from './cardData.ts'
+import { parseAccent } from './color.ts'
+import { parseMarkdown, UNTITLED_SECTION_TITLE } from './parser.ts'
 import { normalizeRating } from './rating.ts'
 import { BLOCKS } from './schema/blocks.ts'
 import type { DocumentJson, SectionJson } from './schema/document.ts'
@@ -33,7 +33,7 @@ function block(name: string, body: string): string {
   return `:::${name}\n${body}\n:::`
 }
 
-export function sectionBody(section: SectionJson): string {
+function sectionBody(section: SectionJson): string {
   if (section.type === 'text') return section.content.trim()
   if (section.type === 'table') {
     const row = (cells: string[]) => `| ${cells.map(oneLine).join(' | ')} |`
@@ -53,7 +53,7 @@ export function sectionBody(section: SectionJson): string {
     let value: string | undefined = (item as Record<string, string | undefined>)[key]
     if (!value) return []
     if (key === 'tags') value = value.split(/[,;]/).map((tag) => tag.trim()).filter(Boolean).join(', ')
-    if (key === 'rating') value = normalizeRating(value)?.toString()
+    if (key === 'rating') value = normalizeRating(value)?.toString() ?? value
     return value?.trim() ? [`${key}: ${oneLine(value)}`] : []
   }).join('\n')).filter(Boolean).join('\n\n')
   return block(section.type, body)
@@ -64,22 +64,29 @@ export function serialize(document: DocumentJson): string {
     const title = oneLine(item.title)
     const body = sectionBody(item)
     if (title) return `## ${title}\n${body}`
-    // Пустой заголовок после первой секции — разделитель в предыдущей секции.
-    return index === 0 ? body : `##\n${body}`
+    return index === 0 ? body : `## ${UNTITLED_SECTION_TITLE}\n${body}`
   })
   return `${frontmatter(document)}\n${sections.length ? `\n${sections.join('\n\n')}\n` : ''}`
 }
 
-/** Проверяет, сохранились ли тип, заголовок и содержимое секции при разборе Markdown. */
-export function matchesSection(section: SectionJson, actual: CardSection): boolean {
-  const type = section.type === 'code' ? 'code-block' : section.type === 'cards' ? 'card-grid' : section.type
-  if (type !== actual.type || oneLine(section.title) !== actual.title) return false
-  if (section.type === 'text') return section.content.trim() === actual.content
-  if (section.type === 'code') {
-    return section.code.trim() === actual.code?.code && (section.lang ?? '').toLowerCase() === actual.code?.lang
+// Сравниваем каноническое представление полей и типы секций после повторного разбора.
+export function checkRoundTrip(document: DocumentJson, markdown: string): void {
+  const restored = parseMarkdown(markdown)
+  const sections = document.sections.filter((section) => section.type !== 'text' || section.content.trim())
+  if (serialize(restored) !== markdown || restored.sections.length !== sections.length ||
+      sections.some((section, index) => {
+        const actual = restored.sections[index]
+        return section.type !== actual.type || oneLine(section.title) !== actual.title ||
+          (section.type === 'table' && actual.type === 'table' &&
+            (section.headers.length !== actual.headers.length || section.rows.length !== actual.rows.length ||
+              section.rows.some((row) => row.length !== section.headers.length)))
+      })) {
+    throw new Error('Разметка меняет содержимое или структуру документа.')
   }
-  if (section.type !== 'table') return true
-  const { headers, rows } = section
-  return JSON.stringify(headers.map(oneLine)) === JSON.stringify(actual.table?.headers)
-    && JSON.stringify(rows.map((row) => headers.map((_, i) => oneLine(row[i] ?? '')))) === JSON.stringify(actual.table?.rows)
+}
+
+export function serializeChecked(document: DocumentJson): string {
+  const markdown = serialize(document)
+  checkRoundTrip(document, markdown)
+  return markdown
 }

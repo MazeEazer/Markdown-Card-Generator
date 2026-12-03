@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { textField, unwrap } from './fields.ts'
+import { textField } from './fields.ts'
 import { AMENITY_KEYS, AMENITY_LIST } from './amenities.ts'
 import { iconSchema } from './icons.ts'
 
@@ -15,7 +15,6 @@ export interface BlockDefinition {
   item: z.ZodObject | null
   /** Что писать внутри блока без элементов — для справки и промпта */
   body?: string
-  bodyExample?: string
 }
 
 export const BLOCKS = {
@@ -51,7 +50,6 @@ export const BLOCKS = {
     }),
     item: null,
     body: 'Внутри — текст кода как есть.',
-    bodyExample: `console.log('Привет!')`,
   },
   services: {
     label: 'Услуги',
@@ -70,9 +68,6 @@ export const BLOCKS = {
     description: 'Часы работы по дням и отметка «Открыто до 20:00» / «Закрыто, откроемся в 10:00»',
     item: null,
     body: 'По строке на дни: «дни: время». Дни — пн, вт, ср, чт, пт, сб, вс, диапазон «пн–пт», «ежедневно», «будни», «выходные». Время — «10:00–20:00», «выходной» или «круглосуточно».',
-    bodyExample: `пн–пт: 10:00–20:00
-сб: 11:00–18:00
-вс: выходной`,
   },
   reviews: {
     label: 'Отзывы',
@@ -123,25 +118,3 @@ export const BLOCKS = {
 export type BlockName = keyof typeof BLOCKS
 
 export const BLOCK_NAMES = Object.keys(BLOCKS) as BlockName[]
-
-/** Другие привычные имена блоков. */
-export const BLOCK_ALIASES: Record<string, string> = {
-  faq: 'accordion',
-  questions: 'accordion',
-  grid: 'cards',
-}
-
-
-/** Один пример для заготовки в редакторе и тестов, из примеров отдельных полей. */
-export function blockExample(name: BlockName): string {
-  const block: BlockDefinition = BLOCKS[name]
-  const opening = name === 'code' ? ':::code lang="js"' : `:::${name}`
-  if (block.bodyExample) return [opening, block.bodyExample, ':::'].join('\n')
-  if (!block.item || name === 'map') return `${opening}\n:::`
-  const lines = Object.entries(block.item.shape as Record<string, z.ZodType>).flatMap(([key, schema]) => {
-    const examples = unwrap(schema).meta()?.examples
-    const example = Array.isArray(examples) ? examples[0] : undefined
-    return key === 'url' || example === undefined ? [] : [`${key}: ${example}`]
-  })
-  return [opening, ...lines, ':::'].join('\n')
-}

@@ -43,3 +43,18 @@ export function readableAccent(color: string, background: string, target = MIN_T
   }
   return toHex(towards)
 }
+
+/** Принимаем только #hex и приводим к 6 знакам — суффиксы прозрачности требуют формата #rrggbb. */
+export function parseAccent(raw: unknown): string {
+  if (raw === undefined || raw === null) return 'auto'
+
+  const value = String(raw)
+    .trim()
+    .split(/\s+#/)[0] // отрезаем inline-комментарий, если он попал в значение
+    .trim()
+    .toLowerCase()
+
+  const hex = value.replace('#', '')
+  if (/^[0-9a-f]{3,4}$/.test(hex)) return `#${[...hex.slice(0, 3)].map((digit) => digit + digit).join('')}`
+  return /^(?:[0-9a-f]{6}|[0-9a-f]{8})$/.test(hex) ? `#${hex.slice(0, 6)}` : 'auto'
+}

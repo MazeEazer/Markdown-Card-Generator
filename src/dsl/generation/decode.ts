@@ -17,7 +17,7 @@ export function extractDocument(output: string): string {
 }
 
 function jsonIssue(code: 'json-syntax' | 'json-schema' | 'unsupported-currency', message: string): Diagnostic {
-  return { from: 0, to: 0, severity: 'error', code, message }
+  return { severity: 'error', code, message }
 }
 
 function zodPath(path: readonly PropertyKey[]): string {

@@ -3,7 +3,9 @@ import type { User } from '@supabase/supabase-js'
 import { saveAs } from 'file-saver'
 import { DEFAULT_TEMPLATE } from './data/templates'
 import { exportHtml } from './lib/exportHtml'
-import { parseCardMarkdown, setHeaderField } from './lib/parser'
+import { parseCardMarkdown } from './lib/parser'
+import type { DocumentJson } from './dsl/schema/document'
+import { serializeChecked } from './dsl/serialize'
 import { FALLBACK_CARD } from './dsl/cardData'
 import { resolveTheme } from './lib/themeEngine'
 import { isThemePreference, persistTheme, resolveInitialTheme, type ThemePreference } from './lib/themePreference'
@@ -145,6 +147,26 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
   const [saveError, setSaveError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
   const parsed = useMemo(() => parseCardMarkdown(markdown), [markdown])
+  function changeDocument(document: DocumentJson) {
+    try {
+      setMarkdown(serializeChecked(document))
+      return undefined
+    } catch (error) {
+      return error instanceof Error ? error.message : 'Не удалось сохранить разметку.'
+    }
+  }
+
+  function changeHeader(field: 'accent' | 'avatar', value: string) {
+    setMarkdown((current) => {
+      const { document } = parseCardMarkdown(current)
+      if (!document) return current
+      try {
+        return serializeChecked({ ...document, [field]: value })
+      } catch {
+        return current
+      }
+    })
+  }
   const displayCard = parsed.data ?? FALLBACK_CARD
   const resolved = useMemo(
     () => resolveTheme(displayCard, themeOverride === 'auto' ? undefined : themeOverride),
@@ -241,7 +263,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
         accentPreview={resolved.colors.accent}
         monochrome={resolved.theme === 'vercel'}
         onAccentChange={(color) => {
-          if (color !== displayCard.accent) setMarkdown((current) => setHeaderField(current, 'accent', color))
+          if (color !== displayCard.accent) changeHeader('accent', color)
         }}
         onThemeChange={(theme) => {
           setThemeOverride(theme)
@@ -285,13 +307,13 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
       </div>
       <div className="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-0 overflow-hidden">
         <div className={`h-full min-h-0 ${mobileTab === 'editor' ? 'block' : 'hidden'} md:block`}>
-          <EditorPane value={markdown} parsed={parsed} onChange={setMarkdown} />
+          <EditorPane value={markdown} parsed={parsed} onChange={changeDocument} />
         </div>
         <div className={`h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800 ${mobileTab === 'preview' ? 'block' : 'hidden'} md:block`}>
           <PreviewPane
             data={displayCard}
             resolved={resolved}
-            onImageUpload={parsed.data ? (dataUrl) => setMarkdown((current) => setHeaderField(current, 'avatar', dataUrl)) : undefined}
+            onImageUpload={parsed.data ? (dataUrl) => changeHeader('avatar', dataUrl) : undefined}
           />
         </div>
       </div>

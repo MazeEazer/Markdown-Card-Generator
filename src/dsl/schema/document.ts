@@ -76,5 +76,5 @@ export const documentSchema = z
   })
   .meta({ description: 'Сайт целиком: поля шапки и разделы' })
 
-export type DocumentJson = z.infer<typeof documentSchema>
+export type DocumentJson = z.infer<typeof documentSchema> & { location?: string }
 export type SectionJson = z.infer<typeof sectionSchema>

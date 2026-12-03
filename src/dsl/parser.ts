@@ -1,195 +1,177 @@
-// Парсер DSL: текст → дерево разбора (AST) с позициями каждого узла.
-// Правила разбора совпадают со старым src/lib/parser.ts (секции, `##` без названия, блоки `:::`),
-// чтобы CardData не менялся; позиции нужны валидатору и редактору.
+import { isMap, isScalar, parseDocument as parseYaml } from 'yaml'
+import { parseAccent } from './color.ts'
+import { BLOCKS, type BlockName } from './schema/blocks.ts'
+import { sectionSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
+import { frontmatterSchema } from './schema/frontmatter.ts'
 import type { TableData } from '../types/card.ts'
-import type { BlockFieldNode, BlockItemNode, BlockNode, DocumentNode, SectionNode, SourceLine } from './ast.ts'
-import { parseFrontmatter } from './frontmatter.ts'
-import { parseHoursLine } from './hours.ts'
-import type { Range } from './types.ts'
 
-/** Маркер «куска» секции: `##` без названия превращается в разделитель. */
-const SECTION_DIVIDER = '***'
-
-/** Заголовок секции: `## Название`, `## ` или `##` (без названия). */
 export const UNTITLED_SECTION_TITLE = '<!-- md-card -->'
-const SECTION_HEADING = /^##(?:\s+(.*))?$/
+const HEADER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
+const HEADING = /^##(?:\s+(.*))?$/
+const OPEN = /^:::\s*([A-Za-z][\w-]*)\s*(.*)$/
+const CLOSE = /^:::\s*$/
 
-export const FENCE_OPEN = /^:::\s*([A-Za-z][\w-]*)\s*(.*)$/
-export const FENCE_CLOSE = /^:::\s*$/
-const FIELD_LINE = /^([A-Za-z][\w-]*)\s*:\s?(.*)$/
-
-function leadingSpaces(text: string): number {
-  return text.length - text.trimStart().length
-}
-
-/** Диапазон подстроки `part`, начинающейся с индекса `index` строки, без пробелов по краям. */
-function trimmedRange(line: SourceLine, index: number, part: string): Range {
-  const from = line.from + index + leadingSpaces(part)
-  return { from, to: from + part.trim().length }
-}
-
-/** Разбивает строки тела блока на элементы (по пустым строкам) и поля `key: value`. */
-function parseItems(lines: SourceLine[], singleItem = false): BlockItemNode[] {
-  const items: BlockItemNode[] = []
-  let item: BlockItemNode | null = null
-  let field: BlockFieldNode | null = null
-
-  for (const line of lines) {
-    const trimmed = line.text.trim()
-    if (!trimmed) {
-      if (!singleItem) {
-        item = null
-        field = null
-      }
-      continue
-    }
-
-    const lineRange = trimmedRange(line, 0, line.text)
-    if (!item) {
-      item = { from: lineRange.from, fields: [], stray: [] }
-      items.push(item)
-    }
-
-    const match = trimmed.match(FIELD_LINE)
-    if (match) {
-      const keyFrom = lineRange.from
-      const valueIndex = leadingSpaces(line.text) + trimmed.length - match[2].length
-      field = {
-        key: match[1].toLowerCase(),
-        keyRange: { from: keyFrom, to: keyFrom + match[1].length },
-        value: match[2].trim(),
-        valueRange: trimmedRange(line, valueIndex, match[2]),
-      }
-      item.fields.push(field)
-    } else if (field) {
-      const wasEmpty = !field.value
-      field.value = wasEmpty ? trimmed : `${field.value} ${trimmed}`
-      field.valueRange = { from: wasEmpty ? lineRange.from : field.valueRange.from, to: lineRange.to }
-    } else {
-      item.stray.push(lineRange)
+function readHeader(source: string): Omit<DocumentJson, 'sections'> {
+  const yaml = parseYaml(source)
+  if (yaml.errors.length || !isMap(yaml.contents)) throw new Error('В шапке сайта повреждён YAML.')
+  const header = yaml.toJS()
+  // YAML трактует телефон без кавычек как число. Берём текст скаляра вместе со знаком.
+  for (const path of [['phone'], ['contacts', 'whatsapp']]) {
+    const node = yaml.getIn(path, true)
+    if (isScalar(node) && typeof node.value === 'number' && node.source) {
+      if (path.length === 1) header.phone = node.source
+      else header.contacts.whatsapp = node.source
     }
   }
+  for (const fields of [header, header.contacts]) {
+    if (fields && typeof fields === 'object' && !Array.isArray(fields)) {
+      for (const key of Object.keys(fields)) if (fields[key] === null) delete fields[key]
+    }
+  }
+  // В ранних документах модель иногда записывала primary рядом с contacts.
+  if ('primary' in header && header.contacts && typeof header.contacts === 'object' && !Array.isArray(header.contacts)) {
+    if (header.contacts.primary && header.contacts.primary !== header.primary) {
+      throw new Error('В шапке указаны две разные главные кнопки.')
+    }
+    header.contacts.primary = header.primary
+    delete header.primary
+  }
+  if (header.accent) header.accent = parseAccent(header.accent)
+  const parsed = frontmatterSchema.safeParse(header)
+  if (!parsed.success) throw new Error(`Проверьте поле шапки: ${parsed.error.issues[0]?.path.join('.') || 'шапка'}.`)
+  if (!parsed.data.name.trim()) throw new Error('В шапке сайта нужно указать название.')
+  return { ...parsed.data, name: parsed.data.name.trim() }
+}
 
+function readTable(lines: string[]): TableData | undefined {
+  const rows = lines.map((line) => line.trim()).filter(Boolean)
+  const separator = (line: string) => line.includes('-') && /^[\s:|-]+$/.test(line)
+  const cells = (line: string) => line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
+  if (!rows.length) return undefined
+  if (!rows.some(separator) && rows.filter((line) => /^\|.*\|$/.test(line)).length < 2) return undefined
+  const headers = cells(rows[0])
+  const data = rows.slice(1).filter((line) => !separator(line)).map(cells)
+  if (data.some((row) => row.length > headers.length)) throw new Error('В таблице есть строки с лишними ячейками.')
+  return { headers, rows: data.map((row) => headers.map((_, index) => row[index] ?? '')) }
+}
+
+function readItems(lines: string[], single: boolean): Record<string, string>[] {
+  const items: Record<string, string>[] = []
+  let item: Record<string, string> | undefined
+  let key = ''
+  for (const line of lines.map((value) => value.trim())) {
+    if (!line) {
+      if (!single) item = undefined
+      continue
+    }
+    const field = line.match(/^([A-Za-z][\w-]*)\s*:\s*(.*)$/)
+    if (!item) {
+      item = Object.create(null) as Record<string, string>
+      items.push(item)
+      key = ''
+    }
+    if (field) {
+      key = field[1].toLowerCase()
+      if (Object.hasOwn(item, key)) throw new Error(`Поле «${key}» повторяется в одном элементе блока.`)
+      item[key] = field[2]
+    } else if (key) {
+      item[key] = `${item[key]} ${line}`.trim()
+    } else {
+      throw new Error('В блоке есть строка без названия поля.')
+    }
+  }
   return items
 }
 
-function openBlock(line: SourceLine, match: RegExpMatchArray): BlockNode {
-  const from = line.from + line.text.indexOf(match[1], 3)
-  return {
-    name: match[1].toLowerCase(),
-    nameRange: { from, to: from + match[1].length },
-    attrs: match[2].trim(),
-    openRange: { from: line.from, to: line.to },
-    closeRange: null,
-    items: [],
-    lines: [],
+function readBlock(type: BlockName, title: string, attrs: string, lines: string[]): SectionJson {
+  const lang = attrs.match(/^lang\s*=\s*(["']?)([\w#+-]+)\1$/i)?.[2]
+  if (attrs && (type !== 'code' || !lang)) {
+    throw new Error(`Не удалось прочитать параметры блока «${type}».`)
   }
-}
-
-function closeBlock(block: BlockNode, close?: SourceLine): void {
-  if (close) block.closeRange = { from: close.from, to: close.to }
-  if (block.name === 'hours') {
-    block.hours = block.lines.filter((line) => line.text.trim()).map((line) => ({ line, result: parseHoursLine(line.text) }))
-  } else if (block.name !== 'code' && block.name !== 'contacts') {
-    block.items = parseItems(block.lines, block.name === 'map')
+  if (type === 'code') return { type, title, code: lines.join('\n').trim(), lang }
+  if (type === 'hours') return { type, title, lines: lines.map((line) => line.trim()).filter(Boolean) }
+  if (type === 'contacts') {
+    if (lines.some((line) => line.trim())) throw new Error('В блоке контактов найдены данные вне шапки сайта.')
+    return { type, title }
   }
-}
-
-function isTableSeparator(line: string): boolean {
-  return line.includes('-') && /^\s*\|?[\s:|-]*\|?\s*$/.test(line)
-}
-
-function parseTable(source: readonly string[]): TableData | undefined {
-  const lines = source.map((line) => line.trim())
-  const rowsWithCells = lines.filter((line) => line.includes('|'))
-  if (!rowsWithCells.length) return undefined
-  if (!lines.some(isTableSeparator) && rowsWithCells.filter((line) => /^\|.*\|$/.test(line)).length < 2) return undefined
-
-  const cells = (line: string): string[] =>
-    line
-      .replace(/^\|/, '')
-      .replace(/\|$/, '')
-      .split('|')
-      .map((cell) => cell.trim())
-
-  const headers = cells(rowsWithCells[0])
-  const rows = rowsWithCells
-    .slice(1)
-    .filter((line) => !isTableSeparator(line))
-    .map((line) => {
-      const row = cells(line)
-      return headers.map((_, index) => row[index] ?? '')
-    })
-
-  return { headers, rows }
-}
-
-function parseSections(text: string, bodyFrom: number, invalidHeadings: Range[]): SectionNode[] {
-  const sections: SectionNode[] = []
-  let section: SectionNode | undefined
-  let block: BlockNode | undefined
-  let content: string[] = []
-  let offset = bodyFrom
-
-  const flush = () => {
-    if (!section) return
-    section.content = content.join('\n').trim()
-    section.table = parseTable(content)
-    sections.push(section)
-    content = []
-  }
-
-  for (const raw of text.slice(bodyFrom).split('\n')) {
-    const value = raw.replace(/\r$/, '')
-    const line = { text: value, from: offset, to: offset + value.length }
-    offset += raw.length + 1
-
-    if (block) {
-      content.push(value)
-      if (FENCE_CLOSE.test(value)) {
-        closeBlock(block, line)
-        block = undefined
-      } else {
-        block.lines.push(line)
-      }
-      continue
+  const items = readItems(lines, type === 'map')
+  if (type === 'cards') {
+    for (const item of items) {
+      if (item.link && item.url && item.url !== item.link) throw new Error('У карточки указаны две разные ссылки.')
+      if (item.link) item.url ||= item.link
+      delete item.link
     }
+  }
+  const parsed = sectionSchema.safeParse(type === 'map' ? { type, title, ...items[0] } : { type, title, items })
+  if (!parsed.success) throw new Error(`Проверьте данные в разделе «${title || type}».`)
+  return parsed.data
+}
 
-    const heading = value.match(SECTION_HEADING)
+export function parseMarkdown(markdown: string): DocumentJson {
+  const header = markdown.match(HEADER)
+  if (!header) throw new Error('В Markdown отсутствует закрытая шапка сайта.')
+  const document: DocumentJson = { ...readHeader(header[1]), sections: [] }
+  const lines = markdown.slice(header[0].length).replace(/\r\n?/g, '\n').split('\n')
+  let title = ''
+  let text: string[] = []
+  let started = false
+
+  function append(section: SectionJson) {
+    document.sections.push(section)
+    title = ''
+  }
+
+  function flush() {
+    const table = readTable(text.filter((line) => line.includes('|')))
+    if (table) {
+      // В старых секциях подпись и таблица могли находиться под одним заголовком.
+      const firstRow = text.findIndex((line) => line.includes('|'))
+      const before = text.slice(0, firstRow).join('\n').trim()
+      const after = text.slice(firstRow).filter((line) => !line.includes('|')).join('\n').trim()
+      if (before) append({ type: 'text', title, content: before })
+      append({ type: 'table', title, ...table })
+      if (after) append({ type: 'text', title, content: after })
+    } else {
+      const content = text.join('\n').trim()
+      if (content) append({ type: 'text', title, content })
+    }
+    text = []
+  }
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]
+    const heading = line.match(HEADING)
     if (heading) {
       const label = (heading[1] ?? '').trim()
-      const untitled = label === UNTITLED_SECTION_TITLE
-      const title = untitled ? '' : label
-      if (title || untitled || !section) {
+      if (label || !started) {
         flush()
-        section = { from: line.from, title, content: '', blocks: [] }
+        title = label === UNTITLED_SECTION_TITLE ? '' : label
       } else {
-        content.push(SECTION_DIVIDER)
+        text.push('***')
       }
+      started = true
       continue
     }
-    if (/^##[^\s#]/.test(value)) {
-      invalidHeadings.push({ from: line.from, to: line.from + value.trimEnd().length })
+    const fence = (text.length ? line : line.trimStart()).match(OPEN)
+    if (!fence) {
+      if (text.length || line.trim()) text.push(line)
+      if (line.trim()) started = true
+      continue
     }
-
-    if (!section && !value.trim()) continue
-    section ??= { from: line.from, title: '', content: '', blocks: [] }
-    const first = /^\s+:::/.test(value) && !content.some((line) => line.trim())
-    content.push(value)
-    const fence = (first ? value.trimStart() : value).match(FENCE_OPEN)
-    if (fence) {
-      block = openBlock(line, fence)
-      section.blocks.push(block)
+    const name = fence[1].toLowerCase()
+    if (!Object.hasOwn(BLOCKS, name)) throw new Error(`Неизвестный блок «${name}».`)
+    flush()
+    const body: string[] = []
+    while (++index < lines.length && !CLOSE.test(lines[index])) {
+      if (name !== 'code' && (OPEN.test(lines[index]) || HEADING.test(lines[index]))) {
+        throw new Error(`Блок «${name}» должен завершаться отдельной строкой :::.`)
+      }
+      body.push(lines[index])
     }
+    if (index === lines.length) throw new Error(`Блок «${name}» не закрыт.`)
+    append(readBlock(name as BlockName, title, fence[2].trim(), body))
+    started = true
   }
-
-  if (block) closeBlock(block)
   flush()
-  return sections
-}
-
-export function parseDocument(text: string): DocumentNode {
-  const frontmatter = parseFrontmatter(text)
-  const invalidHeadings: Range[] = []
-  return { text, frontmatter, sections: parseSections(text, frontmatter?.end ?? 0, invalidHeadings), invalidHeadings }
+  return document
 }

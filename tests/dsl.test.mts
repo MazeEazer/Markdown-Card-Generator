@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { test } from 'node:test'
+import { createServer } from 'vite'
+import { toCardData } from '../src/dsl/cardData.ts'
+import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, processResponse } from '../src/dsl/generate.ts'
+import { buildSystemPrompt } from '../src/dsl/prompt.ts'
+import { parseMarkdown } from '../src/dsl/parser.ts'
+import { serializeChecked } from '../src/dsl/serialize.ts'
+import { validateDocument } from '../src/dsl/validate.ts'
+import type { DocumentJson } from '../src/dsl/schema/document.ts'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const fixtureCommit = '267f8aa415051dd0f78911d43e99030cc15587dd'
+const baselineCommits = ['cba3ec3', '846090f'] as const
+
+function checkoutFiles(target: string, commit: string, path: string) {
+  mkdirSync(target)
+  const archive = execFileSync('git', ['archive', commit, path], { cwd: root })
+  execFileSync('tar', ['-xf', '-', '-C', target], { input: archive })
+}
+
+const load = (path: string) => import(pathToFileURL(path).href)
+
+function rendered(card: ReturnType<typeof toCardData>) {
+  // Специализированные темы используют поля блока. content у них раньше дублировал исходный DSL.
+  return JSON.parse(JSON.stringify({
+    ...card,
+    sections: card.sections.map((section) => section.type === 'text' ? section : { ...section, content: '' }),
+  }))
+}
+
+function responseSummary(result: ReturnType<typeof processResponse>) {
+  return {
+    ok: result.ok,
+    output: result.autofix?.output,
+    raw: result.model.output,
+    modelCodes: result.model.diagnostics.map(({ code }) => code).sort(),
+    fixedCodes: result.autofix?.fixedCodes,
+    counts: result.autofix?.counts,
+    codes: result.autofix?.diagnostics.map(({ code }) => code).sort(),
+  }
+}
+
+test('регрессия относительно cba3ec3 и 846090f на архиве ответов', async () => {
+  const temp = mkdtempSync(join(tmpdir(), 'md-card-regression-'))
+  try {
+    const fixtures = join(temp, 'archive')
+    checkoutFiles(fixtures, fixtureCommit, 'tests/fixtures/generation')
+    const { ALL_REAL_RUNS } = await load(join(fixtures, 'tests/fixtures/generation/allRuns.ts'))
+    const { extractHistoricalMarkdown } = await load(join(fixtures, 'tests/fixtures/generation/historicalResponses.ts'))
+    const malformed = new Map([
+      ['run3/3-Lightning/3-nails/markdown', /закрытая шапка/],
+      ['run3/3-Lightning/4-photographer/markdown', /закрытая шапка/],
+      ['run3/3-Lightning/5-dirty/markdown', /закрытая шапка/],
+      ['run3/3-Lightning/7-nails-floor/markdown', /повторяется/],
+      ['run3/3-Lightning/8-photographer-messenger/markdown', /закрытая шапка/],
+      ['run3/3-Lightning/12-no-punctuation/markdown', /закрытая шапка/],
+      ['run3/3-Lightning/13-english/markdown', /закрытая шапка/],
+    ])
+    const migratedPrimary: Record<string, string> = {
+      'run3/3-Lightning/2-tutor-online/markdown': 'whatsapp',
+      'run3/3-Lightning/9-tutor-district/markdown': 'telegram',
+    }
+    for (const commit of baselineCommits) {
+      const baseline = join(temp, commit)
+      checkoutFiles(baseline, commit, 'src')
+      symlinkSync(join(root, 'node_modules'), join(baseline, 'node_modules'), 'dir')
+      const previous = await load(join(baseline, 'src/dsl/generate.ts'))
+      const previousPrompt = await load(join(baseline, 'src/dsl/prompt.ts'))
+      assert.deepEqual(GENERATION_PARAMS, previous.GENERATION_PARAMS)
+      assert.equal(DEFAULT_MODEL, previous.DEFAULT_MODEL)
+      assert.equal(MAX_ATTEMPTS, previous.MAX_ATTEMPTS)
+      assert.equal(buildSystemPrompt({}), previousPrompt.buildSystemPrompt({}))
+      assert.equal(buildSystemPrompt({ business: 'photographer' }), previousPrompt.buildSystemPrompt({ business: 'photographer' }))
+      const { parseDocument } = await load(join(baseline, 'src/dsl/parser.ts'))
+      const previousCard = await load(join(baseline, 'src/dsl/cardData.ts'))
+      assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'json').length, 32)
+      assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'markdown').length, 51)
+      for (const run of ALL_REAL_RUNS) {
+        const label = `${commit} ${run.name}`
+        let markdown: string
+        if (run.mode === 'json') {
+          const actual = processResponse(run.output, run.description)
+          const expected = previous.processResponse(run.output, run.description)
+          assert.deepEqual(responseSummary(actual), responseSummary(expected), label)
+          assert.equal(actual.autofix?.counts.errors, 0, label)
+          markdown = actual.autofix!.output
+        } else {
+          markdown = extractHistoricalMarkdown(run.output)
+        }
+        const damage = malformed.get(run.name)
+        if (damage) {
+          assert.throws(() => parseMarkdown(markdown), damage, label)
+          continue
+        }
+        const document = parseMarkdown(markdown)
+        const expected = rendered(previousCard.toCardData(parseDocument(markdown)).data)
+        if (migratedPrimary[run.name]) expected.contacts.primary = migratedPrimary[run.name]
+        assert.deepEqual(rendered(toCardData(document)), expected, label)
+        assert.deepEqual(rendered(toCardData(parseMarkdown(serializeChecked(document)))), expected, label)
+      }
+      for (const output of ['', '{', '{}', '[]', '{"name":"X","sections":[{"type":"unknown"}]}']) {
+        assert.deepEqual(responseSummary(processResponse(output, 'Тест')), responseSummary(previous.processResponse(output, 'Тест')))
+      }
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+})
+
+const example: DocumentJson = {
+  name: '«Сайт»: #1',
+  phone: '+79991234567',
+  location: 'Москва',
+  contacts: { whatsapp: '+79991234567', primary: 'whatsapp' },
+  sections: [
+    { type: 'text', title: '', content: '### Подзаголовок\n\n**Жирный** и ссылка https://example.com' },
+    { type: 'table', title: 'Таблица', headers: ['Услуга'], rows: [['Тест']] },
+    { type: 'cards', title: 'Карточки', items: [{ title: 'Карточка', tags: 'a, b', url: 'https://example.com' }] },
+    { type: 'accordion', title: 'Вопросы', items: [{ title: 'Вопрос?', content: 'Ответ: да' }] },
+    { type: 'code', title: 'Код', lang: 'js', code: 'const x = "::: | ##";\n  console.log(x)' },
+    { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: 'от 500' }] },
+    { type: 'hours', title: 'График', lines: ['пн–пт: 22:00–02:00', 'сб: круглосуточно', 'вс: выходной'] },
+    { type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }] },
+    { type: 'amenities', title: 'Удобства', items: [{ key: 'parking' }] },
+    { type: 'map', title: 'Карта', address: 'Москва, Ленина, 10' },
+    { type: 'contacts', title: 'Контакты' },
+  ],
+}
+
+test('все типы секций сохраняются при изменении модели и повторном открытии', () => {
+  const open = (document: DocumentJson) => parseMarkdown(serializeChecked(document))
+  const document = open(example)
+  assert.deepEqual(document, example)
+  document.name = 'Новое название: #2'
+  document.sections.push({ type: 'text', title: 'Новый', content: 'Текст' })
+  document.sections[1] = { type: 'table', title: 'Новая таблица', headers: ['А', 'Б'], rows: [['1', '2']] }
+  document.sections.splice(2, 1)
+  document.sections.push(document.sections.shift()!)
+  assert.deepEqual(open(document), document)
+  assert.equal(parseMarkdown('---\nname: Тест\nphone: +79991234567\n---\n').phone, example.phone)
+})
+
+test('обработка JSON от GigaChat сохраняет все одиннадцать типов секций', () => {
+  const { location: _location, ...model } = { ...example, sections: example.sections.map((section) => ({ ...section, title: section.title || 'О сайте' })), address: 'ул. Ленина, 10', city: 'Москва' }
+  const description = 'Сайт #1, Москва, ул. Ленина, 10. Телефон и WhatsApp +79991234567. Стрижка от 500 ₽. ' +
+    'Работаем пн–пт 22:00–02:00, сб круглосуточно, вс выходной. Есть парковка. Отзыв: «Хорошо», оценка 5.'
+  const result = processResponse(JSON.stringify(model), description, { checkPhrases: false })
+  assert.equal(result.autofix?.counts.errors, 0, JSON.stringify(result.model.diagnostics))
+  assert.deepEqual(
+    parseMarkdown(result.autofix!.output).sections.map(({ type }) => type),
+    example.sections.map(({ type }) => type),
+  )
+})
+
+test('смешанные блоки переносятся без потери текста и соседних блоков', () => {
+  const document = parseMarkdown('---\nname: Тест\n---\n## Раздел\nВступление\n:::services\ntitle: Стрижка\nprice: 500\n:::\n:::contacts\n:::\n')
+  assert.deepEqual(document.sections.map(({ type }) => type), ['text', 'services', 'contacts'])
+  assert.deepEqual(parseMarkdown(serializeChecked(document)), document)
+})
+
+test('разметка, меняющая структуру, и повреждённые документы отклоняются', () => {
+  for (const section of [
+    { type: 'text', title: 'Текст', content: 'Начало\n## Другой раздел\nТекст' },
+    { type: 'code', title: 'Код', code: '::: \nТекст' },
+    { type: 'table', title: 'Таблица', headers: ['A|B'], rows: [['1']] },
+  ] satisfies DocumentJson['sections']) {
+    assert.throws(() => serializeChecked({ name: 'Тест', sections: [section] }))
+  }
+  for (const markdown of [
+    '---\nname: Тест\n',
+    '---\nname: [Тест\n---\n',
+    '---\nname: Тест\n---\n:::code\nнезакрытый блок',
+    '---\nname: Тест\n---\n:::services\ntitle: А\ntitle: Б\n:::\n',
+  ]) assert.throws(() => parseMarkdown(markdown))
+})
+
+test('общие правила сообщают о неверных контактах, ценах и расписании', () => {
+  const diagnostics = validateDocument({
+    name: 'Тест', phone: '42', contacts: { primary: 'email' },
+    sections: [
+      { type: 'hours', title: 'График', lines: ['понедельник: когда-нибудь'] },
+      { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: 'дорого' }] },
+    ],
+  })
+  for (const code of ['phone-format', 'primary-unknown', 'hours-syntax', 'price-not-number']) {
+    assert(diagnostics.some((issue) => issue.code === code), code)
+  }
+})
+
+test('пять шаблонов открываются, сохраняются и экспортируются во всех четырёх темах', async () => {
+  const vite = await createServer({ root, server: { middlewareMode: true, ws: false } })
+  try {
+    const { TEMPLATES } = await vite.ssrLoadModule('/src/data/templates/index.ts')
+    const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
+    const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+    assert.equal(TEMPLATES.length, 5)
+    for (const { markdown } of TEMPLATES) {
+      const document = parseMarkdown(markdown)
+      const reloaded = parseMarkdown(serializeChecked(document))
+      assert.deepEqual(rendered(toCardData(document)), rendered(toCardData(reloaded)))
+      const card = toCardData(reloaded)
+      for (const theme of ['glass', 'minimal', 'noir', 'vercel']) {
+        const { html } = exportHtml(card, resolveTheme(card, theme))
+        assert.match(html, /<!DOCTYPE html>/i)
+        assert.match(html, /<title>[^<]+<\/title>/)
+      }
+    }
+  } finally {
+    await vite.close()
+  }
+})
