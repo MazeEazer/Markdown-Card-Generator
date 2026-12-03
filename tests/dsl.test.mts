@@ -183,6 +183,24 @@ test('смешанные блоки переносятся без потери �
   assert.deepEqual(parseMarkdown(serializeChecked(document)), document)
 })
 
+test('строка текста с вертикальной чертой не становится заголовком таблицы', () => {
+  const markdown = '---\nname: Тест\n---\n## Услуги\nТекст с A | B\n\n| Услуга | Цена |\n| --- | --- |\n| Стрижка | 500 |'
+  const { sections } = parseMarkdown(markdown)
+  assert.deepEqual(sections, [
+    { type: 'text', title: 'Услуги', content: 'Текст с A | B' },
+    { type: 'table', title: '', headers: ['Услуга', 'Цена'], rows: [['Стрижка', '500']] },
+  ])
+})
+
+test('заголовок внутри Markdown-блока кода остаётся текстом', () => {
+  const code = '```md\n## Пример\n| X | Y |\n| --- | --- |\n```'
+  const { sections } = parseMarkdown(`---\nname: Тест\n---\n## Код\n${code}\n\n## После кода\nТекст`)
+  assert.deepEqual(sections, [
+    { type: 'text', title: 'Код', content: code },
+    { type: 'text', title: 'После кода', content: 'Текст' },
+  ])
+})
+
 test('разметка, меняющая структуру, и повреждённые документы отклоняются', () => {
   for (const section of [
     { type: 'text', title: 'Текст', content: 'Начало\n## Другой раздел\nТекст' },

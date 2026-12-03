@@ -10,6 +10,9 @@ const HEADER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
 const HEADING = /^##(?:\s+(.*))?$/
 const OPEN = /^:::\s*([A-Za-z][\w-]*)\s*(.*)$/
 const CLOSE = /^:::\s*$/
+const CODE_FENCE = /^ {0,3}(`{3,})([^`]*)$/
+const TABLE_SEPARATOR = /^(?=[\s:|-]*-)[\s:|-]+$/
+const WRAPPED_ROW = /^\|.*\|$/
 
 function readHeader(source: string): Omit<DocumentJson, 'sections'> {
   const yaml = parseYaml(source)
@@ -43,14 +46,10 @@ function readHeader(source: string): Omit<DocumentJson, 'sections'> {
   return { ...parsed.data, name: parsed.data.name.trim() }
 }
 
-function readTable(lines: string[]): TableData | undefined {
-  const rows = lines.map((line) => line.trim()).filter(Boolean)
-  const separator = (line: string) => line.includes('-') && /^[\s:|-]+$/.test(line)
+function readTable(rows: string[]): TableData {
   const cells = (line: string) => line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
-  if (!rows.length) return undefined
-  if (!rows.some(separator) && rows.filter((line) => /^\|.*\|$/.test(line)).length < 2) return undefined
   const headers = cells(rows[0])
-  const data = rows.slice(1).filter((line) => !separator(line)).map(cells)
+  const data = rows.slice(1).filter((line) => !TABLE_SEPARATOR.test(line)).map(cells)
   if (data.some((row) => row.length > headers.length)) throw new Error('В таблице есть строки с лишними ячейками.')
   return { headers, rows: data.map((row) => headers.map((_, index) => row[index] ?? '')) }
 }
@@ -119,6 +118,8 @@ export function parseMarkdown(markdown: string): DocumentJson {
   const lines = markdown.slice(header[0].length).replace(/\r\n?/g, '\n').split('\n')
   let title = ''
   let text: string[] = []
+  const codeLines = new Set<number>()
+  let codeFenceLength = 0
   let started = false
 
   function append(section: SectionJson) {
@@ -127,12 +128,20 @@ export function parseMarkdown(markdown: string): DocumentJson {
   }
 
   function flush() {
-    const table = readTable(text.filter((line) => line.includes('|')))
-    if (table) {
+    const rows = text.map((line, index) => codeLines.has(index) ? '' : line.trim())
+    let firstRow = rows.findIndex((row, index) => row.includes('|') && TABLE_SEPARATOR.test(rows[index + 1] ?? ''))
+    // Старые ответы модели могли содержать таблицу без строки-разделителя.
+    const hasSeparator = firstRow >= 0
+    if (!hasSeparator) {
+      firstRow = rows.findIndex((row, index) => WRAPPED_ROW.test(row) && WRAPPED_ROW.test(rows[index + 1] ?? ''))
+    }
+    if (firstRow >= 0) {
+      let end = firstRow + 2
+      while (end < rows.length && (hasSeparator ? rows[end].includes('|') : WRAPPED_ROW.test(rows[end]))) end++
+      const table = readTable(rows.slice(firstRow, end))
       // В старых секциях подпись и таблица могли находиться под одним заголовком.
-      const firstRow = text.findIndex((line) => line.includes('|'))
       const before = text.slice(0, firstRow).join('\n').trim()
-      const after = text.slice(firstRow).filter((line) => !line.includes('|')).join('\n').trim()
+      const after = text.slice(end).join('\n').trim()
       if (before) append({ type: 'text', title, content: before })
       append({ type: 'table', title, ...table })
       if (after) append({ type: 'text', title, content: after })
@@ -141,10 +150,20 @@ export function parseMarkdown(markdown: string): DocumentJson {
       if (content) append({ type: 'text', title, content })
     }
     text = []
+    codeLines.clear()
   }
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]
+    const codeFence = line.match(CODE_FENCE)
+    if (codeFenceLength || codeFence) {
+      codeLines.add(text.length)
+      text.push(line)
+      started = true
+      if (!codeFenceLength && codeFence) codeFenceLength = codeFence[1].length
+      else if (codeFence && codeFence[1].length >= codeFenceLength && !codeFence[2].trim()) codeFenceLength = 0
+      continue
+    }
     const heading = line.match(HEADING)
     if (heading) {
       const label = (heading[1] ?? '').trim()

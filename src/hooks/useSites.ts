@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { parseMarkdown } from '../dsl/parser'
 import { supabase } from '../lib/supabase'
 import type { ThemePreference } from '../lib/themePreference'
 
@@ -47,13 +48,14 @@ export function useSites(userId: string) {
   }
 
   async function saveSite(id: string, markdown: string, theme: ThemePreference) {
+    const { name } = parseMarkdown(markdown)
     const { data, error } = await supabase
       .from('sites')
-      .update({ markdown, theme, updated_at: new Date().toISOString() })
+      .update({ name, markdown, theme, updated_at: new Date().toISOString() })
       .eq('id', id)
       .eq('user_id', userId)
-      .select('markdown, theme, updated_at')
-      .single<Pick<Site, 'markdown' | 'theme' | 'updated_at'>>()
+      .select('name, markdown, theme, updated_at')
+      .single<Pick<Site, 'name' | 'markdown' | 'theme' | 'updated_at'>>()
 
     if (data) {
       setSites((previous) => previous
