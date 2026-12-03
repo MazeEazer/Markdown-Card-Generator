@@ -9,9 +9,10 @@ import { validateSection } from '../dsl/validate'
 import { sectionSchema, type SectionJson } from '../dsl/schema/document'
 import type { HoursRow } from '../types/card'
 
-export const input = 'w-full rounded border border-zinc-300 dark:border-zinc-700 bg-transparent px-2 py-1.5'
-export const button = 'rounded border border-zinc-300 dark:border-zinc-700 px-2 py-1 hover:bg-zinc-200 dark:hover:bg-zinc-800 disabled:opacity-40'
-const days = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
+export const input = 'mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:scheme-dark'
+export const button = 'rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 disabled:opacity-40'
+export const applyButton = 'rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700'
+const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 type Fields = Record<string, string>
 const sectionNames = { text: 'Текст', table: 'Таблица', ...Object.fromEntries(BLOCK_NAMES.map((key) => [key, BLOCKS[key].label])) } as Record<SectionJson['type'], string>
@@ -51,7 +52,7 @@ function SchemaFields({ schema, values, change, validate }: { schema: z.ZodObjec
       (!field.safeParse(value.trim()).success ? `Проверьте значение. Пример: ${String(example ?? label)}` : null))
     return <div key={key} className="text-sm">
       {key === 'price' ? <><div>Цена</div><PriceInput value={value} change={set} /></> : <label>
-        <span className="block mb-1">{label}</span>
+        <span className="block font-medium">{label}</span>
         {options ? <select {...props}><option value="">—</option>{options.map((option) => <option key={option}>{option}</option>)}</select>
           : ['description', 'content', 'text'].includes(key) ? <textarea {...props} rows={2} />
           : <input {...props} type={key === 'email' ? 'email' : ['phone', 'whatsapp'].includes(key) ? 'tel' : 'text'} placeholder={String(example ?? '')} />}
@@ -63,7 +64,7 @@ function SchemaFields({ schema, values, change, validate }: { schema: z.ZodObjec
 
 function ItemFields({ schema, items, change, label }: { schema: z.ZodObject; items: Fields[]; change: (items: Fields[]) => void; label: string }) {
   return <div className="space-y-2">
-    {items.map((item, index) => <fieldset key={index} className="rounded border border-zinc-300 dark:border-zinc-700 p-3">
+    {items.map((item, index) => <fieldset key={index} className="min-w-0 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
       <legend>{label} {index + 1}</legend>
       <SchemaFields schema={schema} values={item} change={(next) => change(items.map((entry, i) => i === index ? next : entry))} />
       <button type="button" className={button + ' mt-2'} onClick={() => change(items.filter((_, i) => i !== index))}>Удалить</button>
@@ -76,11 +77,14 @@ function HoursFields({ rows, change }: { rows: HoursRow[]; change: (rows: HoursR
   return <div className="space-y-2">
     {rows.map((row, index) => {
       const set = (patch: Partial<HoursRow>) => change(rows.map((entry, i) => i === index ? { ...row, ...patch } : entry))
-      return <fieldset key={index} className="rounded border p-2 space-y-2">
+      return <fieldset key={index} className="min-w-0 space-y-2 rounded-lg border border-zinc-200 p-2.5 dark:border-zinc-700">
         <legend>Расписание {index + 1}</legend>
-        <div className="flex flex-wrap gap-2">{days.map((day, i) => <label key={day}>
-          <input type="checkbox" checked={row.days.includes(i)} onChange={(e) => set({ days: e.target.checked ? [...row.days, i].sort() : row.days.filter((n) => n !== i) })} /> {day}
-        </label>)}</div>
+        <div className="flex flex-wrap gap-1">{days.map((day, i) => {
+          const selected = row.days.includes(i)
+          return <button key={day} type="button" aria-pressed={selected}
+            className="size-8 rounded-md border border-zinc-300 text-xs font-medium hover:bg-zinc-100 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white dark:border-zinc-700 dark:hover:bg-zinc-800 dark:aria-pressed:border-indigo-500 dark:aria-pressed:bg-indigo-600"
+            onClick={() => set({ days: selected ? row.days.filter((n) => n !== i) : [...row.days, i].sort() })}>{day}</button>
+        })}</div>
         <select aria-label="Режим работы" className={input} value={row.closed ? 'closed' : row.allDay ? 'allDay' : 'interval'} onChange={(e) => set({ closed: e.target.value === 'closed', allDay: e.target.value === 'allDay' })}>
           <option value="interval">Часы работы</option><option value="closed">Выходной</option><option value="allDay">Круглосуточно</option>
         </select>
@@ -176,7 +180,7 @@ function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['
     {block?.item && (type === 'map' ? <SchemaFields schema={block.item} values={fields} change={setFields} /> :
       <ItemFields schema={block.item} items={items} change={setItems} label={String(block.item.meta()?.description ?? 'Элемент')} />)}
     {error && <p role="alert" className="text-red-600">{error}</p>}
-    <button type="submit" className={button}>Применить</button>{' '}
+    <button type="submit" className={applyButton}>Применить</button>{' '}
     <button type="button" className={button} onClick={onClose}>Отмена</button>
   </form>
 }
