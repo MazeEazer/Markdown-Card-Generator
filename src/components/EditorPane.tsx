@@ -7,30 +7,36 @@ import type { CardData } from '../types/card'
 import { MAX_LINK, telegramUsernameProblem, usernameFromLink } from '../dsl/contacts'
 import { parseRussianPhone } from '../dsl/phone'
 import { compressImage } from '../lib/imageCompress'
-import { matchesSection } from '../dsl/serialize'
+import { UNTITLED_SECTION_TITLE } from '../dsl/parser'
+import { matchesSection, oneLine, sectionBody } from '../dsl/serialize'
 import { buildSection } from '../dsl/sections'
 import { parseCardMarkdown } from '../lib/parser'
 import { AddBlockDialog, button, HeaderFields, input } from './AddBlockDialog'
 
 type Parsed = ReturnType<typeof parseCardMarkdown>
-const untitled = '## <!-- md-card -->'
+const untitled = `## ${UNTITLED_SECTION_TITLE}`
+const heading = /^##(?:[^\S\n][^\n]*)?\n/
+
+function visibleBlock(section: SectionNode) {
+  const { type } = buildSection(section)
+  const name = type === 'code-block' ? 'code' : type === 'card-grid' ? 'cards' : type
+  return section.blocks.find((block) => block.name === name)
+}
 
 function sectionValues(section: SectionNode): SectionJson | undefined {
   const { title } = section
-  const [block] = section.blocks
+  const block = visibleBlock(section)
   if (!block) {
+    if (section.blocks.length) return undefined
     if (!section.table) return { type: 'text', title, content: section.content }
     if (section.content.split('\n').some((line) => line.trim() && !line.includes('|'))) return undefined
     return { type: 'table', title, ...section.table }
   }
   const lines = block.lines.map(({ text }) => text)
-  const blockMarkup = [block.attrs ? `:::${block.name} ${block.attrs}` : `:::${block.name}`, ...lines, ':::'].join('\n')
-  // Смешанные старые секции сохраняются целиком при перемещении.
-  if (section.blocks.length !== 1 || section.content !== blockMarkup || !Object.hasOwn(BLOCKS, block.name)) return undefined
   const type = block.name as BlockName
   if (type === 'code') return { type, title, code: lines.join('\n'), lang: block.attrs.match(/lang\s*=\s*["']?([\w#+-]+)/i)?.[1] }
   if (type === 'hours') return block.hours?.every(({ result }) => result.ok) ? { type, title, lines: lines.filter((line) => line.trim()) } : undefined
-  if (type === 'contacts') return { type, title }
+  if (type === 'contacts') return lines.some((line) => line.trim()) ? undefined : { type, title }
   const shape = BLOCKS[type].item.shape
   if (block.items.some(({ fields, stray }) => stray.length || fields.some(({ key }) => !Object.hasOwn(shape, key)))) return undefined
   const items = block.items.map(({ fields }) => Object.fromEntries(fields.map(({ key, value }) => [key, value])))
@@ -120,10 +126,14 @@ export function EditorPane({ value, parsed, onChange }: { value: string; parsed:
   const [copyError, setCopyError] = useState(false)
   const { ast, data, error } = parsed
   const sections = ast?.sections ?? []
+  function rawSection(section: SectionNode, index: number) {
+    return value.slice(section.from, sections[index + 1]?.from).trimEnd()
+  }
+
   const parts = sections.map((section, index) => {
-    const raw = value.slice(section.from, sections[index + 1]?.from).trimEnd()
+    const raw = rawSection(section, index)
     if (section.title || raw.startsWith(untitled)) return raw
-    return `${untitled}\n${raw.replace(/^##[^\S\n]*\n/, '')}`
+    return `${untitled}\n${raw.replace(heading, '')}`
   })
 
   function replace(next: string[], edit?: { index: number; section: SectionJson }) {
@@ -136,6 +146,23 @@ export function EditorPane({ value, parsed, onChange }: { value: string; parsed:
     }
     onChange(markdown)
     setEditing(null)
+  }
+
+  function saveSection(section: SectionJson, index = sections.length) {
+    const original = sections[index]
+    const block = original && visibleBlock(original)
+    let body = sectionBody(section)
+    if (block?.closeRange) {
+      // Меняем только блок, который отображается, сохраняя текст и соседние блоки старого документа.
+      const raw = rawSection(original, index)
+      const from = block.openRange.from - original.from
+      const to = block.closeRange.to - original.from
+      body = raw.slice(0, from).replace(heading, '') + body + raw.slice(to)
+    }
+    const markup = `## ${oneLine(section.title) || UNTITLED_SECTION_TITLE}\n${body}`
+    const next = [...parts]
+    next[index] = markup
+    return replace(next, { index, section })
   }
 
   return <div className="h-full overflow-auto p-4 space-y-4">
@@ -178,11 +205,10 @@ export function EditorPane({ value, parsed, onChange }: { value: string; parsed:
               if (window.confirm('Удалить раздел?')) replace(parts.filter((_, i) => i !== index))
             }}>Удалить</button>
           </div>
-          {initial && editing === index && <AddBlockDialog initial={initial} onClose={() => setEditing(null)} onSave={(markup, section) =>
-            replace(parts.map((part, i) => i === index ? markup : part), { index, section })} />}
+          {initial && editing === index && <AddBlockDialog initial={initial} onClose={() => setEditing(null)} onSave={(section) => saveSection(section, index)} />}
         </div>
       })}
-      {editing === 'new' && <AddBlockDialog onClose={() => setEditing(null)} onSave={(markup, section) => replace([...parts, markup], { index: parts.length, section })} />}
+      {editing === 'new' && <AddBlockDialog onClose={() => setEditing(null)} onSave={(section) => saveSection(section)} />}
     </>}
   </div>
 }

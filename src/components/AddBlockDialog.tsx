@@ -6,7 +6,6 @@ import { enumOptions, unwrap } from '../dsl/schema/fields'
 import { formatHoursLine, parseHoursLine } from '../dsl/hours'
 import { isValidPrice, parsePrice } from '../dsl/price'
 import { parseRating } from '../dsl/rating'
-import { oneLine, sectionBody } from '../dsl/serialize'
 import { sectionSchema, type SectionJson } from '../dsl/schema/document'
 import type { HoursRow } from '../types/card'
 
@@ -126,7 +125,7 @@ export function HeaderFields({ values, contacts, links, change, validate }: { va
   </>
 }
 
-export function AddBlockDialog({ initial, onSave, onClose }: { initial?: SectionJson; onSave: (markup: string, section: SectionJson) => string | undefined; onClose: () => void }) {
+export function AddBlockDialog({ initial, onSave, onClose }: { initial?: SectionJson; onSave: (section: SectionJson) => string | undefined; onClose: () => void }) {
   const [type, setType] = useState<SectionJson['type']>(initial?.type ?? 'text')
   return <div className="space-y-3">
     {!initial && <label>Тип раздела<select className={input} value={type} onChange={(e) => setType(e.target.value as SectionJson['type'])}>
@@ -136,7 +135,7 @@ export function AddBlockDialog({ initial, onSave, onClose }: { initial?: Section
   </div>
 }
 
-function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['type']; initial?: SectionJson; onSave: (markup: string, section: SectionJson) => string | undefined; onClose: () => void }) {
+function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['type']; initial?: SectionJson; onSave: (section: SectionJson) => string | undefined; onClose: () => void }) {
   const [title, setTitle] = useState(initial?.title ?? sectionNames[type])
   const [text, setText] = useState(initial?.type === 'text' ? initial.content : initial?.type === 'code' ? initial.code : '')
   const [fields, setFields] = useState<Fields>(initial?.type === 'map' && initial.address ? { address: initial.address } : initial?.type === 'code' && initial.lang ? { lang: initial.lang } : {})
@@ -183,7 +182,7 @@ function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['
       setError('Проверьте значения полей раздела.')
       return
     }
-    setError(onSave(`## ${oneLine(title) || '<!-- md-card -->'}\n${sectionBody(section.data)}`, section.data) ?? '')
+    setError(onSave(section.data) ?? '')
   }
 
   return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save() }}>

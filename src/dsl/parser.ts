@@ -11,6 +11,7 @@ import type { Range } from './types.ts'
 const SECTION_DIVIDER = '***'
 
 /** Заголовок секции: `## Название`, `## ` или `##` (без названия). */
+export const UNTITLED_SECTION_TITLE = '<!-- md-card -->'
 const SECTION_HEADING = /^##(?:\s+(.*))?$/
 
 export const FENCE_OPEN = /^:::\s*([A-Za-z][\w-]*)\s*(.*)$/
@@ -157,7 +158,7 @@ function parseSections(text: string, bodyFrom: number, invalidHeadings: Range[])
     const heading = value.match(SECTION_HEADING)
     if (heading) {
       const label = (heading[1] ?? '').trim()
-      const untitled = label === '<!-- md-card -->'
+      const untitled = label === UNTITLED_SECTION_TITLE
       const title = untitled ? '' : label
       if (title || untitled || !section) {
         flush()
