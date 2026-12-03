@@ -99,8 +99,6 @@ function parseInput(body: unknown): Input {
   }
 }
 
-/** Версия обработки ответа — одна на весь экземпляр функции: код не меняется между запросами. */
-
 export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
   return async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })

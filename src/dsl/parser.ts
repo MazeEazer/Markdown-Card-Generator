@@ -102,7 +102,12 @@ function readBlock(type: BlockName, title: string, attrs: string, lines: string[
       delete item.link
     }
   }
-  const parsed = sectionSchema.safeParse(type === 'map' ? { type, title, ...items[0] } : { type, title, items })
+  if (type === 'map') {
+    const address = BLOCKS.map.item.safeParse(items[0] ?? {})
+    if (!address.success) throw new Error(`Проверьте данные в разделе «${title || type}».`)
+    return { type, title, ...address.data }
+  }
+  const parsed = sectionSchema.safeParse({ type, title, items })
   if (!parsed.success) throw new Error(`Проверьте данные в разделе «${title || type}».`)
   return parsed.data
 }

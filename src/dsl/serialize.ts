@@ -7,7 +7,7 @@ import { BLOCKS } from './schema/blocks.ts'
 import type { DocumentJson, SectionJson } from './schema/document.ts'
 import { contactsSchema, frontmatterSchema } from './schema/frontmatter.ts'
 
-export function oneLine(value: string): string {
+function oneLine(value: string): string {
   return value.replace(/\s*\r?\n\s*/g, ' ').trim()
 }
 

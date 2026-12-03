@@ -37,7 +37,7 @@ function PriceInput({ value, change }: { value: string; change: (value: string) 
   </div>
 }
 
-export function SchemaFields({ schema, values, change, validate }: { schema: z.ZodObject; values: Fields; change: (values: Fields) => void; validate?: (key: string, value: string) => string | null }) {
+function SchemaFields({ schema, values, change, validate }: { schema: z.ZodObject; values: Fields; change: (values: Fields) => void; validate?: (key: string, value: string) => string | null }) {
   return <div className="space-y-2">{Object.entries(schema.shape as Record<string, z.ZodType>).map(([key, field]) => {
     const meta = unwrap(field).meta()
     if (meta?.deprecated || unwrap(field) instanceof z.ZodObject || unwrap(field) instanceof z.ZodArray) return null
@@ -61,7 +61,7 @@ export function SchemaFields({ schema, values, change, validate }: { schema: z.Z
   })}</div>
 }
 
-export function ItemFields({ schema, items, change, label }: { schema: z.ZodObject; items: Fields[]; change: (items: Fields[]) => void; label: string }) {
+function ItemFields({ schema, items, change, label }: { schema: z.ZodObject; items: Fields[]; change: (items: Fields[]) => void; label: string }) {
   return <div className="space-y-2">
     {items.map((item, index) => <fieldset key={index} className="rounded border border-zinc-300 dark:border-zinc-700 p-3">
       <legend>{label} {index + 1}</legend>

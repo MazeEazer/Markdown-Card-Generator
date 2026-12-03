@@ -8,7 +8,6 @@ export interface Phone {
   display: string
 }
 
-export const PHONE_DISPLAY = /^\+7 \d{3} \d{3}-\d{2}-\d{2}$/
 
 /**
  * Разбирает российский номер в любой привычной записи: «8-999-123-45-67», «+7 (999) 1234567»,

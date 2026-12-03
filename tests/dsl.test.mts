@@ -103,6 +103,9 @@ test('регрессия относительно cba3ec3 и 846090f на арх
         if (migratedPrimary[run.name]) expected.contacts.primary = migratedPrimary[run.name]
         assert.deepEqual(rendered(toCardData(document)), expected, label)
         assert.deepEqual(rendered(toCardData(parseMarkdown(serializeChecked(document)))), expected, label)
+        const edited = { ...document, name: `${document.name} — тест` }
+        const reopened = toCardData(parseMarkdown(serializeChecked(edited)))
+        assert.deepEqual(rendered(reopened), { ...expected, name: edited.name }, label)
       }
       for (const output of ['', '{', '{}', '[]', '{"name":"X","sections":[{"type":"unknown"}]}']) {
         assert.deepEqual(responseSummary(processResponse(output, 'Тест')), responseSummary(previous.processResponse(output, 'Тест')))
@@ -178,6 +181,14 @@ test('разметка, меняющая структуру, и повреждё
     '---\nname: Тест\n---\n:::code\nнезакрытый блок',
     '---\nname: Тест\n---\n:::services\ntitle: А\ntitle: Б\n:::\n',
   ]) assert.throws(() => parseMarkdown(markdown))
+})
+
+test('поля внутри карты не подменяют заголовок и тип секции', () => {
+  const header = '---\nname: Тест\n---\n## Адрес\n:::map\n'
+  assert.throws(() => parseMarkdown(header + 'title: Подмена\n:::\n'))
+  assert.throws(() => parseMarkdown(header + 'type: text\ncontent: Подмена\n:::\n'))
+  assert.deepEqual(parseMarkdown(header + 'address: ул. Ленина, 10\n:::\n').sections,
+    [{ title: 'Адрес', type: 'map', address: 'ул. Ленина, 10' }])
 })
 
 test('общие правила сообщают о неверных контактах, ценах и расписании', () => {
