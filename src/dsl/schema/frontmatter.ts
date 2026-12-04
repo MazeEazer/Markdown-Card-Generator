@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { textField } from './fields.ts'
 import { iconSchema } from './icons.ts'
+
+export const textField = (description: string, example: string) => z.string().meta({ description, examples: [example] })
 
 // Поля шапки документа (YAML между строками ---). Описания идут в подсказки редактора и в промпт для нейросети.
 

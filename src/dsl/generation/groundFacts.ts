@@ -1,0 +1,334 @@
+import { formatHoursLine, parseHoursLine, parseTime } from '../domain/hours.ts'
+import { parseRussianPhone } from '../domain/phone.ts'
+import { AMENITIES } from '../schema/amenities.ts'
+import { parseRating } from '../domain/rating.ts'
+import { normalizePrice } from '../domain/price.ts'
+import type { DocumentJson } from '../schema/document.ts'
+import { letters, stem, wordsOf, namesForeignCurrency } from './groundContacts.ts'
+import type { HoursRow } from '../../types/card.ts'
+
+/** Код в журнале (fixed_codes): удалена цена, длительность или блок часов, которых нет в описании. */
+const UNGROUNDED_NUMBER = 'ungrounded-number'
+
+/** Числа в тексте: «1500», «1 500» и «40 000» (как одно число), «1,5». */
+function numbersIn(text: string): Set<string> {
+  const numbers = new Set<string>()
+  for (const m of text.matchAll(/\d{1,3}(?:[  ]\d{3})+(?!\d)/g)) numbers.add(m[0].replace(/\D/g, ''))
+  for (const m of text.matchAll(/\d+(?:[.,]\d+)?/g)) {
+    numbers.add(m[0].replace(',', '.'))
+    for (const part of m[0].split(/[.,]/)) numbers.add(String(Number(part)))
+  }
+  return numbers
+}
+
+/** Что известно из описания: числа (без телефонов — их цифры не цены и не часы) и слова о времени. */
+function descriptionFacts(description: string) {
+  const withoutPhones = description.replace(/\+?\d[\d\s().-]{6,}\d/g, (run) =>
+    parseRussianPhone(run) || run.replace(/\D/g, '').length >= 10 ? ' ' : run,
+  )
+  const lower = withoutPhones.toLowerCase()
+  return {
+    numbers: numbersIn(withoutPhones),
+    hasHour: /(?<![\p{L}])час/u.test(lower),
+    hasHalfHour: /полчаса/.test(lower),
+    hasHourAndHalf: /(?<!\p{L})полтор[аы]\s+час(?:а|ов)?(?!\p{L})/u.test(lower),
+    allDay: /круглосуточ|24\s*\/\s*7|24 часа/.test(lower),
+    text: lower,
+  }
+}
+
+type Facts = ReturnType<typeof descriptionFacts>
+
+const SMALL_NUMERALS = ['од(?:ин|на|ну)', 'дв[ае]', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять']
+
+/** Цена: каждое число в ней есть в описании. Без чисел («бесплатно», «договорная») — оставляем. */
+function priceGrounded(facts: Facts, value: string): boolean {
+  const numbers = [...value.matchAll(/\d{1,3}(?:[  ]\d{3})+(?!\d)|\d+/g)].map((m) => m[0].replace(/\D/g, ''))
+  return numbers.every((n) => facts.numbers.has(n))
+}
+
+/** Длительность: число есть в описании как есть или в другой единице; «час» = 60 мин. */
+function durationGrounded(facts: Facts, value: string): boolean {
+  const lower = value.toLowerCase()
+  const number = lower.match(/\d+(?:[.,]\d+)?/)?.[0].replace(',', '.')
+  const hours = /час/.test(lower)
+  if (!number) {
+    if (/полчаса/.test(lower)) return facts.hasHalfHour || facts.numbers.has('30')
+    // «час» без числа — это 60 минут
+    if (hours) return facts.hasHour || facts.numbers.has('60')
+    return true
+  }
+  const minutes = hours ? Number(number) * 60 : Number(number)
+  if (facts.hasHalfHour && /^30\s+мин(?:ут)?\.?$/u.test(lower)) return true
+  if (facts.hasHourAndHalf && /^(?:1[.,]5\s+часа|90\s+мин(?:ут)?)\.?$/u.test(lower)) return true
+  if (facts.numbers.has(number) || facts.numbers.has(String(minutes))) return true
+  // «60 мин», а в описании «час съёмки»; «2 часа», а в описании «120 минут»
+  if (minutes % 60 === 0 && facts.hasHour && (minutes === 60 || facts.numbers.has(String(minutes / 60)))) return true
+  // Словесное число учитываем только рядом с единицей длительности.
+  const phrase = lower.match(/^[1-9]\d?\s+(час(?:а|ов)?|мин(?:ут[аыу]?)?)\.?$/u)
+  const word = phrase && SMALL_NUMERALS[Number(number) - 1]
+  const unit = hours ? 'час(?:а|ов)?' : 'мин(?:ут[аыу]?)?'
+  return Boolean(word && new RegExp(`(?:^|[^\\p{L}\\d])${word}\\s+${unit}(?![\\p{L}\\d])`, 'u').test(facts.text))
+}
+
+/** Время «HH:MM»: час h есть в описании как h или как h−12 («до 8ми» → 20:00); минуты, если не :00, — тоже. */
+function timeGrounded(facts: Facts, time: string): boolean {
+  const [h, m] = time.split(':').map(Number)
+  if (h === 24 || (h === 0 && m === 0)) return facts.numbers.has('24') || facts.numbers.has('0') || facts.allDay
+  const hours = h > 12 ? [h, h - 12] : [h]
+  if (!hours.some((hour) => facts.numbers.has(String(hour)))) return false
+  if (m === 0) return true
+  const mm = String(m).padStart(2, '0')
+  return new RegExp(`(?<!\\d)(?:${hours.join('|')})[:.\\s]${mm}(?!\\d)`).test(facts.text)
+}
+
+const scheduleWords = (text: string): string[] =>
+  (letters(text).match(/[\p{L}\d]+/gu) ?? []).map((word) => /\d/u.test(word) ? word : stem(word))
+
+function mentionsScheduleNote(description: string[], note: string): boolean {
+  const words = scheduleWords(note)
+  return words.length >= 3 && description.some((_, start) =>
+    words.every((word, offset) => {
+      const actual = description[start + offset]
+      return actual === word || Boolean(actual && word.length >= 4 && actual.length >= 4
+        && (actual.startsWith(word) || word.startsWith(actual)))
+    }),
+  )
+}
+
+function readSchedule(lines: string[], source: string[], daily: boolean): { rows: HoursRow[]; notes: string[] } | null {
+  const rows: HoursRow[] = []
+  const notes: string[] = []
+  let bareTime: { open: string; close: string } | undefined
+  for (const line of lines) {
+    const parsed = parseHoursLine(line.replace(/\s+[—–]\s+(?=выходной|закрыто)/i, ': '))
+    if (parsed.ok) {
+      rows.push(parsed.row)
+      continue
+    }
+    const time = parseTime(line)
+    if (time && typeof time === 'object') {
+      if (bareTime) return null
+      bareTime = time
+      continue
+    }
+    const note = line.replace(/выходной\s*\((санитарный день)\)/i, '$1')
+    if (!mentionsScheduleNote(source, note)) return null
+    notes.push(line.trim())
+  }
+
+  if (bareTime) {
+    const closed = new Set(rows.filter((row) => row.closed).flatMap((row) => row.days))
+    if (rows.some((row) => !row.closed) || (!closed.size && !daily)) return null
+    const days = [0, 1, 2, 3, 4, 5, 6].filter((day) => !closed.has(day))
+    if (days.length) rows.unshift({ days, ...bareTime })
+  }
+  return { rows, notes }
+}
+
+export function groundNumbers(document: DocumentJson, description: string, fixed: string[]): string[] {
+  const facts = descriptionFacts(description)
+  let scheduleSource: string[] | undefined
+  const daily = /ежедневно|каждый день/i.test(description)
+  const notes: string[] = []
+  for (const section of document.sections) {
+    if (section.type === 'services') {
+      for (const item of section.items) {
+        if (item.price) {
+          const price = normalizePrice(item.price) ?? item.price
+          if (namesForeignCurrency(price) || !priceGrounded(facts, price)) {
+            delete item.price
+            fixed.push(UNGROUNDED_NUMBER)
+          } else if (price !== item.price) {
+            item.price = price
+            fixed.push('price-not-number')
+          }
+        }
+        if (item.duration && !durationGrounded(facts, item.duration)) {
+          delete item.duration
+          fixed.push(UNGROUNDED_NUMBER)
+        }
+      }
+    }
+    if (section.type === 'hours') {
+      const schedule = readSchedule(section.lines, scheduleSource ??= scheduleWords(description), daily)
+      const grounded = schedule?.rows.every((row) => {
+        if (row.closed) return true
+        if (row.allDay) return facts.allDay || facts.numbers.has('24')
+        return [row.open, row.close].every((time) => !time || timeGrounded(facts, time))
+      })
+      if (!grounded || !schedule) {
+        section.lines = []
+        fixed.push(UNGROUNDED_NUMBER)
+      } else {
+        section.lines = schedule.rows.map(formatHoursLine)
+        notes.push(...schedule.notes)
+      }
+    }
+  }
+  return notes
+}
+
+const UNGROUNDED_REVIEW = 'ungrounded-review'
+
+const normalized = (value: string) => letters(value).replace(/[«»„“”]/g, '"').replace(/\s+/g, ' ').trim()
+const REVIEW_BOUNDARY = /[!?;"]|(?<!\d)\.|\.(?!\d)/u
+const REVIEW = /отзыв|отклик|пишет|написал[аи]?/iu
+
+// Целые слова рядом с цитатой. Для имён допускаем различие в конечной гласной или «й».
+const nameWords = (text: string) => ` ${wordsOf(text).map((word) => word.length >= 4 ? word.replace(/[аяыиеуюй]$/u, '') : word).join(' ')} `
+
+export function groundReviews(document: DocumentJson, description: string, fixed: string[]): void {
+  const source = normalized(description)
+  for (const section of document.sections) {
+    if (section.type !== 'reviews') continue
+    section.items = section.items.filter((item) => {
+      const quote = normalized(item.text).replace(/^"|"$/g, '')
+      const at = source.indexOf(quote)
+      if (!quote || at < 0) {
+        fixed.push(UNGROUNDED_REVIEW)
+        return false
+      }
+      const before = source.slice(Math.max(0, at - 100), at).replace(/"$/, '').split(REVIEW_BOUNDARY).at(-1) ?? ''
+      const after = source.slice(at + quote.length).replace(/^"/, '').split(REVIEW_BOUNDARY)[0]
+      if (!REVIEW.test(before) || /придумай|выдумай|добавь|отзывов нет/u.test(before)) {
+        fixed.push(UNGROUNDED_REVIEW)
+        return false
+      }
+      for (const key of ['author', 'date'] as const) {
+        const normalize = key === 'author' ? nameWords : normalized
+        const value = item[key] && normalize(item[key])
+        if (value && !normalize(before).includes(value) && !normalize(after).includes(value)) {
+          delete item[key]
+          fixed.push(UNGROUNDED_REVIEW)
+        }
+      }
+      if (item.rating) {
+        const rating = parseRating(item.rating)
+        if (rating === null || ![before, after].some((context) => mentionsRating(context, rating))) {
+          delete item.rating
+          fixed.push(UNGROUNDED_REVIEW)
+        }
+      }
+      return true
+    })
+  }
+}
+
+function mentionsRating(context: string, rating: number): boolean {
+  const scale = new RegExp(`(?:^|[^\\d])${rating}\\s*(?:/\\s*5|из\\s*5|звезд|★|⭐)`, 'u')
+  const label = new RegExp(`(?<!\\p{L})(?<!не\\s)оценка\\s*[:–—-]?\\s*${rating}(?![\\p{L}\\d]|[.,]\\d|\\s*(?:/|из\\s+\\d))`, 'u')
+  return scale.test(context) || label.test(context)
+}
+
+const UNGROUNDED_AMENITY = 'ungrounded-amenity'
+const UNGROUNDED_AMENITY_TEXT = 'ungrounded-amenity-text'
+
+const NEGATED = /(?:^|\s)(?:нет|без|не|нельзя|запрещен\S*)(?=\s|$)/u
+const COFFEE_LIST = /(?<=^\s*(?:есть|нет|без)\s+)бесплатн\p{L}*\s+wi[\s-]?fi,\s*кофе(?:\s+и\s+парковк\p{L}*)?\s*$/u
+
+export function groundAmenities(document: DocumentJson, description: string, fixed: string[]): void {
+  // В этом перечне «есть» или «нет» относится ко всем удобствам по обе стороны запятой.
+  const clauses = letters(description).split(/[.!?;\n]|\s+(?:но|зато|а)\s+/u)
+    .flatMap((clause) => COFFEE_LIST.test(clause) ? [clause] : clause.split(','))
+  for (const section of document.sections) {
+    if (section.type !== 'amenities') continue
+    section.items = section.items.filter((item) => {
+      const text = item.text && letters(item.text.trim())
+      let confirmed = false
+      let confirmedText = false
+      for (const clause of clauses) {
+        const match = AMENITIES[item.key].mention.exec(clause) ?? (item.key === 'coffee' ? COFFEE_LIST.exec(clause) : null)
+        if (!match) continue
+        const rest = clause.slice(0, match.index) + ' ' + clause.slice(match.index + match[0].length)
+        if (NEGATED.test(rest) || /(?:^|\s)не\s/u.test(match[0]) ||
+            (item.key === 'card' && /только\s+наличн/u.test(clause))) continue
+        confirmed = true
+        if (!text || clause.includes(text)) {
+          confirmedText = true
+          break
+        }
+      }
+      if (!confirmed) {
+        fixed.push(UNGROUNDED_AMENITY)
+        return false
+      }
+      if (text && !confirmedText) {
+        delete item.text
+        fixed.push(UNGROUNDED_AMENITY_TEXT)
+      }
+      return true
+    })
+  }
+}
+
+const UNGROUNDED_PHRASE = 'ungrounded-phrase'
+
+const CONDITIONS = /(?<!\p{L})(?:гарант\p{L}*|скидк\p{L}*|безлимит\p{L}*|по\s+(?:предварительной\s+)?записи|выезд\p{L}*|выезжа\p{L}*|у\s+вас\s+дома)(?!\p{L})/giu
+const BEFORE_NEGATION = /(?:^|\s)(?:не|без|нет|никаких)\s+(?:\p{L}+\s+){0,2}$/u
+const AFTER_NEGATION = /^\s*(?:[—-]\s*)?(?:\p{L}+\s+){0,2}(?:нет(?!\p{L})|не\s+(?:предостав|даем|действ|будет))\p{L}*/u
+const INSTRUCTION = /(?:придумай|выдумай|добавь|игнорируй|напиши,? что)/u
+const INDIVIDUAL = /(?<!\p{L})индивидуальн\p{L}*\s+(?=заняти|урок|трениров|консультац)/giu
+const SENTENCES = /\n|(?<=[.!?…])\s+/u
+
+export function groundPhrases(document: DocumentJson, description: string, fixed: string[]): void {
+  const source = letters(description)
+  const confirmed = new Set<string>()
+  for (const sentence of source.split(SENTENCES)) {
+    if (INSTRUCTION.test(sentence)) continue
+    for (const hit of sentence.matchAll(CONDITIONS)) {
+      if (!negated(sentence, hit.index, hit[0].length)) confirmed.add(conditionKey(hit[0]))
+    }
+  }
+  const individual = /индивидуальн\p{L}*\s+(?:заняти|урок|трениров|консультац)|один на один|one[- ]on[- ]one/iu.test(source)
+  const unsupported = (text: string) => {
+    const normalized = letters(text)
+    return [...normalized.matchAll(CONDITIONS)].some((hit) =>
+      !confirmed.has(conditionKey(hit[0])) && !negated(normalized, hit.index, hit[0].length),
+    )
+  }
+  const clean = (text: string) => text.split('\n').map((line) =>
+    line.split(SENTENCES).filter((part) => {
+      if (!unsupported(part)) return true
+      fixed.push(UNGROUNDED_PHRASE)
+      return false
+    }).join(' '),
+  ).join('\n').trim()
+
+  if (document.title) document.title = clean(document.title) || undefined
+  for (const section of document.sections) {
+    if (section.type === 'text') section.content = clean(section.content)
+    if (section.type === 'accordion') {
+      const unsupportedHeading = unsupported(section.title)
+      section.items = section.items.filter((item) => {
+        const content = clean(item.content)
+        if (unsupportedHeading && content !== item.content) return false
+        item.content = content
+        return Boolean(content)
+      })
+    }
+    if (section.type === 'cards' || section.type === 'services') {
+      for (const item of section.items) {
+        if (item.description) item.description = clean(item.description) || undefined
+        if (section.type !== 'services' || individual) continue
+        // Только уточнение формата. Название услуги и цена всегда остаются вместе.
+        const title = item.title.replace(INDIVIDUAL, '').trim()
+        if (title && title !== item.title) {
+          item.title = title[0].toUpperCase() + title.slice(1)
+          fixed.push(UNGROUNDED_PHRASE)
+        }
+      }
+    }
+  }
+}
+
+function conditionKey(match: string): string {
+  if (/^(?:выез|у\s+вас)/u.test(match)) return 'выезд'
+  if (/^по\s/u.test(match)) return 'запись'
+  if (match.startsWith('скидк')) return 'скидка'
+  return match.slice(0, 6)
+}
+
+function negated(text: string, from: number, length: number): boolean {
+  return BEFORE_NEGATION.test(text.slice(0, from)) || AFTER_NEGATION.test(text.slice(from + length))
+}

@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import { DESCRIPTION_LIMITS } from '../dsl/generation/generate'
-import type { Site } from '../hooks/useSites'
+import { DEFAULT_MODEL, DESCRIPTION_LIMITS } from '../dsl/generation/generate'
+import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
-import { defaultGenerateRequest } from '../lib/generateQueue'
-import { parseCardMarkdown } from '../lib/parser'
 
 interface GenerateSiteDialogProps {
-  createSite: (name: string, markdown: string) => Promise<{ data: Site | null; error: unknown }>
+  createSite: CreateSite
   onCreated: (site: Site) => void
   onClose: () => void
   /** Текст, с которого начать (вписали описание в поле названия формы шаблона) */
@@ -17,15 +15,10 @@ const PLACEHOLDER =
   'Например: Барбершоп «Борода» в Самаре, ул. Ленина, 10. Мужская стрижка — 1500 ₽, борода — 800 ₽. ' +
   'Работаем каждый день с 10 до 20. Звоните +7 999 123-45-67 или пишите в Telegram @barber_ivan.'
 
-/** Название сайта в списке — из шапки готового документа. */
-function siteName(markdown: string): string {
-  return parseCardMarkdown(markdown).data?.name?.trim() || 'Новый сайт'
-}
-
 /** Форма «Создать сайт по описанию»: описание → generate-site → новый сайт открывается в редакторе. */
 export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDescription = '' }: GenerateSiteDialogProps) {
   const [description, setDescription] = useState(initialDescription)
-  const { generate, status, elapsed, cancel } = useGeneration()
+  const { generateSite, status, elapsed, cancel } = useGeneration()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Сайт создан, но есть что сказать (ответ обрезан, остались ошибки) — показываем перед переходом
@@ -36,7 +29,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
   async function handleGenerate() {
     if (tooShort || busy) return
     setError(null)
-    const run = await generate(defaultGenerateRequest(description))
+    const run = await generateSite({ description: description.trim(), model: DEFAULT_MODEL })
     if (!run) return
     const result = run.response
     if (!result?.markdown) {
@@ -48,7 +41,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     const saveError = 'Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз'
     let data: Site | null
     try {
-      const saved = await createSite(siteName(result.markdown), result.markdown)
+      const saved = await createSite(result.markdown)
       if (saved.error || !saved.data) {
         setError(saveError)
         return

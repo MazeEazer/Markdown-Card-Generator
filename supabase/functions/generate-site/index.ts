@@ -7,8 +7,8 @@
 //   SUPABASE_URL, SUPABASE_ANON_KEY (sb_publishable_), SUPABASE_SERVICE_ROLE_KEY (sb_secret_) задаются в TatNet Functions.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { gigachatModel, gigachatParams } from '../_shared/gigachatModel.ts'
-import { createHandler, DEFAULT_DAILY_LIMIT } from './handler.ts'
+import { askGigaChat, GIGACHAT_PARAMS } from '../_shared/gigachat.ts'
+import { handleGenerate, DEFAULT_DAILY_LIMIT, type GenerateServices } from './handler.ts'
 
 const url = Deno.env.get('SUPABASE_URL')!
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -30,7 +30,7 @@ const unlimitedUsers = new Set(
   (Deno.env.get('GENERATION_UNLIMITED_USERS') ?? '').split(/[\s,]+/).filter(Boolean),
 )
 
-Deno.serve(createHandler({
+const services: GenerateServices = {
   async getUserId(authHeader) {
     if (!/^Bearer\s+\S+$/i.test(authHeader)) return null
     const { data, error } = await userClient(authHeader).auth.getUser(authHeader.replace(/^Bearer\s+/i, ''))
@@ -66,10 +66,10 @@ Deno.serve(createHandler({
     if (error) throw new Error(error.message)
   },
 
-  model: (name) => gigachatModel(name),
-  params: gigachatParams(),
+  askGigaChat,
+  params: GIGACHAT_PARAMS,
   dailyLimit: dailyLimit(),
   unlimitedUsers,
-  now: Date.now,
-  randomUUID: () => crypto.randomUUID(),
-}))
+}
+
+Deno.serve((request) => handleGenerate(request, services))

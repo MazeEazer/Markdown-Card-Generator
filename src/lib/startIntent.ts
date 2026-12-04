@@ -5,28 +5,20 @@ export type StartIntent = 'ai' | 'template'
 
 const KEY = 'mdcard:start-intent'
 
-export function saveStartIntent(intent: StartIntent, storage: Pick<Storage, 'setItem'> | null = safeSession()) {
+export function saveStartIntent(intent: StartIntent) {
   try {
-    storage?.setItem(KEY, intent)
+    sessionStorage.setItem(KEY, intent)
   } catch {
     // хранилище недоступно — после входа пользователь нажмёт кнопку ещё раз
   }
 }
 
 /** Прочитать и забыть: форма открывается один раз, а не при каждом возврате к списку. */
-export function takeStartIntent(storage: Pick<Storage, 'getItem' | 'removeItem'> | null = safeSession()): StartIntent | null {
+export function takeStartIntent(): StartIntent | null {
   try {
-    const value = storage?.getItem(KEY)
-    storage?.removeItem(KEY)
+    const value = sessionStorage.getItem(KEY)
+    sessionStorage.removeItem(KEY)
     return value === 'ai' || value === 'template' ? value : null
-  } catch {
-    return null
-  }
-}
-
-function safeSession(): Storage | null {
-  try {
-    return typeof sessionStorage === 'undefined' ? null : sessionStorage
   } catch {
     return null
   }

@@ -3,28 +3,7 @@ import { buildJsonRepairRequest, decodeModelJson } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import type { BusinessName } from '../schema/frontmatter.ts'
 import { checkRoundTrip, serialize } from '../serialize.ts'
-import { validateDocument, type Diagnostic } from '../validate.ts'
-
-/**
- * Нехватка данных: исправить можно только фактом, которого нет в описании (телефон, город, цена числом,
- * настоящее имя в Telegram). Нейросети такие замечания не отправляются никогда — иначе она их выдумает.
- * Владелец видит их в редакторе как предупреждения.
- */
-const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
-  'no-contacts', // нет ни телефона, ни мессенджера
-  'address-without-city', // адрес без города
-  'map-no-address', // карта без адреса
-  'contacts-block-empty', // в «Контактах» нечего показать
-  'hours-empty', // блок часов без строк
-  'missing-item-field', // у отзыва нет автора, у услуги — названия…
-  'telegram-username', // имя в Telegram не подходит — нужно настоящее
-  'max-not-link', // в MAX нужна ссылка на профиль
-  'whatsapp-not-phone', // в WhatsApp нужен номер телефона
-  // У трёх кодов ниже обычный случай чинит автоисправление; остаётся только то, что без данных не исправить
-  'phone-format', // не 10 цифр после +7
-  'price-not-number', // цена словами — числа в описании нет
-  'rating-invalid', // оценка не из 1–5
-])
+import { validateDocument, validateGeneratedStructure, type Diagnostic } from '../validate.ts'
 
 /** Параметры генерации — в одном месте: одинаковы для всех запусков и пишутся в журнал. */
 export const GENERATION_PARAMS = {
@@ -33,8 +12,6 @@ export const GENERATION_PARAMS = {
   /** Сайт-визитка с запасом умещается; больше — признак того, что модель «зациклилась» */
   maxTokens: 4000,
 } as const
-
-export type GenerationParams = typeof GENERATION_PARAMS
 
 export const MAX_ATTEMPTS = 2
 
@@ -56,11 +33,6 @@ export const DEFAULT_MODEL: GenerationModel = GENERATION_MODELS[0]
 /** Длина описания бизнеса в символах — одинаково проверяют форма и Edge Function. */
 export const DESCRIPTION_LIMITS = { min: 10, max: 3000 } as const
 
-export interface ChatMessage {
-  role: 'system' | 'user' | 'assistant'
-  content: string
-}
-
 export interface ModelReply {
   text: string
   /** stop — ответ закончен; length — обрезан по maxTokens; blacklist — сработал фильтр GigaChat */
@@ -73,13 +45,10 @@ export interface ModelReply {
   responseModel?: string
 }
 
-/** Вызов нейросети. timeoutMs — сколько осталось до общего дедлайна цикла. */
-export type ChatModel = (messages: ChatMessage[], options: { timeoutMs: number }) => Promise<ModelReply>
+export type ChatModel = (
+  model: GenerationModel, systemPrompt: string, request: string, timeoutMs: number,
+) => Promise<ModelReply>
 
-/**
- * Запрос до нейросети не дошёл: busy — занято (429, у физлица один поток), unavailable — не получили
- * доступ (токен, сеть до отправки). Такой запуск не расходует дневной лимит.
- */
 export class ModelNotReachedError extends Error {
   readonly reason: 'busy' | 'unavailable'
   constructor(message: string, reason: 'busy' | 'unavailable') {
@@ -88,50 +57,14 @@ export class ModelNotReachedError extends Error {
   }
 }
 
-/** Счётчики для журнала. missingData — замечания «нехватки данных» любой важности (codes.ts). */
-export interface DiagnosticCounts {
-  errors: number
-  warnings: number
-  missingData: number
-}
-
-export function countDiagnostics(diagnostics: Diagnostic[]): DiagnosticCounts {
-  return {
-    errors: diagnostics.filter((d) => d.severity === 'error').length,
-    warnings: diagnostics.filter((d) => d.severity === 'warning').length,
-    missingData: diagnostics.filter((d) => MISSING_DATA_CODES.has(d.code)).length,
-  }
-}
-
-/** Документ на одном этапе проверки — одна строка журнала (stage: model или autofix). */
-export interface CheckedStage {
-  /** model — ответ нейросети как есть; autofix — документ после автоисправлений */
-  output: string
-  /** Замечания; если документа нет — почему (коды json-syntax, json-schema) */
-  diagnostics: Diagnostic[]
-  counts: DiagnosticCounts
-}
-
-/** Одно обращение к нейросети, в том числе неудачное. */
-export interface Attempt {
-  /** С 1 */
-  attempt: number
-  /** Запрос пользователя этой попытки: описание или просьба исправить */
+interface Attempt {
   request: string
-  /** false — запрос до нейросети не дошёл (занято), лимит не расходуется */
-  reachedModel: boolean
-  /** Почему нет ответа: ошибка сети, таймаут, занято */
-  error?: string
-  finishReason?: string
-  tokensIn?: number
-  tokensOut?: number
-  tokensPrecached?: number
-  responseModel?: string
   latencyMs: number
-  /** Ответ и замечания до автоисправлений. Замечания относятся к JSON */
-  model: CheckedStage
-  /** После автоисправлений; null — документа нет (нет ответа, JSON не разобран, отказ) */
-  autofix: (CheckedStage & { fixedCodes: string[] }) | null
+  reachedModel: boolean
+  error?: string
+  reply?: ModelReply
+  jsonDiagnostics?: Diagnostic[]
+  document?: { markdown: string; diagnostics: Diagnostic[]; fixedCodes: string[] }
 }
 
 export type Outcome = 'valid' | 'invalid-json' | 'invalid-dsl' | 'unsupported-currency' | 'deadline' | 'blacklist' | 'length' | 'busy' | 'model-error'
@@ -146,7 +79,8 @@ export interface GenerationResult {
 export interface GenerateOptions {
   description: string
   business?: BusinessName
-  model: ChatModel
+  model: GenerationModel
+  askGigaChat: ChatModel
   /** Общее время на весь цикл, мс */
   deadlineMs: number
   /** Предел одного запроса к нейросети, мс; фактический — не больше времени до дедлайна */
@@ -172,36 +106,13 @@ export function outcomeMessage(outcome: Outcome, markdown: string | null): strin
   }
 }
 
-const stageOf = (output: string, diagnostics: Diagnostic[]): CheckedStage => ({
-  output,
-  diagnostics,
-  counts: countDiagnostics(diagnostics),
-})
-
-/** Обработка сохранённого ответа и ответа в рабочем пайплайне идут по одному пути. */
-export function processResponse(output: string, description: string, { business, checkPhrases = true }: { business?: BusinessName; checkPhrases?: boolean } = {}) {
-  const decoded = decodeModelJson(output, description)
-  if (!decoded.ok) return { ...decoded, model: stageOf(output, decoded.diagnostics), autofix: null }
-
-  const { document, fixedCodes } = decoded
-  if (business) document.business = business
-  cleanDocument(document, description, fixedCodes, checkPhrases)
-  const markdown = serialize(document)
-  const diagnostics = validateDocument(document)
-  try {
-    checkRoundTrip(document, markdown)
-  } catch {
-    diagnostics.push({ severity: 'error', code: 'dsl-roundtrip', message: 'Разметка меняет структуру исходного документа' })
-  }
-  return { ok: true as const, model: stageOf(output, []), autofix: { ...stageOf(markdown, diagnostics), fixedCodes } }
-}
-
 export async function generateSite({
   description,
   business,
   model,
+  askGigaChat,
   deadlineMs,
-  requestTimeoutMs = Infinity,
+  requestTimeoutMs = deadlineMs,
   minAttemptMs = 0,
   now = Date.now,
 }: GenerateOptions): Promise<GenerationResult> {
@@ -209,7 +120,6 @@ export async function generateSite({
   const deadline = now() + deadlineMs
   const attempts: Attempt[] = []
   let request = `Описание бизнеса:\n${description}`
-
   const finish = (outcome: Outcome, markdown: string | null = null): GenerationResult =>
     ({ outcome, systemPrompt, attempts, markdown })
 
@@ -220,43 +130,44 @@ export async function generateSite({
 
     let reply: ModelReply
     try {
-      reply = await model(
-        [{ role: 'system', content: systemPrompt }, { role: 'user', content: request }],
-        { timeoutMs: Math.min(requestTimeoutMs, remaining) },
-      )
+      reply = await askGigaChat(model, systemPrompt, request, Math.min(requestTimeoutMs, remaining))
     } catch (error) {
       const notReached = error instanceof ModelNotReachedError
       attempts.push({
-        attempt: n, request, reachedModel: !notReached, latencyMs: now() - started,
+        request, reachedModel: !notReached, latencyMs: now() - started,
         error: error instanceof Error ? error.message : String(error),
-        model: stageOf('', []), autofix: null,
       })
       if (notReached && error.reason === 'busy') return finish('busy')
       return finish(now() >= deadline ? 'deadline' : 'model-error')
     }
 
-    const call = {
-      attempt: n, request, reachedModel: true, latencyMs: now() - started,
-      finishReason: reply.finishReason, responseModel: reply.responseModel,
-      tokensIn: reply.tokensIn, tokensOut: reply.tokensOut, tokensPrecached: reply.tokensPrecached,
-    }
-    if (reply.finishReason === 'blacklist') {
-      attempts.push({ ...call, model: stageOf(reply.text, []), autofix: null })
-      return finish('blacklist')
-    }
+    const attempt: Attempt = { request, reachedModel: true, latencyMs: now() - started, reply }
+    attempts.push(attempt)
+    if (reply.finishReason === 'blacklist') return finish('blacklist')
 
-    const checked = processResponse(reply.text, description, { business })
-    attempts.push({ ...call, model: checked.model, autofix: checked.autofix })
-
-    if (!checked.ok) {
-      if (checked.unsupportedCurrency) return finish('unsupported-currency')
+    // Декодер выделяет JSON из ответа и проверяет его схемой Zod.
+    const decoded = decodeModelJson(reply.text, description)
+    if (!decoded.ok) {
+      attempt.jsonDiagnostics = decoded.diagnostics
+      if (decoded.unsupportedCurrency) return finish('unsupported-currency')
       if (n === MAX_ATTEMPTS) return finish(reply.finishReason === 'length' ? 'length' : 'invalid-json')
-      request = buildJsonRepairRequest(description, checked.source, checked.diagnostics)
+      request = buildJsonRepairRequest(description, decoded.source, decoded.diagnostics)
       continue
     }
 
-    if (checked.autofix.counts.errors > 0) return finish('invalid-dsl')
-    return finish(reply.finishReason === 'length' ? 'length' : 'valid', checked.autofix.output)
+    const { document, fixedCodes } = decoded
+    if (business) document.business = business
+    cleanDocument(document, description, fixedCodes)
+    const diagnostics = [...validateGeneratedStructure(document), ...validateDocument(document)]
+    const markdown = serialize(document)
+    try {
+      checkRoundTrip(document, markdown)
+    } catch {
+      diagnostics.push({ severity: 'error', code: 'dsl-roundtrip', message: 'Разметка меняет структуру исходного документа' })
+    }
+    attempt.document = { markdown, diagnostics, fixedCodes }
+    if (diagnostics.some(({ severity }) => severity === 'error')) return finish('invalid-dsl')
+    return finish(reply.finishReason === 'length' ? 'length' : 'valid', markdown)
   }
 
   return finish('invalid-json')

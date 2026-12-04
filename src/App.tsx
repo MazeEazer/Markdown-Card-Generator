@@ -4,6 +4,7 @@ import { saveAs } from 'file-saver'
 import { DEFAULT_TEMPLATE } from './data/templates'
 import { exportHtml } from './lib/exportHtml'
 import { parseCardMarkdown } from './lib/parser'
+import { parseMarkdown } from './dsl/parser'
 import type { DocumentJson } from './dsl/schema/document'
 import { serializeChecked } from './dsl/serialize'
 import { FALLBACK_CARD } from './dsl/cardData'
@@ -18,7 +19,7 @@ import { isPlaygroundPath, PLAYGROUND_PATH, playgroundAllowed } from './lib/play
 import { useAuth } from './contexts/AuthContext'
 import { AuthPage } from './components/auth/AuthPage'
 import { useSites, type Site } from './hooks/useSites'
-import { publishSite } from './lib/publishSite'
+import { publishSite } from './lib/tatnetFunctions'
 import { takeStartIntent, type StartIntent } from './lib/startIntent'
 type MobileTab = 'editor' | 'preview'
 
@@ -102,7 +103,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
       <SiteEditor
         key={site.id}
         site={site}
-          dirtyEditor={dirtyEditor}
+        dirtyEditor={dirtyEditor}
         saveSite={saveSite}
         updatePublishedUrl={updatePublishedUrl}
         userEmail={user.email}
@@ -158,10 +159,8 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
 
   function changeHeader(field: 'accent' | 'avatar', value: string) {
     setMarkdown((current) => {
-      const { document } = parseCardMarkdown(current)
-      if (!document) return current
       try {
-        return serializeChecked({ ...document, [field]: value })
+        return serializeChecked({ ...parseMarkdown(current), [field]: value })
       } catch {
         return current
       }

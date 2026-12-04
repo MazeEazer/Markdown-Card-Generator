@@ -655,26 +655,26 @@ function MapBlock({ address, card, colors }: { address?: string; card: CardData;
 export function SectionBody({ section, card, colors }: { section: CardSection; card: CardData; colors: ThemeColors }) {
   switch (section.type) {
     case 'table':
-      return <TableBlock data={section.table ?? { headers: [], rows: [] }} colors={colors} />
+      return <TableBlock data={section.table} colors={colors} />
     case 'accordion':
-      return <AccordionBlock items={section.accordion ?? []} colors={colors} />
+      return <AccordionBlock items={section.accordion} colors={colors} />
     case 'code-block':
-      return <CodeBlockView data={section.code ?? { lang: '', code: section.content }} colors={colors} />
+      return <CodeBlockView data={section.code} colors={colors} />
     case 'card-grid':
-      return <CardGridBlock cards={section.cards ?? []} colors={colors} />
+      return <CardGridBlock cards={section.cards} colors={colors} />
     case 'contacts':
       return <ContactsBlock card={card} colors={colors} />
     case 'hours':
-      return <HoursBlock hours={section.hours ?? []} colors={colors} />
+      return <HoursBlock hours={section.hours} colors={colors} />
     case 'reviews':
-      return <ReviewsBlock reviews={section.reviews ?? []} colors={colors} />
+      return <ReviewsBlock reviews={section.reviews} colors={colors} />
     case 'amenities':
-      return <AmenitiesBlock amenities={section.amenities ?? []} colors={colors} />
+      return <AmenitiesBlock amenities={section.amenities} colors={colors} />
     case 'map':
-      return <MapBlock address={section.map?.address} card={card} colors={colors} />
+      return <MapBlock address={section.map.address} card={card} colors={colors} />
     case 'services':
-      return <ServicesBlock services={section.services ?? []} card={card} colors={colors} />
-    default:
+      return <ServicesBlock services={section.services} card={card} colors={colors} />
+    case 'text':
       return isSkillsSection(section.title) ? (
         <SkillsTags content={section.content} accent={colors.accent} />
       ) : (

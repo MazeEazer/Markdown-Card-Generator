@@ -12,16 +12,15 @@ const corsHeaders = {
 }
 
 function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  })
+  return Response.json(body, { status, headers: corsHeaders })
 }
 
 /** Ошибка, текст которой можно показать пользователю. */
 class PublicError extends Error {
-  constructor(message: string, readonly status = 400) {
+  readonly status: number
+  constructor(message: string, status = 400) {
     super(message)
+    this.status = status
   }
 }
 

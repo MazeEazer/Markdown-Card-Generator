@@ -15,6 +15,8 @@ export interface Site {
   public_url: string | null
 }
 
+export type CreateSite = (markdown: string) => Promise<{ data: Site | null; error: { message: string } | null }>
+
 export function useSites(userId: string) {
   const [sites, setSites] = useState<Site[] | null>(null)
 
@@ -32,7 +34,13 @@ export function useSites(userId: string) {
     return () => request.abort()
   }, [userId])
 
-  async function createSite(name: string, markdown: string) {
+  const createSite: CreateSite = async (markdown) => {
+    let name: string
+    try {
+      name = parseMarkdown(markdown).name
+    } catch (error) {
+      return { data: null, error: { message: error instanceof Error ? error.message : 'Ошибка разбора Markdown.' } }
+    }
     const baseSlug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').slice(0, 40)
     const result = await supabase
       .from('sites')

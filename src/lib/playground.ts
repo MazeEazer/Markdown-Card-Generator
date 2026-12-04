@@ -23,27 +23,19 @@ export function isPlaygroundPath(pathname: string): boolean {
 }
 
 /** localStorage может быть недоступен или переполнен (приватное окно, запрет сайта) — страница работает и без него. */
-export function loadDraft(storage: Pick<Storage, 'getItem'> | undefined = safeStorage()): string {
+export function loadDraft(): string {
   try {
-    return storage?.getItem(DRAFT_KEY) ?? ''
+    return localStorage.getItem(DRAFT_KEY) ?? ''
   } catch {
     return ''
   }
 }
 
-export function saveDraft(text: string, storage: Pick<Storage, 'setItem'> | undefined = safeStorage()): void {
+export function saveDraft(text: string): void {
   try {
-    storage?.setItem(DRAFT_KEY, text)
+    localStorage.setItem(DRAFT_KEY, text)
   } catch {
     // не сохранилось — не страшно
-  }
-}
-
-function safeStorage(): Storage | undefined {
-  try {
-    return globalThis.localStorage
-  } catch {
-    return undefined
   }
 }
 

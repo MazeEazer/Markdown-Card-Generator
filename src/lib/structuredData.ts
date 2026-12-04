@@ -1,8 +1,8 @@
 // Разметка для поисковиков и мессенджеров: JSON-LD Schema.org LocalBusiness, description, Open Graph.
 import { contactLinks } from '../dsl/domain/contactLinks'
 import { parsePrice } from '../dsl/domain/price'
-import { AMENITIES, type AmenityKey } from '../dsl/schema/amenities'
-import type { CardData, CardSection } from '../types/card'
+import { AMENITIES } from '../dsl/schema/amenities'
+import type { CardData } from '../types/card'
 
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -11,10 +11,6 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 const PROFILE_KINDS = ['telegram', 'vk', 'instagram', 'max', 'website']
 
 const isAbsoluteUrl = (url?: string) => Boolean(url && /^https?:\/\//i.test(url))
-
-function sectionsOf<T extends CardSection['type']>(card: CardData, type: T): CardSection[] {
-  return card.sections.filter((section) => section.type === type)
-}
 
 /** Сайт бизнеса, а не визитка человека: только для него LocalBusiness имеет смысл. */
 function isBusinessSite(card: CardData): boolean {
@@ -26,8 +22,8 @@ function isBusinessSite(card: CardData): boolean {
 }
 
 function openingHours(card: CardData): object[] {
-  return sectionsOf(card, 'hours')
-    .flatMap((section) => section.hours ?? [])
+  return card.sections.filter((section) => section.type === 'hours')
+    .flatMap((section) => section.hours)
     .filter((row) => !row.closed)
     .map((row) => ({
       '@type': 'OpeningHoursSpecification',
@@ -39,12 +35,13 @@ function openingHours(card: CardData): object[] {
 }
 
 function offerCatalog(card: CardData, currency: string): object | undefined {
-  const services = sectionsOf(card, 'services').flatMap((section) => section.services ?? [])
+  const sections = card.sections.filter((section) => section.type === 'services')
+  const services = sections.flatMap((section) => section.services)
   if (!services.length) return undefined
 
   return {
     '@type': 'OfferCatalog',
-    name: sectionsOf(card, 'services')[0].title || 'Услуги',
+    name: sections[0].title || 'Услуги',
     itemListElement: services.map((service) => {
       const price = service.price ? parsePrice(service.price) : null
       const offer: Record<string, unknown> = {
@@ -69,11 +66,11 @@ function offerCatalog(card: CardData, currency: string): object | undefined {
 
 /** Удобства → amenityFeature (LocationFeatureSpecification): название, value: true и уточнение как description. */
 function amenityFeatures(card: CardData): Record<string, unknown> {
-  const features = sectionsOf(card, 'amenities')
-    .flatMap((section) => section.amenities ?? [])
+  const features = card.sections.filter((section) => section.type === 'amenities')
+    .flatMap((section) => section.amenities)
     .map((amenity) => ({
       '@type': 'LocationFeatureSpecification',
-      name: AMENITIES[amenity.key as AmenityKey]?.label ?? amenity.key,
+      name: AMENITIES[amenity.key].label,
       value: true,
       ...(amenity.text ? { description: amenity.text } : {}),
     }))
@@ -81,7 +78,7 @@ function amenityFeatures(card: CardData): Record<string, unknown> {
 }
 
 function reviews(card: CardData): Record<string, unknown> {
-  const list = sectionsOf(card, 'reviews').flatMap((section) => section.reviews ?? [])
+  const list = card.sections.filter((section) => section.type === 'reviews').flatMap((section) => section.reviews)
   if (!list.length) return {}
   const rated = list.filter((review) => review.rating)
 

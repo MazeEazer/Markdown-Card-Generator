@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { textField } from './fields.ts'
+import { textField } from './frontmatter.ts'
 import { AMENITY_KEYS, AMENITY_LIST } from './amenities.ts'
 import { iconSchema } from './icons.ts'
 

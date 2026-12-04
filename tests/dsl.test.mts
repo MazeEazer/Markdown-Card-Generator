@@ -8,7 +8,9 @@ import { test } from 'node:test'
 import { createServer } from 'vite'
 import { z } from 'zod'
 import { toCardData } from '../src/dsl/cardData.ts'
-import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, processResponse } from '../src/dsl/generation/generate.ts'
+import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, generateSite } from '../src/dsl/generation/generate.ts'
+import type { Diagnostic } from '../src/dsl/validate.ts'
+import { countDiagnostics } from '../src/dsl/generation/journal.ts'
 import { buildSystemPrompt, getJsonSchema } from '../src/dsl/generation/prompt.ts'
 import { parseMarkdown } from '../src/dsl/parser.ts'
 import { serializeChecked } from '../src/dsl/serialize.ts'
@@ -18,7 +20,8 @@ import { BUSINESS_NAMES } from '../src/dsl/schema/frontmatter.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixtureCommit = '267f8aa415051dd0f78911d43e99030cc15587dd'
-const baselineCommits = ['cba3ec3', '846090f', '26fe5109a3dcd6488bcce428fc6c2a20fcad5ad6'] as const
+const refactorBase = '3177b4dd999b5ee99c7a5356cbd243ab26ef2566'
+const baselineCommits = ['cba3ec3', '846090f', '26fe5109a3dcd6488bcce428fc6c2a20fcad5ad6', refactorBase] as const
 
 function checkoutFiles(target: string, commit: string, path: string) {
   mkdirSync(target)
@@ -36,7 +39,25 @@ function rendered(card: ReturnType<typeof toCardData>) {
   }))
 }
 
-function responseSummary(result: ReturnType<typeof processResponse>) {
+// Для сравнения с историческими версиями используем их формат промежуточного результата.
+async function processResponse(output: string, description: string) {
+  const result = await generateSite({
+    description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: output }),
+    deadlineMs: 120_000,
+  })
+  const attempt = result.attempts[0]
+  const stage = (text: string, diagnostics: Diagnostic[]) => ({
+    output: text, diagnostics, counts: countDiagnostics(diagnostics),
+  })
+  const model = stage(output, attempt.jsonDiagnostics ?? [])
+  if (!attempt.document) {
+    return { ok: false, outcome: result.outcome, model, autofix: null }
+  }
+  const { markdown, diagnostics, fixedCodes } = attempt.document
+  return { ok: true, outcome: result.outcome, model, autofix: { ...stage(markdown, diagnostics), fixedCodes } }
+}
+
+function responseSummary(result: Awaited<ReturnType<typeof processResponse>>) {
   return {
     ok: result.ok,
     output: result.autofix?.output,
@@ -48,7 +69,7 @@ function responseSummary(result: ReturnType<typeof processResponse>) {
   }
 }
 
-test('явная JSON Schema побайтово совпадает с выводом Zod', () => {
+test('JSON Schema для промпта сохраняет структуру Zod и исключает примеры', () => {
   const expected = z.toJSONSchema(documentSchema, {
     override: ({ jsonSchema }) => { delete jsonSchema.examples },
   })
@@ -65,7 +86,7 @@ test('промпт сохраняет JSON Schema и выбранную нишу
   }
 })
 
-test('регрессия схемы и архивных ответов относительно трёх исходных версий', async () => {
+test('регрессия схемы и архивных ответов относительно четырёх исходных версий', async () => {
   const temp = mkdtempSync(join(tmpdir(), 'md-card-regression-'))
   try {
     const fixtures = join(temp, 'archive')
@@ -89,30 +110,48 @@ test('регрессия схемы и архивных ответов отно�
       const baseline = join(temp, commit)
       checkoutFiles(baseline, commit, 'src')
       symlinkSync(join(root, 'node_modules'), join(baseline, 'node_modules'), 'dir')
-      const previous = await load(join(baseline, 'src/dsl/generate.ts'))
-      const previousPrompt = await load(join(baseline, 'src/dsl/prompt.ts'))
+      const generationDir = commit === refactorBase ? 'src/dsl/generation' : 'src/dsl'
+      const previous = await load(join(baseline, generationDir, 'generate.ts'))
+      const previousPrompt = await load(join(baseline, generationDir, 'prompt.ts'))
       assert.deepEqual(GENERATION_PARAMS, previous.GENERATION_PARAMS)
       assert.equal(DEFAULT_MODEL, previous.DEFAULT_MODEL)
       assert.equal(MAX_ATTEMPTS, previous.MAX_ATTEMPTS)
       const schemaShape = (schema: unknown) => JSON.stringify(schema, (key, value) => key === 'description' && typeof value === 'string' ? undefined : value)
       assert.equal(schemaShape(getJsonSchema()), schemaShape(previousPrompt.getJsonSchema()), commit)
       const previousParser = await load(join(baseline, 'src/dsl/parser.ts'))
-      const usesDocumentModel = commit === baselineCommits[2]
+      const usesDocumentModel = commit === baselineCommits[2] || commit === refactorBase
+      if (commit === refactorBase) {
+        assert.equal(buildSystemPrompt(), previousPrompt.buildSystemPrompt())
+        for (const business of BUSINESS_NAMES) assert.equal(buildSystemPrompt({ business }), previousPrompt.buildSystemPrompt({ business }))
+      }
       const previousCard = await load(join(baseline, 'src/dsl/cardData.ts'))
       assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'json').length, 32)
       assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'markdown').length, 51)
       for (const run of ALL_REAL_RUNS) {
         const label = `${commit} ${run.name}`
         let markdown: string
+        let originalMarkdown: string
         if (run.mode === 'json') {
-          const actual = processResponse(run.output, run.description)
+          const actual = await processResponse(run.output, run.description)
           const expected = previous.processResponse(run.output, run.description)
-          if (usesDocumentModel) assert.deepEqual(actual, expected, label)
+          if (usesDocumentModel) {
+            assert.deepEqual(actual.model, expected.model, label)
+            assert.deepEqual(actual.autofix, expected.autofix, label)
+            if (commit === refactorBase) {
+              const originalRun = await previous.generateSite({
+                description: run.description, model: async () => ({ text: run.output }), deadlineMs: 120_000,
+              })
+              assert.equal(actual.outcome, originalRun.outcome, label)
+            }
+          }
           else assert.deepEqual(responseSummary(actual), responseSummary(expected), label)
           assert.equal(actual.autofix?.counts.errors, 0, label)
+          assert.equal(actual.outcome, 'valid', label)
           markdown = actual.autofix!.output
+          originalMarkdown = expected.autofix.output
         } else {
           markdown = extractHistoricalMarkdown(run.output)
+          originalMarkdown = markdown
         }
         const damage = malformed.get(run.name)
         if (damage) {
@@ -120,6 +159,11 @@ test('регрессия схемы и архивных ответов отно�
           continue
         }
         const document = parseMarkdown(markdown)
+        if (commit === refactorBase) {
+          const original = previousParser.parseMarkdown(originalMarkdown)
+          assert.deepEqual(document, original, label)
+          assert.deepEqual(toCardData(document), previousCard.toCardData(original), label)
+        }
         const expected = usesDocumentModel
           ? rendered(previousCard.toCardData(previousParser.parseMarkdown(markdown)))
           : rendered(previousCard.toCardData(previousParser.parseDocument(markdown)).data)
@@ -131,7 +175,7 @@ test('регрессия схемы и архивных ответов отно�
         assert.deepEqual(rendered(reopened), { ...expected, name: edited.name }, label)
       }
       for (const output of ['', '{', '{}', '[]', '{"name":"X","sections":[{"type":"unknown"}]}']) {
-        assert.deepEqual(responseSummary(processResponse(output, 'Тест')), responseSummary(previous.processResponse(output, 'Тест')))
+        assert.deepEqual(responseSummary(await processResponse(output, 'Тест')), responseSummary(previous.processResponse(output, 'Тест')))
       }
     }
   } finally {
@@ -172,11 +216,11 @@ test('все типы секций сохраняются при изменен�
   assert.equal(parseMarkdown('---\nname: Тест\nphone: +79991234567\n---\n').phone, example.phone)
 })
 
-test('обработка JSON от GigaChat сохраняет все одиннадцать типов секций', () => {
+test('обработка JSON от GigaChat сохраняет все одиннадцать типов секций', async () => {
   const { location: _location, ...model } = { ...example, sections: example.sections.map((section) => ({ ...section, title: section.title || 'О сайте' })), address: 'ул. Ленина, 10', city: 'Москва' }
   const description = 'Сайт #1, Москва, ул. Ленина, 10. Телефон и WhatsApp +79991234567. Стрижка от 500 ₽. ' +
     'Работаем пн–пт 22:00–02:00, сб круглосуточно, вс выходной. Есть парковка. Отзыв: «Хорошо», оценка 5.'
-  const result = processResponse(JSON.stringify(model), description, { checkPhrases: false })
+  const result = await processResponse(JSON.stringify(model), description)
   assert.equal(result.autofix?.counts.errors, 0, JSON.stringify(result.model.diagnostics))
   assert.deepEqual(
     parseMarkdown(result.autofix!.output).sections.map(({ type }) => type),
@@ -184,44 +228,44 @@ test('обработка JSON от GigaChat сохраняет все одинн
   )
 })
 
-test('постобработка сохраняет бесплатную цену и явно указанную оценку рядом с отзывом', () => {
+test('постобработка сохраняет бесплатную цену и явно указанную оценку рядом с отзывом', async () => {
   const output = JSON.stringify({ name: 'Студия', sections: [
     { type: 'services', title: 'Услуги', items: [{ title: 'Консультация', price: 'бесплатно' }] },
     { type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно', rating: '4' }] },
   ] })
   const description = 'Консультация бесплатно. Отзыв: «Хорошо», оценка 5. Отзыв: «Удобно», оценка 4.'
-  const run = (source: string) => {
-    const result = processResponse(output, source)
+  const run = async (source: string) => {
+    const result = await processResponse(output, source)
     assert.equal(result.autofix?.counts.errors, 0)
     return parseMarkdown(result.autofix!.output).sections
   }
 
-  assert.deepEqual(run(description), JSON.parse(output).sections)
-  assert.deepEqual(run(description.replace('оценка 4.', 'оценка 4.5.')).at(-1), {
+  assert.deepEqual(await run(description), JSON.parse(output).sections)
+  assert.deepEqual((await run(description.replace('оценка 4.', 'оценка 4.5.'))).at(-1), {
     type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
   })
-  assert.deepEqual(run(description.replace('оценка 4.', '4 визита.')).at(-1), {
+  assert.deepEqual((await run(description.replace('оценка 4.', '4 визита.'))).at(-1), {
     type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
   })
-  assert.deepEqual(run(description.replace('оценка 4.', 'оценка 3.')).at(-1), {
+  assert.deepEqual((await run(description.replace('оценка 4.', 'оценка 3.'))).at(-1), {
     type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
   })
 })
 
-test('удобства подтверждаются перечнем и зоной ожидания, с учётом отрицаний', () => {
+test('удобства подтверждаются перечнем и зоной ожидания, с учётом отрицаний', async () => {
   const items = ['wifi', 'coffee', 'parking', 'waiting'].map((key) => ({ key }))
   const output = JSON.stringify({ name: 'Кофейня', sections: [{ type: 'amenities', title: 'Удобства', items }] })
-  const keys = (description: string) => {
-    const result = processResponse(output, description)
+  const keys = async (description: string) => {
+    const result = await processResponse(output, description)
     assert.equal(result.autofix?.counts.errors, 0)
     const section = parseMarkdown(result.autofix!.output).sections.find(({ type }) => type === 'amenities')
     return section?.items.map(({ key }) => key) ?? []
   }
-  assert.deepEqual(keys('Есть бесплатный Wi-Fi, кофе и парковка'), ['wifi', 'coffee', 'parking'])
-  assert.deepEqual(keys('Есть зона ожидания с кофе и вайфаем'), ['wifi', 'coffee', 'waiting'])
-  assert.deepEqual(keys('Продаём кофе и выпечку. Вайфая нет, парковки нет.'), [])
-  assert.deepEqual(keys('Нет зоны ожидания с кофе и вайфаем. Нет бесплатного Wi-Fi, кофе и парковки.'), [])
-  assert.deepEqual(keys('Есть бесплатный Wi-Fi. Кофе и парковка.'), ['wifi', 'parking'])
+  assert.deepEqual(await keys('Есть бесплатный Wi-Fi, кофе и парковка'), ['wifi', 'coffee', 'parking'])
+  assert.deepEqual(await keys('Есть зона ожидания с кофе и вайфаем'), ['wifi', 'coffee', 'waiting'])
+  assert.deepEqual(await keys('Продаём кофе и выпечку. Вайфая нет, парковки нет.'), [])
+  assert.deepEqual(await keys('Нет зоны ожидания с кофе и вайфаем. Нет бесплатного Wi-Fi, кофе и парковки.'), [])
+  assert.deepEqual(await keys('Есть бесплатный Wi-Fi. Кофе и парковка.'), ['wifi', 'parking'])
 })
 
 test('смешанные блоки переносятся без потери текста и соседних блоков', () => {
@@ -306,4 +350,72 @@ test('пять шаблонов открываются, сохраняются �
   } finally {
     await vite.close()
   }
+})
+
+test('личный адрес удаляется из шапки, карты, текста и закодированной ссылки', async () => {
+  const description = 'Барбершоп Борода в Самаре. Адрес не публиковать: ул. Садовая, 12. Телефон +7 999 123-45-67.'
+  const output = JSON.stringify({
+    name: 'Борода', address: 'ул. Садовая, 12', city: 'Самара', phone: '+79991234567',
+    links: [{ label: 'Карта', url: 'https://example.com/Садовая+12' }],
+    sections: [
+      { type: 'text', title: 'О нас', content: 'Встречаем на Садовой, 12.\nМужские стрижки.' },
+      { type: 'map', title: 'Карта', address: 'ул. Садовая, 12' },
+      { type: 'cards', title: 'Карточки', items: [{ title: 'Стрижки', url: 'https://example.com/%D0%A1%D0%B0%D0%B4%D0%BE%D0%B2%D0%B0%D1%8F+12' }] },
+    ],
+  })
+  const result = await processResponse(output, description)
+  assert.equal(result.outcome, 'valid')
+  assert(result.autofix?.fixedCodes.includes('private-address-hidden'))
+  const document = parseMarkdown(result.autofix.output)
+  assert.equal(document.address, undefined)
+  assert.deepEqual(document.sections, [
+    { type: 'text', title: 'О нас', content: 'Мужские стрижки.' },
+    { type: 'cards', title: 'Карточки', items: [{ title: 'Стрижки' }] },
+  ])
+  assert.equal(document.phone, '+7 999 123-45-67')
+})
+
+test('цифры телефона не подтверждают цену, длительность и произвольные часы', async () => {
+  const description = 'В Самаре, телефон +7 999 123-45-67. Стрижка 1 500 ₽, полчаса. Каждый день с 10:30 до 20:00.'
+  const output = JSON.stringify({
+    name: 'Борода', phone: '+79991234567', contacts: { whatsapp: '+79991234567' },
+    sections: [
+      { type: 'services', title: 'Услуги', items: [
+        { title: 'Стрижка', price: '1500', duration: '30 мин' },
+        { title: 'Борода', price: '999', duration: '75 мин' },
+      ] },
+      { type: 'hours', title: 'График', lines: ['ежедневно: 10:30–20:00'] },
+      { type: 'hours', title: 'Выдуманный график', lines: ['ежедневно: 10:45–20:00'] },
+    ],
+  })
+  const result = await processResponse(output, description)
+  assert.equal(result.outcome, 'valid')
+  const document = parseMarkdown(result.autofix!.output)
+  assert.deepEqual(document.sections[0], {
+    type: 'services', title: 'Услуги', items: [
+      { title: 'Стрижка', price: '1500', duration: '30 мин' }, { title: 'Борода' },
+    ],
+  })
+  assert.deepEqual(document.sections.slice(1).map(({ title }) => title), ['График'])
+  assert.equal(document.contacts?.whatsapp, undefined)
+})
+
+test('подтверждённое условие остаётся, выдуманное условие и отзыв удаляются', async () => {
+  const description = 'Работаем по предварительной записи. Скидок нет. Отзыв Анны: «Отлично», оценка 5.'
+  const output = JSON.stringify({
+    name: 'Борода',
+    sections: [
+      { type: 'text', title: 'Условия', content: 'Работаем по записи. Действует скидка. Гарантия результата.' },
+      { type: 'reviews', title: 'Отзывы', items: [
+        { text: 'Отлично', author: 'Анна', rating: '5' },
+        { text: 'Очень хорошо', author: 'Павел', rating: '5' },
+      ] },
+    ],
+  })
+  const result = await processResponse(output, description)
+  assert.equal(result.outcome, 'valid')
+  assert.deepEqual(parseMarkdown(result.autofix!.output).sections, [
+    { type: 'text', title: 'Условия', content: 'Работаем по записи.' },
+    { type: 'reviews', title: 'Отзывы', items: [{ text: 'Отлично', author: 'Анна', rating: '5' }] },
+  ])
 })

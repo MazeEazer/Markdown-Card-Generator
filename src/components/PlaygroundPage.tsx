@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationModel } from '../dsl/generation/generate'
 import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../dsl/schema/frontmatter'
-import type { Site } from '../hooks/useSites'
-import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
-import type { GenerateRequest, GenerateResponse } from '../lib/generateQueue'
+import type { CreateSite, Site } from '../hooks/useSites'
+import { GENERATION_STATUS_TEXT, useGeneration, type GenerateRequest, type GenerateResponse } from '../hooks/useGeneration'
 import { parseCardMarkdown } from '../lib/parser'
 import { loadDraft, RUN_LOG_COLUMNS, type RunLogRow, type RunSummary, saveDraft, summarizeRun } from '../lib/playground'
 import { supabase } from '../lib/supabase'
@@ -11,7 +10,7 @@ import { resolveTheme } from '../lib/themeEngine'
 import { PreviewPane } from './PreviewPane'
 
 interface PlaygroundPageProps {
-  createSite: (name: string, markdown: string) => Promise<{ data: Site | null; error: unknown }>
+  createSite: CreateSite
   onSiteCreated: (site: Site) => void
   onBack: () => void
 }
@@ -57,7 +56,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
   const [model, setModel] = useState<GenerationModel>(DEFAULT_MODEL)
   const [variants, setVariants] = useState<Variant[]>([])
   const [activeId, setActiveId] = useState<number | null>(null)
-  const { generate, status, elapsed, cancel } = useGeneration()
+  const { generateSite, status, elapsed, cancel } = useGeneration()
   const nextId = useRef(1)
 
   const busy = status !== null
@@ -71,7 +70,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
   async function handleGenerate() {
     if (tooShort || busy) return
     const request: GenerateRequest = { description: description.trim(), model, ...(business ? { business } : {}) }
-    const run = await generate(request)
+    const run = await generateSite(request)
     if (!run) return
     const { response, error, waitedMs } = run
 
@@ -232,13 +231,15 @@ function VariantView({
     if (!markdown || creating) return
     setCreating(true)
     setCreateError(null)
-    const { data, error: saveError } = await createSite(card?.data?.name?.trim() || 'Новый сайт', markdown)
-    setCreating(false)
-    if (saveError || !data) {
+    try {
+      const { data, error } = await createSite(markdown)
+      if (error || !data) throw new Error('Создание сайта завершилось без результата')
+      onSiteCreated(data)
+    } catch {
       setCreateError('Сайт не сохранился. Проверьте интернет и попробуйте ещё раз')
-      return
+    } finally {
+      setCreating(false)
     }
-    onSiteCreated(data)
   }
 
   return (

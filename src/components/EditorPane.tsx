@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { frontmatterSchema } from '../dsl/schema/frontmatter'
 import type { DocumentJson, SectionJson } from '../dsl/schema/document'
-import { usernameFromLink } from '../dsl/domain/contacts'
+import { usernameFromLink } from '../dsl/domain/contactLinks'
 import { compressImage } from '../lib/imageCompress'
 import { contactProblem, validateDocument, validateHeader } from '../dsl/validate'
 import type { parseCardMarkdown } from '../lib/parser'

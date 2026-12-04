@@ -5,16 +5,23 @@ import { renderToString } from 'react-dom/server'
 import { createServer } from 'vite'
 import type { useSites } from '../src/hooks/useSites.ts'
 
-test('сохранение сайта отправляет новое название вместе с Markdown и получает его обратно', async (t) => {
+test('создание и сохранение берут название сайта из Markdown', async (t) => {
   const markdown = '---\nname: Новое название\n---\n'
   const fetch = t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
     const url = new URL(input)
     const body = JSON.parse(String(init.body))
     assert.equal(url.pathname, '/rest/v1/sites')
-    assert.equal(init.method, 'PATCH')
     assert.equal(body.markdown, markdown)
     assert.equal(body.name, 'Новое название')
+    if (init.method === 'POST') {
+      assert.equal(body.user_id, 'test-user')
+      assert.equal(body.theme, 'auto')
+      assert.match(body.slug, /[0-9a-f-]{36}$/)
+      return Response.json({ id: 'test-site', ...body })
+    }
+    assert.equal(init.method, 'PATCH')
     assert(url.searchParams.get('select')?.split(',').includes('name'))
+    assert.equal(url.searchParams.get('user_id'), 'eq.test-user')
     return Response.json(body)
   })
   const vite = await createServer({
@@ -26,16 +33,20 @@ test('сохранение сайта отправляет новое назва
   })
   try {
     const { useSites: useSiteState } = await vite.ssrLoadModule('/src/hooks/useSites.ts') as { useSites: typeof useSites }
-    let saveSite: ReturnType<typeof useSites>['saveSite'] | undefined
+    let state: ReturnType<typeof useSites> | undefined
     function CaptureSave() {
-      const state = useSiteState('test-user')
-      saveSite = state.saveSite
+      state = useSiteState('test-user')
       return null
     }
     renderToString(createElement(CaptureSave))
-    assert(saveSite)
-    assert.deepEqual(await saveSite('test-site', markdown, 'auto'), { error: null })
-    assert.equal(fetch.mock.callCount(), 1)
+    assert(state)
+    assert((await state.createSite('Повреждённая разметка')).error)
+    assert.equal(fetch.mock.callCount(), 0)
+    const created = await state.createSite(markdown)
+    assert.equal(created.error, null)
+    assert.equal(created.data?.name, 'Новое название')
+    assert.deepEqual(await state.saveSite('test-site', markdown, 'auto'), { error: null })
+    assert.equal(fetch.mock.callCount(), 2)
   } finally {
     await vite.close()
   }

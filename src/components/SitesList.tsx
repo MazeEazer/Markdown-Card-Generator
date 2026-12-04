@@ -1,5 +1,5 @@
 import { templateMarkdown, type SiteTemplate } from '../data/templates'
-import type { Site } from '../hooks/useSites'
+import type { CreateSite, Site } from '../hooks/useSites'
 import type { StartIntent } from '../lib/startIntent'
 import { GenerateSiteDialog } from './GenerateSiteDialog'
 import { AppHeader } from './home/AppHeader'
@@ -10,7 +10,7 @@ import { TemplateForm } from './home/TemplateForm'
 interface SitesListProps {
   sites: Site[] | null
   userEmail?: string
-  createSite: (name: string, markdown: string) => Promise<{ data: Site | null; error: unknown }>
+  createSite: CreateSite
   deleteSite: (id: string) => Promise<{ error: { message: string } | null }>
   panel: StartIntent | null
   initialDescription: string
@@ -26,7 +26,7 @@ export function SitesList({
 }: SitesListProps) {
   async function handleCreateFromTemplate(name: string, templateId: SiteTemplate['id']) {
     // Название сайта в БД = то, что ввёл пользователь; оно же подставляется в шаблон как name
-    const { data, error } = await createSite(name, templateMarkdown(templateId, name))
+    const { data, error } = await createSite(templateMarkdown(templateId, name))
     if (!error && data) onEditSite(data)
   }
 

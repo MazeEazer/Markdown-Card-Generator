@@ -5,7 +5,7 @@ import { parseRating } from './domain/rating.ts'
 import type { DocumentJson, SectionJson } from './schema/document.ts'
 
 function cardSection(section: SectionJson): CardSection {
-  const base = { title: section.title, content: '', type: section.type }
+  const base = { title: section.title, content: '' }
   switch (section.type) {
     case 'text': return { ...base, type: 'text', content: section.content }
     case 'table': return { ...base, type: 'table', table: { headers: section.headers, rows: section.rows } }

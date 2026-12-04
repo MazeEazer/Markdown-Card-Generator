@@ -1,13 +1,12 @@
 import { contrast, MIN_TEXT_CONTRAST, parseAccent, readableAccent } from './domain/color.ts'
-import { contactLinks } from './domain/contactLinks.ts'
-import { MAX_LINK, telegramUsernameProblem, USERNAME_CONTACTS, usernameFromLink } from './domain/contacts.ts'
+import { contactLinks, MAX_LINK, telegramUsernameProblem, USERNAME_CONTACTS, usernameFromLink } from './domain/contactLinks.ts'
 import { parseHoursLine } from './domain/hours.ts'
 import { mapQuery } from './domain/mapLinks.ts'
 import { parseRussianPhone } from './domain/phone.ts'
 import { isValidPrice } from './domain/price.ts'
 import { parseRating } from './domain/rating.ts'
-import { sectionSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
-import { CONTACT_NAMES, frontmatterSchema } from './schema/frontmatter.ts'
+import { documentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
+import { CONTACT_NAMES } from './schema/frontmatter.ts'
 export interface Diagnostic {
   severity: 'error' | 'warning'
   code: string
@@ -34,12 +33,6 @@ export function contactProblem(key: string, value: string): Diagnostic | undefin
 export function validateHeader(header: Omit<DocumentJson, 'sections'>): Diagnostic[] {
   const diagnostics: Diagnostic[] = []
   const warning = (code: string, message: string, field: string) => diagnostics.push({ severity: 'warning', code, message, field })
-  const parsed = frontmatterSchema.safeParse(header)
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      diagnostics.push({ severity: 'error', code: 'invalid-value', message: 'Проверьте значение поля шапки.', field: issue.path.join('.') })
-    }
-  }
   if (!header.name.trim()) diagnostics.push({ severity: 'error', code: 'missing-name', message: 'Укажите название сайта.', field: 'name' })
   for (const [key, value] of Object.entries({ phone: header.phone, ...header.contacts })) {
     if (!value) continue
@@ -76,10 +69,6 @@ export function validateSection(section: SectionJson, index?: number, serviceTit
   const diagnostics: Diagnostic[] = []
   const report = (code: string, message: string, field: string, severity: Diagnostic['severity'] = 'warning') =>
     diagnostics.push({ severity, code, message, field, section: index })
-  const parsed = sectionSchema.safeParse(section)
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) report('invalid-value', 'Проверьте поле раздела.', issue.path.join('.'), 'error')
-  }
   if ('items' in section && !section.items.length) report('missing-item-field', 'Добавьте хотя бы один элемент.', 'items')
   if (section.type === 'services') {
     for (const { title, price } of section.items) {
@@ -147,4 +136,17 @@ export function validateDocument(document: DocumentJson): Diagnostic[] {
     }
   })
   return diagnostics
+}
+
+/** Очистка меняет поля ответа модели. Перед сериализацией проверяем итоговые значения. */
+export function validateGeneratedStructure(document: DocumentJson): Diagnostic[] {
+  const result = documentSchema.safeParse(document)
+  if (result.success) return []
+  return result.error.issues.map(({ path }) => {
+    const [root, index, ...fields] = path
+    if (root === 'sections' && typeof index === 'number') {
+      return { severity: 'error', code: 'invalid-value', message: 'Проверьте поле раздела.', section: index, field: fields.join('.') }
+    }
+    return { severity: 'error', code: 'invalid-value', message: 'Проверьте значение поля шапки.', field: path.join('.') }
+  })
 }

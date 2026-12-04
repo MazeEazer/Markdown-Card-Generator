@@ -1,5 +1,5 @@
-import { namesForeignCurrency, UNGROUNDED_CURRENCY } from './ground.ts'
-import { cleanPlaceholderValue } from './placeholders.ts'
+import { namesForeignCurrency, UNGROUNDED_CURRENCY } from './groundContacts.ts'
+import { cleanPlaceholderValue } from './cleanDocument.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
 import { linkSchema } from '../schema/frontmatter.ts'
 import type { Diagnostic } from '../validate.ts'
@@ -27,7 +27,7 @@ function zodPath(path: readonly PropertyKey[]): string {
 }
 
 /** Код в журнале (fixed_codes): поле JSON со значением null или пустой строкой удалено до проверки схемой. */
-export const JSON_NULL_FIELD = 'json-null-field'
+const JSON_NULL_FIELD = 'json-null-field'
 const linkWithoutUrl = linkSchema.omit({ url: true })
 
 /**
@@ -71,9 +71,10 @@ export function decodeModelJson(output: string, description: string): Decoded {
   // links — необязательный список. Подпись без адреса сама по себе не образует ссылку.
   if (raw && typeof raw === 'object' && 'links' in raw && Array.isArray(raw.links)
       && json && typeof json === 'object' && 'links' in json && Array.isArray(json.links)) {
-    const original = json.links
-    raw.links = raw.links.filter((link, index) => {
-      const url = original[index]?.url
+    const original: unknown[] = json.links
+    raw.links = raw.links.filter((link: unknown, index: number) => {
+      const item = original[index]
+      const url = item && typeof item === 'object' && 'url' in item ? item.url : undefined
       if (url !== null && !(typeof url === 'string' && !url.trim())) return true
       if (!linkWithoutUrl.safeParse(link).success) return true
       fixedCodes.push('empty-link')
@@ -86,7 +87,7 @@ export function decodeModelJson(output: string, description: string): Decoded {
     }
     if (raw.currency.trim().toUpperCase() === 'RUB') raw.currency = 'RUB'
     else {
-      delete (raw as Record<string, unknown>).currency
+      delete raw.currency
       fixedCodes.push(UNGROUNDED_CURRENCY)
     }
   }

@@ -1,12 +1,7 @@
-import { findCity } from './cities.ts'
 import { contactLinks } from '../domain/contactLinks.ts'
-import { groundContacts } from './ground.ts'
-import { groundAmenities } from './groundAmenities.ts'
-import { groundNumbers } from './groundNumbers.ts'
-import { groundPhrases } from './groundPhrases.ts'
-import { groundReviews } from './groundReviews.ts'
+import { findCity, groundContacts, letters } from './groundContacts.ts'
+import { groundAmenities, groundNumbers, groundPhrases, groundReviews } from './groundFacts.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
-import { removePlaceholders } from './placeholders.ts'
 import type { DocumentJson } from '../schema/document.ts'
 import { hidePrivateAddress } from './privateAddress.ts'
 
@@ -15,7 +10,6 @@ export function cleanDocument(
   document: DocumentJson,
   description: string,
   fixed: string[],
-  checkPhrases = true,
 ): void {
   const privateAddress = hidePrivateAddress(document, description, fixed)
   removePlaceholders(document, description, fixed)
@@ -40,7 +34,7 @@ export function cleanDocument(
     document.city = city
     fixed.push('city-filled')
   }
-  if (checkPhrases) groundPhrases(document, description, fixed)
+  groundPhrases(document, description, fixed)
 
   const mapAllowed = !privateAddress && !/(?:только\s+онлайн|только\s+на\s+выезде|клиент(?:ы|ов)\s+не\s+принима)/iu.test(description)
 
@@ -81,4 +75,52 @@ function isMapAddress(address: string | undefined): boolean {
   if (!address) return false
   return (/\d/u.test(address) && /\p{L}/u.test(address))
     || /^(?:у\s+)?(?:метро|тц|трц|бц|остановка|торговый центр)\s+\S/iu.test(address)
+}
+
+const LEGACY_MARKER = /(?:^|\s|[—–-])из описания[.!]?$/iu
+
+export function cleanPlaceholderValue(value: string, description: string, fixed: string[]): string | undefined {
+  if (/^[\s—–\-.]*$/.test(value)) {
+    fixed.push('empty-field')
+    return
+  }
+  if (!LEGACY_MARKER.test(value.trim())) return value
+  const rest = value.trim().replace(/(?:\s*[—–-])?\s*из описания[.!]?$/iu, '').trim()
+  if (rest && letters(description).includes(letters(rest))) {
+    fixed.push('placeholder-stripped')
+    return rest
+  }
+  fixed.push('placeholder-value')
+}
+
+function removePlaceholders(document: DocumentJson, description: string, fixed: string[]): void {
+  const clean = (object: object, skip: string[] = []) => {
+    for (const [key, value] of Object.entries(object)) {
+      if (typeof value !== 'string' || skip.includes(key)) continue
+      const result = cleanPlaceholderValue(value, description, fixed)
+      if (result === undefined) Reflect.deleteProperty(object, key)
+      else Reflect.set(object, key, result)
+    }
+  }
+
+  clean(document, ['name'])
+  if (document.contacts) clean(document.contacts)
+  document.links = document.links?.filter((link) => {
+    clean(link)
+    return link.label && link.url
+  })
+  for (const section of document.sections) {
+    if (section.type === 'text') {
+      section.content = section.content.split('\n').map((line) =>
+        LEGACY_MARKER.test(line.trim()) ? cleanPlaceholderValue(line, description, fixed) ?? '' : line,
+      ).join('\n').trim()
+    }
+    if (section.type === 'map') clean(section, ['type', 'title'])
+    if ('items' in section) {
+      for (const item of section.items) clean(item)
+      if (section.type === 'reviews') section.items = section.items.filter((item) => item.text)
+      else if (section.type === 'accordion') section.items = section.items.filter((item) => item.title && item.content)
+      else if (section.type !== 'amenities') section.items = section.items.filter((item) => item.title)
+    }
+  }
 }

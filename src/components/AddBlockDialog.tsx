@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { z } from 'zod'
 import { BLOCKS, BLOCK_NAMES, type BlockDefinition } from '../dsl/schema/blocks'
 import { contactsSchema, frontmatterSchema, linkSchema } from '../dsl/schema/frontmatter'
-import { enumOptions, unwrap } from '../dsl/schema/fields'
 import { formatHoursLine, parseHoursLine } from '../dsl/domain/hours'
 import { parsePrice } from '../dsl/domain/price'
 import { validateSection } from '../dsl/validate'
@@ -39,10 +38,11 @@ function PriceInput({ value, change }: { value: string; change: (value: string) 
 }
 
 function SchemaFields({ schema, values, change, validate }: { schema: z.ZodObject; values: Fields; change: (values: Fields) => void; validate?: (key: string, value: string) => string | null }) {
-  return <div className="space-y-2">{Object.entries(schema.shape as Record<string, z.ZodType>).map(([key, field]) => {
-    const meta = unwrap(field).meta()
-    if (meta?.deprecated || unwrap(field) instanceof z.ZodObject || unwrap(field) instanceof z.ZodArray) return null
-    const options = enumOptions(field)
+  return <div className="space-y-2">{Object.entries(schema.shape).map(([key, field]) => {
+    const element = field instanceof z.ZodOptional ? field.unwrap() : field
+    const meta = element.meta()
+    if (meta?.deprecated || element instanceof z.ZodObject || element instanceof z.ZodArray) return null
+    const options = element instanceof z.ZodEnum ? element.options.filter((value) => typeof value === 'string') : null
     const value = values[key] ?? ''
     const label = key === 'theme' ? 'Тема оформления' : key === 'currency' ? 'Валюта' : meta?.description ?? key
     const example = Array.isArray(meta?.examples) ? meta.examples[0] : undefined

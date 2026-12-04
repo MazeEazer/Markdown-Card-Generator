@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { emailRedirectUrl } from '../lib/authRedirect'
 import { supabase } from '../lib/supabase'
 import type { AuthError, User } from '@supabase/supabase-js'
 
@@ -35,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email,
       password,
       // Ссылка из письма ведёт обратно на этот же адрес (продакшен, Preview, localhost), а не на Site URL
-      options: { data: { full_name: fullName }, emailRedirectTo: emailRedirectUrl() }
+      options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/` }
     })
     
     return { error }

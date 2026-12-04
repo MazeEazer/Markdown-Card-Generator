@@ -1,10 +1,46 @@
 // Ссылки на контакты бизнеса: владелец пишет номер и имя пользователя, ссылки строит генератор.
 // Используется блоками сайта (:::contacts, кнопка «Записаться», панель связи) и разметкой Schema.org.
 import type { CardData } from '../../types/card.ts'
-import { MAX_LINK, usernameFromLink } from './contacts.ts'
 import { parseRussianPhone } from './phone.ts'
 import type { ContactName } from '../schema/frontmatter.ts'
 import type { IconName } from '../schema/icons.ts'
+
+/** Ссылки на профиль, из которых можно достать имя пользователя. */
+const PROFILE_LINKS: Partial<Record<ContactName, RegExp>> = {
+  telegram: /^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/@?([\w]+)\/?$/i,
+  vk: /^(?:https?:\/\/)?(?:www\.|m\.)?vk\.(?:com|ru)\/([\w.]+)\/?$/i,
+  instagram: /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([\w.]+)\/?(?:\?.*)?$/i,
+}
+
+/** Контакты, где нужно имя пользователя (а не номер, почта или сайт). В MAX имени нет — только ссылка на профиль. */
+export const USERNAME_CONTACTS: ContactName[] = ['telegram', 'vk', 'instagram']
+
+/** Ссылка на профиль в MAX: https://max.ru/u/<код> (копируется в приложении). */
+export const MAX_LINK = /^https:\/\/(?:www\.)?max\.ru\/\S+$/i
+
+/** Имя пользователя из ссылки на профиль или из «@имя». null — значение уже не ссылка и не @имя. */
+export function usernameFromLink(contact: ContactName, value: string): string | null {
+  const text = value.trim()
+  const link = PROFILE_LINKS[contact]?.exec(text)
+  if (link) return link[1]
+  if (/^@[\w.]+$/.test(text)) return text.slice(1)
+  return null
+}
+
+/**
+ * Проблема с именем пользователя Telegram или null, если имя подходит.
+ * Правила Telegram: 5–32 символа, латинские буквы, цифры и «_», начинается с буквы, не заканчивается «_».
+ */
+export function telegramUsernameProblem(username: string): string | null {
+  if (/[/.]/.test(username)) return 'нужно имя пользователя, а не ссылка'
+  if (/[а-яё]/i.test(username)) return 'в имени пользователя Telegram только латинские буквы, цифры и «_»'
+  if (/^\+?[\d\s()-]+$/.test(username)) return 'нужно имя пользователя, а не номер телефона (в Telegram: Настройки → Имя пользователя)'
+  if (!/^[a-z0-9_]+$/i.test(username)) return 'в имени пользователя Telegram только латинские буквы, цифры и «_»'
+  if (username.length < 5 || username.length > 32) return 'имя пользователя Telegram — от 5 до 32 символов'
+  if (!/^[a-z]/i.test(username)) return 'имя пользователя Telegram начинается с буквы'
+  if (username.endsWith('_')) return 'имя пользователя Telegram не может заканчиваться на «_»'
+  return null
+}
 
 export type ContactKind = 'phone' | ContactName
 
@@ -51,25 +87,20 @@ function username(kind: ContactName, value: string): string | null {
 
 function build(kind: ContactKind, value: string): Pick<ContactLink, 'display' | 'href'> {
   switch (kind) {
-    case 'phone': {
-      const phone = phoneDigits(value)
-      return phone ? { display: phone.display, href: `tel:${phone.e164}` } : { display: value, href: null }
-    }
+    case 'phone':
     case 'whatsapp': {
       const phone = phoneDigits(value)
-      return phone ? { display: phone.display, href: `https://wa.me/${phone.e164.slice(1)}` } : { display: value, href: null }
+      if (!phone) return { display: value, href: null }
+      const href = kind === 'phone' ? `tel:${phone.e164}` : `https://wa.me/${phone.e164.slice(1)}`
+      return { display: phone.display, href }
     }
-    case 'telegram': {
-      const name = username(kind, value)
-      return name ? { display: `@${name}`, href: `https://t.me/${name}` } : { display: value, href: null }
-    }
-    case 'vk': {
-      const name = username(kind, value)
-      return name ? { display: `vk.com/${name}`, href: `https://vk.com/${name}` } : { display: value, href: null }
-    }
+    case 'telegram':
+    case 'vk':
     case 'instagram': {
       const name = username(kind, value)
-      return name ? { display: `@${name}`, href: `https://instagram.com/${name}` } : { display: value, href: null }
+      if (!name) return { display: value, href: null }
+      const domains = { telegram: 't.me', vk: 'vk.com', instagram: 'instagram.com' }
+      return { display: kind === 'vk' ? `vk.com/${name}` : `@${name}`, href: `https://${domains[kind]}/${name}` }
     }
     case 'max':
       return MAX_LINK.test(value) ? { display: 'Профиль в MAX', href: value } : { display: value, href: null }
