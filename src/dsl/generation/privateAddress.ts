@@ -10,18 +10,20 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
   if (!PRIVATE.test(description)) return false
 
   // Источник нужен, даже если модель перенесла адрес только в FAQ или обычный текст.
-  const addresses = [description, document.address, ...document.sections.flatMap((section) =>
-    section.type === 'map' ? [section.address] : [],
-  )]
-  const streets = addresses.flatMap((address, i) => {
-    if (!address) return []
-    const named = [...address.matchAll(STREET), ...address.matchAll(LANDMARK)].map(([, name]) => name)
-    if (i > 0 && !named.length) {
+  const addresses = [document.address]
+  for (const section of document.sections) {
+    if (section.type === 'map') addresses.push(section.address)
+  }
+  const streets = streetNames(description)
+  for (const address of addresses) {
+    if (!address) continue
+    const names = streetNames(address)
+    if (names.length) streets.push(...names)
+    else {
       const bare = address.match(BARE_STREET)
-      if (bare) named.push(bare[1])
+      if (bare) streets.push(bare[1])
     }
-    return named
-  })
+  }
   for (const context of description.split(PRIVATE).slice(1)) {
     const bare = context.split(/[.!?;\n]/u)[0].match(BARE_STREET)
     if (bare) streets.push(bare[1])
@@ -33,14 +35,10 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
   function scrub(node: object): void {
     for (const [key, value] of Object.entries(node)) {
       if (typeof value === 'string') {
-        const publicLines = value.split('\n').filter((line) => {
-          const text = line.replace(/(?:%[\da-f]{2})+/gi, (encoded) => {
-            try { return decodeURIComponent(encoded) } catch { return encoded }
-          }).replace(/[+*_`]/g, (char) => char === '+' ? ' ' : '')
-          const words = wordsOf(text).map(stem)
-          return !text.match(STREET)
-            && !names.some((name) => words.some((_, at) => name.every((word, i) => word === words[at + i])))
-        })
+        const publicLines: string[] = []
+        for (const line of value.split('\n')) {
+          if (!containsPrivateStreet(line, names)) publicLines.push(line)
+        }
         Reflect.set(node, key, publicLines.join('\n'))
       } else if (value && typeof value === 'object') {
         scrub(value)
@@ -53,4 +51,22 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
   for (const section of document.sections) if (!section.title.trim()) section.title = 'Раздел'
   fixed.push('private-address-hidden')
   return true
+}
+
+function streetNames(address: string): string[] {
+  return [...address.matchAll(STREET), ...address.matchAll(LANDMARK)].map((match) => match[1])
+}
+
+function containsPrivateStreet(line: string, names: string[][]): boolean {
+  const text = line.replace(/(?:%[\da-f]{2})+/gi, (encoded) => {
+    try { return decodeURIComponent(encoded) } catch { return encoded }
+  }).replace(/[+*_`]/g, (char) => char === '+' ? ' ' : '')
+  if (text.match(STREET)) return true
+  const words = wordsOf(text).map(stem)
+  for (const name of names) {
+    for (let start = 0; start + name.length <= words.length; start++) {
+      if (name.every((word, offset) => word === words[start + offset])) return true
+    }
+  }
+  return false
 }

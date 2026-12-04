@@ -115,8 +115,8 @@ export const askGigaChat: ChatModel = async (model, system, request, timeoutMs) 
       return await complete(model, system, request, Math.max(1, deadline - Date.now()))
     } catch (error) {
       const delay = BUSY_DELAYS[retry]
-      if (!(error instanceof ModelNotReachedError) || error.reason !== 'busy' ||
-          delay === undefined || Date.now() + delay >= deadline) throw error
+      if (!(error instanceof ModelNotReachedError) || error.reason !== 'busy') throw error
+      if (delay === undefined || Date.now() + delay >= deadline) throw error
       // Ответ 429 означает, что GigaChat ещё не принял запрос.
       await new Promise((resolve) => setTimeout(resolve, delay))
     }

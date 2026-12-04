@@ -46,19 +46,29 @@ function readHeader(source: string): Omit<DocumentJson, 'sections'> {
   return { ...parsed.data, name: parsed.data.name.trim() }
 }
 
-function readTable(rows: string[]): TableData {
-  const cells = (line: string) => line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
-  const headers = cells(rows[0])
-  const data = rows.slice(1).filter((line) => !TABLE_SEPARATOR.test(line)).map(cells)
-  if (data.some((row) => row.length > headers.length)) throw new Error('В таблице есть строки с лишними ячейками.')
-  return { headers, rows: data.map((row) => headers.map((_, index) => row[index] ?? '')) }
+function tableCells(line: string): string[] {
+  return line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
+}
+
+function readTable(lines: string[]): TableData {
+  const headers = tableCells(lines[0])
+  const rows: string[][] = []
+  for (const line of lines.slice(1)) {
+    if (TABLE_SEPARATOR.test(line)) continue
+    const row = tableCells(line)
+    if (row.length > headers.length) throw new Error('В таблице есть строки с лишними ячейками.')
+    while (row.length < headers.length) row.push('')
+    rows.push(row)
+  }
+  return { headers, rows }
 }
 
 function readItems(lines: string[], single: boolean): Record<string, string>[] {
   const items: Record<string, string>[] = []
   let item: Record<string, string> | undefined
   let key = ''
-  for (const line of lines.map((value) => value.trim())) {
+  for (const value of lines) {
+    const line = value.trim()
     if (!line) {
       if (!single) item = undefined
       continue
@@ -160,8 +170,11 @@ export function parseMarkdown(markdown: string): DocumentJson {
       codeLines.add(text.length)
       text.push(line)
       started = true
-      if (!codeFenceLength && codeFence) codeFenceLength = codeFence[1].length
-      else if (codeFence && codeFence[1].length >= codeFenceLength && !codeFence[2].trim()) codeFenceLength = 0
+      if (codeFence) {
+        const length = codeFence[1].length
+        if (!codeFenceLength) codeFenceLength = length
+        else if (length >= codeFenceLength && !codeFence[2].trim()) codeFenceLength = 0
+      }
       continue
     }
     const heading = line.match(HEADING)

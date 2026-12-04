@@ -66,9 +66,11 @@ export function useSites(userId: string) {
       .single<Pick<Site, 'name' | 'markdown' | 'theme' | 'updated_at'>>()
 
     if (data) {
-      setSites((previous) => previous
-        ?.map((site) => site.id === id ? { ...site, ...data } : site)
-        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)) ?? null)
+      setSites((previous) => {
+        if (!previous) return null
+        const updated = previous.map((site) => site.id === id ? { ...site, ...data } : site)
+        return updated.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
+      })
     }
     return { error }
   }

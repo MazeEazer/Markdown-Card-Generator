@@ -63,7 +63,8 @@ async function archive(html: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer> {
   write('0', 156)
   write('ustar', 257)
   write('00', 263)
-  const checksum = tar.subarray(0, block).reduce((sum, byte) => sum + byte, 0)
+  let checksum = 0
+  for (const byte of tar.subarray(0, block)) checksum += byte
   write(checksum.toString(8).padStart(6, '0') + '\0 ', 148)
   tar.set(html, block)
   const stream = new Blob([tar]).stream().pipeThrough(new CompressionStream('gzip'))
@@ -127,7 +128,8 @@ async function deploy(html: Uint8Array<ArrayBuffer>, siteId: string): Promise<st
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS))
     const page = await api(`${path}/builds?limit=100`)
     const build = page.data.find((item: { id: string }) => item.id === deployment.id)
-    if (build?.status === 'success' && build.deploy_state === 'live') {
+    if (!build) continue
+    if (build.status === 'success' && build.deploy_state === 'live') {
       const { data } = await api(`${path}/domains?limit=100`)
       const domain = data.find((item: { domain: string }) =>
         /^[a-z0-9-]+\.tatnet\.app$/i.test(item.domain),
@@ -135,8 +137,8 @@ async function deploy(html: Uint8Array<ArrayBuffer>, siteId: string): Promise<st
       if (!domain) throw new Error('TatNet не вернул домен приложения')
       return `https://${domain}`
     }
-    if (['failed', 'canceled', 'cancelled'].includes(build?.status)
-      || ['failing', 'never_booted'].includes(build?.deploy_state)) {
+    if (['failed', 'canceled', 'cancelled'].includes(build.status)
+      || ['failing', 'never_booted'].includes(build.deploy_state)) {
       throw new PublicError('TatNet не смог собрать сайт, попробуйте ещё раз', 502)
     }
   }

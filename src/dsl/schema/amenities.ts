@@ -2,6 +2,7 @@
 interface AmenityDefinition {
   label: string
   mention: RegExp
+  promptLabel?: string
 }
 
 export const AMENITIES = {
@@ -30,7 +31,9 @@ export const AMENITIES = {
     mention: /(?<![\p{L}])(?:с\s+(?:животн|собак|питомц|кошк)|pet[\s-]?friendly)/u,
   },
   coffee: {
-    label: 'Кофе и чай для гостей',
+    label: 'Напитки для гостей',
+    // Оставляем прежнюю подсказку в JSON Schema. Один ключ покрывает и кофе, и чай.
+    promptLabel: 'Кофе и чай для гостей',
     mention: /(?<![\p{L}])(?:(?:кофе|чай)(?:\s+и\s+(?:кофе|чай))?\s+для\s+(?:гостей|клиентов)|угоща\S*\s+(?:кофе|чаем)|бесплатн\S*\s+(?:кофе|чай)|зон\p{L}*\s+ожидани\p{L}*\s+с\s+кофе(?!\p{L}))/u,
   },
   waiting: {
@@ -68,4 +71,7 @@ export type AmenityKey = keyof typeof AMENITIES
 export const AMENITY_KEYS = Object.keys(AMENITIES) as [AmenityKey, ...AmenityKey[]]
 
 /** «parking — Парковка, wifi — Wi-Fi, …» для справки и промпта. */
-export const AMENITY_LIST = AMENITY_KEYS.map((key) => `${key} — ${AMENITIES[key].label}`).join(', ')
+export const AMENITY_LIST = AMENITY_KEYS.map((key) => {
+  const amenity: AmenityDefinition = AMENITIES[key]
+  return `${key} — ${amenity.promptLabel ?? amenity.label}`
+}).join(', ')

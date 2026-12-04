@@ -112,7 +112,7 @@ export function validateSection(section: SectionJson, index?: number, serviceTit
         report('hours-close-before-open', 'Проверьте интервал работы через полночь.', 'lines')
       }
       if (row.days.some((day) => days.has(day))) report('hours-day-twice', 'День уже указан в другой строке расписания.', 'lines')
-      row.days.forEach((day) => days.add(day))
+      for (const day of row.days) days.add(day)
     }
   }
   if (section.type === 'text' && !section.content.trim()) report('missing-item-field', 'Введите текст.', 'content')
@@ -126,7 +126,7 @@ export function validateDocument(document: DocumentJson): Diagnostic[] {
   const { sections, ...header } = document
   const diagnostics = validateHeader(header)
   const titles = new Set<string>()
-  sections.forEach((section, index) => {
+  for (const [index, section] of sections.entries()) {
     diagnostics.push(...validateSection(section, index, titles))
     if (section.type === 'contacts' && !contactLinks(header).length && !header.address) {
       diagnostics.push({ severity: 'warning', code: 'contacts-block-empty', message: 'Добавьте контакты или адрес в шапку.', section: index })
@@ -134,7 +134,7 @@ export function validateDocument(document: DocumentJson): Diagnostic[] {
     if (section.type === 'map' && !mapQuery(header, section.address)) {
       diagnostics.push({ severity: 'warning', code: 'map-no-address', message: 'Добавьте адрес для карты.', section: index })
     }
-  })
+  }
   return diagnostics
 }
 

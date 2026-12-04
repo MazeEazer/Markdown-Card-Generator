@@ -87,13 +87,19 @@ const scheduleWords = (text: string): string[] =>
 
 function mentionsScheduleNote(description: string[], note: string): boolean {
   const words = scheduleWords(note)
-  return words.length >= 3 && description.some((_, start) =>
-    words.every((word, offset) => {
-      const actual = description[start + offset]
-      return actual === word || Boolean(actual && word.length >= 4 && actual.length >= 4
-        && (actual.startsWith(word) || word.startsWith(actual)))
-    }),
-  )
+  if (words.length < 3) return false
+  for (let start = 0; start + words.length <= description.length; start++) {
+    let matched = 0
+    for (const word of words) {
+      const actual = description[start + matched]
+      const sameStem = word.length >= 4 && actual.length >= 4 &&
+        (actual.startsWith(word) || word.startsWith(actual))
+      if (actual !== word && !sameStem) break
+      matched++
+    }
+    if (matched === words.length) return true
+  }
+  return false
 }
 
 function readSchedule(lines: string[], source: string[], daily: boolean): { rows: HoursRow[]; notes: string[] } | null {
@@ -118,8 +124,12 @@ function readSchedule(lines: string[], source: string[], daily: boolean): { rows
   }
 
   if (bareTime) {
-    const closed = new Set(rows.filter((row) => row.closed).flatMap((row) => row.days))
-    if (rows.some((row) => !row.closed) || (!closed.size && !daily)) return null
+    const closed = new Set<number>()
+    for (const row of rows) {
+      if (!row.closed) return null
+      for (const day of row.days) closed.add(day)
+    }
+    if (!closed.size && !daily) return null
     const days = [0, 1, 2, 3, 4, 5, 6].filter((day) => !closed.has(day))
     if (days.length) rows.unshift({ days, ...bareTime })
   }
@@ -182,18 +192,19 @@ export function groundReviews(document: DocumentJson, description: string, fixed
   const source = normalized(description)
   for (const section of document.sections) {
     if (section.type !== 'reviews') continue
-    section.items = section.items.filter((item) => {
+    const supported: typeof section.items = []
+    for (const item of section.items) {
       const quote = normalized(item.text).replace(/^"|"$/g, '')
       const at = source.indexOf(quote)
       if (!quote || at < 0) {
         fixed.push(UNGROUNDED_REVIEW)
-        return false
+        continue
       }
       const before = source.slice(Math.max(0, at - 100), at).replace(/"$/, '').split(REVIEW_BOUNDARY).at(-1) ?? ''
       const after = source.slice(at + quote.length).replace(/^"/, '').split(REVIEW_BOUNDARY)[0]
       if (!REVIEW.test(before) || /придумай|выдумай|добавь|отзывов нет/u.test(before)) {
         fixed.push(UNGROUNDED_REVIEW)
-        return false
+        continue
       }
       for (const key of ['author', 'date'] as const) {
         const normalize = key === 'author' ? nameWords : normalized
@@ -205,20 +216,21 @@ export function groundReviews(document: DocumentJson, description: string, fixed
       }
       if (item.rating) {
         const rating = parseRating(item.rating)
-        if (rating === null || ![before, after].some((context) => mentionsRating(context, rating))) {
+        if (rating === null || !mentionsRating(before, after, rating)) {
           delete item.rating
           fixed.push(UNGROUNDED_REVIEW)
         }
       }
-      return true
-    })
+      supported.push(item)
+    }
+    section.items = supported
   }
 }
 
-function mentionsRating(context: string, rating: number): boolean {
+function mentionsRating(before: string, after: string, rating: number): boolean {
   const scale = new RegExp(`(?:^|[^\\d])${rating}\\s*(?:/\\s*5|из\\s*5|звезд|★|⭐)`, 'u')
   const label = new RegExp(`(?<!\\p{L})(?<!не\\s)оценка\\s*[:–—-]?\\s*${rating}(?![\\p{L}\\d]|[.,]\\d|\\s*(?:/|из\\s+\\d))`, 'u')
-  return scale.test(context) || label.test(context)
+  return scale.test(before) || label.test(before) || scale.test(after) || label.test(after)
 }
 
 const UNGROUNDED_AMENITY = 'ungrounded-amenity'
@@ -281,19 +293,26 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
     }
   }
   const individual = /индивидуальн\p{L}*\s+(?:заняти|урок|трениров|консультац)|один на один|one[- ]on[- ]one/iu.test(source)
-  const unsupported = (text: string) => {
+  function unsupported(text: string): boolean {
     const normalized = letters(text)
-    return [...normalized.matchAll(CONDITIONS)].some((hit) =>
-      !confirmed.has(conditionKey(hit[0])) && !negated(normalized, hit.index, hit[0].length),
-    )
+    for (const hit of normalized.matchAll(CONDITIONS)) {
+      if (!confirmed.has(conditionKey(hit[0])) && !negated(normalized, hit.index, hit[0].length)) return true
+    }
+    return false
   }
-  const clean = (text: string) => text.split('\n').map((line) =>
-    line.split(SENTENCES).filter((part) => {
-      if (!unsupported(part)) return true
-      fixed.push(UNGROUNDED_PHRASE)
-      return false
-    }).join(' '),
-  ).join('\n').trim()
+
+  function clean(text: string): string {
+    const lines: string[] = []
+    for (const line of text.split('\n')) {
+      const kept: string[] = []
+      for (const part of line.split(SENTENCES)) {
+        if (unsupported(part)) fixed.push(UNGROUNDED_PHRASE)
+        else kept.push(part)
+      }
+      lines.push(kept.join(' '))
+    }
+    return lines.join('\n').trim()
+  }
 
   if (document.title) document.title = clean(document.title) || undefined
   for (const section of document.sections) {

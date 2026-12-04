@@ -119,29 +119,31 @@ export async function generateSite({
   const systemPrompt = buildSystemPrompt({ business })
   const deadline = now() + deadlineMs
   const attempts: Attempt[] = []
-  let request = `Описание бизнеса:\n${description}`
-  const finish = (outcome: Outcome, markdown: string | null = null): GenerationResult =>
-    ({ outcome, systemPrompt, attempts, markdown })
+  let userMessage = `Описание бизнеса:\n${description}`
+  function finish(outcome: Outcome, markdown: string | null = null): GenerationResult {
+    return { outcome, systemPrompt, attempts, markdown }
+  }
 
-  for (let n = 1; n <= MAX_ATTEMPTS; n++) {
+  for (let attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
     const started = now()
     const remaining = deadline - started
-    if (remaining <= 0 || (n > 1 && remaining < minAttemptMs)) return finish('deadline')
+    if (remaining <= 0 || (attemptNumber > 1 && remaining < minAttemptMs)) return finish('deadline')
 
+    const timeoutMs = Math.min(requestTimeoutMs, remaining)
     let reply: ModelReply
     try {
-      reply = await askGigaChat(model, systemPrompt, request, Math.min(requestTimeoutMs, remaining))
+      reply = await askGigaChat(model, systemPrompt, userMessage, timeoutMs)
     } catch (error) {
       const notReached = error instanceof ModelNotReachedError
       attempts.push({
-        request, reachedModel: !notReached, latencyMs: now() - started,
+        request: userMessage, reachedModel: !notReached, latencyMs: now() - started,
         error: error instanceof Error ? error.message : String(error),
       })
       if (notReached && error.reason === 'busy') return finish('busy')
       return finish(now() >= deadline ? 'deadline' : 'model-error')
     }
 
-    const attempt: Attempt = { request, reachedModel: true, latencyMs: now() - started, reply }
+    const attempt: Attempt = { request: userMessage, reachedModel: true, latencyMs: now() - started, reply }
     attempts.push(attempt)
     if (reply.finishReason === 'blacklist') return finish('blacklist')
 
@@ -150,8 +152,8 @@ export async function generateSite({
     if (!decoded.ok) {
       attempt.jsonDiagnostics = decoded.diagnostics
       if (decoded.unsupportedCurrency) return finish('unsupported-currency')
-      if (n === MAX_ATTEMPTS) return finish(reply.finishReason === 'length' ? 'length' : 'invalid-json')
-      request = buildJsonRepairRequest(description, decoded.source, decoded.diagnostics)
+      if (attemptNumber === MAX_ATTEMPTS) return finish(reply.finishReason === 'length' ? 'length' : 'invalid-json')
+      userMessage = buildJsonRepairRequest(description, decoded.source, decoded.diagnostics)
       continue
     }
 

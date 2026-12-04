@@ -17,10 +17,11 @@ function frontmatter(document: DocumentJson): string {
     const value = key === 'accent' ? parseAccent(document.accent) : document[key]
     if (!value || ((key === 'theme' || key === 'accent') && value === 'auto')) continue
     if (key === 'contacts' && document.contacts) {
-      const contacts = Object.fromEntries(Object.keys(contactsSchema.shape).flatMap((field) => {
-        const value = document.contacts?.[field as keyof typeof contactsSchema.shape]
-        return value ? [[field, value]] : []
-      }))
+      const contacts: Record<string, string> = {}
+      for (const field of Object.keys(contactsSchema.shape) as (keyof typeof contactsSchema.shape)[]) {
+        const value = document.contacts[field]
+        if (value) contacts[field] = value
+      }
       if (Object.keys(contacts).length) header.contacts = contacts
     } else if (key !== 'links' || document.links?.length) {
       header[key] = key === 'name' ? document.name.trim() : value
@@ -38,7 +39,12 @@ function sectionBody(section: SectionJson): string {
   if (section.type === 'table') {
     const row = (cells: string[]) => `| ${cells.map(oneLine).join(' | ')} |`
     const { headers, rows } = section
-    return [row(headers), row(headers.map(() => '---')), ...rows.map((cells) => row(headers.map((_, i) => cells[i] ?? '')))].join('\n')
+    const lines = [row(headers), row(headers.map(() => '---'))]
+    for (const cells of rows) {
+      const filled = headers.map((_, index) => cells[index] ?? '')
+      lines.push(row(filled))
+    }
+    return lines.join('\n')
   }
   if (section.type === 'code') {
     const lang = section.lang?.toLowerCase()
@@ -49,39 +55,52 @@ function sectionBody(section: SectionJson): string {
   if (section.type === 'contacts') return ':::contacts\n:::'
 
   const keys = Object.keys(BLOCKS[section.type].item.shape)
-  const body = section.items.map((item) => keys.flatMap((key) => {
-    let value: string | undefined = (item as Record<string, string | undefined>)[key]
-    if (!value) return []
-    if (key === 'tags') value = value.split(/[,;]/).map((tag) => tag.trim()).filter(Boolean).join(', ')
-    if (key === 'rating') value = normalizeRating(value)?.toString() ?? value
-    return value?.trim() ? [`${key}: ${oneLine(value)}`] : []
-  }).join('\n')).filter(Boolean).join('\n\n')
-  return block(section.type, body)
+  const items: string[] = []
+  for (const item of section.items) {
+    const lines: string[] = []
+    for (const key of keys) {
+      const field: unknown = Reflect.get(item, key)
+      if (typeof field !== 'string' || !field) continue
+      let value = field
+      if (key === 'tags') value = value.split(/[,;]/).map((tag) => tag.trim()).filter(Boolean).join(', ')
+      else if (key === 'rating') value = normalizeRating(value)?.toString() ?? value
+      if (value.trim()) lines.push(`${key}: ${oneLine(value)}`)
+    }
+    if (lines.length) items.push(lines.join('\n'))
+  }
+  return block(section.type, items.join('\n\n'))
 }
 
 export function serialize(document: DocumentJson): string {
-  const sections = document.sections.filter((item) => item.type !== 'text' || item.content.trim()).map((item, index) => {
-    const title = oneLine(item.title)
-    const body = sectionBody(item)
-    if (title) return `## ${title}\n${body}`
-    return index === 0 ? body : `## ${UNTITLED_SECTION_TITLE}\n${body}`
-  })
-  return `${frontmatter(document)}\n${sections.length ? `\n${sections.join('\n\n')}\n` : ''}`
+  const sections: string[] = []
+  for (const section of document.sections) {
+    if (section.type === 'text' && !section.content.trim()) continue
+    const title = oneLine(section.title)
+    const body = sectionBody(section)
+    if (title) sections.push(`## ${title}\n${body}`)
+    else if (sections.length) sections.push(`## ${UNTITLED_SECTION_TITLE}\n${body}`)
+    else sections.push(body)
+  }
+  const header = frontmatter(document)
+  if (!sections.length) return header + '\n'
+  return `${header}\n\n${sections.join('\n\n')}\n`
 }
 
-// Сравниваем каноническое представление полей и типы секций после повторного разбора.
+// Сверяем канонический Markdown и форму секций. Таблицы дополнительно сверяем по размерам.
 export function checkRoundTrip(document: DocumentJson, markdown: string): void {
   const restored = parseMarkdown(markdown)
   const sections = document.sections.filter((section) => section.type !== 'text' || section.content.trim())
-  if (serialize(restored) !== markdown || restored.sections.length !== sections.length ||
-      sections.some((section, index) => {
-        const actual = restored.sections[index]
-        return section.type !== actual.type || oneLine(section.title) !== actual.title ||
-          (section.type === 'table' && actual.type === 'table' &&
-            (section.headers.length !== actual.headers.length || section.rows.length !== actual.rows.length ||
-              section.rows.some((row) => row.length !== section.headers.length)))
-      })) {
-    throw new Error('Разметка меняет содержимое или структуру документа.')
+  const message = 'Разметка меняет содержимое или структуру документа.'
+  if (serialize(restored) !== markdown || restored.sections.length !== sections.length) {
+    throw new Error(message)
+  }
+  for (const [index, section] of sections.entries()) {
+    const actual = restored.sections[index]
+    if (section.type !== actual.type || oneLine(section.title) !== actual.title) throw new Error(message)
+    if (section.type !== 'table' || actual.type !== 'table') continue
+    const width = section.headers.length
+    if (width !== actual.headers.length || section.rows.length !== actual.rows.length) throw new Error(message)
+    if (section.rows.some((row) => row.length !== width)) throw new Error(message)
   }
 }
 

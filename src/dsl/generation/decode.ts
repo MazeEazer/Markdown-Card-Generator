@@ -21,9 +21,12 @@ function jsonIssue(code: 'json-syntax' | 'json-schema' | 'unsupported-currency',
 }
 
 function zodPath(path: readonly PropertyKey[]): string {
-  return path.reduce<string>((acc, key) => typeof key === 'number'
-    ? `${acc}[${key}]`
-    : acc ? `${acc}.${String(key)}` : String(key), '')
+  let result = ''
+  for (const key of path) {
+    if (typeof key === 'number') result += `[${key}]`
+    else result += (result ? '.' : '') + String(key)
+  }
+  return result
 }
 
 /** Код в журнале (fixed_codes): поле JSON со значением null или пустой строкой удалено до проверки схемой. */
@@ -36,15 +39,19 @@ const linkWithoutUrl = linkSchema.omit({ url: true })
  */
 export function dropEmptyJsonFields(value: unknown): { value: unknown; removed: number } {
   let removed = 0
-  const walk = (node: unknown): unknown => {
+  function walk(node: unknown): unknown {
     if (Array.isArray(node)) return node.map(walk)
     if (!node || typeof node !== 'object') return node
-    const entries = Object.entries(node).filter(([, v]) => {
-      const empty = v === null || (typeof v === 'string' && !v.trim())
-      if (empty) removed++
-      return !empty
-    })
-    return Object.fromEntries(entries.map(([k, v]) => [k, walk(v)]))
+
+    const entries: [string, unknown][] = []
+    for (const [key, value] of Object.entries(node)) {
+      if (value === null || (typeof value === 'string' && !value.trim())) {
+        removed++
+      } else {
+        entries.push([key, walk(value)])
+      }
+    }
+    return Object.fromEntries(entries)
   }
   return { value: walk(value), removed }
 }
@@ -63,29 +70,19 @@ export function decodeModelJson(output: string, description: string): Decoded {
   try {
     json = JSON.parse(source)
   } catch (error) {
-    return { ok: false, source, diagnostics: [jsonIssue('json-syntax', `Ответ — не JSON: ${(error as Error).message}`)] }
+    const message = error instanceof Error ? error.message : String(error)
+    return { ok: false, source, diagnostics: [jsonIssue('json-syntax', `Ответ — не JSON: ${message}`)] }
   }
   const cleaned = dropEmptyJsonFields(json)
   const fixedCodes = Array.from({ length: cleaned.removed }, () => JSON_NULL_FIELD)
   const raw = cleaned.value
-  // links — необязательный список. Подпись без адреса сама по себе не образует ссылку.
-  if (raw && typeof raw === 'object' && 'links' in raw && Array.isArray(raw.links)
-      && json && typeof json === 'object' && 'links' in json && Array.isArray(json.links)) {
-    const original: unknown[] = json.links
-    raw.links = raw.links.filter((link: unknown, index: number) => {
-      const item = original[index]
-      const url = item && typeof item === 'object' && 'url' in item ? item.url : undefined
-      if (url !== null && !(typeof url === 'string' && !url.trim())) return true
-      if (!linkWithoutUrl.safeParse(link).success) return true
-      fixedCodes.push('empty-link')
-      return false
-    })
-  }
+  dropLinksWithoutUrl(json, raw, fixedCodes)
   if (raw && typeof raw === 'object' && 'currency' in raw && typeof raw.currency === 'string' && raw.currency !== 'RUB') {
-    if (namesForeignCurrency(description, raw.currency.trim().toUpperCase())) {
+    const currency = raw.currency.trim().toUpperCase()
+    if (namesForeignCurrency(description, currency)) {
       return { ok: false, source, unsupportedCurrency: true, diagnostics: [jsonIssue('unsupported-currency', 'MD Card поддерживает только цены в рублях')] }
     }
-    if (raw.currency.trim().toUpperCase() === 'RUB') raw.currency = 'RUB'
+    if (currency === 'RUB') raw.currency = 'RUB'
     else {
       delete raw.currency
       fixedCodes.push(UNGROUNDED_CURRENCY)
@@ -103,6 +100,22 @@ export function decodeModelJson(output: string, description: string): Decoded {
   }
   parsed.data.name = name
   return { ok: true, document: parsed.data, fixedCodes }
+}
+
+// Удаляем подпись без ссылки только когда в исходном JSON у URL пустое значение.
+function dropLinksWithoutUrl(original: unknown, cleaned: unknown, fixedCodes: string[]): void {
+  if (!original || typeof original !== 'object' || !('links' in original) || !Array.isArray(original.links)) return
+  if (!cleaned || typeof cleaned !== 'object' || !('links' in cleaned) || !Array.isArray(cleaned.links)) return
+
+  const links: unknown[] = []
+  for (const [index, link] of cleaned.links.entries()) {
+    const item: unknown = original.links[index]
+    const url = item && typeof item === 'object' && 'url' in item ? item.url : undefined
+    const emptyUrl = url === null || (typeof url === 'string' && !url.trim())
+    if (emptyUrl && linkWithoutUrl.safeParse(link).success) fixedCodes.push('empty-link')
+    else links.push(link)
+  }
+  cleaned.links = links
 }
 
 export function buildJsonRepairRequest(description: string, source: string, diagnostics: Diagnostic[]): string {

@@ -10,11 +10,15 @@ export interface GenerateRequest {
   model: GenerationModel
 }
 
-const responseSchema = z.union([
-  z.object({ runId: z.string(), outcome: z.string(), markdown: z.string().nullable(), message: z.string().nullable(), attempts: z.number() }),
-  z.object({ error: z.string(), code: z.string().optional() }),
-])
-export type GenerateResponse = Extract<z.infer<typeof responseSchema>, { runId: string }>
+const generatedSiteSchema = z.object({
+  runId: z.string(),
+  outcome: z.string(),
+  markdown: z.string().nullable(),
+  message: z.string().nullable(),
+  attempts: z.number(),
+})
+const responseSchema = generatedSiteSchema.or(z.object({ error: z.string(), code: z.string().optional() }))
+export type GenerateResponse = z.infer<typeof generatedSiteSchema>
 
 type GenerateStatus = 'generating' | 'queued'
 type GenerateReply = { response: GenerateResponse; error: null } | { response: null; error: string }

@@ -2,7 +2,7 @@ import { contactLinks } from '../domain/contactLinks.ts'
 import { findCity, groundContacts, letters } from './groundContacts.ts'
 import { groundAmenities, groundNumbers, groundPhrases, groundReviews } from './groundFacts.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
-import type { DocumentJson } from '../schema/document.ts'
+import type { DocumentJson, SectionJson } from '../schema/document.ts'
 import { hidePrivateAddress } from './privateAddress.ts'
 
 /** Zod уже создал отдельный объект. Меняем его на месте до сборки MD Card. */
@@ -45,16 +45,21 @@ export function cleanDocument(
   }
   if (!Object.keys(document.contacts ?? {}).length) delete document.contacts
 
-  document.sections = document.sections.filter((section) => {
-    let code: string | undefined
-    if (section.type === 'map' && (!mapAllowed || !isMapAddress(section.address ?? document.address))) code = 'map-no-address'
-    if (section.type === 'contacts' && !contacts.length && !document.address) code = 'contacts-block-empty'
-    if (section.type === 'hours' && !section.lines.length) code = 'hours-empty'
-    if ('items' in section && !section.items.length) code = 'empty-block'
-    if (section.type === 'text' && !section.content.trim()) code = 'empty-block'
-    if (code) fixed.push(code)
-    return !code
-  })
+  const sections: SectionJson[] = []
+  for (const section of document.sections) {
+    if (section.type === 'map' && (!mapAllowed || !isMapAddress(section.address ?? document.address))) {
+      fixed.push('map-no-address')
+    } else if (section.type === 'contacts' && !contacts.length && !document.address) {
+      fixed.push('contacts-block-empty')
+    } else if (section.type === 'hours' && !section.lines.length) {
+      fixed.push('hours-empty')
+    } else if (('items' in section && !section.items.length) || (section.type === 'text' && !section.content.trim())) {
+      fixed.push('empty-block')
+    } else {
+      sections.push(section)
+    }
+  }
+  document.sections = sections
   if (canAddMap && !document.sections.some(({ type }) => type === 'map')) {
     const contactsIndex = document.sections.findIndex(({ type }) => type === 'contacts')
     document.sections.splice(contactsIndex < 0 ? document.sections.length : contactsIndex, 0, {
@@ -94,7 +99,7 @@ export function cleanPlaceholderValue(value: string, description: string, fixed:
 }
 
 function removePlaceholders(document: DocumentJson, description: string, fixed: string[]): void {
-  const clean = (object: object, skip: string[] = []) => {
+  function clean(object: object, skip: string[] = []): void {
     for (const [key, value] of Object.entries(object)) {
       if (typeof value !== 'string' || skip.includes(key)) continue
       const result = cleanPlaceholderValue(value, description, fixed)

@@ -419,3 +419,29 @@ test('подтверждённое условие остаётся, выдума
     { type: 'reviews', title: 'Отзывы', items: [{ text: 'Отлично', author: 'Анна', rating: '5' }] },
   ])
 })
+
+test('удобство coffee не обещает чай, отсутствующий в документе', async () => {
+  const vite = await createServer({ root, server: { middlewareMode: true, ws: false } })
+  try {
+    const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
+    const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+    for (const text of ['Кофе для гостей', 'Чай для гостей', undefined]) {
+      const item = text ? { key: 'coffee' as const, text } : { key: 'coffee' as const }
+      const document: DocumentJson = {
+        name: 'Барбершоп', business: 'barbershop',
+        sections: [{ type: 'amenities', title: 'Удобства', items: [item] }],
+      }
+      const reopened = parseMarkdown(serializeChecked(document))
+      assert.deepEqual(reopened, document)
+      assert.equal(reopened.sections[0].type, 'amenities')
+      const data = toCardData(reopened)
+      const { html } = exportHtml(data, resolveTheme(data))
+      assert.match(html, /Напитки для гостей/)
+      assert.doesNotMatch(html, /Кофе и чай для гостей/)
+      if (text) assert(html.includes(text))
+      else assert.doesNotMatch(html, /кофе|чай/iu)
+    }
+  } finally {
+    await vite.close()
+  }
+})

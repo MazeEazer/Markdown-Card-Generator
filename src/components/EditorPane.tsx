@@ -22,13 +22,18 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
   const [contacts, setContacts] = useState<Record<string, string>>(header.contacts ?? {})
   const [links, setLinks] = useState<Record<string, string>[]>((header.links ?? []).map(({ label, url, icon }) => ({ label, url, ...(icon ? { icon } : {}) })))
   const [error, setError] = useState('')
+  function trimFields(values: Record<string, string>): Record<string, string> {
+    const entries: [string, string][] = []
+    for (const [key, value] of Object.entries(values)) {
+      const trimmed = value.trim()
+      if (trimmed) entries.push([key, trimmed])
+    }
+    return Object.fromEntries(entries)
+  }
   function save() {
-    const clean = (data: Record<string, string>): Record<string, string> => Object.fromEntries(
-      Object.entries(data).flatMap(([key, value]) => value.trim() ? [[key, value.trim()] as const] : []),
-    )
-    const root = clean(values)
-    const contact = clean(contacts)
-    const linkList = links.map(clean)
+    const root = trimFields(values)
+    const contact = trimFields(contacts)
+    const linkList = links.map(trimFields)
     for (const key of ['telegram', 'vk', 'instagram'] as const) {
       if (contact[key]) contact[key] = usernameFromLink(key, contact[key]) ?? contact[key]
     }
@@ -39,9 +44,13 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
       setError('Проверьте обязательные поля, адреса и ссылки.')
       return
     }
-    const problem = validateHeader(result.data).find(({ code, severity, field }) => severity === 'error' ||
-      ['primary-unknown', 'whatsapp-not-phone', 'max-not-link', 'telegram-username', 'invalid-value'].includes(code) ||
-      (code === 'phone-format' && field === 'phone' && Boolean(result.data.phone && contactProblem('phone', result.data.phone))))
+    const { phone } = result.data
+    const invalidPhone = phone ? contactProblem('phone', phone) : undefined
+    const blockingCodes = ['primary-unknown', 'whatsapp-not-phone', 'max-not-link', 'telegram-username', 'invalid-value']
+    const problem = validateHeader(result.data).find((issue) => {
+      if (issue.severity === 'error' || blockingCodes.includes(issue.code)) return true
+      return issue.code === 'phone-format' && issue.field === 'phone' && Boolean(invalidPhone)
+    })
     if (problem) {
       setError(problem.message)
       return

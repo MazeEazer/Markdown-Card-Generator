@@ -19,10 +19,14 @@ function cardSection(section: SectionJson): CardSection {
     case 'reviews': return { ...base, type: 'reviews', reviews: section.items.map((item) => ({
       ...item, author: item.author ?? '', rating: parseRating(item.rating ?? '') ?? undefined,
     })) }
-    case 'hours': return { ...base, type: 'hours', hours: section.lines.flatMap((line) => {
-      const result = parseHoursLine(line)
-      return result.ok ? [result.row] : []
-    }) }
+    case 'hours': {
+      const hours = []
+      for (const line of section.lines) {
+        const result = parseHoursLine(line)
+        if (result.ok) hours.push(result.row)
+      }
+      return { ...base, type: 'hours', hours }
+    }
     case 'map': return { ...base, type: 'map', map: { address: section.address } }
     case 'contacts': return { ...base, type: 'contacts' }
   }

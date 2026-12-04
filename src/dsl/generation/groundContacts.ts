@@ -52,7 +52,10 @@ const MESSENGER_WORDS = /whats\s?app|в[ао]тс?апп?|вацап|viber|ва�
 /** Начало предложения до номера: по нему понятно, для чего номер дан. */
 function sentenceBefore(description: string, at: number): string {
   const before = description.slice(Math.max(0, at - 40), at)
-  return before.slice(Math.max(...['.', '!', '?', ';', '\n'].map((c) => before.lastIndexOf(c))) + 1)
+  for (let index = before.length - 1; index >= 0; index--) {
+    if ('.!?;\n'.includes(before[index])) return before.slice(index + 1)
+  }
+  return before
 }
 
 /** Служебные слова адреса: в описании их могут не писать или писать иначе. */
@@ -145,12 +148,17 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     delete document.phone
     fixed.push(UNGROUNDED)
   }
-  for (const [key, confirmed] of [['address', hasAddress], ['city', hasCity], ['avatar', hasUrl]] as const) {
-    const value = document[key]
-    if (value && !confirmed(value)) {
-      delete document[key]
-      fixed.push(UNGROUNDED)
-    }
+  if (document.address && !hasAddress(document.address)) {
+    delete document.address
+    fixed.push(UNGROUNDED)
+  }
+  if (document.city && !hasCity(document.city)) {
+    delete document.city
+    fixed.push(UNGROUNDED)
+  }
+  if (document.avatar && !hasUrl(document.avatar)) {
+    delete document.avatar
+    fixed.push(UNGROUNDED)
   }
   document.links = document.links?.filter(({ url }) => {
     if (hasUrl(url)) return true

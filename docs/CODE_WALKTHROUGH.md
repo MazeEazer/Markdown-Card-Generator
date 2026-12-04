@@ -21,7 +21,7 @@
 
 ## 3. Промпт и обращение к модели
 
-В `src/dsl/generation/generate.ts` найдите серверную `generateSite`. До цикла она вызывает `buildSystemPrompt({ business })` из `prompt.ts`. Это начало системного сообщения в примере без выбранной ниши.
+В `src/dsl/generation/generate.ts` найдите серверную `generateSite`. Она хранит текущий текст для модели в `userMessage`, начиная с описания бизнеса. До цикла она вызывает `buildSystemPrompt({ business })` из `prompt.ts`. Это начало системного сообщения в примере без выбранной ниши.
 
 ```text
 Преобразуй описание бизнеса в данные русскоязычного сайта по JSON Schema.
@@ -45,7 +45,7 @@
 
 ## 4. DocumentJson, очистка и валидация
 
-Вернитесь в `generate.ts` к строке `decodeModelJson(reply.text, description)`. Откройте `decode.ts`. Декодер убирает обёртку, разбирает JSON, обрабатывает пустые поля и вызывает `documentSchema.safeParse`. Успешный результат содержит `ok: true`, `document` и начальный список `fixedCodes`.
+Вернитесь в `generate.ts` к строке `decodeModelJson(reply.text, description)`. Откройте `decode.ts`. Декодер убирает обёртку и разбирает JSON. `dropEmptyJsonFields` очищает значения `null` и пустые строки, а `dropLinksWithoutUrl` обрабатывает подписи с пустым URL. Затем `documentSchema.safeParse` проверяет документ. Успешный результат содержит `ok: true`, `document` и начальный список `fixedCodes`.
 
 ```json
 {
@@ -124,7 +124,7 @@ price: 1500
 }
 ```
 
-Следующие вызовы — `resolveTheme` из `src/lib/themeEngine.ts` и `Site` из `src/themes/Site.tsx` через `PreviewPane`. `Site` выбирает компонент темы. Тема передаёт секцию `services` в `SectionBody`, который показывает услуги и цены.
+Следующие вызовы — `resolveTheme` из `src/lib/themeEngine.ts` и `Site` из `src/themes/Site.tsx` через `PreviewPane`. `Site` выбирает компонент темы. Тема передаёт секцию `services` в `SectionBody`, который показывает услуги и цены. В реальном пилоте также была секция `amenities` с ключом `coffee`. `AmenitiesBlock` показывает его как «Напитки для гостей» и подставляет уточнение из `text`, если оно есть в документе.
 
 ## 7. Некорректный JSON и повтор
 
@@ -143,7 +143,7 @@ price: 1500
 
 ## 8. Тот же сайт после создания
 
-- **Редактирование.** Цена меняется в `AddBlockDialog.save` и через `EditorPane.saveSection` попадает в `SiteEditor.changeDocument`. Его вход — `DocumentJson`, результат `serializeChecked` — новый Markdown в состоянии редактора.
+- **Редактирование.** Цена меняется в `PriceInput`. `SectionFields.save` в `AddBlockDialog.tsx` собирает и проверяет поля секции. `EditorPane.saveSection` передаёт изменённый документ в `SiteEditor.changeDocument`. Его вход — `DocumentJson`, результат `serializeChecked` — новый Markdown в состоянии редактора.
 - **Сохранение.** `SiteEditor.handleSave` передаёт в `useSites.saveSite` ID, Markdown и тему. Новый текст и название сохраняются в одной строке Supabase. Обновлённая строка меняет данные списка сайтов.
 - **Экспорт и публикация.** `SiteEditor.handleExportHtml` вызывает `exportHtml(CardData, ResolvedTheme)` и скачивает HTML. `handlePublish` отправляет тот же экспорт через `publishSite` в `src/lib/tatnetFunctions.ts`. Обработчик `supabase/functions/publish-site/index.ts` проверяет владельца, передаёт файл в TatNet Apps и возвращает `{ url }`.
 

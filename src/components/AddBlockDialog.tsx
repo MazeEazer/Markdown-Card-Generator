@@ -14,18 +14,29 @@ export const applyButton = 'rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-me
 const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 type Fields = Record<string, string>
+
 const sectionNames = { text: 'Текст', table: 'Таблица', ...Object.fromEntries(BLOCK_NAMES.map((key) => [key, BLOCKS[key].label])) } as Record<SectionJson['type'], string>
 
 function PriceInput({ value, change }: { value: string; change: (value: string) => void }) {
   const price = parsePrice(value)
   const range = value.split(/[–-]/)
-  const mode = !value ? '' : /^бесплатно/i.test(value) ? 'free' : /договор/i.test(value) ? 'negotiable'
-    : range.length > 1 ? 'range' : /^от /i.test(value) ? 'from' : 'fixed'
+  let mode = ''
+  if (/^бесплатно/i.test(value)) mode = 'free'
+  else if (/договор/i.test(value)) mode = 'negotiable'
+  else if (range.length > 1) mode = 'range'
+  else if (/^от /i.test(value)) mode = 'from'
+  else if (value) mode = 'fixed'
   const from = price ? String(price.from) : range[0].replace(/^от /i, '').trim()
   const to = price?.to?.toString() ?? range[1] ?? ''
   function update(mode: string, from: string, to: string) {
-    change(mode === 'free' ? 'бесплатно' : mode === 'negotiable' ? 'по договорённости' :
-      mode === 'range' ? `${from}–${to}` : mode === 'from' ? `от ${from}` : mode === 'fixed' ? from || ' ' : '')
+    switch (mode) {
+      case 'free': return change('бесплатно')
+      case 'negotiable': return change('по договорённости')
+      case 'range': return change(`${from}–${to}`)
+      case 'from': return change(`от ${from}`)
+      case 'fixed': return change(from || ' ')
+      default: return change('')
+    }
   }
   return <div className="space-y-1">
     <select aria-label="Формат цены" className={input} value={mode} onChange={(e) => update(e.target.value, from, to)}>
@@ -152,15 +163,36 @@ function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['
   const [error, setError] = useState('')
   const block: BlockDefinition | undefined = type === 'text' || type === 'table' ? undefined : BLOCKS[type]
 
+  function trimFields(values: Fields): Fields {
+    return Object.fromEntries(
+      Object.entries(values).map(([key, value]) => [key, value.trim()] as const).filter(([, value]) => value),
+    )
+  }
+
   function save() {
-    const clean = (values: Fields) => Object.fromEntries(Object.entries(values).filter(([, value]) => value.trim()).map(([key, value]) => [key, value.trim()]))
-    const populated = items.map(clean)
-    const extra = type === 'text' ? { content: text }
-      : type === 'table' ? table
-      : type === 'code' ? { ...clean(fields), code: text }
-      : type === 'hours' ? { lines: hours.map(formatHoursLine) }
-      : type === 'map' ? clean(fields)
-      : type === 'contacts' ? {} : { items: populated }
+    let extra: object
+    switch (type) {
+      case 'text':
+        extra = { content: text }
+        break
+      case 'table':
+        extra = table
+        break
+      case 'code':
+        extra = { ...trimFields(fields), code: text }
+        break
+      case 'hours':
+        extra = { lines: hours.map(formatHoursLine) }
+        break
+      case 'map':
+        extra = trimFields(fields)
+        break
+      case 'contacts':
+        extra = {}
+        break
+      default:
+        extra = { items: items.map(trimFields) }
+    }
     const section = sectionSchema.safeParse({ type, title, ...extra })
     if (!section.success) {
       setError('Проверьте значения полей раздела.')
