@@ -1,9 +1,10 @@
-import type { CardData, ResolvedTheme } from '../types/card'
+import type { ResolvedTheme } from '../types/card'
+import type { DocumentJson } from '../dsl/schema/document'
 import { Site } from '../themes/Site'
 import { DropZone } from './DropZone'
 
 interface PreviewPaneProps {
-  data: CardData
+  data: DocumentJson
   resolved: ResolvedTheme
   onImageUpload?: (dataUrl: string) => void
 }

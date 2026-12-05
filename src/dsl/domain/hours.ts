@@ -104,6 +104,13 @@ export function parseHoursLine(line: string): HoursLineResult {
 }
 
 /** [0,1,2,3,4] → «пн–пт», [0,2,4] → «пн, ср, пт», все дни → «ежедневно». */
+export function parseHoursLines(lines: readonly string[]): HoursRow[] {
+  return lines.flatMap((line) => {
+    const result = parseHoursLine(line)
+    return result.ok ? [result.row] : []
+  })
+}
+
 export function formatDays(days: number[]): string {
   if (days.length === 7) return 'ежедневно'
   const parts: string[] = []

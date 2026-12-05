@@ -1,9 +1,10 @@
 import ReactMarkdown from 'react-markdown'
-import type { CardData, ThemeColors } from '../../types/card'
+import type { ThemeColors } from '../../types/card'
+import type { DocumentJson } from '../../dsl/schema/document'
 import { Icon } from './Icons'
 
 export interface ThemeProps {
-  data: CardData
+  data: DocumentJson
   colors: ThemeColors
 }
 
@@ -76,13 +77,13 @@ export function LinksList({
   className,
   variant = 'soft',
 }: {
-  links: CardData['links']
+  links: DocumentJson['links']
   colors: ThemeColors
   className?: string
   /** soft — плашки в цвете акцента, outline — нейтральные с бордером */
   variant?: 'soft' | 'outline'
 }) {
-  if (!links.length) return null
+  if (!links?.length) return null
 
   const isOutline = variant === 'outline'
   const linkStyle = isOutline

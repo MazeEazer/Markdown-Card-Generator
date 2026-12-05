@@ -401,7 +401,7 @@ export async function writeReport(out) {
       try {
         if (!vite) vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false } })
         exportHtml ??= (await vite.ssrLoadModule('/src/lib/exportHtml.tsx')).exportHtml
-        const { html } = exportHtml(result.card, resolveTheme(result.card))
+        const { html } = exportHtml(result.document, resolveTheme(result.document))
         writeFileSync(join(out, stem + '.html'), html, { mode: 0o600 })
         result.site.html = stem + '.html'
       } catch (error) {

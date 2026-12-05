@@ -7,7 +7,7 @@ import { parseCardMarkdown } from './lib/parser'
 import { parseMarkdown } from './dsl/parser'
 import type { DocumentJson } from './dsl/schema/document'
 import { serializeChecked } from './dsl/serialize'
-import { FALLBACK_CARD } from './dsl/cardData'
+import { parseAccent } from './dsl/domain/color'
 import { resolveTheme } from './lib/themeEngine'
 import { isThemePreference, persistTheme, resolveInitialTheme, type ThemePreference } from './lib/themePreference'
 import { EditorPane } from './components/EditorPane'
@@ -166,7 +166,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
       }
     })
   }
-  const displayCard = parsed.data ?? FALLBACK_CARD
+  const displayCard: DocumentJson = parsed.document ?? { name: 'Без имени', sections: [] }
   const resolved = useMemo(
     () => resolveTheme(displayCard, themeOverride === 'auto' ? undefined : themeOverride),
     [displayCard, themeOverride],
@@ -213,7 +213,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
 
   function handleExportHtml() {
     if (!parsed.data) return
-    const { html, filename } = exportHtml(parsed.data, resolved)
+    const { html, filename } = exportHtml(parsed.document!, resolved)
     saveAs(new Blob([html], { type: 'text/html;charset=utf-8' }), filename)
   }
 
@@ -231,7 +231,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
 
     setPublishing(true)
     try {
-      const { html } = exportHtml(parsed.data, resolved)
+      const { html } = exportHtml(parsed.document!, resolved)
       const { url, error } = await publishSite(html, site.id)
       if (!url) {
         alert(`Ошибка публикации: ${error?.message ?? 'Ссылка недоступна'}`)
@@ -258,11 +258,11 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
     <div className="h-screen flex flex-col bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <Toolbar
         themeOverride={themeOverride}
-        accent={displayCard.accent}
+        accent={parseAccent(displayCard.accent)}
         accentPreview={resolved.colors.accent}
         monochrome={resolved.theme === 'vercel'}
         onAccentChange={(color) => {
-          if (color !== displayCard.accent) changeHeader('accent', color)
+          if (color !== parseAccent(displayCard.accent)) changeHeader('accent', color)
         }}
         onThemeChange={(theme) => {
           setThemeOverride(theme)

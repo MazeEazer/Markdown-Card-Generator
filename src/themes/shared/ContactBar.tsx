@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { contactLinks, type ContactKind } from '../../dsl/domain/contactLinks'
-import type { CardData, ThemeColors } from '../../types/card'
+import type { ThemeColors } from '../../types/card'
+import type { DocumentJson } from '../../dsl/schema/document'
 import { readableOn } from './colors'
 import { Icon } from './Icons'
 
@@ -19,7 +20,7 @@ function barBackground(colors: ThemeColors): string {
  * Видна только на узком экране — правило @container md-site в CSS (site.css),
  * поэтому работает и в узком превью редактора, и на опубликованном сайте.
  */
-export function ContactBar({ card, colors, font }: { card: CardData; colors: ThemeColors; font: string }) {
+export function ContactBar({ card, colors, font }: { card: DocumentJson; colors: ThemeColors; font: string }) {
   const primary = card.contacts?.primary
   const links = contactLinks(card)
     .filter((link) => link.href && BAR_KINDS.includes(link.kind))

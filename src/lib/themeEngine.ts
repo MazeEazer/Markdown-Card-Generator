@@ -1,4 +1,6 @@
-import type { CardData, ResolvedTheme, ThemeColors, ThemeName } from '../types/card'
+import type { ResolvedTheme, ThemeColors, ThemeName } from '../types/card'
+import { parseAccent } from '../dsl/domain/color.ts'
+import type { DocumentJson } from '../dsl/schema/document'
 
 function hashString(str: string): number {
   let hash = 0
@@ -48,10 +50,10 @@ const THEME_KEYWORDS: Record<ThemeName, string[]> = {
   vercel: ['vercel', 'next.js', 'nextjs', 'geist', 'monochrome', 'монохром', 'serverless'],
 }
 
-function detectTheme(data: CardData): ThemeName {
+function detectTheme(data: DocumentJson): ThemeName {
   const corpus = [
     data.title,
-    ...data.sections.map((s) => `${s.title} ${s.content}`),
+    ...data.sections.map((s) => `${s.title} ${s.type === 'text' ? s.content : ''}`),
   ]
     .join(' ')
     .toLowerCase()
@@ -118,18 +120,17 @@ function paletteForTheme(theme: ThemeName, seed: string): ThemeColors {
   }
 }
 
-export function resolveTheme(data: CardData | null | undefined, overrideTheme?: ThemeName): ResolvedTheme {
+export function resolveTheme(data: DocumentJson | null | undefined, overrideTheme?: ThemeName): ResolvedTheme {
   const safe = data ?? { name: 'Guest', title: '', theme: 'auto' as const, accent: 'auto' as const, links: [], sections: [] }
 
-  const theme =
-    overrideTheme ??
-    (safe.theme === 'auto' ? detectTheme(safe) : safe.theme)
+  const theme = overrideTheme ?? (safe.theme && safe.theme !== 'auto' ? safe.theme : detectTheme(safe))
 
   const seed = safe.name
   // Монохромные темы (Vercel) не принимают пользовательский accent — иначе пропадает их чёрно-белый стиль
-  const useCustomAccent = safe.accent !== 'auto' && !MONOCHROME_THEMES.includes(theme)
+  const accent = parseAccent(safe.accent)
+  const useCustomAccent = accent !== 'auto' && !MONOCHROME_THEMES.includes(theme)
   const colors = useCustomAccent
-    ? { ...paletteForTheme(theme, seed), accent: safe.accent, accentLight: safe.accent, accentDark: safe.accent }
+    ? { ...paletteForTheme(theme, seed), accent, accentLight: accent, accentDark: accent }
     : paletteForTheme(theme, seed)
 
   return { theme, colors }

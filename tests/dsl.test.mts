@@ -361,9 +361,8 @@ test('пять шаблонов открываются, сохраняются �
       const document = parseMarkdown(markdown)
       const reloaded = parseMarkdown(serializeChecked(document))
       assert.deepEqual(rendered(toCardData(document)), rendered(toCardData(reloaded)))
-      const card = toCardData(reloaded)
       for (const theme of ['glass', 'minimal', 'noir', 'vercel']) {
-        const { html } = exportHtml(card, resolveTheme(card, theme))
+        const { html } = exportHtml(document, resolveTheme(document, theme))
         assert.match(html, /<!DOCTYPE html>/i)
         assert.match(html, /<title>[^<]+<\/title>/)
       }
@@ -535,8 +534,7 @@ test('удобство coffee не обещает чай, отсутствующ
       const reopened = parseMarkdown(serializeChecked(document))
       assert.deepEqual(reopened, document)
       assert.equal(reopened.sections[0].type, 'amenities')
-      const data = toCardData(reopened)
-      const { html } = exportHtml(data, resolveTheme(data))
+      const { html } = exportHtml(document, resolveTheme(document))
       assert.match(html, /Напитки для гостей/)
       assert.doesNotMatch(html, /Кофе и чай для гостей/)
       if (text) assert(html.includes(text))

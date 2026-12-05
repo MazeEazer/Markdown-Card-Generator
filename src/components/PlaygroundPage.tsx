@@ -214,7 +214,7 @@ function VariantView({
   const [createError, setCreateError] = useState<string | null>(null)
 
   const card = useMemo(() => (markdown ? parseCardMarkdown(markdown) : null), [markdown])
-  const resolved = useMemo(() => (card?.data ? resolveTheme(card.data) : null), [card])
+  const resolved = useMemo(() => (card?.document ? resolveTheme(card.document) : null), [card])
 
   async function handleCopy() {
     if (!markdown) return
@@ -277,8 +277,8 @@ function VariantView({
           <div>
             <h3 className="text-sm font-medium mb-2">Превью</h3>
             <div className="h-[640px] rounded-lg overflow-hidden border border-zinc-300 dark:border-zinc-700">
-              {card?.data && resolved ? (
-                <PreviewPane data={card.data} resolved={resolved} />
+              {card?.document && resolved ? (
+                <PreviewPane data={card.document} resolved={resolved} />
               ) : (
                 <p className="p-4 text-sm text-red-600 dark:text-red-400">В разметке остались ошибки, превью не построено: {card?.error}</p>
               )}

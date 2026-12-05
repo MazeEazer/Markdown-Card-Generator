@@ -1,4 +1,5 @@
-import type { CardData, ResolvedTheme } from '../types/card'
+import type { ResolvedTheme } from '../types/card'
+import type { DocumentJson } from '../dsl/schema/document'
 import { THEME_FONTS } from './fonts'
 import { THEMES } from './index'
 import { ContactBar } from './shared/ContactBar'
@@ -8,7 +9,7 @@ import { ContactBar } from './shared/ContactBar'
  * и закреплённая внутри них панель прилипала бы к концу страницы, а не к низу экрана.
  * Обёртка .md-site — контейнер для правила @container: панель видна, когда узок сам сайт, а не окно браузера.
  */
-export function Site({ data, resolved }: { data: CardData; resolved: ResolvedTheme }) {
+export function Site({ data, resolved }: { data: DocumentJson; resolved: ResolvedTheme }) {
   const Theme = THEMES[resolved.theme]
   return (
     <div className="md-site">

@@ -1,11 +1,11 @@
 // Ссылки на карты по адресу: без координат и ключей — Яндекс и 2ГИС сами ищут место по тексту.
-import type { CardData } from '../../types/card.ts'
+import type { DocumentJson } from '../schema/document.ts'
 
 /**
  * Что искать на карте: адрес из блока :::map или из шапки, с городом впереди («Самара, ул. Ленина, 10»).
  * null — адреса нет (одного города мало: карта покажет весь город).
  */
-export function mapQuery(card: Pick<CardData, 'city' | 'address'>, blockAddress?: string): string | null {
+export function mapQuery(card: Pick<DocumentJson, 'city' | 'address'>, blockAddress?: string): string | null {
   const address = (blockAddress ?? card.address)?.trim()
   if (!address) return null
   const city = card.city?.trim()

@@ -2,9 +2,6 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type {
   AccordionItem,
   AmenityItem,
-  CardData,
-  CardGridItem,
-  CardSection,
   CodeBlockData,
   HoursRow,
   ReviewItem,
@@ -13,7 +10,9 @@ import type {
   ThemeColors,
 } from '../../types/card'
 import { contactLinks, primaryLink, type ContactLink } from '../../dsl/domain/contactLinks'
-import { formatDays, formatHoursTime, hoursStatus } from '../../dsl/domain/hours'
+import { formatDays, formatHoursTime, hoursStatus, parseHoursLines } from '../../dsl/domain/hours'
+import type { DocumentJson, SectionJson } from '../../dsl/schema/document'
+import { parseRating } from '../../dsl/domain/rating'
 import { mapLinks, mapQuery } from '../../dsl/domain/mapLinks'
 import { formatPrice } from '../../dsl/domain/price'
 import { TOKEN_COLORS, highlightCode } from '../../lib/highlight'
@@ -197,12 +196,13 @@ function prettyUrl(url: string): string {
   }
 }
 
-function CardGridBlock({ cards, colors }: { cards: CardGridItem[]; colors: ThemeColors }) {
+function CardGridBlock({ cards, colors }: { cards: Extract<SectionJson, { type: 'cards' }>['items']; colors: ThemeColors }) {
   if (!cards.length) return null
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem' }}>
-      {cards.map((card, i) => {
+      {cards.map(({ tags: rawTags, ...card }, i) => {
+        const tags = rawTags?.split(/[,;]/).map((tag) => tag.trim()).filter(Boolean)
         const boxStyle = {
           display: 'block',
           padding: '1rem',
@@ -225,7 +225,7 @@ function CardGridBlock({ cards, colors }: { cards: CardGridItem[]; colors: Theme
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.35rem',
-                  marginBottom: card.description || card.tags?.length ? '0.35rem' : 0,
+                  marginBottom: card.description || tags?.length ? '0.35rem' : 0,
                 }}
               >
                 {card.title && <span style={{ fontSize: '0.95rem', fontWeight: 600, lineHeight: 1.3 }}>{card.title}</span>}
@@ -243,16 +243,16 @@ function CardGridBlock({ cards, colors }: { cards: CardGridItem[]; colors: Theme
                   fontSize: '0.8rem',
                   lineHeight: 1.5,
                   color: colors.textMuted,
-                  marginBottom: card.tags?.length || card.url ? '0.6rem' : 0,
+                  marginBottom: tags?.length || card.url ? '0.6rem' : 0,
                 }}
               >
                 {card.description}
               </div>
             )}
 
-            {card.tags && card.tags.length > 0 && (
+            {tags && tags.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', marginBottom: card.url ? '0.6rem' : 0 }}>
-                {card.tags.map((tag, i) => (
+                {tags.map((tag, i) => (
                   <span
                     key={i}
                     style={{
@@ -326,7 +326,7 @@ function ContactAnchor({ link, style, children }: { link: ContactLink; style: CS
 }
 
 /** Блок :::contacts — телефон, адрес и мессенджеры из шапки. */
-function ContactsBlock({ card, colors }: { card: CardData; colors: ThemeColors }) {
+function ContactsBlock({ card, colors }: { card: DocumentJson; colors: ThemeColors }) {
   const links = contactLinks(card)
   const phone = links.find((link) => link.kind === 'phone')
   const others = links.filter((link) => link.kind !== 'phone')
@@ -381,7 +381,7 @@ function ContactsBlock({ card, colors }: { card: CardData; colors: ThemeColors }
 }
 
 /** Блок :::services — услуги с ценой и кнопкой «Записаться» на главный контакт. */
-function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; card: CardData; colors: ThemeColors }) {
+function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; card: DocumentJson; colors: ThemeColors }) {
   if (!services.length) return null
   const contact = primaryLink(card)
 
@@ -613,7 +613,7 @@ function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; color
 }
 
 /** Блок :::map — карта Яндекса по адресу (загружается лениво) и кнопки «Яндекс Карты» / «2ГИС». */
-function MapBlock({ address, card, colors }: { address?: string; card: CardData; colors: ThemeColors }) {
+function MapBlock({ address, card, colors }: { address?: string; card: DocumentJson; colors: ThemeColors }) {
   const query = mapQuery(card, address)
   if (!query) return null
   const links = mapLinks(query)
@@ -652,28 +652,28 @@ function MapBlock({ address, card, colors }: { address?: string; card: CardData;
 }
 
 /** Рендерит тело секции в зависимости от её типа. Данные сайта (card) нужны блокам, которые показывают контакты. */
-export function SectionBody({ section, card, colors }: { section: CardSection; card: CardData; colors: ThemeColors }) {
+export function SectionBody({ section, card, colors }: { section: SectionJson; card: DocumentJson; colors: ThemeColors }) {
   switch (section.type) {
     case 'table':
-      return <TableBlock data={section.table} colors={colors} />
+      return <TableBlock data={section} colors={colors} />
     case 'accordion':
-      return <AccordionBlock items={section.accordion} colors={colors} />
-    case 'code-block':
-      return <CodeBlockView data={section.code} colors={colors} />
-    case 'card-grid':
-      return <CardGridBlock cards={section.cards} colors={colors} />
+      return <AccordionBlock items={section.items} colors={colors} />
+    case 'code':
+      return <CodeBlockView data={{ lang: section.lang?.toLowerCase() ?? '', code: section.code }} colors={colors} />
+    case 'cards':
+      return <CardGridBlock cards={section.items} colors={colors} />
     case 'contacts':
       return <ContactsBlock card={card} colors={colors} />
     case 'hours':
-      return <HoursBlock hours={section.hours} colors={colors} />
+      return <HoursBlock hours={parseHoursLines(section.lines)} colors={colors} />
     case 'reviews':
-      return <ReviewsBlock reviews={section.reviews} colors={colors} />
+      return <ReviewsBlock reviews={section.items.map((item) => ({ ...item, author: item.author ?? '', rating: parseRating(item.rating ?? '') ?? undefined }))} colors={colors} />
     case 'amenities':
-      return <AmenitiesBlock amenities={section.amenities} colors={colors} />
+      return <AmenitiesBlock amenities={section.items} colors={colors} />
     case 'map':
-      return <MapBlock address={section.map.address} card={card} colors={colors} />
+      return <MapBlock address={section.address} card={card} colors={colors} />
     case 'services':
-      return <ServicesBlock services={section.services} card={card} colors={colors} />
+      return <ServicesBlock services={section.items} card={card} colors={colors} />
     case 'text':
       return isSkillsSection(section.title) ? (
         <SkillsTags content={section.content} accent={colors.accent} />

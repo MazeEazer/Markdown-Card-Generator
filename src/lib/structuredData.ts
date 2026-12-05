@@ -2,7 +2,9 @@
 import { contactLinks } from '../dsl/domain/contactLinks'
 import { parsePrice } from '../dsl/domain/price'
 import { AMENITIES } from '../dsl/schema/amenities'
-import type { CardData } from '../types/card'
+import { parseHoursLines } from '../dsl/domain/hours'
+import { parseRating } from '../dsl/domain/rating'
+import type { DocumentJson } from '../dsl/schema/document'
 
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -13,7 +15,7 @@ const PROFILE_KINDS = ['telegram', 'vk', 'instagram', 'max', 'website']
 const isAbsoluteUrl = (url?: string) => Boolean(url && /^https?:\/\//i.test(url))
 
 /** Сайт бизнеса, а не визитка человека: только для него LocalBusiness имеет смысл. */
-function isBusinessSite(card: CardData): boolean {
+function isBusinessSite(card: DocumentJson): boolean {
   return Boolean(
     card.business ||
       card.address ||
@@ -21,9 +23,9 @@ function isBusinessSite(card: CardData): boolean {
   )
 }
 
-function openingHours(card: CardData): object[] {
+function openingHours(card: DocumentJson): object[] {
   return card.sections.filter((section) => section.type === 'hours')
-    .flatMap((section) => section.hours)
+    .flatMap((section) => parseHoursLines(section.lines))
     .filter((row) => !row.closed)
     .map((row) => ({
       '@type': 'OpeningHoursSpecification',
@@ -34,9 +36,9 @@ function openingHours(card: CardData): object[] {
     }))
 }
 
-function offerCatalog(card: CardData, currency: string): object | undefined {
+function offerCatalog(card: DocumentJson, currency: string): object | undefined {
   const sections = card.sections.filter((section) => section.type === 'services')
-  const services = sections.flatMap((section) => section.services)
+  const services = sections.flatMap((section) => section.items)
   if (!services.length) return undefined
 
   return {
@@ -65,9 +67,9 @@ function offerCatalog(card: CardData, currency: string): object | undefined {
 }
 
 /** Удобства → amenityFeature (LocationFeatureSpecification): название, value: true и уточнение как description. */
-function amenityFeatures(card: CardData): Record<string, unknown> {
+function amenityFeatures(card: DocumentJson): Record<string, unknown> {
   const features = card.sections.filter((section) => section.type === 'amenities')
-    .flatMap((section) => section.amenities)
+    .flatMap((section) => section.items)
     .map((amenity) => ({
       '@type': 'LocationFeatureSpecification',
       name: AMENITIES[amenity.key].label,
@@ -77,8 +79,8 @@ function amenityFeatures(card: CardData): Record<string, unknown> {
   return features.length ? { amenityFeature: features } : {}
 }
 
-function reviews(card: CardData): Record<string, unknown> {
-  const list = card.sections.filter((section) => section.type === 'reviews').flatMap((section) => section.reviews)
+function reviews(card: DocumentJson): Record<string, unknown> {
+  const list = card.sections.filter((section) => section.type === 'reviews').flatMap((section) => section.items.map(({ rating, ...item }) => ({ ...item, rating: parseRating(rating ?? '') })))
   if (!list.length) return {}
   const rated = list.filter((review) => review.rating)
 
@@ -110,7 +112,7 @@ const BUSINESS_TYPES: Record<string, string | string[]> = {
 }
 
 /** JSON-LD LocalBusiness из данных сайта; null — это не сайт бизнеса. */
-export function localBusiness(card: CardData): Record<string, unknown> | null {
+export function localBusiness(card: DocumentJson): Record<string, unknown> | null {
   if (!isBusinessSite(card)) return null
   const links = contactLinks(card).filter((link) => link.href)
   const phone = links.find((link) => link.kind === 'phone')
@@ -159,11 +161,11 @@ function plainText(markdown: string): string {
 }
 
 /** Краткое описание для поисковиков и превью ссылки: подзаголовок с городом или начало первого текста. */
-export function siteDescription(card: CardData): string {
+export function siteDescription(card: DocumentJson): string {
   const city = card.city && card.title && !card.title.includes(card.city) ? ` — ${card.city}` : ''
   if (card.title) return `${card.title}${city}`
-  const text = card.sections.find((section) => section.type === 'text' && section.content)
-  if (!text) return ''
+  const text = card.sections.find((section) => section.type === 'text' && Boolean(section.content))
+  if (text?.type !== 'text') return ''
   const plain = plainText(text.content)
   return plain.length > 160 ? `${plain.slice(0, 157).trimEnd()}…` : plain
 }
@@ -173,7 +175,7 @@ function escapeHtml(value: string): string {
 }
 
 /** Теги для <head>: description, Open Graph и JSON-LD (если это сайт бизнеса). */
-export function headTags(card: CardData): string {
+export function headTags(card: DocumentJson): string {
   const description = siteDescription(card)
   const meta = (attr: 'name' | 'property', key: string, value: string) =>
     `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`
