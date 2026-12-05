@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseMarkdown } from './legacy/parser.ts'
-import { storedDocumentSchema } from '../src/dsl/schema/document.ts'
+import { storedDocumentSchema } from '../src/document/schema/document.ts'
 
 const [input, output] = process.argv.slice(2)
 if (!input || !output) throw new Error('node scripts/migrate-sites.mts sites.json sites-document.csv')

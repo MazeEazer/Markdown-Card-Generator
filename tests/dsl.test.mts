@@ -8,15 +8,15 @@ import { test } from 'node:test'
 import { createServer } from 'vite'
 import { z } from 'zod'
 import { toCardData } from '../scripts/legacy/cardData.ts'
-import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, generateSite } from '../src/dsl/generation/generate.ts'
-import type { Diagnostic } from '../src/dsl/validate.ts'
-import { countDiagnostics } from '../src/dsl/generation/journal.ts'
-import { buildSystemPrompt, getJsonSchema } from '../src/dsl/generation/prompt.ts'
+import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, generateSite } from '../src/document/generation/generate.ts'
+import type { Diagnostic } from '../src/document/validate.ts'
+import { countDiagnostics } from '../src/document/generation/journal.ts'
+import { buildSystemPrompt, getJsonSchema } from '../src/document/generation/prompt.ts'
 import { parseMarkdown } from '../scripts/legacy/parser.ts'
 import { serializeChecked } from '../scripts/legacy/serialize.ts'
-import { validateDocument } from '../src/dsl/validate.ts'
-import { documentSchema, type DocumentJson } from '../src/dsl/schema/document.ts'
-import { BUSINESS_NAMES } from '../src/dsl/schema/frontmatter.ts'
+import { validateDocument } from '../src/document/validate.ts'
+import { documentSchema, type DocumentJson } from '../src/document/schema/document.ts'
+import { BUSINESS_NAMES } from '../src/document/schema/header.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixtureCommit = '267f8aa415051dd0f78911d43e99030cc15587dd'
@@ -555,6 +555,28 @@ test('удобство coffee не обещает чай, отсутствующ
       if (text) assert(html.includes(text))
       else assert.doesNotMatch(html, /кофе|чай/iu)
     }
+  } finally {
+    await vite.close()
+  }
+})
+
+test('Markdown участвует в экспорте текста, FAQ и кода с вложенной оградой', async () => {
+  const vite = await createServer({ root, server: { middlewareMode: true, ws: false } })
+  try {
+    const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+    const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
+    const document: DocumentJson = {
+      name: 'Проверка Markdown',
+      sections: [
+        { type: 'text', title: 'О нас', content: '**Публичный факт**' },
+        { type: 'accordion', title: 'FAQ', items: [{ title: 'Вопрос', content: '1. Первый пункт' }] },
+        { type: 'code', title: 'Код', code: 'до\n```\nпосле\n' },
+      ],
+    }
+    const { html } = exportHtml(document, resolveTheme(document))
+    assert.match(html, /<strong[^>]*>Публичный факт<\/strong>/)
+    assert.match(html, /<details[\s\S]*<ol>[\s\S]*<li>Первый пункт<\/li>/)
+    assert.match(html, /до\n```\nпосле\n<\/span><\/code>/)
   } finally {
     await vite.close()
   }

@@ -1,6 +1,6 @@
-import type { ThemeName } from '../dsl/schema/frontmatter.ts'
-import { parseAccent } from '../dsl/domain/color.ts'
-import type { DocumentJson } from '../dsl/schema/document'
+import type { ThemeName } from '../document/schema/header.ts'
+import { parseAccent } from '../document/domain/color.ts'
+import type { DocumentJson } from '../document/schema/document'
 
 export interface ThemeColors {
   accent: string

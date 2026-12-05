@@ -1,8 +1,8 @@
 import { isMap, isScalar, parseDocument as parseYaml } from 'yaml'
-import { parseAccent } from '../../src/dsl/domain/color.ts'
-import { BLOCKS, type BlockName } from '../../src/dsl/schema/blocks.ts'
-import { sectionSchema, type DocumentJson, type SectionJson } from '../../src/dsl/schema/document.ts'
-import { frontmatterSchema } from '../../src/dsl/schema/frontmatter.ts'
+import { parseAccent } from '../../src/document/domain/color.ts'
+import { BLOCKS, type BlockName } from '../../src/document/schema/blocks.ts'
+import { sectionSchema, type DocumentJson, type SectionJson } from '../../src/document/schema/document.ts'
+import { headerSchema } from '../../src/document/schema/header.ts'
 import type { TableData } from './cardTypes.ts'
 
 export const UNTITLED_SECTION_TITLE = '<!-- md-card -->'
@@ -40,7 +40,7 @@ function readHeader(source: string): Omit<DocumentJson, 'sections'> {
     delete header.primary
   }
   if (header.accent) header.accent = parseAccent(header.accent)
-  const parsed = frontmatterSchema.safeParse(header)
+  const parsed = headerSchema.safeParse(header)
   if (!parsed.success) throw new Error(`Проверьте поле шапки: ${parsed.error.issues[0]?.path.join('.') || 'шапка'}.`)
   if (!parsed.data.name.trim()) throw new Error('В шапке сайта нужно указать название.')
   return { ...parsed.data, name: parsed.data.name.trim() }

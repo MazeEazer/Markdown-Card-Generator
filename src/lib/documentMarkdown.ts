@@ -1,8 +1,8 @@
-import { contactLinks, primaryLink } from '../dsl/domain/contactLinks.ts'
-import { mapLinks, mapQuery } from '../dsl/domain/mapLinks.ts'
-import { formatPrice } from '../dsl/domain/price.ts'
-import { AMENITIES } from '../dsl/schema/amenities.ts'
-import type { DocumentJson, SectionJson } from '../dsl/schema/document.ts'
+import { contactLinks, primaryLink } from '../document/domain/contactLinks.ts'
+import { mapLinks, mapQuery } from '../document/domain/mapLinks.ts'
+import { formatPrice } from '../document/domain/price.ts'
+import { AMENITIES } from '../document/schema/amenities.ts'
+import type { DocumentJson, SectionJson } from '../document/schema/document.ts'
 
 const literal = (text: string) => text.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}[\]<>#!|~&]/g, '\\$&')
 const link = (label: string, url?: string | null) =>

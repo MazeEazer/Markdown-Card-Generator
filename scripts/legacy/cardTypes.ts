@@ -1,6 +1,6 @@
-import type { DocumentJson, SectionJson } from '../../src/dsl/schema/document.ts'
-import type { ThemeName } from '../../src/dsl/schema/frontmatter.ts'
-export type { ThemeName } from '../../src/dsl/schema/frontmatter.ts'
+import type { DocumentJson, SectionJson } from '../../src/document/schema/document.ts'
+import type { ThemeName } from '../../src/document/schema/header.ts'
+export type { ThemeName } from '../../src/document/schema/frontmatter.ts'
 
 export interface TableData {
   headers: string[]

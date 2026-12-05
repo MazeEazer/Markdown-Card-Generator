@@ -1,5 +1,5 @@
-import { THEME_NAMES } from '../dsl/schema/frontmatter'
-import type { ThemeName } from '../dsl/schema/frontmatter'
+import { THEME_NAMES } from '../document/schema/header'
+import type { ThemeName } from '../document/schema/header'
 
 /** Значение селектора темы в редакторе: конкретная тема либо автоматический выбор. */
 export type ThemePreference = ThemeName | 'auto'
@@ -13,24 +13,9 @@ export function isThemePreference(value: unknown): value is ThemePreference {
   return typeof value === 'string' && (THEME_PREFERENCES as string[]).includes(value)
 }
 
-/**
- * Тема, сохранённая локально для конкретного сайта (без глобального фолбэка).
- */
-function readSiteTheme(siteId: string | null | undefined): ThemePreference | null {
-  if (!siteId) return null
+function readTheme(key: string): ThemePreference | null {
   try {
-    const value = localStorage.getItem(SITE_THEME_PREFIX + siteId)
-    return isThemePreference(value) ? value : null
-  } catch {
-    // localStorage может быть недоступен (приватный режим) — тихо игнорируем
-    return null
-  }
-}
-
-/** Последняя использованная тема (любой сайт). */
-function readLastTheme(): ThemePreference | null {
-  try {
-    const value = localStorage.getItem(LAST_THEME_KEY)
+    const value = localStorage.getItem(key)
     return isThemePreference(value) ? value : null
   } catch {
     return null
@@ -58,5 +43,6 @@ export function resolveInitialTheme(
   siteId: string | null | undefined,
   savedTheme: string | null | undefined,
 ): ThemePreference {
-  return readSiteTheme(siteId) ?? (isThemePreference(savedTheme) ? savedTheme : readLastTheme() ?? 'auto')
+  const siteTheme = siteId ? readTheme(SITE_THEME_PREFIX + siteId) : null
+  return siteTheme ?? (isThemePreference(savedTheme) ? savedTheme : readTheme(LAST_THEME_KEY) ?? 'auto')
 }

@@ -87,4 +87,4 @@ body.md-export {
 
 .md-export .font-mono { font-family: 'JetBrains Mono', monospace; }
 .md-export .tracking-\[0\.2em\] { letter-spacing: normal; }
-.md-export table { border-color: currentColor; }
+.md-export :is(table, thead, tbody, tr, th, td) { border: revert; }

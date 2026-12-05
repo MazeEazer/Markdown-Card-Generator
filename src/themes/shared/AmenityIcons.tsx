@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { AmenityKey } from '../../dsl/schema/amenities'
+import type { AmenityKey } from '../../document/schema/amenities'
 
 // Иконки удобств — отдельный набор от Icons.tsx (ICONS): имена удобств не попадают в иконки карточек и промпт.
 // Record<AmenityKey, …>: TypeScript не даст забыть иконку для удобства из схемы языка.

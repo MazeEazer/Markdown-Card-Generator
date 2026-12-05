@@ -1,6 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Site } from '../../themes/Site'
-import { PREVIEW_CARD, PREVIEW_RESOLVED } from './previewCard'
+import { barbershop } from '../../data/templates'
+import { resolveTheme } from '../../lib/themeEngine'
+
+// Трёх секций достаточно для карточки. Карта ниже грузила бы внешний iframe.
+const preview = { ...barbershop, sections: barbershop.sections.slice(0, 3) }
+const resolved = resolveTheme(preview)
 
 /** Ширина, на которой рисуется сайт: как превью редактора на ноутбуке; дальше карточка его уменьшает. */
 const RENDER_WIDTH = 720
@@ -30,7 +35,7 @@ export function SitePreviewCard() {
       </div>
       <div ref={frame} className="relative h-[340px] overflow-hidden sm:h-[420px]" aria-hidden inert>
         <div className="pointer-events-none absolute left-0 top-0 origin-top-left select-none" style={{ width: RENDER_WIDTH, transform: `scale(${scale})` }}>
-          <Site data={PREVIEW_CARD} resolved={PREVIEW_RESOLVED} />
+          <Site data={preview} resolved={resolved} />
         </div>
       </div>
     </figure>

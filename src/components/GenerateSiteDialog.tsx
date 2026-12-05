@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DEFAULT_MODEL, DESCRIPTION_LIMITS } from '../dsl/generation/generate'
+import { DEFAULT_MODEL, DESCRIPTION_LIMITS } from '../document/generation/generate'
 import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
 

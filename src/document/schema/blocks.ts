@@ -1,19 +1,19 @@
 import { z } from 'zod'
-import { textField } from './frontmatter.ts'
+import { textField } from './header.ts'
 import { AMENITY_KEYS, AMENITY_LIST } from './amenities.ts'
 import { iconSchema } from './icons.ts'
 
-// Блоки `:::name … :::` внутри секций. Элементы блока разделяются пустой строкой, поля — `ключ: значение`.
+// Общие схемы секций для генерации и визуального редактора.
 
 export interface BlockDefinition {
   /** Название для человека: в подсказках и справке */
   label: string
   description: string
-  /** Атрибуты строки открытия: `:::code lang="js"` */
+  /** Дополнительные поля секции. */
   attrs?: z.ZodObject
   /** Поля одного элемента; null — у блока нет элементов (code, contacts) */
   item: z.ZodObject | null
-  /** Что писать внутри блока без элементов — для справки и промпта */
+  /** Описание формата содержимого для промпта. */
   body?: string
 }
 

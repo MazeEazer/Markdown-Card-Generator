@@ -2,7 +2,7 @@ import { cleanDocument } from './cleanDocument.ts'
 import { buildJsonRepairRequest, decodeModelJson, DRAFT_NAME, recoverDocument } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
-import type { BusinessName } from '../schema/frontmatter.ts'
+import type { BusinessName } from '../schema/header.ts'
 import { normalizeRating } from '../domain/rating.ts'
 import { validateDocument, validateGeneratedStructure, validateSection, type Diagnostic } from '../validate.ts'
 

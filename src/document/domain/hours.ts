@@ -89,7 +89,7 @@ export type HoursLineResult =
   | { ok: true; row: HoursRow }
   | { ok: false; problem: 'format' | 'days' | 'time'; days?: string; time?: string }
 
-/** Разбирает одну строку блока :::hours. */
+/** Разбирает одну строку расписания. */
 export function parseHoursLine(line: string): HoursLineResult {
   const text = line.trim()
   // «круглосуточно» без дней — каждый день

@@ -1,7 +1,7 @@
 // Песочница генерации (/playground): доступ, черновик описания и разбор журнала запуска.
 // Без React и Supabase — чтобы проверялось тестами. Запрос к generation_logs делает компонент.
-import { dropEmptyJsonFields, extractDocument } from '../dsl/generation/decode'
-import { documentSchema } from '../dsl/schema/document'
+import { dropEmptyJsonFields, extractDocument } from '../document/generation/decode'
+import { documentSchema } from '../document/schema/document'
 import { documentToMarkdown } from './documentMarkdown'
 
 export const PLAYGROUND_PATH = '/playground'

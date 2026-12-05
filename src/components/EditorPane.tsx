@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { frontmatterSchema } from '../dsl/schema/frontmatter'
-import type { DocumentJson, SectionJson } from '../dsl/schema/document'
-import { USERNAME_CONTACTS, usernameFromLink } from '../dsl/domain/contactLinks'
+import { headerSchema } from '../document/schema/header'
+import type { DocumentJson, SectionJson } from '../document/schema/document'
+import { USERNAME_CONTACTS, usernameFromLink } from '../document/domain/contactLinks'
 import { compressImage } from '../lib/imageCompress'
-import { contactProblem, validateDocument, validateHeader } from '../dsl/validate'
+import { contactProblem, validateDocument, validateHeader } from '../document/validate'
 import { documentToMarkdown } from '../lib/documentMarkdown'
 import { AddBlockDialog, applyButton, button, HeaderFields, input, trimFields } from './AddBlockDialog'
 
@@ -12,7 +12,7 @@ const card = 'relative rounded-xl border border-zinc-200 bg-white shadow-sm dark
 const action = 'grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white'
 const formBody = 'border-t border-zinc-200 p-3 dark:border-zinc-800'
 
-function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange: (value: Header) => string | undefined; onClose: () => void }) {
+function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange: (value: Header) => void; onClose: () => void }) {
   const [values, setValues] = useState<Record<string, string>>(() => ({
     name: header.name, title: header.title ?? '', theme: header.theme ?? '', business: header.business ?? '',
     phone: header.phone ?? '', address: header.address ?? '', city: header.city ?? '',
@@ -28,7 +28,7 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
     for (const key of USERNAME_CONTACTS) {
       if (contact[key]) contact[key] = usernameFromLink(key, contact[key]) ?? contact[key]
     }
-    const result = frontmatterSchema.safeParse({
+    const result = headerSchema.safeParse({
       ...root, accent: header.accent, location: header.location, contacts: contact, links: linkList,
     })
     if (!result.success) {
@@ -46,9 +46,8 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
       setError(problem.message)
       return
     }
-    const error = onChange(result.data)
-    if (error) setError(error)
-    else onClose()
+    onChange(result.data)
+    onClose()
   }
   return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save() }}>
     <HeaderFields validate={(key, value) => contactProblem(key, value)?.message ?? null} values={values} contacts={contacts} links={links} change={(next, contact, link) => { setValues(next); setContacts(contact); setLinks(link) }} />
@@ -64,12 +63,11 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
   </form>
 }
 
-export function EditorPane({ document, error, onChange }: { document?: DocumentJson; error: string | null; onChange: (document: DocumentJson) => string | undefined }) {
+export function EditorPane({ document, error, onChange }: { document?: DocumentJson; error: string | null; onChange: (document: DocumentJson) => void }) {
   const [editing, setEditing] = useState<number | 'new' | 'header' | null>(null)
   const [drag, setDrag] = useState<{ from: number; over: number | null } | null>(null)
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState(false)
-  const [changeError, setChangeError] = useState('')
   const [showMarkdown, setShowMarkdown] = useState(false)
   const value = showMarkdown && document ? documentToMarkdown(document) : ''
   const sections = document?.sections ?? []
@@ -77,10 +75,8 @@ export function EditorPane({ document, error, onChange }: { document?: DocumentJ
 
   function replace(next: SectionJson[]) {
     if (!document) return
-    const issue = onChange({ ...document, sections: next })
-    setChangeError(issue ?? '')
-    if (!issue) setEditing(null)
-    return issue
+    onChange({ ...document, sections: next })
+    setEditing(null)
   }
 
   function saveSection(section: SectionJson, index = sections.length) {
@@ -108,7 +104,6 @@ export function EditorPane({ document, error, onChange }: { document?: DocumentJ
       <textarea aria-label="Markdown сайта" className={input + ' font-mono'} rows={10} value={value} readOnly />
     </details>
     {error && <p role="alert" className="text-red-600">{error}</p>}
-    {changeError && <p role="alert" className="text-red-600">{changeError}</p>}
     {diagnostics.length > 0 && <details>
       <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Проверить поля сайта ({diagnostics.length})</summary>
       <ul className="list-disc pl-5 text-sm">

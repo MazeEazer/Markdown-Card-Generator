@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { storedDocumentSchema, type DocumentJson } from '../dsl/schema/document'
+import { storedDocumentSchema, type DocumentJson } from '../document/schema/document'
 import { supabase } from '../lib/supabase'
 import type { ThemePreference } from '../lib/themePreference'
+
+const siteColumns = 'id, name, document, theme, is_public, slug, created_at, updated_at, public_url'
 
 export interface Site {
   id: string
@@ -24,7 +26,7 @@ export function useSites(userId: string) {
     const request = new AbortController()
     void supabase
       .from('sites')
-      .select('*')
+      .select(siteColumns)
       .eq('user_id', userId)
       .order('updated_at', { ascending: false })
       .abortSignal(request.signal)
@@ -38,11 +40,12 @@ export function useSites(userId: string) {
     const checked = storedDocumentSchema.safeParse(document)
     if (!checked.success || !checked.data.name.trim()) return { data: null, error: { message: 'Проверьте данные сайта.' } }
     const name = checked.data.name.trim()
+    const value = { ...checked.data, name }
     const baseSlug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').slice(0, 40)
     const result = await supabase
       .from('sites')
-      .insert({ user_id: userId, name, document, theme: 'auto', slug: `${baseSlug}-${crypto.randomUUID()}` })
-      .select('*')
+      .insert({ user_id: userId, name, document: value, theme: 'auto', slug: `${baseSlug}-${crypto.randomUUID()}` })
+      .select(siteColumns)
       .single<Site>()
 
     if (result.data) {
@@ -56,9 +59,10 @@ export function useSites(userId: string) {
     const checked = storedDocumentSchema.safeParse(document)
     if (!checked.success || !checked.data.name.trim()) return { error: { message: 'Проверьте данные сайта.' } }
     const name = checked.data.name.trim()
+    const value = { ...checked.data, name }
     const { data, error } = await supabase
       .from('sites')
-      .update({ name, document, theme, updated_at: new Date().toISOString() })
+      .update({ name, document: value, theme, updated_at: new Date().toISOString() })
       .eq('id', id)
       .eq('user_id', userId)
       .select('name, document, theme, updated_at')

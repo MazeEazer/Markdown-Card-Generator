@@ -6,7 +6,7 @@ import { parseRussianPhone } from './domain/phone.ts'
 import { isValidPrice } from './domain/price.ts'
 import { parseRating } from './domain/rating.ts'
 import { documentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
-import { CONTACT_NAMES } from './schema/frontmatter.ts'
+import { CONTACT_NAMES } from './schema/header.ts'
 export interface Diagnostic {
   severity: 'error' | 'warning'
   code: string

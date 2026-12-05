@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { saveStartIntent, type StartIntent } from '../../lib/startIntent'
 import { AppHeader } from '../home/AppHeader'
 import { Hero } from '../home/Hero'
-import { LoginForm } from './LoginForm'
-import { SignUpForm } from './SignUpForm'
+import { AuthForm } from './AuthForm'
 
 /** До входа: первый экран, под ним — вход и регистрация. Кнопки первого экрана ведут к форме и запоминают выбор. */
 export function AuthPage() {
@@ -51,7 +50,7 @@ export function AuthPage() {
               </button>
             ))}
           </div>
-          {mode === 'login' ? <LoginForm onSwitch={() => setMode('signup')} /> : <SignUpForm onSwitch={() => setMode('login')} />}
+          <AuthForm key={mode} mode={mode} onSwitch={() => setMode(mode === 'login' ? 'signup' : 'login')} />
         </div>
       </section>
     </div>

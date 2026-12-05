@@ -6,12 +6,12 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, exists
 import { createServer } from 'vite'
 import { parseMarkdown } from '../scripts/legacy/parser.ts'
 import { serializeChecked } from '../scripts/legacy/serialize.ts'
-import { documentSchema } from '../src/dsl/schema/document.ts'
+import { documentSchema } from '../src/document/schema/document.ts'
 import { toCardData } from '../scripts/legacy/cardData.ts'
-import { validateDocument } from '../src/dsl/validate.ts'
-import { normalizePrice, parsePrice } from '../src/dsl/domain/price.ts'
-import { parseRussianPhone } from '../src/dsl/domain/phone.ts'
-import { contactLinks, primaryLink, usernameFromLink } from '../src/dsl/domain/contactLinks.ts'
+import { validateDocument } from '../src/document/validate.ts'
+import { normalizePrice, parsePrice } from '../src/document/domain/price.ts'
+import { parseRussianPhone } from '../src/document/domain/phone.ts'
+import { contactLinks, primaryLink, usernameFromLink } from '../src/document/domain/contactLinks.ts'
 import { resolveTheme } from '../src/lib/themeEngine.ts'
 
 export const DEFAULT_OUT = 'experiments/results/latest'
@@ -101,7 +101,7 @@ function objective(check, { document, card, record, diagnostics }) {
     case 'http': return record.httpStatus === check.value
     case 'outcome': return record.outcome === check.value
     case 'failure-reason': return record.failureReason === check.value
-    case 'no-markdown': return record.document === null && record.markdown === null
+    case 'no-markdown': return record.document == null && record.markdown == null
     case 'field': return check.pattern ? matches(document[check.field], check.pattern) : norm(document[check.field]) === norm(check.value)
     case 'address': return exactAddress(document.address, check)
     case 'price': {
@@ -148,10 +148,11 @@ export function inspectSite(record) {
   let roundTrip = null
   let structural = null
   let diagnostics = null
-  const hasContent = Boolean(record.document || record.markdown)
+  const jsonRecord = record.documentFormat === 'json'
+  const hasContent = Boolean(jsonRecord ? record.document : record.markdown)
   if (hasContent) {
     try {
-      document = record.document ? documentSchema.parse(record.document) : parseMarkdown(record.markdown)
+      document = jsonRecord ? documentSchema.parse(record.document) : parseMarkdown(record.markdown)
       card = toCardData(document)
     } catch (error) {
       parseError = error.message
@@ -167,8 +168,8 @@ export function inspectSite(record) {
         })))
       }
       try {
-        if (!record.document) serializeChecked(document)
-        roundTrip = record.document ? null : true
+        if (!jsonRecord) serializeChecked(document)
+        roundTrip = jsonRecord ? null : true
       } catch (error) {
         roundTrip = false
         roundTripError = error.message
@@ -200,7 +201,7 @@ export function inspectSite(record) {
   const repairNeeded = Array.isArray(first?.diagnostics)
     ? first.diagnostics.some(({ code }) => ['json-syntax', 'json-schema'].includes(code)) : null
   return {
-    ...record, markdown: record.document && document ? documentToMarkdown(document) : record.markdown, document, card, checks, parseError, roundTripError, diagnostics,
+    ...record, markdown: jsonRecord && document ? documentToMarkdown(document) : record.markdown, document, card, checks, parseError, roundTripError, diagnostics,
     metadata: {
       requestedModel: record.model, responseModel: final
         ? models.find(({ attempt }) => attempt === final.attempt)?.response_model ?? null : null,

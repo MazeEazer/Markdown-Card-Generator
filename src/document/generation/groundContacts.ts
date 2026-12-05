@@ -1,7 +1,7 @@
 import { MAX_LINK, USERNAME_CONTACTS, usernameFromLink } from '../domain/contactLinks.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
 import type { DocumentJson } from '../schema/document.ts'
-import { CONTACT_NAMES, type ContactName } from '../schema/frontmatter.ts'
+import { CONTACT_NAMES, type ContactName } from '../schema/header.ts'
 
 export const letters = (text: string) => text.toLowerCase().replace(/ё/g, 'е')
 

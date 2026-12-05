@@ -1,10 +1,10 @@
 // Разметка для поисковиков и мессенджеров: JSON-LD Schema.org LocalBusiness, description, Open Graph.
-import { contactLinks } from '../dsl/domain/contactLinks'
-import { parsePrice } from '../dsl/domain/price'
-import { AMENITIES } from '../dsl/schema/amenities'
-import { parseHoursLines } from '../dsl/domain/hours'
-import { parseRating } from '../dsl/domain/rating'
-import type { DocumentJson } from '../dsl/schema/document'
+import { contactLinks } from '../document/domain/contactLinks'
+import { parsePrice } from '../document/domain/price'
+import { AMENITIES } from '../document/schema/amenities'
+import { parseHoursLines } from '../document/domain/hours'
+import { parseRating } from '../document/domain/rating'
+import type { DocumentJson } from '../document/schema/document'
 
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { handleGenerate, type GenerateServices } from '../supabase/functions/generate-site/handler.ts'
-import { DEFAULT_MODEL, generateSite, ModelNotReachedError } from '../src/dsl/generation/generate.ts'
-import { documentSchema } from '../src/dsl/schema/document.ts'
-import { validateDocument } from '../src/dsl/validate.ts'
+import { DEFAULT_MODEL, generateSite, ModelNotReachedError } from '../src/document/generation/generate.ts'
+import { documentSchema } from '../src/document/schema/document.ts'
 
 const description = 'Барбершоп Борода. Стрижка 1500 руб.'
 const userId = '11111111-1111-4111-8111-111111111111'

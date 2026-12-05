@@ -1,8 +1,8 @@
 // Ссылки на контакты бизнеса: владелец пишет номер и имя пользователя, ссылки строит генератор.
-// Используется блоками сайта (:::contacts, кнопка «Записаться», панель связи) и разметкой Schema.org.
+// Используется блоками сайта (контакты, кнопка «Записаться», панель связи) и разметкой Schema.org.
 import type { DocumentJson } from '../schema/document.ts'
 import { parseRussianPhone } from './phone.ts'
-import type { ContactName } from '../schema/frontmatter.ts'
+import type { ContactName } from '../schema/header.ts'
 import type { IconName } from '../schema/icons.ts'
 
 /** Ссылки на профиль, из которых можно достать имя пользователя. */

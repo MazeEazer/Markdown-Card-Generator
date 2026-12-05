@@ -1,10 +1,10 @@
 import { stringify } from 'yaml'
-import { parseAccent } from '../../src/dsl/domain/color.ts'
+import { parseAccent } from '../../src/document/domain/color.ts'
 import { parseMarkdown, UNTITLED_SECTION_TITLE } from './parser.ts'
-import { normalizeRating } from '../../src/dsl/domain/rating.ts'
-import { BLOCKS } from '../../src/dsl/schema/blocks.ts'
-import type { DocumentJson, SectionJson } from '../../src/dsl/schema/document.ts'
-import { contactsSchema, frontmatterSchema } from '../../src/dsl/schema/frontmatter.ts'
+import { normalizeRating } from '../../src/document/domain/rating.ts'
+import { BLOCKS } from '../../src/document/schema/blocks.ts'
+import type { DocumentJson, SectionJson } from '../../src/document/schema/document.ts'
+import { contactsSchema, headerSchema } from '../../src/document/schema/header.ts'
 
 function oneLine(value: string): string {
   return value.replace(/\s*\r?\n\s*/g, ' ').trim()
@@ -12,7 +12,7 @@ function oneLine(value: string): string {
 
 function frontmatter(document: DocumentJson): string {
   const header: Record<string, unknown> = {}
-  for (const key of Object.keys(frontmatterSchema.shape) as (keyof DocumentJson)[]) {
+  for (const key of Object.keys(headerSchema.shape) as (keyof DocumentJson)[]) {
     const value = key === 'accent' ? parseAccent(document.accent) : document[key]
     if (!value || ((key === 'theme' || key === 'accent') && value === 'auto')) continue
     if (key === 'contacts' && document.contacts) {

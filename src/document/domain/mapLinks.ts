@@ -2,7 +2,7 @@
 import type { DocumentJson } from '../schema/document.ts'
 
 /**
- * Что искать на карте: адрес из блока :::map или из шапки, с городом впереди («Самара, ул. Ленина, 10»).
+ * Что искать на карте: адрес из секции карты или из шапки, с городом впереди («Самара, ул. Ленина, 10»).
  * null — адреса нет (одного города мало: карта покажет весь город).
  */
 export function mapQuery(card: Pick<DocumentJson, 'city' | 'address'>, blockAddress?: string): string | null {

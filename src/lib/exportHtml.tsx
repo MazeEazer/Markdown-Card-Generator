@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ResolvedTheme } from './themeEngine'
-import type { DocumentJson } from '../dsl/schema/document'
+import type { DocumentJson } from '../document/schema/document'
 import siteCss from '../themes/render.css?inline'
 import { Site } from '../themes/Site'
 import { hoursScript } from './hoursScript'

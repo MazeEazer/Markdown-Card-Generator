@@ -2,15 +2,15 @@ import ReactMarkdown from 'react-markdown'
 import { fencedCode } from '../../lib/documentMarkdown'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { ThemeColors } from '../../lib/themeEngine'
-import type { HoursRow } from '../../dsl/domain/hours'
-import { contactLinks, primaryLink, type ContactLink } from '../../dsl/domain/contactLinks'
-import { formatDays, formatHoursTime, hoursStatus, parseHoursLines } from '../../dsl/domain/hours'
-import type { DocumentJson, SectionJson } from '../../dsl/schema/document'
-import { parseRating } from '../../dsl/domain/rating'
-import { mapLinks, mapQuery } from '../../dsl/domain/mapLinks'
-import { formatPrice } from '../../dsl/domain/price'
+import type { HoursRow } from '../../document/domain/hours'
+import { contactLinks, primaryLink, type ContactLink } from '../../document/domain/contactLinks'
+import { formatDays, formatHoursTime, hoursStatus, parseHoursLines } from '../../document/domain/hours'
+import type { DocumentJson, SectionJson } from '../../document/schema/document'
+import { parseRating } from '../../document/domain/rating'
+import { mapLinks, mapQuery } from '../../document/domain/mapLinks'
+import { formatPrice } from '../../document/domain/price'
 import { TOKEN_COLORS, highlightCode } from '../../lib/highlight'
-import { AMENITIES, type AmenityKey } from '../../dsl/schema/amenities'
+import { AMENITIES, type AmenityKey } from '../../document/schema/amenities'
 import { AmenityIcon } from './AmenityIcons'
 import { Icon } from './Icons'
 import { SectionContent, SkillsTags, isMonochromeAccent, isSkillsSection } from './ThemeParts'
@@ -326,7 +326,7 @@ function ContactAnchor({ link, style, children }: { link: ContactLink; style: CS
   )
 }
 
-/** Блок :::contacts — телефон, адрес и мессенджеры из шапки. */
+/** Секция — телефон, адрес и мессенджеры из шапки. */
 function ContactsBlock({ card, colors }: { card: DocumentJson; colors: ThemeColors }) {
   const links = contactLinks(card)
   const phone = links.find((link) => link.kind === 'phone')
@@ -381,7 +381,7 @@ function ContactsBlock({ card, colors }: { card: DocumentJson; colors: ThemeColo
   )
 }
 
-/** Блок :::services — услуги с ценой и кнопкой «Записаться» на главный контакт. */
+/** Секция — услуги с ценой и кнопкой «Записаться» на главный контакт. */
 function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; card: DocumentJson; colors: ThemeColors }) {
   if (!services.length) return null
   const contact = primaryLink(card)
@@ -455,7 +455,7 @@ function weekTime(date: Date): { weekday: number; minutes: number } {
 }
 
 /**
- * Блок :::hours — часы по дням и бейдж «Открыто до 20:00». В превью статус пересчитывается раз в минуту;
+ * Секция — часы по дням и бейдж «Открыто до 20:00». В превью статус пересчитывается раз в минуту;
  * в экспортированном HTML его пересчитывает встроенный скрипт (src/lib/hoursScript.ts) по атрибутам data-md-*.
  */
 function HoursBlock({ hours, colors }: { hours: HoursRow[]; colors: ThemeColors }) {
@@ -534,7 +534,7 @@ function Stars({ rating, colors, size = '0.95rem' }: { rating: number; colors: T
   )
 }
 
-/** Блок :::reviews — средняя оценка и карточки отзывов со звёздами. */
+/** Секция — средняя оценка и карточки отзывов со звёздами. */
 function ReviewsBlock({ reviews, colors }: { reviews: ReviewItem[]; colors: ThemeColors }) {
   if (!reviews.length) return null
   const rated = reviews.filter((review) => review.rating)
@@ -578,7 +578,7 @@ function ReviewsBlock({ reviews, colors }: { reviews: ReviewItem[]; colors: Them
   )
 }
 
-/** Блок :::amenities — удобства: иконка, название (по умолчанию из списка) и необязательное уточнение. */
+/** Секция — удобства: иконка, название (по умолчанию из списка) и необязательное уточнение. */
 function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; colors: ThemeColors }) {
   if (!amenities.length) return null
 
@@ -613,7 +613,7 @@ function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; color
   )
 }
 
-/** Блок :::map — карта Яндекса по адресу (загружается лениво) и кнопки «Яндекс Карты» / «2ГИС». */
+/** Секция — карта Яндекса по адресу (загружается лениво) и кнопки «Яндекс Карты» / «2ГИС». */
 function MapBlock({ address, card, colors }: { address?: string; card: DocumentJson; colors: ThemeColors }) {
   const query = mapQuery(card, address)
   if (!query) return null

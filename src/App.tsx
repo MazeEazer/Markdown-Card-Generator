@@ -3,8 +3,8 @@ import type { User } from '@supabase/supabase-js'
 import { saveAs } from 'file-saver'
 import { DEFAULT_TEMPLATE } from './data/templates'
 import { exportHtml } from './lib/exportHtml'
-import { storedDocumentSchema, type DocumentJson } from './dsl/schema/document'
-import { parseAccent } from './dsl/domain/color'
+import { storedDocumentSchema, type DocumentJson } from './document/schema/document'
+import { parseAccent } from './document/domain/color'
 import { resolveTheme } from './lib/themeEngine'
 import { isThemePreference, persistTheme, resolveInitialTheme, type ThemePreference } from './lib/themePreference'
 import { EditorPane } from './components/EditorPane'
@@ -137,9 +137,8 @@ interface SiteEditorProps {
 }
 
 function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
-  const initial = useMemo(() => storedDocumentSchema.safeParse(site.document), [site.id, site.document])
-  const [document, setDocument] = useState(initial.data)
-  const [savedDocument, setSavedDocument] = useState(initial.data)
+  const [savedDocument, setSavedDocument] = useState(() => storedDocumentSchema.safeParse(site.document).data)
+  const [document, setDocument] = useState(savedDocument)
   const [themeOverride, setThemeOverride] = useState(() => resolveInitialTheme(site.id, site.theme))
   const [mobileTab, setMobileTab] = useState<MobileTab>('editor')
   const [saving, setSaving] = useState(false)
@@ -147,21 +146,15 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
   const [publishing, setPublishing] = useState(false)
   const parseError = document ? null : 'Проверьте сохранённый документ сайта.'
 
-  function changeDocument(next: DocumentJson) {
-    if (!storedDocumentSchema.safeParse(next).success) return 'Проверьте данные сайта.'
-    setDocument(next)
-  }
-
   function changeHeader(field: 'accent' | 'avatar', value: string) {
     setDocument((current) => current && { ...current, [field]: value })
   }
 
-  const displayCard = document
   const resolved = useMemo(
-    () => resolveTheme(displayCard, themeOverride === 'auto' ? undefined : themeOverride),
-    [displayCard, themeOverride],
+    () => resolveTheme(document, themeOverride === 'auto' ? undefined : themeOverride),
+    [document, themeOverride],
   )
-  const dirty = JSON.stringify(document) !== JSON.stringify(savedDocument) || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
+  const dirty = (document !== savedDocument && JSON.stringify(document) !== JSON.stringify(savedDocument)) || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
   const canSave = dirty && !saving && Boolean(document)
 
   async function handleSave() {
@@ -249,11 +242,11 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
     <div className="h-screen flex flex-col bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <Toolbar
         themeOverride={themeOverride}
-        accent={parseAccent(displayCard?.accent)}
+        accent={parseAccent(document?.accent)}
         accentPreview={resolved.colors.accent}
         monochrome={resolved.theme === 'vercel'}
         onAccentChange={(color) => {
-          if (color !== parseAccent(displayCard?.accent)) changeHeader('accent', color)
+          if (color !== parseAccent(document?.accent)) changeHeader('accent', color)
         }}
         onThemeChange={(theme) => {
           setThemeOverride(theme)
@@ -297,11 +290,11 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
       </div>
       <div className="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-0 overflow-hidden">
         <div className={`h-full min-h-0 ${mobileTab === 'editor' ? 'block' : 'hidden'} md:block`}>
-          <EditorPane document={document} error={parseError} onChange={changeDocument} />
+          <EditorPane document={document} error={parseError} onChange={setDocument} />
         </div>
         <div className={`h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800 ${mobileTab === 'preview' ? 'block' : 'hidden'} md:block`}>
           <PreviewPane
-            data={displayCard ?? { name: 'Без имени', sections: [] }}
+            data={document ?? { name: 'Без имени', sections: [] }}
             resolved={resolved}
             onImageUpload={document ? (dataUrl) => changeHeader('avatar', dataUrl) : undefined}
           />

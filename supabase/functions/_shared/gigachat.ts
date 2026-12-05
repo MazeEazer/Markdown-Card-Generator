@@ -1,5 +1,5 @@
 // GIGACHAT_AUTH_KEY и GIGACHAT_CA_CERT_B64 задаются только на сервере.
-import { GENERATION_PARAMS, ModelNotReachedError, type ChatModel } from '../../../src/dsl/generation/generate.ts'
+import { GENERATION_PARAMS, ModelNotReachedError, type ChatModel } from '../../../src/document/generation/generate.ts'
 
 const OAUTH_URL = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth'
 const CHAT_URL = 'https://api.giga.chat/v1/chat/completions'

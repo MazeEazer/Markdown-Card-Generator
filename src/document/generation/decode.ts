@@ -6,7 +6,7 @@ import { namesForeignCurrency, UNGROUNDED_CURRENCY } from './groundContacts.ts'
 import { cleanPlaceholderValue } from './cleanDocument.ts'
 import { BLOCKS } from '../schema/blocks.ts'
 import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
-import { linkSchema } from '../schema/frontmatter.ts'
+import { linkSchema } from '../schema/header.ts'
 import type { Diagnostic } from '../validate.ts'
 
 /** Ответ без обёртки: убирает ```…``` вокруг и пояснения до документа. */

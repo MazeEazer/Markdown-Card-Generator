@@ -1,4 +1,4 @@
-import type { ThemeName } from '../dsl/schema/frontmatter'
+import type { ThemeName } from '../document/schema/header'
 import { THEME_LABELS } from '../lib/themeEngine'
 
 const ACCENT_PRESETS = [

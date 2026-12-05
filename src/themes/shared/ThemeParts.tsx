@@ -1,6 +1,6 @@
 import ReactMarkdown from 'react-markdown'
 import type { ThemeColors } from '../../lib/themeEngine'
-import type { DocumentJson } from '../../dsl/schema/document'
+import type { DocumentJson } from '../../document/schema/document'
 import { Icon } from './Icons'
 
 export interface ThemeProps {

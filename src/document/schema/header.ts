@@ -72,7 +72,7 @@ export const contactsSchema = z
   })
   .meta({ description: 'Мессенджеры и соцсети: имена пользователей и номера, ссылки сайт строит сам' })
 
-export const frontmatterSchema = z
+export const headerSchema = z
   .strictObject({
     name: textField('Название бизнеса или имя мастера — главный заголовок сайта', 'Барбершоп «Борода»'),
     title: textField('Короткое описание под названием', 'Мужские стрижки и уход за бородой').optional(),
@@ -111,5 +111,3 @@ export const frontmatterSchema = z
     contacts: contactsSchema.optional(),
   })
   .meta({ description: 'Шапка документа между строками ---' })
-
-export type Frontmatter = z.infer<typeof frontmatterSchema>

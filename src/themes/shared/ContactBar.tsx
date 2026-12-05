@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
-import { contactLinks, type ContactKind } from '../../dsl/domain/contactLinks'
+import { contactLinks, type ContactKind } from '../../document/domain/contactLinks'
 import type { ThemeColors } from '../../lib/themeEngine'
-import type { DocumentJson } from '../../dsl/schema/document'
-import { readableOn } from './colors'
+import type { DocumentJson } from '../../document/schema/document'
+
 import { Icon } from './Icons'
 
 /** Способы связи для кнопок внизу экрана: звонок и мессенджеры (почта и сайт — не «быстрая связь»). */
@@ -11,6 +11,15 @@ const BAR_KINDS: ContactKind[] = ['phone', 'telegram', 'whatsapp', 'max', 'vk']
 const SHORT_LABEL: Partial<Record<ContactKind, string>> = { phone: 'Позвонить' }
 
 /** Сплошной фон панели: у Glass фон темы — полупрозрачный градиент, сквозь него просвечивал бы сайт. */
+/** Цвет текста на залитой кнопке: тёмный на светлом цвете темы (жёлтый, белый), иначе белый. */
+function readableOn(color: string): string {
+  const hex = color.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i)
+  if (!hex) return '#ffffff'
+  const [r, g, b] = hex.slice(1).map((part) => parseInt(part, 16) / 255)
+  // Относительная яркость (упрощённо, как в WCAG без гамма-коррекции)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? '#111111' : '#ffffff'
+}
+
 function barBackground(colors: ThemeColors): string {
   return /gradient|rgba/.test(colors.background) ? 'rgba(255, 255, 255, 0.92)' : colors.background
 }

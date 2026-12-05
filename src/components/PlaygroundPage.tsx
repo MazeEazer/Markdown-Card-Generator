@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationModel } from '../dsl/generation/generate'
-import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../dsl/schema/frontmatter'
+import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationModel } from '../document/generation/generate'
+import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../document/schema/header'
 import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration, type GenerateRequest, type GenerateResponse } from '../hooks/useGeneration'
 import { documentToMarkdown } from '../lib/documentMarkdown'
@@ -54,8 +54,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
   const [description, setDescription] = useState(loadDraft)
   const [business, setBusiness] = useState<BusinessName | ''>('')
   const [model, setModel] = useState<GenerationModel>(DEFAULT_MODEL)
-  const [variants, setVariants] = useState<Variant[]>([])
-  const [activeId, setActiveId] = useState<number | null>(null)
+  const [{ variants, activeId }, setHistory] = useState<{ variants: Variant[]; activeId: number | null }>({ variants: [], activeId: null })
   const { generateSite, status, elapsed, cancel } = useGeneration()
   const nextId = useRef(1)
 
@@ -65,7 +64,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
   useEffect(() => saveDraft(description), [description])
 
   const patchVariant = (id: number, patch: Partial<Variant>) =>
-    setVariants((all) => all.map((variant) => (variant.id === id ? { ...variant, ...patch } : variant)))
+    setHistory((history) => ({ ...history, variants: history.variants.map((variant) => variant.id === id ? { ...variant, ...patch } : variant) }))
 
   async function handleGenerate() {
     if (tooShort || busy) return
@@ -75,27 +74,27 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
     const { response, error, waitedMs } = run
 
     const id = nextId.current++
-    setVariants((all) => [
-      ...all,
-      { id, request, response, error, summary: response ? 'loading' : 'unavailable', waitedMs },
-    ])
-    setActiveId(id)
+    setHistory((history) => ({
+      variants: [...history.variants, { id, request, response, error, summary: response ? 'loading' : 'unavailable', waitedMs }],
+      activeId: id,
+    }))
     if (response) patchVariant(id, { summary: await fetchSummary(response.runId, response.document ? documentToMarkdown(response.document) : null) })
   }
 
   function handleRemove(id: number) {
-    setVariants((all) => {
-      const index = all.findIndex((variant) => variant.id === id)
-      const rest = all.filter((variant) => variant.id !== id)
-      setActiveId((current) => (current === id ? (rest[Math.min(index, rest.length - 1)]?.id ?? null) : current))
-      return rest
+    setHistory((history) => {
+      const index = history.variants.findIndex((variant) => variant.id === id)
+      const rest = history.variants.filter((variant) => variant.id !== id)
+      return {
+        variants: rest,
+        activeId: history.activeId === id ? rest[Math.min(index, rest.length - 1)]?.id ?? null : history.activeId,
+      }
     })
   }
 
   function handleClear() {
     if (variants.length && !window.confirm('Удалить все варианты?')) return
-    setVariants([])
-    setActiveId(null)
+    setHistory({ variants: [], activeId: null })
   }
 
   const active = variants.find((variant) => variant.id === activeId) ?? null
@@ -168,7 +167,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
                   key={variant.id}
                   role="tab"
                   aria-selected={variant.id === activeId}
-                  onClick={() => setActiveId(variant.id)}
+                  onClick={() => setHistory((history) => ({ ...history, activeId: variant.id }))}
                   className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${
                     variant.id === activeId
                       ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950'

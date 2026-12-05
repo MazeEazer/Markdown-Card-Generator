@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { documentSchema } from '../schema/document.ts'
-import { BUSINESSES, type BusinessName } from '../schema/frontmatter.ts'
+import { BUSINESSES, type BusinessName } from '../schema/header.ts'
 
 // Примеры остаются в подсказках редактора. Промпт получает схему без examples.
 export function getJsonSchema(): Record<string, unknown> {

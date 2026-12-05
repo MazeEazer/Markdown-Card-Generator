@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { IconName } from '../../dsl/schema/icons'
+import type { IconName } from '../../document/schema/icons'
 
 // Record<IconName, …>: TypeScript не даст забыть SVG для иконки из схемы языка
 const ICONS: Record<IconName, (color: string, size: number) => ReactNode> = {

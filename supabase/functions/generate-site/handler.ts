@@ -11,10 +11,10 @@ import {
   type GenerationModel,
   generateSite,
   outcomeMessage,
-} from '../../../src/dsl/generation/generate.ts'
-import { logRows, type GenerationLogRow } from '../../../src/dsl/generation/journal.ts'
-import { buildSystemPrompt } from '../../../src/dsl/generation/prompt.ts'
-import { BUSINESS_NAMES, type BusinessName } from '../../../src/dsl/schema/frontmatter.ts'
+} from '../../../src/document/generation/generate.ts'
+import { logRows, type GenerationLogRow } from '../../../src/document/generation/journal.ts'
+import { buildSystemPrompt } from '../../../src/document/generation/prompt.ts'
+import { BUSINESS_NAMES, type BusinessName } from '../../../src/document/schema/header.ts'
 
 /** Бюджет самой генерации. JWT, подсчёт лимита и запись журнала занимают дополнительное время. */
 export const DEADLINE_MS = 120_000

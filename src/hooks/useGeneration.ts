@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
-import { documentSchema } from '../dsl/schema/document'
-import type { BusinessName } from '../dsl/schema/frontmatter'
-import type { GenerationModel } from '../dsl/generation/generate'
+import { documentSchema } from '../document/schema/document'
+import type { BusinessName } from '../document/schema/header'
+import type { GenerationModel } from '../document/generation/generate'
 import { callTatnetFunction } from '../lib/tatnetFunctions'
 
 export interface GenerateRequest {

@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { z } from 'zod'
-import { BLOCKS, BLOCK_NAMES, type BlockDefinition } from '../dsl/schema/blocks'
-import { contactsSchema, frontmatterSchema, linkSchema } from '../dsl/schema/frontmatter'
-import { formatHoursLine, parseHoursLine } from '../dsl/domain/hours'
-import { parsePrice } from '../dsl/domain/price'
-import { validateSection } from '../dsl/validate'
-import { sectionSchema, type SectionJson } from '../dsl/schema/document'
-import type { HoursRow } from '../dsl/domain/hours'
+import { BLOCKS, BLOCK_NAMES, type BlockDefinition } from '../document/schema/blocks'
+import { contactsSchema, headerSchema, linkSchema } from '../document/schema/header'
+import { formatHoursLine, parseHoursLines, type HoursRow } from '../document/domain/hours'
+import { parsePrice } from '../document/domain/price'
+import { validateSection } from '../document/validate'
+import { sectionSchema, type SectionJson } from '../document/schema/document'
 
 export const input = 'mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:scheme-dark'
 export const button = 'rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 disabled:opacity-40'
@@ -134,14 +133,14 @@ function TableFields({ headers, rows, change }: { headers: string[]; rows: strin
       </div>)}
       {i > 0 && <button type="button" className={button} onClick={() => change(headers, rows.filter((_, k) => k !== i - 1))}>Удалить строку</button>}
     </div>)}
-    <button type="button" className={button} onClick={() => change([...headers, ''], rows)}>Добавить столбец</button>{' '}
+    <button type="button" className={button} onClick={() => change([...headers, ''], rows.map((row) => [...row, '']))}>Добавить столбец</button>{' '}
     <button type="button" className={button} onClick={() => change(headers, [...rows, headers.map(() => '')])}>Добавить строку</button>
   </div>
 }
 
 export function HeaderFields({ values, contacts, links, change, validate }: { values: Fields; contacts: Fields; links: Fields[]; change: (values: Fields, contacts: Fields, links: Fields[]) => void; validate: (key: string, value: string) => string | null }) {
   return <>
-    <SchemaFields schema={frontmatterSchema.omit({ accent: true })} validate={validate} values={values} change={(next) => change(next, contacts, links)} />
+    <SchemaFields schema={headerSchema.omit({ accent: true })} validate={validate} values={values} change={(next) => change(next, contacts, links)} />
     <h3 className="font-medium">Контакты</h3>
     <SchemaFields schema={contactsSchema} validate={validate} values={contacts} change={(next) => change(values, next, links)} />
     <h3 className="font-medium">Ссылки</h3>
@@ -149,7 +148,7 @@ export function HeaderFields({ values, contacts, links, change, validate }: { va
   </>
 }
 
-export function AddBlockDialog({ initial, onSave, onClose }: { initial?: SectionJson; onSave: (section: SectionJson) => string | undefined; onClose: () => void }) {
+export function AddBlockDialog({ initial, onSave, onClose }: { initial?: SectionJson; onSave: (section: SectionJson) => void; onClose: () => void }) {
   const [type, setType] = useState<SectionJson['type']>(initial?.type ?? 'text')
   return <div className="space-y-3">
     {!initial && <label>Тип раздела<select className={input} value={type} onChange={(e) => setType(e.target.value as SectionJson['type'])}>
@@ -159,69 +158,63 @@ export function AddBlockDialog({ initial, onSave, onClose }: { initial?: Section
   </div>
 }
 
-function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['type']; initial?: SectionJson; onSave: (section: SectionJson) => string | undefined; onClose: () => void }) {
+type SectionDraft =
+  | { type: 'text'; content: string }
+  | { type: 'table'; headers: string[]; rows: string[][] }
+  | { type: 'code'; code: string; fields: Fields }
+  | { type: 'hours'; hours: HoursRow[] }
+  | { type: 'map'; fields: Fields }
+  | { type: 'contacts' }
+  | { type: 'cards' | 'accordion' | 'services' | 'reviews' | 'amenities'; items: Fields[] }
+
+function openSection(type: SectionJson['type'], initial?: SectionJson): SectionDraft {
+  switch (type) {
+    case 'text': return { type, content: initial?.type === type ? initial.content : '' }
+    case 'code': return { type, code: initial?.type === type ? initial.code : '', fields: { lang: initial?.type === type ? initial.lang ?? '' : '' } }
+    case 'map': return { type, fields: { address: initial?.type === type ? initial.address ?? '' : '' } }
+    case 'table': return initial?.type === type ? initial : { type, headers: [''], rows: [] }
+    case 'hours': return { type, hours: parseHoursLines(initial?.type === type ? initial.lines : []) }
+    case 'contacts': return { type }
+    default: return { type, items: initial && 'items' in initial ? initial.items : [] }
+  }
+}
+
+function sectionInput(draft: SectionDraft) {
+  switch (draft.type) {
+    case 'code': return { type: draft.type, code: draft.code, ...trimFields(draft.fields) }
+    case 'map': return { type: draft.type, ...trimFields(draft.fields) }
+    case 'hours': return { type: draft.type, lines: draft.hours.map(formatHoursLine) }
+    default: return 'items' in draft ? { ...draft, items: draft.items.map(trimFields) } : draft
+  }
+}
+
+function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['type']; initial?: SectionJson; onSave: (section: SectionJson) => void; onClose: () => void }) {
   const [title, setTitle] = useState(initial?.title ?? sectionNames[type])
-  const [text, setText] = useState(() => {
-    if (initial?.type === 'text') return initial.content
-    if (initial?.type === 'code') return initial.code
-    return ''
-  })
-  const [fields, setFields] = useState<Fields>((): Fields => {
-    if (initial?.type === 'map' && initial.address) return { address: initial.address }
-    if (initial?.type === 'code' && initial.lang) return { lang: initial.lang }
-    return {}
-  })
-  const [items, setItems] = useState<Fields[]>(initial && 'items' in initial ? initial.items : [])
-  const [hours, setHours] = useState<HoursRow[]>(initial?.type === 'hours' ? initial.lines.flatMap((line) => {
-    const result = parseHoursLine(line)
-    return result.ok ? [result.row] : []
-  }) : [])
-  const [table, setTable] = useState<{ headers: string[]; rows: string[][] }>(initial?.type === 'table' ? { headers: initial.headers, rows: initial.rows } : { headers: [''], rows: [] })
+  const [draft, setDraft] = useState(() => openSection(type, initial))
   const [error, setError] = useState('')
   const block: BlockDefinition | undefined = type === 'text' || type === 'table' ? undefined : BLOCKS[type]
 
   function save() {
-    let extra: object
-    switch (type) {
-      case 'text':
-        extra = { content: text }
-        break
-      case 'table':
-        extra = table
-        break
-      case 'code':
-        extra = { ...trimFields(fields), code: text }
-        break
-      case 'hours':
-        extra = { lines: hours.map(formatHoursLine) }
-        break
-      case 'map':
-        extra = trimFields(fields)
-        break
-      case 'contacts':
-        extra = {}
-        break
-      default:
-        extra = { items: items.map(trimFields) }
-    }
-    const section = sectionSchema.safeParse({ type, title, ...extra })
+    const section = sectionSchema.safeParse({ ...sectionInput(draft), title })
     if (!section.success) {
       setError('Проверьте значения полей раздела.')
       return
     }
     const problem = validateSection(section.data).find(({ code, severity }) => severity === 'error' ||
       ['missing-item-field', 'price-not-number', 'rating-invalid', 'hours-empty', 'hours-syntax', 'hours-day-twice', 'amenity-duplicate'].includes(code))
-    setError(problem?.message ?? onSave(section.data) ?? '')
+    if (problem) setError(problem.message)
+    else onSave(section.data)
   }
 
   return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save() }}>
     <label>Заголовок<input className={input} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-    {block?.attrs && <SchemaFields schema={block.attrs} values={fields} change={setFields} />}
-    {(type === 'text' || type === 'code') && <label>{type === 'text' ? 'Текст' : 'Код'}<textarea rows={5} className={input} value={text} onChange={(e) => setText(e.target.value)} /></label>}
-    {type === 'table' && <TableFields {...table} change={(headers, rows) => setTable({ headers, rows })} />}
-    {type === 'hours' && <HoursFields rows={hours} change={setHours} />}
-    {block?.item && (type === 'map' ? <SchemaFields schema={block.item} values={fields} change={setFields} /> :
-      <ItemFields schema={block.item} items={items} change={setItems} label={String(block.item.meta()?.description ?? 'Элемент')} />)}
+    {draft.type === 'code' && block?.attrs && <SchemaFields schema={block.attrs} values={draft.fields} change={(fields) => setDraft({ ...draft, fields })} />}
+    {draft.type === 'text' && <label>Текст<textarea rows={5} className={input} value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} /></label>}
+    {draft.type === 'code' && <label>Код<textarea rows={5} className={input} value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} /></label>}
+    {draft.type === 'table' && <TableFields {...draft} change={(headers, rows) => setDraft({ type: 'table', headers, rows })} />}
+    {draft.type === 'hours' && <HoursFields rows={draft.hours} change={(hours) => setDraft({ type: 'hours', hours })} />}
+    {draft.type === 'map' && block?.item && <SchemaFields schema={block.item} values={draft.fields} change={(fields) => setDraft({ ...draft, fields })} />}
+    {'items' in draft && block?.item && <ItemFields schema={block.item} items={draft.items} change={(items) => setDraft({ ...draft, items })} label={String(block.item.meta()?.description ?? 'Элемент')} />}
     {error && <p role="alert" className="text-red-600">{error}</p>}
     <button type="submit" className={applyButton}>Применить</button>{' '}
     <button type="button" className={button} onClick={onClose}>Отмена</button>

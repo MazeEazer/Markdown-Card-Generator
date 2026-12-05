@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { BLOCKS } from './blocks.ts'
-import { frontmatterSchema } from './frontmatter.ts'
+import { headerSchema } from './header.ts'
 
-// Схема ответа модели использует те же поля блоков, что разбор Markdown и редактор.
+// Схема ответа модели и формы редактора используют общие поля секций.
 
 const title = z.string().meta({ description: 'Название раздела' })
 
@@ -70,12 +70,12 @@ export const sectionSchema = z.discriminatedUnion('type', [
 
 export const documentSchema = z
   .strictObject({
-    ...frontmatterSchema.omit({ location: true }).shape,
+    ...headerSchema.omit({ location: true }).shape,
     sections: z.array(sectionSchema).meta({ description: 'Разделы сайта по порядку' }),
   })
   .meta({ description: 'Сайт целиком: поля шапки и разделы' })
 
 // Сохранённые сайты могут содержать поле location из старых шаблонов.
-export const storedDocumentSchema = documentSchema.extend({ location: frontmatterSchema.shape.location })
+export const storedDocumentSchema = documentSchema.extend({ location: headerSchema.shape.location })
 export type DocumentJson = z.infer<typeof storedDocumentSchema>
 export type SectionJson = z.infer<typeof sectionSchema>

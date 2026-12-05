@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { createClient } from '@supabase/supabase-js'
-import { DEFAULT_MODEL, GENERATION_MODELS } from '../src/dsl/generation/generate.ts'
+import { DEFAULT_MODEL, GENERATION_MODELS } from '../src/document/generation/generate.ts'
 import { DEFAULT_OUT, inspectSite, readJson, saveJson, writeReport } from './evaluate.mjs'
 
 const PROMPTS = new URL('./prompts.json', import.meta.url)
@@ -151,6 +151,7 @@ function decodeHttp(response, body) {
       Number.isInteger(body.attempts) && body.attempts >= 0 && body.attempts <= 2) {
     return {
       state: 'complete', runId: body.runId, outcome: body.outcome, markdown: body.markdown ?? null, document: body.document ?? null,
+      ...(Object.hasOwn(body, 'document') ? { documentFormat: 'json' } : {}),
       ...(typeof body.failureReason === 'string' ? { failureReason: body.failureReason } : {}),
       attempts: body.attempts, message: typeof body.message === 'string' ? body.message : null,
     }
