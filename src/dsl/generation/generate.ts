@@ -201,8 +201,8 @@ export async function generateSite({
     if (reply.finishReason === 'blacklist') return finish('blacklist')
 
     const decoded = decodeModelJson(reply.text, description)
+    if (decoded.diagnostics.length) attempt.jsonDiagnostics = decoded.diagnostics
     if (!decoded.ok) {
-      attempt.jsonDiagnostics = decoded.diagnostics
       if (decoded.unsupportedCurrency) return fallback('unsupported-currency')
       considerRecovery(decoded.raw)
       if (attemptNumber === MAX_ATTEMPTS) {

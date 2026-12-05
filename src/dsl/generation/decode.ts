@@ -4,6 +4,7 @@ import { parseRussianPhone } from '../domain/phone.ts'
 import { isValidPrice, normalizePrice } from '../domain/price.ts'
 import { namesForeignCurrency, UNGROUNDED_CURRENCY } from './groundContacts.ts'
 import { cleanPlaceholderValue } from './cleanDocument.ts'
+import { BLOCKS } from '../schema/blocks.ts'
 import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
 import { linkSchema } from '../schema/frontmatter.ts'
 import type { Diagnostic } from '../validate.ts'
@@ -60,7 +61,7 @@ export function dropEmptyJsonFields(value: unknown): { value: unknown; removed: 
 }
 
 type Decoded =
-  | { ok: true; document: DocumentJson; fixedCodes: string[]; raw: unknown }
+  | { ok: true; document: DocumentJson; fixedCodes: string[]; raw: unknown; diagnostics: Diagnostic[] }
   | { ok: false; source: string; diagnostics: Diagnostic[]; unsupportedCurrency?: boolean; raw?: unknown }
 
 export function decodeModelJson(output: string, description: string): Decoded {
@@ -92,17 +93,33 @@ export function decodeModelJson(output: string, description: string): Decoded {
     }
   }
 
-  const parsed = documentSchema.safeParse(raw)
+  const root = object(raw)
+  const sections = Array.isArray(root.sections) ? root.sections.flatMap((candidate) => {
+    const section = object(candidate)
+    if (section.type !== 'amenities' || !Array.isArray(section.items)) return [candidate]
+    const items = section.items.filter((item) => {
+      const { key } = object(item)
+      if (typeof key !== 'string' || BLOCKS.amenities.item.shape.key.safeParse(key).success) return true
+      fixedCodes.push('unknown-amenity-key')
+      return false
+    })
+    if (items.length === section.items.length) return [candidate]
+    return items.length ? [{ ...section, items }] : []
+  }) : undefined
+  const repaired = fixedCodes.includes('unknown-amenity-key')
+  const parsed = documentSchema.safeParse(repaired ? { ...root, sections } : raw)
+  const original = repaired ? documentSchema.safeParse(raw) : parsed
+  const diagnostics = original.success ? [] : original.error.issues.map((issue) =>
+    jsonIssue('json-schema', `${zodPath(issue.path) || 'документ'}: ${issue.message}`))
   if (!parsed.success) {
-    const diagnostics = parsed.error.issues.map((issue) => jsonIssue('json-schema', `${zodPath(issue.path) || 'документ'}: ${issue.message}`))
     return { ok: false, source, diagnostics, raw }
   }
   const name = cleanPlaceholderValue(parsed.data.name, description, fixedCodes)
   if (!name) {
-    return { ok: false, source, diagnostics: [jsonIssue('json-schema', 'name: укажите название из описания')], raw }
+    return { ok: false, source, diagnostics: [...diagnostics, jsonIssue('json-schema', 'name: укажите название из описания')], raw }
   }
   parsed.data.name = name
-  return { ok: true, document: parsed.data, fixedCodes, raw }
+  return { ok: true, document: parsed.data, fixedCodes, raw, diagnostics }
 }
 
 function object(value: unknown): Record<string, unknown> {
@@ -226,5 +243,6 @@ export function buildJsonRepairRequest(description: string, source: string, diag
     `Твой ответ:\n${source}`,
     `Исправь ошибки JSON:\n${diagnostics.slice(0, 15).map(({ message }) => `- ${message}`).join('\n')}`,
     'Верни только JSON-объект по схеме целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. Удали элементы links с пустым URL целиком; не придумывай URL для заполнения схемы.',
+    'Удали элементы amenities с неизвестными ключами. Подтверждённые публичные сведения без подходящего ключа сохрани в текстовом разделе.',
   ].join('\n\n')
 }

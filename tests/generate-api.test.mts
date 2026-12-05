@@ -86,6 +86,34 @@ test('синтаксис JSON и несоответствие Zod запуска
   assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: [] })
 })
 
+test('неизвестные ключи удобств очищаются локально, ошибки исходного ответа остаются в журнале', async () => {
+  const model = JSON.parse(correctAnswer)
+  model.sections.push(
+    { type: 'amenities', title: 'Удобства', items: [{ key: 'shower', text: 'Душ' }, { key: 'wifi' }] },
+    { type: 'amenities', title: 'Другие удобства', items: [{ key: 'equipment', text: 'Коврики бесплатно' }] },
+  )
+  const raw = JSON.stringify(model)
+  const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+  let calls = 0
+  const response = await post({ description: description + ' Есть Wi-Fi.' }, 'local-test', {
+    askGigaChat: async () => { calls++; return { text: raw } },
+    insertLogs: async (rows) => { logs.push(...rows) },
+  })
+  const result = await response.json()
+  assert.equal(result.outcome, 'valid')
+  assert.equal(calls, 1)
+  assert.deepEqual(checkDraft(result.markdown).sections, [
+    model.sections[0], { type: 'amenities', title: 'Удобства', items: [{ key: 'wifi' }] },
+  ])
+  assert.equal(logs[0].output, raw)
+  assert.deepEqual(logs[0].diagnostics.map(({ code, message }) => [code, message.split(':')[0]]), [
+    ['json-schema', 'sections[1].items[0].key'], ['json-schema', 'sections[2].items[0].key'],
+  ])
+  assert.equal(logs[1].is_final, true)
+  assert.equal(logs[1].errors_count, 0)
+  assert.deepEqual(logs[1].fixed_codes, ['unknown-amenity-key', 'unknown-amenity-key'])
+})
+
 function checkDraft(markdown: string) {
   const document = documentSchema.parse(parseMarkdown(markdown))
   assert.equal(serializeChecked(document), markdown)
