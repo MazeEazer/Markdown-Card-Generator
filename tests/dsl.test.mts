@@ -253,6 +253,26 @@ test('постобработка сохраняет бесплатную цен�
   })
 })
 
+test('завершающая точка не меняет подтверждение цитаты, автора и оценки', async () => {
+  const text = 'Быстро починил ноутбук, всё объяснил'
+  for (const [sourceQuote, modelQuote] of [[text, text + '.'], [text + '.', text]]) {
+    const confirmed = { text: modelQuote, author: 'Алексей', rating: '5' }
+    const result = await processResponse(JSON.stringify({
+      name: 'Мастер', sections: [{ type: 'reviews', title: 'Отзывы', items: [
+        confirmed,
+        { text: modelQuote, author: 'Павел', rating: '4' },
+        { ...confirmed, text: 'Быстро починил ноутбук.' },
+        { ...confirmed, text: 'Медленно починил ноутбук, всё объяснил.' },
+        { ...confirmed, text: 'Привёз новый ноутбук.' },
+      ] }],
+    }), `Отзыв от Алексея: «${sourceQuote}», оценка 5.`)
+    assert.equal(result.outcome, 'valid')
+    assert.deepEqual(parseMarkdown(result.autofix!.output).sections, [
+      { type: 'reviews', title: 'Отзывы', items: [confirmed, { text: modelQuote }] },
+    ])
+  }
+})
+
 test('удобства подтверждаются перечнем и зоной ожидания, с учётом отрицаний', async () => {
   const items = ['wifi', 'coffee', 'parking', 'waiting'].map((key) => ({ key }))
   const output = JSON.stringify({ name: 'Кофейня', sections: [{ type: 'amenities', title: 'Удобства', items }] })

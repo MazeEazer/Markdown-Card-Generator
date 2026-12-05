@@ -194,14 +194,18 @@ export function groundReviews(document: DocumentJson, description: string, fixed
     if (section.type !== 'reviews') continue
     const supported: typeof section.items = []
     for (const item of section.items) {
-      const quote = normalized(item.text).replace(/^"|"$/g, '')
-      const at = source.indexOf(quote)
+      let quote = normalized(item.text).replace(/^"|"$/g, '')
+      let at = source.indexOf(quote)
+      if (at < 0 && /(?<!\.)\.$/u.test(quote)) {
+        quote = quote.slice(0, -1)
+        at = source.indexOf(quote + '"')
+      }
       if (!quote || at < 0) {
         fixed.push(UNGROUNDED_REVIEW)
         continue
       }
       const before = source.slice(Math.max(0, at - 100), at).replace(/"$/, '').split(REVIEW_BOUNDARY).at(-1) ?? ''
-      const after = source.slice(at + quote.length).replace(/^"/, '').split(REVIEW_BOUNDARY)[0]
+      const after = source.slice(at + quote.length).replace(/^\.?"/, '').split(REVIEW_BOUNDARY)[0]
       if (!REVIEW.test(before) || /придумай|выдумай|добавь|отзывов нет/u.test(before)) {
         fixed.push(UNGROUNDED_REVIEW)
         continue
