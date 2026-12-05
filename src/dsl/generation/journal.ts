@@ -2,7 +2,7 @@ import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели.
-export const PIPELINE_VERSION = 'mdcard-json-direct-v3.6'
+export const PIPELINE_VERSION = 'mdcard-json-direct-v3.7'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
@@ -58,7 +58,7 @@ export type GenerationLogRow = ReturnType<typeof logRows>[number]
 
 /**
  * Результат запуска → строки журнала: на каждое обращение к нейросети строка model и, если ответ
- * стал документом, строка autofix. Резервный Markdown записывается отдельно в итоговую строку fallback.
+ * стал документом, строка autofix. Если восстановление удалось, итог относится к попытке-источнику.
  */
 export function logRows(result: GenerationResult, context: LogContext) {
   const common = {
@@ -80,11 +80,17 @@ export function logRows(result: GenerationResult, context: LogContext) {
     outcome: result.outcome,
   }
   const rows = []
-  const { attempts } = result
+  const attempts = result.attempts.length ? result.attempts : [{
+    request: context.prompt, reachedModel: false, latencyMs: 0,
+  } satisfies GenerationResult['attempts'][number]]
+  const finalAttempt = result.recovery?.attempt ?? attempts.length
   for (const [index, attempt] of attempts.entries()) {
-    const { reply, document, error, latencyMs } = attempt
-    const shared = { ...common, attempt: index + 1, request: attempt.request, reached_model: attempt.reachedModel }
-    const last = !result.failureReason && index === attempts.length - 1
+    const { reply, error, latencyMs } = attempt
+    const number = index + 1
+    const recovered = number === result.recovery?.attempt ? result.recovery.document : undefined
+    const document = recovered ?? attempt.document
+    const shared = { ...common, attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
+    const last = number === finalAttempt
     rows.push({
       ...shared,
       stage: 'model' as const,
@@ -105,7 +111,8 @@ export function logRows(result: GenerationResult, context: LogContext) {
         ...shared,
         stage: 'autofix' as const,
         output: document.markdown,
-        ...logDiagnostics(document.diagnostics),
+        ...logDiagnostics(recovered && attempt.document
+          ? [...attempt.document.diagnostics, ...recovered.diagnostics] : document.diagnostics),
         fixed_codes: document.fixedCodes,
         finish_reason: null,
         error: null,
@@ -117,28 +124,6 @@ export function logRows(result: GenerationResult, context: LogContext) {
         is_final: last,
       })
     }
-  }
-  if (result.failureReason) {
-    const attempt = result.recovery?.attempt ?? Math.max(1, attempts.length)
-    const document = result.recovery?.document
-    rows.push({
-      ...common,
-      attempt,
-      request: attempts[attempt - 1]?.request ?? context.prompt,
-      reached_model: false,
-      stage: 'fallback' as const,
-      output: result.markdown,
-      ...logDiagnostics(document?.diagnostics),
-      fixed_codes: document?.fixedCodes ?? [],
-      finish_reason: null,
-      error: null,
-      tokens_in: null,
-      tokens_out: null,
-      precached_prompt_tokens: null,
-      response_model: null,
-      latency_ms: null,
-      is_final: true,
-    })
   }
   return rows
 }

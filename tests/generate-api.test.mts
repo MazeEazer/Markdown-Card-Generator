@@ -130,10 +130,10 @@ test('после второй ошибки схемы сохраняются п�
   assert.deepEqual(draft.sections.filter(({ type }) => type === 'text').map(({ content }) => content),
     ['Можно работать с ноутбуком', 'Розетки в зале'])
   assert.deepEqual(logs.map(({ stage, is_final }) => [stage, is_final]),
-    [['model', false], ['model', false], ['fallback', true]])
+    [['model', false], ['autofix', true], ['model', false]])
   assert(logs.every((row) => row.outcome === 'recovered' && row.params.failure_reason === 'invalid-json'))
-  assert.equal(logs[1].diagnostics[0].code, 'json-schema')
-  assert.equal(logs[2].output, result.markdown)
+  assert.equal(logs[2].diagnostics[0].code, 'json-schema')
+  assert.equal(logs[1].output, result.markdown)
 })
 
 test('обрезка, сбой модели, невалидный DSL, чужая валюта и приватные данные дают пустой черновик', async () => {
@@ -158,10 +158,10 @@ test('обрезка, сбой модели, невалидный DSL, чужа�
     assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: [] })
     const final = logs.find(({ is_final }) => is_final)
     assert.equal(final?.params.failure_reason, reason)
-    assert.equal(final?.stage, 'fallback')
-    assert.equal(final?.output, result.markdown)
-    assert.equal(final?.reached_model, false)
-    if (reason === 'invalid-dsl') assert(logs.some((row) => row.stage === 'autofix' && row.errors_count > 0 && !row.is_final))
+    assert.equal(final?.stage, reason === 'invalid-dsl' ? 'autofix' : 'model')
+    assert(logs.every((row) => row.stage === 'model' || row.reached_model))
+    if (reason === 'model-error') assert.equal(final?.reached_model, false)
+    if (reason === 'invalid-dsl') assert(final && final.errors_count > 0)
   }
 })
 
@@ -216,10 +216,11 @@ test('журнал раздельно сохраняет оба ответа и 
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'invalid-json')
   assert.deepEqual(logs.map(({ attempt, stage, output, is_final }) => [attempt, stage, output, is_final]), [
-    [1, 'model', first, false], [2, 'model', '{', false], [1, 'fallback', result.markdown, true],
+    [1, 'model', first, false], [1, 'autofix', result.markdown, true], [2, 'model', '{', false],
   ])
-  assert.deepEqual(logs.slice(0, 2).map(({ diagnostics }) => diagnostics[0].code), ['json-schema', 'json-syntax'])
-  assert.equal(logs[2].params.failure_reason, 'invalid-json')
+  assert.deepEqual(logs.filter(({ stage }) => stage === 'model').map(({ diagnostics }) => diagnostics[0].code), ['json-schema', 'json-syntax'])
+  assert.equal(logs[1].params.failure_reason, 'invalid-json')
+  assert.equal(new Set(logs.filter(({ reached_model }) => reached_model).map(({ run_id }) => run_id)).size, 1)
 })
 
 test('при отсутствии обязательной шапки восстанавливается секция, а фильтр модели остаётся блокирующим', async () => {
