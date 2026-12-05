@@ -91,11 +91,11 @@ supabase/
 
 ## Редактор, сохранение и публикация
 
-- **Редактирование.** `EditorPane` и `AddBlockDialog` проверяют поля и передают изменённый `DocumentJson` в `SiteEditor.changeDocument`. `serializeChecked` формирует Markdown и проверяет обратимость перед записью в состояние редактора.
+- **Редактирование.** `EditorPane` и `AddBlockDialog` очищают значения общим `trimFields`, проверяют поля и передают изменённый `DocumentJson` в `SiteEditor.changeDocument`. `serializeChecked` формирует Markdown и проверяет обратимость перед записью в состояние редактора.
 - **Отображение.** `SiteEditor` вызывает `parseCardMarkdown`. Тот последовательно вызывает `parseMarkdown` и `toCardData`. `resolveTheme` подбирает тему и цвета. `PreviewPane` показывает `Site`, который выбирает нужную тему и общий рендер секций. У сохранённого ключа `coffee` подпись «Напитки для гостей». Она используется и в метаданных HTML. Прежняя подсказка ключа для модели хранится в `promptLabel`.
 - **Сохранение.** `useSites.createSite(markdown)` и `useSites.saveSite(id, markdown, theme)` читают название из шапки. Создание пишет строку владельца вместе с Markdown, сохранение обновляет название, Markdown и тему в одном запросе с фильтром пользователя и RLS.
 - **Экспорт.** `SiteEditor.handleExportHtml` вызывает `exportHtml`, который рендерит `Site` в статическую строку, добавляет стили и метаданные и возвращает HTML с именем файла.
-- **Публикация.** `SiteEditor.handlePublish` экспортирует HTML и вызывает `publishSite`, затем `callTatnetFunction`. `publish-site/index.ts` проверяет JWT и владельца, переиспользует TatNet App с именем от ID сайта или создаёт его, загружает gzip с `index.html`, ожидает успешную сборку и сохраняет `public_url`.
+- **Публикация.** `SiteEditor.handlePublish` экспортирует HTML и вызывает `publishSite`, затем `callTatnetFunction`. `publish-site/index.ts` проверяет JWT и владельца, затем `deployStaticSite` переиспользует TatNet App с именем от ID сайта или создаёт его, загружает gzip с `index.html`, подготовленный `packIndexHtml`, и ждёт активной сборки. Обработчик сохраняет `public_url`.
 
 ## Порядок изучения перед защитой
 

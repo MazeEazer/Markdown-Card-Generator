@@ -1,4 +1,3 @@
-// JSON проверен схемой. Записываем его сразу в MD Card.
 import { stringify } from 'yaml'
 import { parseAccent } from './domain/color.ts'
 import { parseMarkdown, UNTITLED_SECTION_TITLE } from './parser.ts'

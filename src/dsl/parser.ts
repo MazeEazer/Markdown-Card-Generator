@@ -31,7 +31,7 @@ function readHeader(source: string): Omit<DocumentJson, 'sections'> {
       for (const key of Object.keys(fields)) if (fields[key] === null) delete fields[key]
     }
   }
-  // В ранних документах модель иногда записывала primary рядом с contacts.
+  // Поддерживаем сохранённые документы с primary на верхнем уровне.
   if ('primary' in header && header.contacts && typeof header.contacts === 'object' && !Array.isArray(header.contacts)) {
     if (header.contacts.primary && header.contacts.primary !== header.primary) {
       throw new Error('В шапке указаны две разные главные кнопки.')
@@ -140,7 +140,7 @@ export function parseMarkdown(markdown: string): DocumentJson {
   function flush() {
     const rows = text.map((line, index) => codeLines.has(index) ? '' : line.trim())
     let firstRow = rows.findIndex((row, index) => row.includes('|') && TABLE_SEPARATOR.test(rows[index + 1] ?? ''))
-    // Старые ответы модели могли содержать таблицу без строки-разделителя.
+    // Таблица без разделителя распознаётся по двум строкам с внешними вертикальными чертами.
     const hasSeparator = firstRow >= 0
     if (!hasSeparator) {
       firstRow = rows.findIndex((row, index) => WRAPPED_ROW.test(row) && WRAPPED_ROW.test(rows[index + 1] ?? ''))
@@ -149,7 +149,7 @@ export function parseMarkdown(markdown: string): DocumentJson {
       let end = firstRow + 2
       while (end < rows.length && (hasSeparator ? rows[end].includes('|') : WRAPPED_ROW.test(rows[end]))) end++
       const table = readTable(rows.slice(firstRow, end))
-      // В старых секциях подпись и таблица могли находиться под одним заголовком.
+      // Текст вокруг таблицы становится отдельными секциями.
       const before = text.slice(0, firstRow).join('\n').trim()
       const after = text.slice(end).join('\n').trim()
       if (before) append({ type: 'text', title, content: before })

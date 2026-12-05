@@ -5,20 +5,14 @@ import type { BusinessName } from '../schema/frontmatter.ts'
 import { checkRoundTrip, serialize } from '../serialize.ts'
 import { validateDocument, validateGeneratedStructure, type Diagnostic } from '../validate.ts'
 
-/** Параметры генерации — в одном месте: одинаковы для всех запусков и пишутся в журнал. */
 export const GENERATION_PARAMS = {
-  /** Низкая — чтобы повторный запуск того же описания давал похожий результат */
+  // Низкая температура уменьшает разброс между повторами.
   temperature: 0.2,
-  /** Сайт-визитка с запасом умещается; больше — признак того, что модель «зациклилась» */
   maxTokens: 4000,
 } as const
 
 export const MAX_ATTEMPTS = 2
 
-/**
- * Модели для генерации (доступны у физлица). Первая — по умолчанию: GigaChat-3-Ultra по итогам эксперимента 1
- * (PLAN.md, этап 7); остальные оставлены для экспериментов.
- */
 export const GENERATION_MODELS = [
   'GigaChat-3-Ultra',
   'GigaChat-2-Pro',
@@ -147,7 +141,6 @@ export async function generateSite({
     attempts.push(attempt)
     if (reply.finishReason === 'blacklist') return finish('blacklist')
 
-    // Декодер выделяет JSON из ответа и проверяет его схемой Zod.
     const decoded = decodeModelJson(reply.text, description)
     if (!decoded.ok) {
       attempt.jsonDiagnostics = decoded.diagnostics

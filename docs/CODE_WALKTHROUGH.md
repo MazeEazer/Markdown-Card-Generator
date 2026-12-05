@@ -143,8 +143,8 @@ price: 1500
 
 ## 8. Тот же сайт после создания
 
-- **Редактирование.** Цена меняется в `PriceInput`. `SectionFields.save` в `AddBlockDialog.tsx` собирает и проверяет поля секции. `EditorPane.saveSection` передаёт изменённый документ в `SiteEditor.changeDocument`. Его вход — `DocumentJson`, результат `serializeChecked` — новый Markdown в состоянии редактора.
+- **Редактирование.** Цена меняется в `PriceInput`. `SectionFields.save` в `AddBlockDialog.tsx` собирает и проверяет поля секции. `trimFields` убирает пробелы по краям и пропускает пустые поля в секциях и шапке. `EditorPane.saveSection` передаёт изменённый документ в `SiteEditor.changeDocument`. Его вход — `DocumentJson`, результат `serializeChecked` — новый Markdown в состоянии редактора.
 - **Сохранение.** `SiteEditor.handleSave` передаёт в `useSites.saveSite` ID, Markdown и тему. Новый текст и название сохраняются в одной строке Supabase. Обновлённая строка меняет данные списка сайтов.
-- **Экспорт и публикация.** `SiteEditor.handleExportHtml` вызывает `exportHtml(CardData, ResolvedTheme)` и скачивает HTML. `handlePublish` отправляет тот же экспорт через `publishSite` в `src/lib/tatnetFunctions.ts`. Обработчик `supabase/functions/publish-site/index.ts` проверяет владельца, передаёт файл в TatNet Apps и возвращает `{ url }`.
+- **Экспорт и публикация.** `SiteEditor.handleExportHtml` вызывает `exportHtml(CardData, ResolvedTheme)` и скачивает HTML. `handlePublish` отправляет тот же экспорт через `publishSite` в `src/lib/tatnetFunctions.ts`. Обработчик `supabase/functions/publish-site/index.ts` проверяет владельца, вызывает `deployStaticSite`, записывает адрес и возвращает `{ url }`. `deployStaticSite` находит или создаёт приложение, отправляет архив от `packIndexHtml` и ждёт активной сборки.
 
 Подробная карта файлов и проверки на каждой границе описаны в [архитектуре](ARCHITECTURE.md).

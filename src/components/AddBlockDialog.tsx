@@ -15,6 +15,15 @@ const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 type Fields = Record<string, string>
 
+export function trimFields(values: Fields): Fields {
+  const entries: [string, string][] = []
+  for (const [key, value] of Object.entries(values)) {
+    const trimmed = value.trim()
+    if (trimmed) entries.push([key, trimmed])
+  }
+  return Object.fromEntries(entries)
+}
+
 const sectionNames = { text: 'Текст', table: 'Таблица', ...Object.fromEntries(BLOCK_NAMES.map((key) => [key, BLOCKS[key].label])) } as Record<SectionJson['type'], string>
 
 function PriceInput({ value, change }: { value: string; change: (value: string) => void }) {
@@ -152,8 +161,16 @@ export function AddBlockDialog({ initial, onSave, onClose }: { initial?: Section
 
 function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['type']; initial?: SectionJson; onSave: (section: SectionJson) => string | undefined; onClose: () => void }) {
   const [title, setTitle] = useState(initial?.title ?? sectionNames[type])
-  const [text, setText] = useState(initial?.type === 'text' ? initial.content : initial?.type === 'code' ? initial.code : '')
-  const [fields, setFields] = useState<Fields>(initial?.type === 'map' && initial.address ? { address: initial.address } : initial?.type === 'code' && initial.lang ? { lang: initial.lang } : {})
+  const [text, setText] = useState(() => {
+    if (initial?.type === 'text') return initial.content
+    if (initial?.type === 'code') return initial.code
+    return ''
+  })
+  const [fields, setFields] = useState<Fields>((): Fields => {
+    if (initial?.type === 'map' && initial.address) return { address: initial.address }
+    if (initial?.type === 'code' && initial.lang) return { lang: initial.lang }
+    return {}
+  })
   const [items, setItems] = useState<Fields[]>(initial && 'items' in initial ? initial.items : [])
   const [hours, setHours] = useState<HoursRow[]>(initial?.type === 'hours' ? initial.lines.flatMap((line) => {
     const result = parseHoursLine(line)
@@ -162,12 +179,6 @@ function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['
   const [table, setTable] = useState<{ headers: string[]; rows: string[][] }>(initial?.type === 'table' ? { headers: initial.headers, rows: initial.rows } : { headers: [''], rows: [] })
   const [error, setError] = useState('')
   const block: BlockDefinition | undefined = type === 'text' || type === 'table' ? undefined : BLOCKS[type]
-
-  function trimFields(values: Fields): Fields {
-    return Object.fromEntries(
-      Object.entries(values).map(([key, value]) => [key, value.trim()] as const).filter(([, value]) => value),
-    )
-  }
 
   function save() {
     let extra: object

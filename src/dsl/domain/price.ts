@@ -43,13 +43,11 @@ export function normalizePrice(value: string): string | null {
   return parsePrice(text) ? text : null
 }
 
-const CURRENCY_SIGNS: Record<string, string> = { RUB: '₽' }
-
 /** «1500» → «1 500 ₽», «от 1500» → «от 1 500 ₽», «1500–2000» → «1 500–2 000 ₽»; слова — как есть. */
 export function formatPrice(value: string, currency = 'RUB'): string {
   const price = parsePrice(value)
   if (!price) return value.trim()
-  const sign = CURRENCY_SIGNS[currency] ?? currency
+  const sign = currency === 'RUB' ? '₽' : currency
   // Неразрывные пробелы: цена не разрывается на две строки
   const number = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ')
   const amount = price.to !== undefined ? `${number(price.from)}–${number(price.to)}` : number(price.from)

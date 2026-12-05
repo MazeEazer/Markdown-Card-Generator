@@ -48,7 +48,7 @@ async function assertSiteOwner(authHeader: string | null, siteId: string) {
 }
 
 // Один файл index.html в формате USTAR. Наружу передаём только gzip-архив.
-async function archive(html: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer> {
+async function packIndexHtml(html: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer> {
   const block = 512
   const tar = new Uint8Array(block * (3 + Math.ceil(html.length / block)))
   const encoder = new TextEncoder()
@@ -71,7 +71,7 @@ async function archive(html: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer> {
   return new Response(stream).arrayBuffer()
 }
 
-async function deploy(html: Uint8Array<ArrayBuffer>, siteId: string): Promise<string> {
+async function deployStaticSite(html: Uint8Array<ArrayBuffer>, siteId: string): Promise<string> {
   const token = Deno.env.get('TATNET_API_KEY')
   const projectId = Deno.env.get('TATNET_PROJECT_ID')
   if (!token || !projectId) throw new Error('Не настроен TatNet Apps API')
@@ -89,6 +89,16 @@ async function deploy(html: Uint8Array<ArrayBuffer>, siteId: string): Promise<st
   }
 
   const name = `md-card-${siteId.toLowerCase()}`
+  async function findApp() {
+    const limit = 100
+    for (let offset = 0; ; offset += limit) {
+      const page = await api(`${apps}?limit=${limit}&offset=${offset}`)
+      const match = page.data.find((item: { name: string }) => item.name === name)
+      if (match) return match
+      if (page.data.length < limit) return null
+    }
+  }
+
   // Имя зависит от ID сайта, чтобы найти приложение даже после прерванной публикации.
   let app = await findApp()
   if (!app) {
@@ -105,22 +115,12 @@ async function deploy(html: Uint8Array<ArrayBuffer>, siteId: string): Promise<st
     }
   }
 
-  async function findApp() {
-    const limit = 100
-    for (let offset = 0; ; offset += limit) {
-      const page = await api(`${apps}?limit=${limit}&offset=${offset}`)
-      const match = page.data.find((item: { name: string }) => item.name === name)
-      if (match) return match
-      if (page.data.length < limit) return null
-    }
-  }
-
   if (typeof app.id !== 'string' || !app.id) throw new Error('TatNet не вернул ID приложения')
   const path = `${apps}/${encodeURIComponent(app.id)}`
   const deployment = await api(`${path}/deployments`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/gzip' },
-    body: await archive(html),
+    body: await packIndexHtml(html),
   })
   if (!deployment.id) throw new Error('TatNet не вернул ID сборки')
 
@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
     }
 
     const { supabase, userId } = await assertSiteOwner(req.headers.get('Authorization'), siteId)
-    const url = await deploy(bytes, siteId)
+    const url = await deployStaticSite(bytes, siteId)
     const { data: published, error } = await supabase
       .from('sites')
       .update({ public_url: url })

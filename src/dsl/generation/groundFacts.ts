@@ -7,7 +7,6 @@ import type { DocumentJson } from '../schema/document.ts'
 import { letters, stem, wordsOf, namesForeignCurrency } from './groundContacts.ts'
 import type { HoursRow } from '../../types/card.ts'
 
-/** Код в журнале (fixed_codes): удалена цена, длительность или блок часов, которых нет в описании. */
 const UNGROUNDED_NUMBER = 'ungrounded-number'
 
 /** Числа в тексте: «1500», «1 500» и «40 000» (как одно число), «1,5». */

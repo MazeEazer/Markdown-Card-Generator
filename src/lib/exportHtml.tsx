@@ -6,14 +6,6 @@ import { Site } from '../themes/Site'
 import { hoursScript } from './hoursScript'
 import { headTags } from './structuredData'
 
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .slice(0, 40) || 'card'
-}
-
 export function exportHtml(data: CardData, resolved: ResolvedTheme): { html: string; filename: string } {
   const body = renderToStaticMarkup(<Site data={data} resolved={resolved} />)
   // Скрипт — только если есть часы работы: остальной сайт работает без JavaScript
@@ -43,5 +35,6 @@ export function exportHtml(data: CardData, resolved: ResolvedTheme): { html: str
 </body>
 </html>`
 
-  return { html, filename: `card-${slugify(data.name)}.html` }
+  const slug = data.name.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').slice(0, 40)
+  return { html, filename: `card-${slug || 'card'}.html` }
 }

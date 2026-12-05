@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { frontmatterSchema } from '../dsl/schema/frontmatter'
 import type { DocumentJson, SectionJson } from '../dsl/schema/document'
-import { usernameFromLink } from '../dsl/domain/contactLinks'
+import { USERNAME_CONTACTS, usernameFromLink } from '../dsl/domain/contactLinks'
 import { compressImage } from '../lib/imageCompress'
 import { contactProblem, validateDocument, validateHeader } from '../dsl/validate'
 import type { parseCardMarkdown } from '../lib/parser'
-import { AddBlockDialog, applyButton, button, HeaderFields, input } from './AddBlockDialog'
+import { AddBlockDialog, applyButton, button, HeaderFields, input, trimFields } from './AddBlockDialog'
 
 type Parsed = ReturnType<typeof parseCardMarkdown>
 type Header = Omit<DocumentJson, 'sections'>
@@ -22,19 +22,11 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
   const [contacts, setContacts] = useState<Record<string, string>>(header.contacts ?? {})
   const [links, setLinks] = useState<Record<string, string>[]>((header.links ?? []).map(({ label, url, icon }) => ({ label, url, ...(icon ? { icon } : {}) })))
   const [error, setError] = useState('')
-  function trimFields(values: Record<string, string>): Record<string, string> {
-    const entries: [string, string][] = []
-    for (const [key, value] of Object.entries(values)) {
-      const trimmed = value.trim()
-      if (trimmed) entries.push([key, trimmed])
-    }
-    return Object.fromEntries(entries)
-  }
   function save() {
     const root = trimFields(values)
     const contact = trimFields(contacts)
     const linkList = links.map(trimFields)
-    for (const key of ['telegram', 'vk', 'instagram'] as const) {
+    for (const key of USERNAME_CONTACTS) {
       if (contact[key]) contact[key] = usernameFromLink(key, contact[key]) ?? contact[key]
     }
     const result = frontmatterSchema.safeParse({

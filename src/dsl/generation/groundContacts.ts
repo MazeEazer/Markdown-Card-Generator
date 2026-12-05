@@ -3,7 +3,6 @@ import { parseRussianPhone } from '../domain/phone.ts'
 import type { DocumentJson } from '../schema/document.ts'
 import { CONTACT_NAMES, type ContactName } from '../schema/frontmatter.ts'
 
-/** Код в журнале (fixed_codes) для каждого удалённого поля. */
 export const letters = (text: string) => text.toLowerCase().replace(/ё/g, 'е')
 
 /** Основа слова: без окончания — «садовая» и «садовой» дают одну основу. */
@@ -38,14 +37,13 @@ const CURRENCY_WORDS: Record<string, RegExp> = {
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Адрес без протокола, www и косой черты в конце, в нижнем регистре. */
 function mentionsWord(text: string, word: string): boolean {
   return new RegExp(`(?<!\\p{L})${escape(word)}(?!\\p{L})`, 'u').test(text)
 }
 
 const bareUrl = (url: string) => url.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '')
 
-/** Слова перед номером: номер для звонков или только для мессенджера (правило 6 промпта). */
+// Контекст перед номером различает звонки и мессенджеры.
 const CALL_WORDS = /звон|телефон|тел\.|phone|моб/i
 const MESSENGER_WORDS = /whats\s?app|в[ао]тс?апп?|вацап|viber|вайбер|telegram|телеграмм?|(?<![\p{L}])(?:тг|tg|wa|max|макс)(?![\p{L}])/iu
 const PUBLIC_PHONE_LABEL = /(?:^|[.!?\n])\s*(?:публичный телефон|телефон для сайта)\s*:\s*$/iu
@@ -104,7 +102,6 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     if (isMessenger || !isCall) messengerNumbers.add(key)
   }
 
-  // Граница имени: «olga.nails» не найдено в «olga.nails.ekb» — точка перед буквой продолжает имя
   const descNumbers = new Set(numbersOf(description))
   const hasStem = stemMatcher(description)
   const latinWords = new Set(wordsOf(description).filter((word) => /^[a-z-]{4,}$/.test(word)))
@@ -115,6 +112,7 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     // «ул. Баумана» в русском адресе может быть «Bauman st.» в описании.
     return latinWords.has(latin) || (word.endsWith('а') && latinWords.has(latin.slice(0, -1)))
   }
+  // Имя «olga.nails» не должно совпадать с «olga.nails.ekb».
   const hasWord = (word: string) => new RegExp(`(?<![\\w.])${escape(word.toLowerCase())}(?![\\w]|\\.\\w)`, 'u').test(lower)
   function hasAddress(value: string): boolean {
     const words = wordsOf(value).filter((word) => word.length >= 3 && !ADDRESS_STOP_WORDS.has(word))

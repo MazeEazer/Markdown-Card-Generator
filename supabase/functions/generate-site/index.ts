@@ -1,11 +1,3 @@
-// AI-генерация сайта по описанию: цикл «генерация → проверка → исправление» (src/dsl/generation/generate.ts)
-// с GigaChat, лимитом в сутки и журналом generation_logs. Логика — в handler.ts.
-// Секреты и переменные:
-//   GIGACHAT_AUTH_KEY, GIGACHAT_CA_CERT_B64 — доступ к GigaChat (см. _shared/gigachat.ts)
-//   GENERATION_DAILY_LIMIT      — запусков в сутки на пользователя (по умолчанию 20)
-//   GENERATION_UNLIMITED_USERS  — user_id без лимита через запятую (для эксперимента)
-//   SUPABASE_URL, SUPABASE_ANON_KEY (sb_publishable_), SUPABASE_SERVICE_ROLE_KEY (sb_secret_) задаются в TatNet Functions.
-
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { askGigaChat, GIGACHAT_PARAMS } from '../_shared/gigachat.ts'
 import { handleGenerate, DEFAULT_DAILY_LIMIT, type GenerateServices } from './handler.ts'
@@ -13,18 +5,15 @@ import { handleGenerate, DEFAULT_DAILY_LIMIT, type GenerateServices } from './ha
 const url = Deno.env.get('SUPABASE_URL')!
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
 
-// Service role — только для записи журнала и подсчёта лимита: журнал — измерительные данные эксперимента,
-// пользователь не должен ни подделать, ни удалить записи. Всё остальное — от имени пользователя (его JWT).
+// Служебный ключ используется только для журнала и подсчёта лимита. Проверки доступа идут с JWT пользователя.
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
 const userClient = (authHeader: string) => createClient(url, anonKey, { global: { headers: { Authorization: authHeader } } })
 
-function dailyLimit(): number {
-  const value = Number(Deno.env.get('GENERATION_DAILY_LIMIT'))
-  return Number.isInteger(value) && value >= 0 ? value : DEFAULT_DAILY_LIMIT
-}
+const configuredLimit = Number(Deno.env.get('GENERATION_DAILY_LIMIT'))
+const dailyLimit = Number.isInteger(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_LIMIT
 
 const unlimitedUsers = new Set(
   (Deno.env.get('GENERATION_UNLIMITED_USERS') ?? '').split(/[\s,]+/).filter(Boolean),
@@ -68,7 +57,7 @@ const services: GenerateServices = {
 
   askGigaChat,
   params: GIGACHAT_PARAMS,
-  dailyLimit: dailyLimit(),
+  dailyLimit,
   unlimitedUsers,
 }
 

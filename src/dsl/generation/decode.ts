@@ -29,7 +29,6 @@ function zodPath(path: readonly PropertyKey[]): string {
   return result
 }
 
-/** Код в журнале (fixed_codes): поле JSON со значением null или пустой строкой удалено до проверки схемой. */
 const JSON_NULL_FIELD = 'json-null-field'
 const linkWithoutUrl = linkSchema.omit({ url: true })
 

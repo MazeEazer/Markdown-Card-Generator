@@ -2,8 +2,7 @@ import { z } from 'zod'
 import { BLOCKS } from './blocks.ts'
 import { frontmatterSchema } from './frontmatter.ts'
 
-// Весь документ в виде JSON — для AI-режима «JSON по схеме» (этап 5): нейросеть заполняет данные,
-// serialize.ts превращает их в разметку. Поля блоков — те же, что в blocks.ts.
+// Схема ответа модели использует те же поля блоков, что разбор Markdown и редактор.
 
 const title = z.string().meta({ description: 'Название раздела' })
 

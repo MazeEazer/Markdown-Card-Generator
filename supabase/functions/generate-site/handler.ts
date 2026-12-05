@@ -52,7 +52,7 @@ function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: corsHeaders })
 }
 
-/** Ошибка, текст которой можно показать пользователю. code — для фронтенда: busy — повторить, limit — нет. */
+/** Ошибка запроса с текстом для пользователя. limit запрещает автоматический повтор. */
 class PublicError extends Error {
   readonly status: number
   readonly code?: 'limit'
@@ -72,11 +72,8 @@ interface Input {
 
 function parseInput(body: unknown): Input {
   if (!body || typeof body !== 'object') throw new PublicError('Не получилось прочитать запрос')
-  const description = 'description' in body ? body.description : undefined
-  const requestedBusiness = 'business' in body ? body.business : undefined
-  const requestedModel = 'model' in body ? body.model : DEFAULT_MODEL
-  const mode = 'mode' in body ? body.mode : undefined
-  const siteId = 'siteId' in body ? body.siteId : undefined
+  const { description, business: requestedBusiness, model: requestedModel = DEFAULT_MODEL, mode, siteId } =
+    body as Record<string, unknown>
 
   if (typeof description !== 'string' || description.trim().length < DESCRIPTION_LIMITS.min) {
     throw new PublicError('Опишите бизнес хотя бы одним-двумя предложениями: чем занимаетесь, где, как с вами связаться')
