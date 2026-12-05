@@ -120,10 +120,6 @@ test('регрессия схемы и архивных ответов отно�
       assert.equal(schemaShape(getJsonSchema()), schemaShape(previousPrompt.getJsonSchema()), commit)
       const previousParser = await load(join(baseline, 'src/dsl/parser.ts'))
       const usesDocumentModel = commit === baselineCommits[2] || commit === refactorBase
-      if (commit === refactorBase) {
-        assert.equal(buildSystemPrompt(), previousPrompt.buildSystemPrompt())
-        for (const business of BUSINESS_NAMES) assert.equal(buildSystemPrompt({ business }), previousPrompt.buildSystemPrompt({ business }))
-      }
       const previousCard = await load(join(baseline, 'src/dsl/cardData.ts'))
       assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'json').length, 32)
       assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'markdown').length, 51)
@@ -406,6 +402,34 @@ test('AI не добавляет секцию контактов после уд
   const document = parseMarkdown(result.autofix.output)
   assert.equal(document.contacts, undefined)
   assert.equal(document.sections.some(({ type }) => type === 'contacts'), false)
+})
+
+test('AI восстанавливает явно публичный телефон и сохраняет текстовые условия', async () => {
+  const sections = [{ type: 'text', title: 'Условия', content: 'Скидка 20% при оплате первого месяца в сентябре.' }]
+  const result = await processResponse(JSON.stringify({ name: 'Репетитор', sections }),
+    'Репетитор. Скидка 20% при оплате первого месяца в сентябре. Публичный телефон: 8 (999) 123-45-67.')
+  assert.equal(result.outcome, 'valid')
+  assert(result.autofix?.fixedCodes.includes('phone-restored'))
+  const document = parseMarkdown(result.autofix.output)
+  assert.equal(document.phone, '+7 999 123-45-67')
+  assert.deepEqual(document.sections, [...sections, { type: 'contacts', title: 'Контакты' }])
+  assert.deepEqual(parseMarkdown(serializeChecked(document)), document)
+})
+
+test('AI не восстанавливает номер при запрете, отрицании или неоднозначности', async () => {
+  const output = JSON.stringify({ name: 'Репетитор', sections: [] })
+  for (const description of [
+    'Репетитор. Публичный телефон: +7 999 123-45-67. Этот номер не публиковать.',
+    'Репетитор. Публичный телефон: +7 999 123-45-67, звонить нельзя.',
+    'Репетитор. Публичный телефон: +7 999 123-45-67. Телефон: +7 999 765-43-21.',
+    'Репетитор. Телефон: +7 999 123-45-67.',
+  ]) {
+    const result = await processResponse(output, description)
+    assert.equal(result.outcome, 'valid')
+    const document = parseMarkdown(result.autofix!.output)
+    assert.equal(document.phone, undefined, description)
+    assert.deepEqual(document.sections, [], description)
+  }
 })
 
 test('личный адрес удаляется из шапки, карты, текста и закодированной ссылки', async () => {

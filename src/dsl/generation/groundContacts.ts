@@ -48,6 +48,8 @@ const bareUrl = (url: string) => url.trim().toLowerCase().replace(/^[a-z]+:\/\//
 /** Слова перед номером: номер для звонков или только для мессенджера (правило 6 промпта). */
 const CALL_WORDS = /звон|телефон|тел\.|phone|моб/i
 const MESSENGER_WORDS = /whats\s?app|в[ао]тс?апп?|вацап|viber|вайбер|telegram|телеграмм?|(?<![\p{L}])(?:тг|tg|wa|max|макс)(?![\p{L}])/iu
+const PUBLIC_PHONE_LABEL = /(?:^|[.!?\n])\s*(?:публичный телефон|телефон для сайта)\s*:\s*$/iu
+const POSSIBLE_PRIVACY_RESTRICTION = /(?<!\p{L})(?:(?:не|нет|нельзя|только)(?!\p{L})|запрет|запрещ|скры|личн|конфиденц|непублич|служебн)/iu
 
 /** Начало предложения до номера: по нему понятно, для чего номер дан. */
 function sentenceBefore(description: string, at: number): string {
@@ -86,10 +88,15 @@ export function groundContacts(document: DocumentJson, description: string, fixe
   const phones = new Set<string>()
   const callNumbers = new Set<string>()
   const messengerNumbers = new Set<string>()
+  let publicPhone: ReturnType<typeof parseRussianPhone> = null
   for (const match of description.matchAll(/\+?\d[\d\s().-]{6,}\d/g)) {
     const phone = parseRussianPhone(match[0])
     const key = phone?.e164 ?? match[0].replace(/\D/g, '')
     if (phone) phones.add(phone.e164)
+    if (phone && PUBLIC_PHONE_LABEL.test(description.slice(0, match.index)) &&
+        /^\s*(?:[.!?](?=\s|$)|\n|$)/u.test(description.slice(match.index + match[0].length))) {
+      publicPhone = phone
+    }
     const context = sentenceBefore(description, match.index)
     const isCall = CALL_WORDS.test(context)
     const isMessenger = MESSENGER_WORDS.test(context)
@@ -173,6 +180,12 @@ export function groundContacts(document: DocumentJson, description: string, fixe
         fixed.push(UNGROUNDED)
       }
     }
+  }
+  if (!document.phone && publicPhone && phones.size === 1 && callNumbers.size === 1 &&
+      callNumbers.has(publicPhone.e164) && !POSSIBLE_PRIVACY_RESTRICTION.test(description) &&
+      phoneKey(document.contacts?.whatsapp ?? '') !== publicPhone.e164) {
+    document.phone = publicPhone.display
+    fixed.push('phone-restored')
   }
   for (const section of document.sections) {
     if (section.type === 'map' && section.address && !hasAddress(section.address)) {

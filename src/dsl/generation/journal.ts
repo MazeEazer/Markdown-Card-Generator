@@ -2,7 +2,7 @@ import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Меняем при изменении обработки ответа. Исторические версии имеют вид 12 знаков SHA-256.
-export const PIPELINE_VERSION = 'mdcard-json-direct-v3.3'
+export const PIPELINE_VERSION = 'mdcard-json-direct-v3.4'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
