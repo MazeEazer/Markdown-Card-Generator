@@ -134,6 +134,11 @@ test('регрессия схемы и архивных ответов отно�
         if (run.mode === 'json') {
           const actual = await processResponse(run.output, run.description)
           const expected = previous.processResponse(run.output, run.description)
+          // Сравниваем с историческими версиями без нового автоматического блока.
+          const contactsSuffix = '\n## Контакты\n:::contacts\n:::\n'
+          if (actual.autofix?.output.endsWith(contactsSuffix) && !expected.autofix?.output.endsWith(contactsSuffix)) {
+            actual.autofix.output = actual.autofix.output.slice(0, -contactsSuffix.length)
+          }
           if (usesDocumentModel) {
             assert.deepEqual(actual.model, expected.model, label)
             assert.deepEqual(actual.autofix, expected.autofix, label)
@@ -352,6 +357,57 @@ test('пять шаблонов открываются, сохраняются �
   }
 })
 
+test('AI добавляет секцию контактов репетитора, Markdown проходит Round Trip', async () => {
+  const description = 'Репетитор по информатике. Преподаю с 2020 года. Индивидуально и в парах. 1500р индивидуально и 1300 в паре. Для связи телеграм @javascriptiser. Скидка 20% в сентябре на первый месяц. Только онлайн'
+  const result = await processResponse(JSON.stringify({
+    name: 'Репетитор по информатике',
+    contacts: { telegram: 'javascriptiser', primary: 'telegram' },
+    sections: [
+      { type: 'text', title: 'Обо мне', content: 'Преподаю с 2020 года. Только онлайн.' },
+      { type: 'services', title: 'Занятия', items: [
+        { title: 'Индивидуально', price: '1500' }, { title: 'В паре', price: '1300' },
+      ] },
+      { type: 'text', title: 'Скидка', content: 'Скидка 20% в сентябре на первый месяц.' },
+    ],
+  }), description)
+  assert.equal(result.outcome, 'valid')
+  assert(result.autofix)
+  const document = parseMarkdown(result.autofix.output)
+  assert.deepEqual(validateDocument(document), [])
+  assert.deepEqual(document.contacts, { telegram: 'javascriptiser', primary: 'telegram' })
+  assert.deepEqual(document.sections.at(-1), { type: 'contacts', title: 'Контакты' })
+  assert.deepEqual(parseMarkdown(serializeChecked(document)), document)
+})
+
+test('AI сохраняет существующую секцию контактов без дублирования', async () => {
+  const sections = [{ type: 'contacts', title: 'Напишите мне' }]
+  const result = await processResponse(JSON.stringify({
+    name: 'Репетитор', contacts: { email: 'tutor@example.com' }, sections,
+  }), 'Репетитор. Почта tutor@example.com.')
+  assert.equal(result.outcome, 'valid')
+  assert.deepEqual(parseMarkdown(result.autofix!.output).sections, sections)
+})
+
+test('AI не добавляет секцию контактов при отсутствии данных', async () => {
+  const result = await processResponse(JSON.stringify({
+    name: 'Репетитор', sections: [{ type: 'text', title: 'Занятия', content: 'Только онлайн.' }],
+  }), 'Репетитор. Только онлайн.')
+  assert.equal(result.outcome, 'valid')
+  assert.equal(parseMarkdown(result.autofix!.output).sections.some(({ type }) => type === 'contacts'), false)
+})
+
+test('AI не добавляет секцию контактов после удаления неподтверждённых данных', async () => {
+  const result = await processResponse(JSON.stringify({
+    name: 'Репетитор', contacts: { telegram: 'javascriptiser', primary: 'telegram' },
+    sections: [{ type: 'text', title: 'Занятия', content: 'Только онлайн.' }],
+  }), 'Репетитор. Только онлайн.')
+  assert.equal(result.outcome, 'valid')
+  assert(result.autofix?.fixedCodes.includes('ungrounded-contact'))
+  const document = parseMarkdown(result.autofix.output)
+  assert.equal(document.contacts, undefined)
+  assert.equal(document.sections.some(({ type }) => type === 'contacts'), false)
+})
+
 test('личный адрес удаляется из шапки, карты, текста и закодированной ссылки', async () => {
   const description = 'Барбершоп Борода в Самаре. Адрес не публиковать: ул. Садовая, 12. Телефон +7 999 123-45-67.'
   const output = JSON.stringify({
@@ -371,6 +427,7 @@ test('личный адрес удаляется из шапки, карты, т
   assert.deepEqual(document.sections, [
     { type: 'text', title: 'О нас', content: 'Мужские стрижки.' },
     { type: 'cards', title: 'Карточки', items: [{ title: 'Стрижки' }] },
+    { type: 'contacts', title: 'Контакты' },
   ])
   assert.equal(document.phone, '+7 999 123-45-67')
 })
@@ -396,7 +453,7 @@ test('цифры телефона не подтверждают цену, дли
       { title: 'Стрижка', price: '1500', duration: '30 мин' }, { title: 'Борода' },
     ],
   })
-  assert.deepEqual(document.sections.slice(1).map(({ title }) => title), ['График'])
+  assert.deepEqual(document.sections.slice(1).map(({ title }) => title), ['График', 'Контакты'])
   assert.equal(document.contacts?.whatsapp, undefined)
 })
 

@@ -3,6 +3,7 @@ import { findCity, groundContacts, letters } from './groundContacts.ts'
 import { groundAmenities, groundNumbers, groundPhrases, groundReviews } from './groundFacts.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
 import type { DocumentJson, SectionJson } from '../schema/document.ts'
+import { contactProblem } from '../validate.ts'
 import { hidePrivateAddress } from './privateAddress.ts'
 
 /** Zod уже создал отдельный объект. Меняем его на месте до сборки MD Card. */
@@ -73,6 +74,13 @@ export function cleanDocument(
       type: 'text', title: 'Уточнение к расписанию', content: [...new Set(scheduleNotes)].join('\n\n'),
     })
     fixed.push('hours-note')
+  }
+
+  const hasValidContact = contacts.some(({ kind, href }) =>
+    href && !contactProblem(kind, (kind === 'phone' ? document.phone : document.contacts?.[kind])?.trim() ?? ''),
+  )
+  if (hasValidContact && !document.sections.some(({ type }) => type === 'contacts')) {
+    document.sections.push({ type: 'contacts', title: 'Контакты' })
   }
 }
 
