@@ -13,6 +13,7 @@ export interface GenerateRequest {
 const generatedSiteSchema = z.object({
   runId: z.string(),
   outcome: z.string(),
+  failureReason: z.string().optional(),
   markdown: z.string().nullable(),
   message: z.string().nullable(),
   attempts: z.number(),

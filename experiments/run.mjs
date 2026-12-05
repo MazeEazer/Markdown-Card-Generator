@@ -150,6 +150,7 @@ function decodeHttp(response, body) {
       Number.isInteger(body.attempts) && body.attempts >= 0 && body.attempts <= 2) {
     return {
       state: 'complete', runId: body.runId, outcome: body.outcome, markdown: body.markdown,
+      ...(typeof body.failureReason === 'string' ? { failureReason: body.failureReason } : {}),
       attempts: body.attempts, message: typeof body.message === 'string' ? body.message : null,
     }
   }

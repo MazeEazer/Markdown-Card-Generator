@@ -2,7 +2,7 @@ import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели.
-export const PIPELINE_VERSION = 'mdcard-json-direct-v3.4'
+export const PIPELINE_VERSION = 'mdcard-json-direct-v3.5'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
@@ -73,14 +73,20 @@ export function logRows(result: GenerationResult, context: LogContext) {
     prompt_version: context.promptVersion,
     prompt_base_version: context.promptBaseVersion,
     pipeline_version: PIPELINE_VERSION,
-    params: { ...context.params, model_stage: 'json' },
+    params: {
+      ...context.params, model_stage: 'json',
+      ...(result.failureReason ? { failure_reason: result.failureReason } : {}),
+    },
     outcome: result.outcome,
   }
   const rows = []
-  for (const [index, attempt] of result.attempts.entries()) {
+  const attempts = result.attempts.length ? result.attempts : [{
+    request: context.prompt, reachedModel: false, latencyMs: 0,
+  } satisfies GenerationResult['attempts'][number]]
+  for (const [index, attempt] of attempts.entries()) {
     const { reply, document, error, latencyMs } = attempt
     const shared = { ...common, attempt: index + 1, request: attempt.request, reached_model: attempt.reachedModel }
-    const last = index === result.attempts.length - 1
+    const last = index === attempts.length - 1
     rows.push({
       ...shared,
       stage: 'model' as const,

@@ -3,6 +3,9 @@ import { test } from 'node:test'
 import { handleGenerate, type GenerateServices } from '../supabase/functions/generate-site/handler.ts'
 import { DEFAULT_MODEL, generateSite, ModelNotReachedError } from '../src/dsl/generation/generate.ts'
 import { parseMarkdown } from '../src/dsl/parser.ts'
+import { documentSchema } from '../src/dsl/schema/document.ts'
+import { serializeChecked } from '../src/dsl/serialize.ts'
+import { validateDocument } from '../src/dsl/validate.ts'
 
 const description = 'Барбершоп Борода. Стрижка 1500 руб.'
 const userId = '11111111-1111-4111-8111-111111111111'
@@ -77,9 +80,158 @@ test('синтаксис JSON и несоответствие Zod запуска
   }
   const response = await post({ description }, 'local-test', { askGigaChat: async () => ({ text: '{' }) })
   const result = await response.json()
-  assert.equal(result.outcome, 'invalid-json')
+  assert.equal(result.outcome, 'draft')
+  assert.equal(result.failureReason, 'invalid-json')
   assert.equal(result.attempts, 2)
-  assert.equal(result.markdown, null)
+  assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: [] })
+})
+
+function checkDraft(markdown: string) {
+  const document = documentSchema.parse(parseMarkdown(markdown))
+  assert.equal(serializeChecked(document), markdown)
+  assert(!validateDocument(document).some(({ severity }) => severity === 'error'))
+  return document
+}
+
+test('после второй ошибки схемы сохраняются поля, секции и элементы, прошедшие проверку', async () => {
+  const input = {
+    name: 'Борода', theme: 'unknown',
+    sections: [
+      { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500', duration: 60 }, { price: '2000' }] },
+      { type: 'amenities', title: 'Удобства', items: [
+        { key: 'wifi' }, { key: 'laptop', text: 'Можно работать с ноутбуком' },
+      ] },
+      { type: 'unknown', content: 'Розетки в зале' },
+      { type: 'unknown', content: 'Есть парковка' },
+    ],
+  }
+  const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+  const response = await post({
+    description: description + ' Есть Wi-Fi. Можно работать с ноутбуком. Розетки в зале.',
+  }, 'local-test', {
+    askGigaChat: async () => ({ text: JSON.stringify(input) }),
+    insertLogs: async (rows) => { logs.push(...rows) },
+  })
+  const result = await response.json()
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.failureReason, 'invalid-json')
+  assert.equal(result.attempts, 2)
+  assert.match(result.message, /восстановлен частично/)
+  const draft = checkDraft(result.markdown)
+  assert.equal(draft.name, 'Борода')
+  assert.equal(draft.theme, undefined)
+  assert.equal(draft.contacts, undefined)
+  assert.deepEqual(draft.sections.find(({ type }) => type === 'services'), {
+    type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500' }],
+  })
+  assert.deepEqual(draft.sections.find(({ type }) => type === 'amenities'), {
+    type: 'amenities', title: 'Удобства', items: [{ key: 'wifi' }],
+  })
+  assert.deepEqual(draft.sections.filter(({ type }) => type === 'text').map(({ content }) => content),
+    ['Можно работать с ноутбуком', 'Розетки в зале'])
+  assert.deepEqual(logs.map(({ stage, is_final }) => [stage, is_final]),
+    [['model', false], ['model', false], ['autofix', true]])
+  assert(logs.every((row) => row.outcome === 'recovered' && row.params.failure_reason === 'invalid-json'))
+  assert.equal(logs[1].diagnostics[0].code, 'json-schema')
+  assert.equal(logs[2].output, result.markdown)
+})
+
+test('обрезка, сбой модели, невалидный DSL, чужая валюта и приватные данные дают пустой черновик', async () => {
+  const partial = { name: 'Борода', sections: [{ type: 'text', title: 'Обо мне', content: 'Домашний адрес: Лесная, 17' }] }
+  const cases: { reason: string; input: string; askGigaChat: GenerateServices['askGigaChat'] }[] = [
+    { reason: 'length', input: description, askGigaChat: async () => ({ text: '{"name":', finishReason: 'length' }) },
+    { reason: 'model-error', input: description, askGigaChat: async () => { throw new ModelNotReachedError('Недоступно', 'unavailable') } },
+    { reason: 'invalid-dsl', input: description, askGigaChat: async () => ({
+      text: JSON.stringify({ name: 'Черновик сайта', sections: [{ type: 'table', title: 'Цены', headers: ['Цена'], rows: [['1500', 'лишняя ячейка']] }] }),
+    }) },
+    { reason: 'unsupported-currency', input: 'Ремонт велосипедов. Цена 100 долларов.', askGigaChat: services.askGigaChat },
+    { reason: 'invalid-json', input: 'Мастер. Домашний адрес: Лесная, 17. Не публиковать адрес.',
+      askGigaChat: async () => ({ text: JSON.stringify({ ...partial, theme: 'unknown' }) }) },
+  ]
+  for (const { reason, input, askGigaChat } of cases) {
+    const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+    const response = await post({ description: input }, 'local-test', { askGigaChat, insertLogs: async (rows) => { logs.push(...rows) } })
+    const result = await response.json()
+    assert.equal(result.outcome, 'draft', reason)
+    assert.equal(result.failureReason, reason)
+    assert.match(result.message, /черновик/)
+    assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: [] })
+    assert.equal(logs.find(({ is_final }) => is_final)?.params.failure_reason, reason)
+  }
+})
+
+test('при отсутствии обязательной шапки восстанавливается секция, а фильтр модели остаётся блокирующим', async () => {
+  const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({
+    text: '{"sections":[{"type":"services","items":[{"title":"Стрижка","price":"1500"}]}]}',
+  }) })).json()
+  assert.equal(result.outcome, 'recovered')
+  const document = checkDraft(result.markdown)
+  assert.equal(document.name, 'Черновик сайта')
+  assert.equal(document.sections[0].type, 'services')
+
+  const blocked = await (await post({ description }, 'local-test', {
+    askGigaChat: async () => ({ text: correctAnswer, finishReason: 'blacklist' }),
+  })).json()
+  assert.equal(blocked.outcome, 'blacklist')
+  assert.equal(blocked.markdown, null)
+  assert.equal(blocked.attempts, 1)
+})
+
+test('валидный документ из обрезанного ответа сохраняется как частичный результат', async () => {
+  const result = await (await post({ description }, 'local-test', {
+    askGigaChat: async () => ({ text: correctAnswer, finishReason: 'length' }),
+  })).json()
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.failureReason, 'length')
+  assert.equal(result.attempts, 1)
+  assert.equal(checkDraft(result.markdown).name, 'Борода')
+})
+
+test('ошибка одной таблицы не удаляет корректные секции', async () => {
+  const model = JSON.parse(correctAnswer)
+  model.sections.push({ type: 'table', title: 'Цены', headers: ['Цена'], rows: [['1500', 'лишняя ячейка']] })
+  for (const [hasSchemaError, failureReason] of [[false, 'invalid-dsl'], [true, 'invalid-json']] as const) {
+    const text = JSON.stringify(hasSchemaError ? { ...model, theme: 'unknown' } : model)
+    const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({ text }) })).json()
+    assert.equal(result.outcome, 'recovered')
+    assert.equal(result.failureReason, failureReason)
+    assert.deepEqual(checkDraft(result.markdown).sections, model.sections.slice(0, 1))
+  }
+})
+
+test('закрытый адрес и неоднозначные контакты не попадают в черновик с публичными услугами', async () => {
+  const model = JSON.parse(correctAnswer)
+  const scenarios = [
+    'Домашний адрес: ул. Лесная, 17. Адрес не публиковать.',
+    'Телефон +7 900 123-45-67. Оставьте номер между нами.',
+    'Публичный телефон: +7 900 123-45-67. Номер оставьте у себя.',
+    'Мой номер +7 900 123-45-67 пригодится для связи со мной вне сайта.',
+    'Почта ivan@example.com. Это для вас, в карточке не нужна.',
+    'Телефон +7 900 123-45-67.',
+  ]
+  for (const note of scenarios) {
+    const text = JSON.stringify({
+      ...model, theme: 'unknown', phone: '+79001234567', address: 'ул. Лесная, 17',
+      contacts: { email: 'ivan@example.com' },
+      sections: [...model.sections, { type: 'text', title: 'Связь', content: note }],
+    })
+    const result = await (await post({ description: description + ' ' + note }, 'local-test', {
+      askGigaChat: async () => ({ text }),
+    })).json()
+    assert.equal(result.outcome, 'recovered', note)
+    assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: model.sections }, note)
+    assert.doesNotMatch(result.markdown, /Лесная|123-45|ivan@example/u, note)
+  }
+})
+
+test('однозначно помеченный для сайта телефон проходит обычную проверку контактов', async () => {
+  const response = await post({ description: 'Публичный телефон: +7 900 123-45-67.' }, 'local-test', {
+    askGigaChat: async () => ({ text: '{"name":"Сайт","phone":"+79001234567 Иван","theme":"unknown","sections":[]}' }),
+  })
+  const result = await response.json()
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(checkDraft(result.markdown).phone, '+7 900 123-45-67')
+  assert.doesNotMatch(result.markdown, /Иван/u)
 })
 
 test('суточный лимит и занятость возвращают разные ответы, учитывается только принятый моделью запрос', async () => {
@@ -118,7 +270,9 @@ test('повтор ограничен общим дедлайном и мини�
         throw new Error('Timeout')
       },
     })
-    assert.equal(result.outcome, 'deadline')
+    assert.equal(result.outcome, 'draft')
+    assert.equal(result.failureReason, 'deadline')
+    checkDraft(result.markdown!)
     assert.deepEqual(timeouts, duration === 80_000 ? [90_000, 40_000] : [90_000])
   }
 })

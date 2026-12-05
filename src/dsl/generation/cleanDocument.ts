@@ -11,6 +11,7 @@ export function cleanDocument(
   document: DocumentJson,
   description: string,
   fixed: string[],
+  fillMissing = true,
 ): void {
   const privateAddress = hidePrivateAddress(document, description, fixed)
   removePlaceholders(document, description, fixed)
@@ -25,12 +26,12 @@ export function cleanDocument(
     document.contacts.whatsapp = whatsappDisplay
     fixed.push('phone-format')
   }
-  groundContacts(document, description, fixed)
+  groundContacts(document, description, fixed, fillMissing)
   const scheduleNotes = groundNumbers(document, description, fixed)
   groundReviews(document, description, fixed)
   groundAmenities(document, description, fixed)
 
-  const city = findCity(description)
+  const city = fillMissing ? findCity(description) : null
   if (city && !document.city) {
     document.city = city
     fixed.push('city-filled')

@@ -51,7 +51,7 @@ async function processResponse(output: string, description: string) {
   })
   const model = stage(output, attempt.jsonDiagnostics ?? [])
   if (!attempt.document) {
-    return { ok: false, outcome: result.outcome, model, autofix: null }
+    return { ok: false, outcome: result.failureReason ?? result.outcome, model, autofix: null }
   }
   const { markdown, diagnostics, fixedCodes } = attempt.document
   return { ok: true, outcome: result.outcome, model, autofix: { ...stage(markdown, diagnostics), fixedCodes } }

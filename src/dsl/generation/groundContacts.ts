@@ -78,7 +78,7 @@ function phoneKey(value: string): string {
 }
 
 /** Убираем контакты и адреса, которые не подтверждаются описанием. */
-export function groundContacts(document: DocumentJson, description: string, fixed: string[]): void {
+export function groundContacts(document: DocumentJson, description: string, fixed: string[], restorePhone = true): void {
   const lower = description.toLowerCase()
   const normalized = letters(description)
   const urls = bareUrl(lower.replace(/[a-z]+:\/\//g, '').replace(/(^|[\s(«"])www\./g, '$1'))
@@ -179,7 +179,7 @@ export function groundContacts(document: DocumentJson, description: string, fixe
       }
     }
   }
-  if (!document.phone && publicPhone && phones.size === 1 && callNumbers.size === 1 &&
+  if (restorePhone && !document.phone && publicPhone && phones.size === 1 && callNumbers.size === 1 &&
       callNumbers.has(publicPhone.e164) && !POSSIBLE_PRIVACY_RESTRICTION.test(description) &&
       phoneKey(document.contacts?.whatsapp ?? '') !== publicPhone.e164) {
     document.phone = publicPhone.display

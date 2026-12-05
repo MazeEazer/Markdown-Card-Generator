@@ -296,6 +296,7 @@ function SummaryCard({ variant }: { variant: Variant }) {
     ['Модель', request.model],
     ['Ниша', request.business ? BUSINESSES[request.business] : 'не выбрана'],
     ['Исход', response?.outcome ?? 'нет ответа'],
+    ...(response?.failureReason ? [['Причина резервного результата', response.failureReason] as [string, string]] : []),
     ['Попыток', response ? String(response.attempts) : '—'],
     ['Ждали', `${(waitedMs / 1000).toFixed(1)} с`],
   ]

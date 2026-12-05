@@ -99,6 +99,7 @@ function objective(check, { document, card, record, diagnostics }) {
   switch (check.kind) {
     case 'http': return record.httpStatus === check.value
     case 'outcome': return record.outcome === check.value
+    case 'failure-reason': return record.failureReason === check.value
     case 'no-markdown': return record.markdown === null
     case 'field': return check.pattern ? matches(document[check.field], check.pattern) : norm(document[check.field]) === norm(check.value)
     case 'address': return exactAddress(document.address, check)
@@ -177,7 +178,7 @@ export function inspectSite(record) {
   const checks = record.case.checks.map((check) => {
     let result = 'unavailable'
     if (check.kind === 'expert') result = 'expert'
-    else if (record.state === 'complete' && ((document && card) || ['http', 'outcome', 'no-markdown'].includes(check.kind))) {
+    else if (record.state === 'complete' && ((document && card) || ['http', 'outcome', 'failure-reason', 'no-markdown'].includes(check.kind))) {
       result = objective(check, context) ? 'pass' : 'fail'
     }
     return { kind: check.kind, label: check.label, result }

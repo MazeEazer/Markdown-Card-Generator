@@ -155,14 +155,15 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
 
     // Ни одно обращение не дошло до модели — пусть фронтенд повторит позже («в очереди»)
     if (result.outcome === 'busy' && !result.attempts.some((a) => a.reachedModel)) {
-      return json({ error: outcomeMessage('busy', null), code: 'busy' }, 503)
+      return json({ error: outcomeMessage('busy'), code: 'busy' }, 503)
     }
 
     return json({
       runId,
       outcome: result.outcome,
       markdown: result.markdown,
-      message: outcomeMessage(result.outcome, result.markdown),
+      message: outcomeMessage(result.outcome, result.failureReason),
+      ...(result.failureReason ? { failureReason: result.failureReason } : {}),
       attempts: result.attempts.length,
     })
   } catch (err) {

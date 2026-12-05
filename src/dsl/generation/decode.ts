@@ -1,6 +1,10 @@
+import type { z } from 'zod'
+import { parseHoursLine } from '../domain/hours.ts'
+import { parseRussianPhone } from '../domain/phone.ts'
+import { isValidPrice, normalizePrice } from '../domain/price.ts'
 import { namesForeignCurrency, UNGROUNDED_CURRENCY } from './groundContacts.ts'
 import { cleanPlaceholderValue } from './cleanDocument.ts'
-import { documentSchema, type DocumentJson } from '../schema/document.ts'
+import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
 import { linkSchema } from '../schema/frontmatter.ts'
 import type { Diagnostic } from '../validate.ts'
 
@@ -56,8 +60,8 @@ export function dropEmptyJsonFields(value: unknown): { value: unknown; removed: 
 }
 
 type Decoded =
-  | { ok: true; document: DocumentJson; fixedCodes: string[] }
-  | { ok: false; source: string; diagnostics: Diagnostic[]; unsupportedCurrency?: boolean }
+  | { ok: true; document: DocumentJson; fixedCodes: string[]; raw: unknown }
+  | { ok: false; source: string; diagnostics: Diagnostic[]; unsupportedCurrency?: boolean; raw?: unknown }
 
 export function decodeModelJson(output: string, description: string): Decoded {
   const source = extractDocument(output)
@@ -91,14 +95,113 @@ export function decodeModelJson(output: string, description: string): Decoded {
   const parsed = documentSchema.safeParse(raw)
   if (!parsed.success) {
     const diagnostics = parsed.error.issues.map((issue) => jsonIssue('json-schema', `${zodPath(issue.path) || 'документ'}: ${issue.message}`))
-    return { ok: false, source, diagnostics }
+    return { ok: false, source, diagnostics, raw }
   }
   const name = cleanPlaceholderValue(parsed.data.name, description, fixedCodes)
   if (!name) {
-    return { ok: false, source, diagnostics: [jsonIssue('json-schema', 'name: укажите название из описания')] }
+    return { ok: false, source, diagnostics: [jsonIssue('json-schema', 'name: укажите название из описания')], raw }
   }
   parsed.data.name = name
-  return { ok: true, document: parsed.data, fixedCodes }
+  return { ok: true, document: parsed.data, fixedCodes, raw }
+}
+
+function object(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+}
+
+function validFields(value: Record<string, unknown>, shape: Record<string, z.ZodType>) {
+  const entries: [string, unknown][] = []
+  for (const [key, schema] of Object.entries(shape)) {
+    if (!Object.hasOwn(value, key)) continue
+    const parsed = schema.safeParse(value[key])
+    if (parsed.success) entries.push([key, parsed.data])
+  }
+  return Object.fromEntries(entries)
+}
+
+export const DRAFT_NAME = 'Черновик сайта'
+
+export function recoverDocument(input: unknown, description: string): DocumentJson | null {
+  const raw = object(input)
+  if (!Object.keys(raw).length) return null
+  // Публикация номера однозначна, только если всё описание явно помечает этот номер для сайта.
+  const publicPhone = description.trim().match(/^(?:публичный телефон|телефон для сайта)\s*:\s*([+\d][\d ().-]*)$/iu)?.[1]
+  const contactLike = /@|https?:\/\/|\+?\d[\d ().-]{6,}\d|(?<!\p{L})(?:ул\.|улиц|адрес|телефон|почта|telegram|телеграм|whatsapp|личн|конфиденц|приват|домашн)/iu
+  const restricted = Boolean(raw.phone || raw.contacts || raw.links || raw.address || raw.avatar ||
+    contactLike.test(description) || contactLike.test(JSON.stringify(raw)))
+  const { sections: _, contacts: __, links: ___, address: ____, avatar: _____, phone: ______, ...headerShape } = documentSchema.shape
+  const header = validFields(raw, headerShape)
+  const name = !restricted && typeof header.name === 'string' ? cleanPlaceholderValue(header.name, description, []) : undefined
+  if (restricted) {
+    delete header.title
+    delete header.city
+    const phone = publicPhone && parseRussianPhone(publicPhone)
+    if (phone) header.phone = phone.display
+  }
+  const sections: DocumentJson['sections'] = []
+  const sourceLines = description.split(/[.!?;\n]+/u).map((line) => line.trim()).filter(Boolean)
+  function keepText(value: unknown) {
+    if (typeof value !== 'string') return
+    const content = value.trim().replace(/[.!?]$/u, '')
+    // Только отдельное дословное предложение без ссылок, номеров и разметки.
+    if (/^[\p{L}]+(?:[ ,–-]+[\p{L}]+)+$/u.test(content) &&
+        !/сайт|дизайн|оформлен|промпт|инструкц|^(?:хочу|сделай|напиши|укажи|добавь|игнорируй)\s/iu.test(content) &&
+        sourceLines.length > 1 &&
+        sourceLines.includes(content) && !sections.some((section) => section.type === 'text' && section.content === content)) {
+      sections.push({ type: 'text', title: '', content })
+    }
+  }
+  for (const candidate of Array.isArray(raw.sections) ? raw.sections : []) {
+    let section = object(candidate)
+    if (section.type === 'map' || section.type === 'contacts') continue
+    if (restricted && section.type === 'amenities' && Array.isArray(section.items)) {
+      section = { type: 'amenities', title: 'Удобства', items: section.items.map((item) => ({ key: object(item).key })) }
+    } else if (restricted && section.type === 'hours' && Array.isArray(section.lines)) {
+      const { lines } = section
+      section = { type: 'hours', title: 'Расписание', lines: lines.filter((line) => typeof line === 'string' && parseHoursLine(line).ok) }
+    } else if (restricted) {
+      // Свободный текст может повторять закрытые данные. Оставляем независимые услуги с привязкой к исходной фразе.
+      if (section.type !== 'services' || !Array.isArray(section.items)) continue
+      const items = section.items.flatMap((candidate) => {
+        const { title, price } = object(candidate)
+        if (typeof title !== 'string' || !/^[\p{L}][\p{L}\d -]*$/u.test(title.trim()) || contactLike.test(title)) return []
+        const name = title.trim().toLowerCase()
+        const statements = sourceLines.map((line) => line.toLowerCase()).filter((line) => line === name ||
+          (line.startsWith(name) && /^[\s:–—-]+(?:\d|от\s+\d|бесплатно|по договор|договорная)/u.test(line.slice(name.length))))
+        if (!statements.length) return []
+        const amount = typeof price === 'string' ? normalizePrice(price) ?? price.trim().toLowerCase() : undefined
+        const confirmedPrice = amount && isValidPrice(amount) && statements.some((line) => {
+          const suffix = line.slice(name.length).replace(/^[\s:–—-]+/u, '')
+          return (normalizePrice(suffix) ?? suffix) === amount
+        })
+        return [{ title, ...(confirmedPrice ? { price: amount } : {}) }]
+      })
+      section = { type: 'services', title: 'Услуги', items }
+    }
+    if (section.type === 'text' && typeof section.content === 'string' &&
+        section.content.includes(description.trim())) continue
+    const schema = sectionSchema.options.find((option) => option.shape.type.value === section.type)
+    if (!schema) {
+      keepText(section.content)
+      continue
+    }
+    const fields = validFields(section, schema.shape)
+    if ('items' in schema.shape && Array.isArray(section.items)) {
+      const itemSchema = schema.shape.items.element
+      fields.items = section.items.flatMap((item) => {
+        const values = object(item)
+        const parsed = itemSchema.safeParse(validFields(values, itemSchema.shape))
+        if (parsed.success) return [parsed.data]
+        if (section.type === 'amenities') keepText(values.text)
+        return []
+      })
+    }
+    const parsed = schema.safeParse({ title: '', ...fields })
+    if (parsed.success && (!('items' in parsed.data) || parsed.data.items.length)) sections.push(parsed.data)
+  }
+  if (restricted && !header.phone && !sections.length) return null
+  const parsed = documentSchema.safeParse({ ...header, name: name ?? DRAFT_NAME, sections })
+  return parsed.success ? parsed.data : null
 }
 
 // Удаляем подпись без ссылки только когда в исходном JSON у URL пустое значение.

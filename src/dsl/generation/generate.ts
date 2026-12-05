@@ -1,9 +1,10 @@
 import { cleanDocument } from './cleanDocument.ts'
-import { buildJsonRepairRequest, decodeModelJson } from './decode.ts'
+import { buildJsonRepairRequest, decodeModelJson, DRAFT_NAME, recoverDocument } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
+import { documentSchema, type DocumentJson } from '../schema/document.ts'
 import type { BusinessName } from '../schema/frontmatter.ts'
-import { checkRoundTrip, serialize } from '../serialize.ts'
-import { validateDocument, validateGeneratedStructure, type Diagnostic } from '../validate.ts'
+import { checkRoundTrip, serialize, serializeChecked } from '../serialize.ts'
+import { validateDocument, validateGeneratedStructure, validateSection, type Diagnostic } from '../validate.ts'
 
 export const GENERATION_PARAMS = {
   // Низкая температура уменьшает разброс между повторами.
@@ -58,16 +59,18 @@ interface Attempt {
   error?: string
   reply?: ModelReply
   jsonDiagnostics?: Diagnostic[]
-  document?: { markdown: string; diagnostics: Diagnostic[]; fixedCodes: string[] }
+  document?: ReturnType<typeof prepareDocument>
 }
 
-export type Outcome = 'valid' | 'invalid-json' | 'invalid-dsl' | 'unsupported-currency' | 'deadline' | 'blacklist' | 'length' | 'busy' | 'model-error'
+export type Outcome = 'valid' | 'blacklist' | 'busy' | 'recovered' | 'draft'
+type FailureReason = 'invalid-json' | 'invalid-dsl' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error'
 
 export interface GenerationResult {
   outcome: Outcome
   systemPrompt: string
   attempts: Attempt[]
   markdown: string | null
+  failureReason?: FailureReason
 }
 
 export interface GenerateOptions {
@@ -85,20 +88,45 @@ export interface GenerateOptions {
   now?: () => number
 }
 
-export function outcomeMessage(outcome: Outcome, markdown: string | null): string | null {
+export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason): string | null {
   switch (outcome) {
     case 'valid': return null
+    case 'recovered': return 'Сайт восстановлен частично. Проверьте разделы и дополните их в редакторе.'
+    case 'draft': return failureReason === 'unsupported-currency'
+      ? 'Подготовлен пустой черновик. Цены в другой валюте можно указать вручную в тексте.'
+      : 'Не удалось подготовить сайт целиком. Создан пустой черновик для заполнения в редакторе.'
     case 'blacklist': return 'Нейросеть отказалась составлять сайт по этому описанию. Попробуйте описать бизнес другими словами'
-    case 'length': return markdown
-      ? 'Ответ нейросети оборвался — проверьте, все ли разделы на месте'
-      : 'Ответ нейросети оборвался. Сократите описание и попробуйте ещё раз'
-    case 'deadline': return 'Нейросеть отвечала слишком долго. Попробуйте ещё раз через минуту'
     case 'busy': return 'Нейросеть сейчас занята другим запросом. Попробуйте ещё раз через минуту'
-    case 'unsupported-currency': return 'MD Card поддерживает только цены в рублях. Для сайта с другой валютой укажите цены вручную в тексте'
-    case 'invalid-dsl': return 'Не удалось перенести ответ в разметку сайта. Упростите описание и попробуйте ещё раз'
-    default: return 'Не получилось составить сайт по описанию. Попробуйте ещё раз или опишите бизнес подробнее'
   }
 }
+
+function prepareDocument(document: DocumentJson, description: string, fixedCodes: string[], recovering = false) {
+  cleanDocument(document, description, fixedCodes, !recovering)
+  if (recovering) {
+    document.sections = document.sections.filter((section) => {
+      try {
+        if (validateSection(section).some(({ severity }) => severity === 'error')) throw new Error('Невалидный раздел')
+        serializeChecked({ name: DRAFT_NAME, sections: [section] })
+        return true
+      } catch {
+        fixedCodes.push('recovery-section-invalid')
+        return false
+      }
+    })
+  }
+  const diagnostics = [...validateGeneratedStructure(document), ...validateDocument(document)]
+  let markdown = ''
+  try {
+    markdown = serialize(document)
+    checkRoundTrip(document, markdown)
+  } catch {
+    diagnostics.push({ severity: 'error', code: 'dsl-roundtrip', message: 'Разметка меняет структуру исходного документа' })
+  }
+  return { markdown, diagnostics, fixedCodes }
+}
+
+const emptyDraft = prepareDocument(documentSchema.parse({ name: DRAFT_NAME, sections: [] }), '', [])
+if (emptyDraft.diagnostics.some(({ severity }) => severity === 'error')) throw new Error('Невалидный шаблон черновика')
 
 export async function generateSite({
   description,
@@ -118,10 +146,27 @@ export async function generateSite({
     return { outcome, systemPrompt, attempts, markdown }
   }
 
+  function fallback(reason: FailureReason, markdown?: string): GenerationResult {
+    return { ...finish(markdown ? 'recovered' : 'draft', markdown ?? emptyDraft.markdown), failureReason: reason }
+  }
+
+  function recover(attempt: Attempt, raw: unknown, reason: FailureReason): GenerationResult {
+    const recovered = recoverDocument(raw, description)
+    if (recovered) {
+      if (business) recovered.business = business
+      const prepared = prepareDocument(recovered, description, [], true)
+      if (prepared.markdown !== emptyDraft.markdown && !prepared.diagnostics.some(({ severity }) => severity === 'error')) {
+        attempt.document = prepared
+        return fallback(reason, prepared.markdown)
+      }
+    }
+    return fallback(reason)
+  }
+
   for (let attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
     const started = now()
     const remaining = deadline - started
-    if (remaining <= 0 || (attemptNumber > 1 && remaining < minAttemptMs)) return finish('deadline')
+    if (remaining <= 0 || (attemptNumber > 1 && remaining < minAttemptMs)) return fallback('deadline')
 
     const timeoutMs = Math.min(requestTimeoutMs, remaining)
     let reply: ModelReply
@@ -134,7 +179,7 @@ export async function generateSite({
         error: error instanceof Error ? error.message : String(error),
       })
       if (notReached && error.reason === 'busy') return finish('busy')
-      return finish(now() >= deadline ? 'deadline' : 'model-error')
+      return fallback(now() >= deadline ? 'deadline' : 'model-error')
     }
 
     const attempt: Attempt = { request: userMessage, reachedModel: true, latencyMs: now() - started, reply }
@@ -144,26 +189,23 @@ export async function generateSite({
     const decoded = decodeModelJson(reply.text, description)
     if (!decoded.ok) {
       attempt.jsonDiagnostics = decoded.diagnostics
-      if (decoded.unsupportedCurrency) return finish('unsupported-currency')
-      if (attemptNumber === MAX_ATTEMPTS) return finish(reply.finishReason === 'length' ? 'length' : 'invalid-json')
+      if (decoded.unsupportedCurrency) return fallback('unsupported-currency')
+      if (attemptNumber === MAX_ATTEMPTS) {
+        const reason = reply.finishReason === 'length' ? 'length' : 'invalid-json'
+        return recover(attempt, decoded.raw, reason)
+      }
       userMessage = buildJsonRepairRequest(description, decoded.source, decoded.diagnostics)
       continue
     }
 
     const { document, fixedCodes } = decoded
     if (business) document.business = business
-    cleanDocument(document, description, fixedCodes)
-    const diagnostics = [...validateGeneratedStructure(document), ...validateDocument(document)]
-    const markdown = serialize(document)
-    try {
-      checkRoundTrip(document, markdown)
-    } catch {
-      diagnostics.push({ severity: 'error', code: 'dsl-roundtrip', message: 'Разметка меняет структуру исходного документа' })
-    }
-    attempt.document = { markdown, diagnostics, fixedCodes }
-    if (diagnostics.some(({ severity }) => severity === 'error')) return finish('invalid-dsl')
-    return finish(reply.finishReason === 'length' ? 'length' : 'valid', markdown)
+    if (reply.finishReason === 'length') return recover(attempt, decoded.raw, 'length')
+    attempt.document = prepareDocument(document, description, fixedCodes)
+    const { diagnostics, markdown } = attempt.document
+    if (diagnostics.some(({ severity }) => severity === 'error')) return recover(attempt, decoded.raw, 'invalid-dsl')
+    return finish('valid', markdown)
   }
 
-  return finish('invalid-json')
+  return fallback('invalid-json')
 }
