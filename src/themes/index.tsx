@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import type { ThemeName } from '../types/card'
+import type { ThemeName } from '../dsl/schema/frontmatter'
 import { GlassTheme } from './Glass'
 import { MinimalTheme } from './Minimal'
 import { NoirTheme } from './Noir'

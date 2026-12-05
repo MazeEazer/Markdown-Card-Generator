@@ -55,11 +55,13 @@ test('рабочий обработчик исправляет JSON и запи�
   assert(existsSync(join(out, 'summary.csv')))
   assert(existsSync(join(out, 'report.md')))
 
-  const wrong = inspectSite({
-    ...raw,
-    markdown: raw.markdown.replace('price: 1500', 'price: TEMP').replace('price: 800', 'price: 1500').replace('price: TEMP', 'price: 800')
-      .replace('10:00–21:00', '11:00–19:00'),
-  })
+  const wrongDocument = structuredClone(raw.document)
+  const services = wrongDocument.sections.find(({ type }) => type === 'services')
+  const [first, second] = services.items
+  ;[first.price, second.price] = [second.price, first.price]
+  const hours = wrongDocument.sections.find(({ type }) => type === 'hours')
+  hours.lines = hours.lines.map(line => line.replace('10:00–21:00', '11:00–19:00'))
+  const wrong = inspectSite({ ...raw, document: wrongDocument })
   for (const label of ['Мужская стрижка — 1500', 'Оформление бороды — 800', 'Будни 10:00–21:00']) {
     assert.equal(wrong.checks.find((check) => check.label === label).result, 'fail')
   }

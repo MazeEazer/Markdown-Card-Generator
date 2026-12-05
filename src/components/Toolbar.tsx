@@ -1,4 +1,4 @@
-import type { ThemeName } from '../types/card'
+import type { ThemeName } from '../dsl/schema/frontmatter'
 import { THEME_LABELS } from '../lib/themeEngine'
 
 const ACCENT_PRESETS = [

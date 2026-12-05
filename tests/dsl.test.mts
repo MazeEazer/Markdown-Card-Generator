@@ -7,13 +7,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { createServer } from 'vite'
 import { z } from 'zod'
-import { toCardData } from '../src/dsl/cardData.ts'
+import { toCardData } from '../scripts/legacy/cardData.ts'
 import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, generateSite } from '../src/dsl/generation/generate.ts'
 import type { Diagnostic } from '../src/dsl/validate.ts'
 import { countDiagnostics } from '../src/dsl/generation/journal.ts'
 import { buildSystemPrompt, getJsonSchema } from '../src/dsl/generation/prompt.ts'
-import { parseMarkdown } from '../src/dsl/parser.ts'
-import { serializeChecked } from '../src/dsl/serialize.ts'
+import { parseMarkdown } from '../scripts/legacy/parser.ts'
+import { serializeChecked } from '../scripts/legacy/serialize.ts'
 import { validateDocument } from '../src/dsl/validate.ts'
 import { documentSchema, type DocumentJson } from '../src/dsl/schema/document.ts'
 import { BUSINESS_NAMES } from '../src/dsl/schema/frontmatter.ts'
@@ -53,8 +53,8 @@ async function processResponse(output: string, description: string) {
   if (!attempt.document) {
     return { ok: false, outcome: result.failureReason ?? result.outcome, model, autofix: null }
   }
-  const { markdown, diagnostics, fixedCodes } = attempt.document
-  return { ok: true, outcome: result.outcome, model, autofix: { ...stage(markdown, diagnostics), fixedCodes } }
+  const { value, diagnostics, fixedCodes } = attempt.document
+  return { ok: true, outcome: result.outcome, model, autofix: { ...stage(serializeChecked(value), diagnostics), fixedCodes } }
 }
 
 function responseSummary(result: Awaited<ReturnType<typeof processResponse>>) {
@@ -105,6 +105,22 @@ test('регрессия схемы и архивных ответов отно�
     const migratedPrimary: Record<string, string> = {
       'run3/3-Lightning/2-tutor-online/markdown': 'whatsapp',
       'run3/3-Lightning/9-tutor-district/markdown': 'telegram',
+    }
+    const currentBase = join(temp, 'f6c5d4d')
+    checkoutFiles(currentBase, 'f6c5d4d', 'src')
+    symlinkSync(join(root, 'node_modules'), join(currentBase, 'node_modules'), 'dir')
+    const originalGenerator = await load(join(currentBase, 'src/dsl/generation/generate.ts'))
+    const originalPrompt = await load(join(currentBase, 'src/dsl/generation/prompt.ts'))
+    for (const business of [undefined, ...BUSINESS_NAMES]) {
+      assert.equal(buildSystemPrompt({ business }), originalPrompt.buildSystemPrompt({ business }))
+    }
+    for (const run of ALL_REAL_RUNS.filter((entry: { mode: string }) => entry.mode === 'json')) {
+      const options = { description: run.description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: run.output }), deadlineMs: 120_000 }
+      const expected = await originalGenerator.generateSite(options)
+      const actual = await generateSite(options)
+      assert.equal(actual.outcome, expected.outcome, run.name)
+      assert.equal(actual.attempts.length, expected.attempts.length, run.name)
+      assert.equal(actual.document ? serializeChecked(actual.document) : null, expected.markdown, run.name)
     }
     for (const commit of baselineCommits) {
       const baseline = join(temp, commit)
@@ -357,8 +373,7 @@ test('пять шаблонов открываются, сохраняются �
     const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
     const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
     assert.equal(TEMPLATES.length, 5)
-    for (const { markdown } of TEMPLATES) {
-      const document = parseMarkdown(markdown)
+    for (const { document } of TEMPLATES) {
       const reloaded = parseMarkdown(serializeChecked(document))
       assert.deepEqual(rendered(toCardData(document)), rendered(toCardData(reloaded)))
       for (const theme of ['glass', 'minimal', 'noir', 'vercel']) {

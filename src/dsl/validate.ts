@@ -70,6 +70,9 @@ export function validateSection(section: SectionJson, index?: number, serviceTit
   const report = (code: string, message: string, field: string, severity: Diagnostic['severity'] = 'warning') =>
     diagnostics.push({ severity, code, message, field, section: index })
   if ('items' in section && !section.items.length) report('missing-item-field', 'Добавьте хотя бы один элемент.', 'items')
+  if (section.type === 'table' && (!section.headers.length || section.rows.some((row) => row.length !== section.headers.length))) {
+    report('table-width', 'Проверьте количество ячеек в строках таблицы.', 'rows', 'error')
+  }
   if (section.type === 'services') {
     for (const { title, price } of section.items) {
       const key = title.trim().toLowerCase()

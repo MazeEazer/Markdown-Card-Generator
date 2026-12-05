@@ -3,7 +3,7 @@ import { buildJsonRepairRequest, decodeModelJson, DRAFT_NAME, recoverDocument } 
 import { buildSystemPrompt } from './prompt.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
 import type { BusinessName } from '../schema/frontmatter.ts'
-import { checkRoundTrip, serialize, serializeChecked } from '../serialize.ts'
+import { normalizeRating } from '../domain/rating.ts'
 import { validateDocument, validateGeneratedStructure, validateSection, type Diagnostic } from '../validate.ts'
 
 export const GENERATION_PARAMS = {
@@ -63,13 +63,13 @@ interface Attempt {
 }
 
 export type Outcome = 'valid' | 'blacklist' | 'busy' | 'recovered' | 'draft'
-type FailureReason = 'invalid-json' | 'invalid-dsl' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error' | 'busy'
+type FailureReason = 'invalid-json' | 'invalid-document' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error' | 'busy'
 
 export interface GenerationResult {
   outcome: Outcome
   systemPrompt: string
   attempts: Attempt[]
-  markdown: string | null
+  document: DocumentJson | null
   failureReason?: FailureReason
   recovery?: { attempt: number; document: ReturnType<typeof prepareDocument> }
 }
@@ -105,25 +105,21 @@ function prepareDocument(document: DocumentJson, description: string, fixedCodes
   cleanDocument(document, description, fixedCodes, !recovering)
   if (recovering) {
     document.sections = document.sections.filter((section) => {
-      try {
-        if (validateSection(section).some(({ severity }) => severity === 'error')) throw new Error('Невалидный раздел')
-        serializeChecked({ name: DRAFT_NAME, sections: [section] })
-        return true
-      } catch {
-        fixedCodes.push('recovery-section-invalid')
-        return false
-      }
+      const valid = !validateSection(section).some(({ severity }) => severity === 'error')
+      if (!valid) fixedCodes.push('recovery-section-invalid')
+      return valid
     })
   }
   const diagnostics = [...validateGeneratedStructure(document), ...validateDocument(document)]
-  let markdown = ''
-  try {
-    markdown = serialize(document)
-    checkRoundTrip(document, markdown)
-  } catch {
-    diagnostics.push({ severity: 'error', code: 'dsl-roundtrip', message: 'Разметка меняет структуру исходного документа' })
+  document.name = document.name.trim()
+  for (const section of document.sections) {
+    if (section.type !== 'reviews') continue
+    for (const review of section.items) {
+      const rating = review.rating && normalizeRating(review.rating)
+      if (rating) review.rating = String(rating)
+    }
   }
-  return { markdown, diagnostics, fixedCodes }
+  return { value: document, diagnostics, fixedCodes }
 }
 
 const emptyDraft = prepareDocument(documentSchema.parse({ name: DRAFT_NAME, sections: [] }), '', [])
@@ -145,14 +141,14 @@ export async function generateSite({
   let userMessage = `Описание бизнеса:\n${description}`
   let best: GenerationResult['recovery']
   let bestScore = 0
-  function finish(outcome: Outcome, markdown: string | null = null): GenerationResult {
-    return { outcome, systemPrompt, attempts, markdown }
+  function finish(outcome: Outcome, document: DocumentJson | null = null): GenerationResult {
+    return { outcome, systemPrompt, attempts, document }
   }
 
   function fallback(reason: FailureReason): GenerationResult {
     const recovery = reason === 'unsupported-currency' ? undefined : best
     return {
-      ...finish(recovery ? 'recovered' : 'draft', recovery?.document.markdown ?? emptyDraft.markdown),
+      ...finish(recovery ? 'recovered' : 'draft', recovery?.document.value ?? emptyDraft.value),
       failureReason: reason, recovery,
     }
   }
@@ -162,7 +158,7 @@ export async function generateSite({
     if (!recovered) return
     if (business) recovered.business = business
     const document = prepareDocument(recovered, description, [], true)
-    if (document.markdown === emptyDraft.markdown || document.diagnostics.some(({ severity }) => severity === 'error')) return
+    if (JSON.stringify(recovered) === JSON.stringify(emptyDraft.value) || document.diagnostics.some(({ severity }) => severity === 'error')) return
     // Считаем только данные, оставшиеся после всех проверок. При равенстве сохраняем первый вариант.
     const score = 1 + Number(recovered.name !== DRAFT_NAME) + Number(Boolean(recovered.phone)) +
       recovered.sections.reduce((total, section) => {
@@ -220,12 +216,12 @@ export async function generateSite({
       return fallback('length')
     }
     attempt.document = prepareDocument(document, description, fixedCodes)
-    const { diagnostics, markdown } = attempt.document
+    const { diagnostics, value } = attempt.document
     if (diagnostics.some(({ severity }) => severity === 'error')) {
       considerRecovery(decoded.raw)
-      return fallback('invalid-dsl')
+      return fallback('invalid-document')
     }
-    return finish('valid', markdown)
+    return finish('valid', value)
   }
 
   return fallback('invalid-json')

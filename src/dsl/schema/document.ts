@@ -75,5 +75,7 @@ export const documentSchema = z
   })
   .meta({ description: 'Сайт целиком: поля шапки и разделы' })
 
-export type DocumentJson = z.infer<typeof documentSchema> & { location?: string }
+// Сохранённые сайты могут содержать поле location из старых шаблонов.
+export const storedDocumentSchema = documentSchema.extend({ location: frontmatterSchema.shape.location })
+export type DocumentJson = z.infer<typeof storedDocumentSchema>
 export type SectionJson = z.infer<typeof sectionSchema>

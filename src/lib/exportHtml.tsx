@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { ResolvedTheme } from '../types/card'
+import type { ResolvedTheme } from './themeEngine'
 import type { DocumentJson } from '../dsl/schema/document'
 import exportCss from '../themes/export.css?raw'
 import siteCss from '../themes/site.css?raw'

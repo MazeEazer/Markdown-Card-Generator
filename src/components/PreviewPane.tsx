@@ -1,4 +1,4 @@
-import type { ResolvedTheme } from '../types/card'
+import type { ResolvedTheme } from '../lib/themeEngine'
 import type { DocumentJson } from '../dsl/schema/document'
 import { Site } from '../themes/Site'
 import { DropZone } from './DropZone'

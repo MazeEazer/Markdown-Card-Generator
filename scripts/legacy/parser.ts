@@ -1,9 +1,9 @@
 import { isMap, isScalar, parseDocument as parseYaml } from 'yaml'
-import { parseAccent } from './domain/color.ts'
-import { BLOCKS, type BlockName } from './schema/blocks.ts'
-import { sectionSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
-import { frontmatterSchema } from './schema/frontmatter.ts'
-import type { TableData } from '../types/card.ts'
+import { parseAccent } from '../../src/dsl/domain/color.ts'
+import { BLOCKS, type BlockName } from '../../src/dsl/schema/blocks.ts'
+import { sectionSchema, type DocumentJson, type SectionJson } from '../../src/dsl/schema/document.ts'
+import { frontmatterSchema } from '../../src/dsl/schema/frontmatter.ts'
+import type { TableData } from './cardTypes.ts'
 
 export const UNTITLED_SECTION_TITLE = '<!-- md-card -->'
 const HEADER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/

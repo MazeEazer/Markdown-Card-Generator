@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { contactLinks, type ContactKind } from '../../dsl/domain/contactLinks'
-import type { ThemeColors } from '../../types/card'
+import type { ThemeColors } from '../../lib/themeEngine'
 import type { DocumentJson } from '../../dsl/schema/document'
 import { readableOn } from './colors'
 import { Icon } from './Icons'

@@ -5,7 +5,7 @@ import { parseRating } from '../domain/rating.ts'
 import { normalizePrice } from '../domain/price.ts'
 import type { DocumentJson } from '../schema/document.ts'
 import { letters, stem, wordsOf, namesForeignCurrency } from './groundContacts.ts'
-import type { HoursRow } from '../../types/card.ts'
+import type { HoursRow } from '../domain/hours.ts'
 
 const UNGROUNDED_NUMBER = 'ungrounded-number'
 

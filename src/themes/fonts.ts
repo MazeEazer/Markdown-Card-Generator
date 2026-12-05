@@ -1,4 +1,4 @@
-import type { ThemeName } from '../types/card'
+import type { ThemeName } from '../dsl/schema/frontmatter'
 
 /** Основной шрифт каждой темы — у корня темы и у панели связи (она стоит вне темы, см. Site.tsx). */
 export const THEME_FONTS: Record<ThemeName, string> = {

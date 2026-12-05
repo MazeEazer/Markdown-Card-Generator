@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import type {
-  AccordionItem,
-  AmenityItem,
-  CodeBlockData,
-  HoursRow,
-  ReviewItem,
-  ServiceItem,
-  TableData,
-  ThemeColors,
-} from '../../types/card'
+import type { ThemeColors } from '../../lib/themeEngine'
+import type { HoursRow } from '../../dsl/domain/hours'
 import { contactLinks, primaryLink, type ContactLink } from '../../dsl/domain/contactLinks'
 import { formatDays, formatHoursTime, hoursStatus, parseHoursLines } from '../../dsl/domain/hours'
 import type { DocumentJson, SectionJson } from '../../dsl/schema/document'
@@ -26,6 +18,13 @@ import { SectionContent, SkillsTags, isMonochromeAccent, isSkillsSection } from 
  * Блоки используют inline-стили, поэтому одинаково выглядят и в live-превью,
  * и в экспортированном автономном HTML (без внешнего CSS).
  * ------------------------------------------------------------------------- */
+
+type TableData = Extract<SectionJson, { type: 'table' }>
+type AccordionItem = Extract<SectionJson, { type: 'accordion' }>['items'][number]
+type ServiceItem = Extract<SectionJson, { type: 'services' }>['items'][number]
+type AmenityItem = Extract<SectionJson, { type: 'amenities' }>['items'][number]
+type ReviewItem = { author: string; text: string; rating?: number; date?: string }
+type CodeBlockData = { lang: string; code: string }
 
 function TableBlock({ data, colors }: { data: TableData; colors: ThemeColors }) {
   const { headers, rows } = data

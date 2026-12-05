@@ -1,10 +1,10 @@
 import { stringify } from 'yaml'
-import { parseAccent } from './domain/color.ts'
+import { parseAccent } from '../../src/dsl/domain/color.ts'
 import { parseMarkdown, UNTITLED_SECTION_TITLE } from './parser.ts'
-import { normalizeRating } from './domain/rating.ts'
-import { BLOCKS } from './schema/blocks.ts'
-import type { DocumentJson, SectionJson } from './schema/document.ts'
-import { contactsSchema, frontmatterSchema } from './schema/frontmatter.ts'
+import { normalizeRating } from '../../src/dsl/domain/rating.ts'
+import { BLOCKS } from '../../src/dsl/schema/blocks.ts'
+import type { DocumentJson, SectionJson } from '../../src/dsl/schema/document.ts'
+import { contactsSchema, frontmatterSchema } from '../../src/dsl/schema/frontmatter.ts'
 
 function oneLine(value: string): string {
   return value.replace(/\s*\r?\n\s*/g, ' ').trim()

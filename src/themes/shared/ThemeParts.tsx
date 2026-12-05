@@ -1,5 +1,5 @@
 import ReactMarkdown from 'react-markdown'
-import type { ThemeColors } from '../../types/card'
+import type { ThemeColors } from '../../lib/themeEngine'
 import type { DocumentJson } from '../../dsl/schema/document'
 import { Icon } from './Icons'
 

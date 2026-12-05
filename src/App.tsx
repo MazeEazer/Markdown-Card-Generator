@@ -3,10 +3,7 @@ import type { User } from '@supabase/supabase-js'
 import { saveAs } from 'file-saver'
 import { DEFAULT_TEMPLATE } from './data/templates'
 import { exportHtml } from './lib/exportHtml'
-import { parseCardMarkdown } from './lib/parser'
-import { parseMarkdown } from './dsl/parser'
-import type { DocumentJson } from './dsl/schema/document'
-import { serializeChecked } from './dsl/serialize'
+import { storedDocumentSchema, type DocumentJson } from './dsl/schema/document'
 import { parseAccent } from './dsl/domain/color'
 import { resolveTheme } from './lib/themeEngine'
 import { isThemePreference, persistTheme, resolveInitialTheme, type ThemePreference } from './lib/themePreference'
@@ -132,7 +129,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
 interface SiteEditorProps {
   site: Site
   dirtyEditor: { current: boolean }
-  saveSite: (id: string, markdown: string, theme: ThemePreference) => Promise<{ error: { message: string } | null }>
+  saveSite: (id: string, document: DocumentJson, theme: ThemePreference) => Promise<{ error: { message: string } | null }>
   updatePublishedUrl: (id: string, url: string) => void
   userEmail?: string
   onSignOut: () => Promise<void>
@@ -140,47 +137,41 @@ interface SiteEditorProps {
 }
 
 function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
-  const savedText = useMemo(() => site.markdown.replace(/\r\n?/g, '\n'), [site.markdown])
-  const [markdown, setMarkdown] = useState(savedText)
+  const initial = useMemo(() => storedDocumentSchema.safeParse(site.document), [site.id, site.document])
+  const [document, setDocument] = useState(initial.data)
+  const [savedDocument, setSavedDocument] = useState(initial.data)
   const [themeOverride, setThemeOverride] = useState(() => resolveInitialTheme(site.id, site.theme))
   const [mobileTab, setMobileTab] = useState<MobileTab>('editor')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
-  const parsed = useMemo(() => parseCardMarkdown(markdown), [markdown])
-  function changeDocument(document: DocumentJson) {
-    try {
-      setMarkdown(serializeChecked(document))
-      return undefined
-    } catch (error) {
-      return error instanceof Error ? error.message : 'Не удалось сохранить разметку.'
-    }
+  const parseError = document ? null : 'Проверьте сохранённый документ сайта.'
+
+  function changeDocument(next: DocumentJson) {
+    if (!storedDocumentSchema.safeParse(next).success) return 'Проверьте данные сайта.'
+    setDocument(next)
   }
 
   function changeHeader(field: 'accent' | 'avatar', value: string) {
-    setMarkdown((current) => {
-      try {
-        return serializeChecked({ ...parseMarkdown(current), [field]: value })
-      } catch {
-        return current
-      }
-    })
+    setDocument((current) => current && { ...current, [field]: value })
   }
-  const displayCard: DocumentJson = parsed.document ?? { name: 'Без имени', sections: [] }
+
+  const displayCard = document
   const resolved = useMemo(
     () => resolveTheme(displayCard, themeOverride === 'auto' ? undefined : themeOverride),
     [displayCard, themeOverride],
   )
-  const dirty = markdown !== savedText || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
-  const canSave = dirty && !saving && Boolean(parsed.data)
+  const dirty = JSON.stringify(document) !== JSON.stringify(savedDocument) || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
+  const canSave = dirty && !saving && Boolean(document)
 
   async function handleSave() {
-    if (!canSave) return
+    if (!canSave || !document) return
     setSaving(true)
     setSaveError(null)
     try {
-      const { error } = await saveSite(site.id, markdown, themeOverride)
+      const { error } = await saveSite(site.id, document, themeOverride)
       if (error) setSaveError(`Не удалось сохранить: ${error.message}`)
+      else setSavedDocument(document)
     } catch {
       setSaveError('Не удалось сохранить сайт. Попробуйте ещё раз')
     } finally {
@@ -212,8 +203,8 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
   }, [dirty, dirtyEditor])
 
   function handleExportHtml() {
-    if (!parsed.data) return
-    const { html, filename } = exportHtml(parsed.document!, resolved)
+    if (!document) return
+    const { html, filename } = exportHtml(document, resolved)
     saveAs(new Blob([html], { type: 'text/html;charset=utf-8' }), filename)
   }
 
@@ -223,7 +214,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
 
   async function handlePublish() {
     if (dirty || publishing) return
-    if (!parsed.data) {
+    if (!document) {
       alert('Не удалось сгенерировать HTML для публикации.')
       return
     }
@@ -231,7 +222,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
 
     setPublishing(true)
     try {
-      const { html } = exportHtml(parsed.document!, resolved)
+      const { html } = exportHtml(document, resolved)
       const { url, error } = await publishSite(html, site.id)
       if (!url) {
         alert(`Ошибка публикации: ${error?.message ?? 'Ссылка недоступна'}`)
@@ -258,11 +249,11 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
     <div className="h-screen flex flex-col bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <Toolbar
         themeOverride={themeOverride}
-        accent={parseAccent(displayCard.accent)}
+        accent={parseAccent(displayCard?.accent)}
         accentPreview={resolved.colors.accent}
         monochrome={resolved.theme === 'vercel'}
         onAccentChange={(color) => {
-          if (color !== parseAccent(displayCard.accent)) changeHeader('accent', color)
+          if (color !== parseAccent(displayCard?.accent)) changeHeader('accent', color)
         }}
         onThemeChange={(theme) => {
           setThemeOverride(theme)
@@ -270,11 +261,11 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
         }}
         onLoadTemplate={() => {
           if (!dirty || window.confirm('Загрузить пример? Несохранённые изменения будут потеряны.')) {
-            setMarkdown(DEFAULT_TEMPLATE)
+            setDocument(DEFAULT_TEMPLATE)
           }
         }}
         onExportHtml={handleExportHtml}
-        parseError={parsed.error}
+        parseError={parseError}
         onSignOut={() => { if (confirmLeave()) void onSignOut() }}
         userEmail={userEmail}
         onBackToList={() => { if (!saving && confirmLeave()) onBack() }}
@@ -306,13 +297,13 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
       </div>
       <div className="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-0 overflow-hidden">
         <div className={`h-full min-h-0 ${mobileTab === 'editor' ? 'block' : 'hidden'} md:block`}>
-          <EditorPane value={markdown} parsed={parsed} onChange={changeDocument} />
+          <EditorPane document={document} error={parseError} onChange={changeDocument} />
         </div>
         <div className={`h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800 ${mobileTab === 'preview' ? 'block' : 'hidden'} md:block`}>
           <PreviewPane
-            data={displayCard}
+            data={displayCard ?? { name: 'Без имени', sections: [] }}
             resolved={resolved}
-            onImageUpload={parsed.data ? (dataUrl) => changeHeader('avatar', dataUrl) : undefined}
+            onImageUpload={document ? (dataUrl) => changeHeader('avatar', dataUrl) : undefined}
           />
         </div>
       </div>

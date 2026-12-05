@@ -2,9 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { handleGenerate, type GenerateServices } from '../supabase/functions/generate-site/handler.ts'
 import { DEFAULT_MODEL, generateSite, ModelNotReachedError } from '../src/dsl/generation/generate.ts'
-import { parseMarkdown } from '../src/dsl/parser.ts'
 import { documentSchema } from '../src/dsl/schema/document.ts'
-import { serializeChecked } from '../src/dsl/serialize.ts'
 import { validateDocument } from '../src/dsl/validate.ts'
 
 const description = 'Барбершоп Борода. Стрижка 1500 руб.'
@@ -46,8 +44,8 @@ test('generate-site возвращает ответ для редактора и
   assert.equal(response.status, 200)
   const reply = await response.json()
   assert.match(reply.runId, /^[0-9a-f-]{36}$/)
-  assert.deepEqual(reply, { runId: reply.runId, outcome: 'valid', markdown: reply.markdown, message: null, attempts: 1 })
-  assert.deepEqual(parseMarkdown(reply.markdown).sections, [
+  assert.deepEqual(reply, { runId: reply.runId, outcome: 'valid', document: reply.document, message: null, attempts: 1 })
+  assert.deepEqual(checkDraft(reply.document).sections, [
     { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500' }] },
   ])
   assert.equal(logs.length, 2)
@@ -83,7 +81,7 @@ test('синтаксис JSON и несоответствие Zod запуска
   assert.equal(result.outcome, 'draft')
   assert.equal(result.failureReason, 'invalid-json')
   assert.equal(result.attempts, 2)
-  assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: [] })
+  assert.deepEqual(checkDraft(result.document), { name: 'Черновик сайта', sections: [] })
 })
 
 test('неизвестные ключи удобств очищаются локально, ошибки исходного ответа остаются в журнале', async () => {
@@ -102,7 +100,7 @@ test('неизвестные ключи удобств очищаются лок
   const result = await response.json()
   assert.equal(result.outcome, 'valid')
   assert.equal(calls, 1)
-  assert.deepEqual(checkDraft(result.markdown).sections, [
+  assert.deepEqual(checkDraft(result.document).sections, [
     model.sections[0], { type: 'amenities', title: 'Удобства', items: [{ key: 'wifi' }] },
   ])
   assert.equal(logs[0].output, raw)
@@ -114,11 +112,8 @@ test('неизвестные ключи удобств очищаются лок
   assert.deepEqual(logs[1].fixed_codes, ['unknown-amenity-key', 'unknown-amenity-key'])
 })
 
-function checkDraft(markdown: string) {
-  const document = documentSchema.parse(parseMarkdown(markdown))
-  assert.equal(serializeChecked(document), markdown)
-  assert(!validateDocument(document).some(({ severity }) => severity === 'error'))
-  return document
+function checkDraft(document: unknown) {
+  return documentSchema.parse(document)
 }
 
 test('после второй ошибки схемы сохраняются поля, секции и элементы, прошедшие проверку', async () => {
@@ -145,7 +140,7 @@ test('после второй ошибки схемы сохраняются п�
   assert.equal(result.failureReason, 'invalid-json')
   assert.equal(result.attempts, 2)
   assert.match(result.message, /восстановлен частично/)
-  const draft = checkDraft(result.markdown)
+  const draft = checkDraft(result.document)
   assert.equal(draft.name, 'Борода')
   assert.equal(draft.theme, undefined)
   assert.equal(draft.contacts, undefined)
@@ -161,15 +156,15 @@ test('после второй ошибки схемы сохраняются п�
     [['model', false], ['autofix', true], ['model', false]])
   assert(logs.every((row) => row.outcome === 'recovered' && row.params.failure_reason === 'invalid-json'))
   assert.equal(logs[2].diagnostics[0].code, 'json-schema')
-  assert.equal(logs[1].output, result.markdown)
+  assert.equal(logs[1].output, JSON.stringify(result.document))
 })
 
-test('обрезка, сбой модели, невалидный DSL, чужая валюта и приватные данные дают пустой черновик', async () => {
+test('обрезка, сбой модели, невалидная структура, чужая валюта и приватные данные дают пустой черновик', async () => {
   const partial = { name: 'Борода', sections: [{ type: 'text', title: 'Обо мне', content: 'Домашний адрес: Лесная, 17' }] }
   const cases: { reason: string; input: string; askGigaChat: GenerateServices['askGigaChat'] }[] = [
     { reason: 'length', input: description, askGigaChat: async () => ({ text: '{"name":', finishReason: 'length' }) },
     { reason: 'model-error', input: description, askGigaChat: async () => { throw new ModelNotReachedError('Недоступно', 'unavailable') } },
-    { reason: 'invalid-dsl', input: description, askGigaChat: async () => ({
+    { reason: 'invalid-document', input: description, askGigaChat: async () => ({
       text: JSON.stringify({ name: 'Черновик сайта', sections: [{ type: 'table', title: 'Цены', headers: ['Цена'], rows: [['1500', 'лишняя ячейка']] }] }),
     }) },
     { reason: 'unsupported-currency', input: 'Ремонт велосипедов. Цена 100 долларов.', askGigaChat: services.askGigaChat },
@@ -183,13 +178,13 @@ test('обрезка, сбой модели, невалидный DSL, чужа�
     assert.equal(result.outcome, 'draft', reason)
     assert.equal(result.failureReason, reason)
     assert.match(result.message, /черновик/)
-    assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: [] })
+    assert.deepEqual(checkDraft(result.document), { name: 'Черновик сайта', sections: [] })
     const final = logs.find(({ is_final }) => is_final)
     assert.equal(final?.params.failure_reason, reason)
-    assert.equal(final?.stage, reason === 'invalid-dsl' ? 'autofix' : 'model')
+    assert.equal(final?.stage, reason === 'invalid-document' ? 'autofix' : 'model')
     assert(logs.every((row) => row.stage === 'model' || row.reached_model))
     if (reason === 'model-error') assert.equal(final?.reached_model, false)
-    if (reason === 'invalid-dsl') assert(final && final.errors_count > 0)
+    if (reason === 'invalid-document') assert(final && final.errors_count > 0)
   }
 })
 
@@ -227,12 +222,12 @@ test('первая попытка сохраняется, если повтор 
     assert.equal(generated.recovery?.attempt ?? null, source, retry)
     assert.equal(generated.attempts[0].reply?.text, first)
     assert.equal(generated.attempts[0].jsonDiagnostics?.[0].code, 'json-schema')
-    if (source) assert.equal(checkDraft(generated.markdown!).sections[0].type, 'services')
-    else assert.equal(generated.markdown, null)
+    if (source) assert.equal(checkDraft(generated.document!).sections[0].type, 'services')
+    else assert.equal(generated.document, null)
   }
 })
 
-test('журнал раздельно сохраняет оба ответа и фактически выданный Markdown первой попытки', async () => {
+test('журнал раздельно сохраняет оба ответа и фактически выданный JSON первой попытки', async () => {
   const first = JSON.stringify({ ...JSON.parse(correctAnswer), theme: 'unknown' })
   let calls = 0
   const logs: Parameters<GenerateServices['insertLogs']>[0] = []
@@ -244,7 +239,7 @@ test('журнал раздельно сохраняет оба ответа и 
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'invalid-json')
   assert.deepEqual(logs.map(({ attempt, stage, output, is_final }) => [attempt, stage, output, is_final]), [
-    [1, 'model', first, false], [1, 'autofix', result.markdown, true], [2, 'model', '{', false],
+    [1, 'model', first, false], [1, 'autofix', JSON.stringify(result.document), true], [2, 'model', '{', false],
   ])
   assert.deepEqual(logs.filter(({ stage }) => stage === 'model').map(({ diagnostics }) => diagnostics[0].code), ['json-schema', 'json-syntax'])
   assert.equal(logs[1].params.failure_reason, 'invalid-json')
@@ -256,7 +251,7 @@ test('при отсутствии обязательной шапки восст
     text: '{"sections":[{"type":"services","items":[{"title":"Стрижка","price":"1500"}]}]}',
   }) })).json()
   assert.equal(result.outcome, 'recovered')
-  const document = checkDraft(result.markdown)
+  const document = checkDraft(result.document)
   assert.equal(document.name, 'Черновик сайта')
   assert.equal(document.sections[0].type, 'services')
 
@@ -264,7 +259,7 @@ test('при отсутствии обязательной шапки восст
     askGigaChat: async () => ({ text: correctAnswer, finishReason: 'blacklist' }),
   })).json()
   assert.equal(blocked.outcome, 'blacklist')
-  assert.equal(blocked.markdown, null)
+  assert.equal(blocked.document, null)
   assert.equal(blocked.attempts, 1)
 })
 
@@ -275,18 +270,18 @@ test('валидный документ из обрезанного ответа
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'length')
   assert.equal(result.attempts, 1)
-  assert.equal(checkDraft(result.markdown).name, 'Борода')
+  assert.equal(checkDraft(result.document).name, 'Борода')
 })
 
 test('ошибка одной таблицы не удаляет корректные секции', async () => {
   const model = JSON.parse(correctAnswer)
   model.sections.push({ type: 'table', title: 'Цены', headers: ['Цена'], rows: [['1500', 'лишняя ячейка']] })
-  for (const [hasSchemaError, failureReason] of [[false, 'invalid-dsl'], [true, 'invalid-json']] as const) {
+  for (const [hasSchemaError, failureReason] of [[false, 'invalid-document'], [true, 'invalid-json']] as const) {
     const text = JSON.stringify(hasSchemaError ? { ...model, theme: 'unknown' } : model)
     const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({ text }) })).json()
     assert.equal(result.outcome, 'recovered')
     assert.equal(result.failureReason, failureReason)
-    assert.deepEqual(checkDraft(result.markdown).sections, model.sections.slice(0, 1))
+    assert.deepEqual(checkDraft(result.document).sections, model.sections.slice(0, 1))
   }
 })
 
@@ -310,8 +305,8 @@ test('закрытый адрес и неоднозначные контакты
       askGigaChat: async () => ({ text }),
     })).json()
     assert.equal(result.outcome, 'recovered', note)
-    assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: model.sections }, note)
-    assert.doesNotMatch(result.markdown, /Лесная|123-45|ivan@example/u, note)
+    assert.deepEqual(checkDraft(result.document), { name: 'Черновик сайта', sections: model.sections }, note)
+    assert.doesNotMatch(JSON.stringify(result.document), /Лесная|123-45|ivan@example/u, note)
   }
 })
 
@@ -321,8 +316,8 @@ test('однозначно помеченный для сайта телефон
   })
   const result = await response.json()
   assert.equal(result.outcome, 'recovered')
-  assert.equal(checkDraft(result.markdown).phone, '+7 900 123-45-67')
-  assert.doesNotMatch(result.markdown, /Иван/u)
+  assert.equal(checkDraft(result.document).phone, '+7 900 123-45-67')
+  assert.doesNotMatch(JSON.stringify(result.document), /Иван/u)
 })
 
 test('суточный лимит и занятость возвращают разные ответы, учитывается только принятый моделью запрос', async () => {
@@ -363,7 +358,7 @@ test('повтор ограничен общим дедлайном и мини�
     })
     assert.equal(result.outcome, 'draft')
     assert.equal(result.failureReason, 'deadline')
-    checkDraft(result.markdown!)
+    checkDraft(result.document!)
     assert.deepEqual(timeouts, duration === 80_000 ? [90_000, 40_000] : [90_000])
   }
 })

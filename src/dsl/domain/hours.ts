@@ -1,5 +1,14 @@
 // Часы работы по-русски: «пн–пт: 10:00–20:00», «сб: 11–18», «вс: выходной», «ежедневно с 9 до 21».
-import type { HoursRow } from '../../types/card.ts'
+export interface HoursRow {
+  /** Дни недели: 0 — понедельник … 6 — воскресенье */
+  days: number[]
+  /** «10:00» — с ведущим нулём, как в Schema.org */
+  open?: string
+  /** «20:00»; «24:00» — до полуночи */
+  close?: string
+  closed?: boolean
+  allDay?: boolean
+}
 
 /** Варианты написания дней: короткие формы и начала полных названий (понедельник, среда, суббота…). */
 const DAY_FORMS: { short: string[]; stems: string[] }[] = [

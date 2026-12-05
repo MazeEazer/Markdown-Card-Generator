@@ -3,7 +3,7 @@ import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationMo
 import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../dsl/schema/frontmatter'
 import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration, type GenerateRequest, type GenerateResponse } from '../hooks/useGeneration'
-import { parseCardMarkdown } from '../lib/parser'
+import { documentToMarkdown } from '../lib/documentMarkdown'
 import { loadDraft, RUN_LOG_COLUMNS, type RunLogRow, type RunSummary, saveDraft, summarizeRun } from '../lib/playground'
 import { supabase } from '../lib/supabase'
 import { resolveTheme } from '../lib/themeEngine'
@@ -80,7 +80,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
       { id, request, response, error, summary: response ? 'loading' : 'unavailable', waitedMs },
     ])
     setActiveId(id)
-    if (response) patchVariant(id, { summary: await fetchSummary(response.runId, response.markdown) })
+    if (response) patchVariant(id, { summary: await fetchSummary(response.runId, response.document ? documentToMarkdown(response.document) : null) })
   }
 
   function handleRemove(id: number) {
@@ -208,13 +208,13 @@ function VariantView({
   onSiteCreated: (site: Site) => void
 }) {
   const { response, error, request } = variant
-  const markdown = response?.markdown ?? null
+  const document = response?.document ?? null
+  const markdown = useMemo(() => document ? documentToMarkdown(document) : null, [document])
   const [copied, setCopied] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
 
-  const card = useMemo(() => (markdown ? parseCardMarkdown(markdown) : null), [markdown])
-  const resolved = useMemo(() => (card?.document ? resolveTheme(card.document) : null), [card])
+  const resolved = useMemo(() => (document ? resolveTheme(document) : null), [document])
 
   async function handleCopy() {
     if (!markdown) return
@@ -228,11 +228,11 @@ function VariantView({
   }
 
   async function handleCreate() {
-    if (!markdown || creating) return
+    if (!document || creating) return
     setCreating(true)
     setCreateError(null)
     try {
-      const { data, error } = await createSite(markdown)
+      const { data, error } = await createSite(document)
       if (error || !data) throw new Error('Создание сайта завершилось без результата')
       onSiteCreated(data)
     } catch {
@@ -277,11 +277,7 @@ function VariantView({
           <div>
             <h3 className="text-sm font-medium mb-2">Превью</h3>
             <div className="h-[640px] rounded-lg overflow-hidden border border-zinc-300 dark:border-zinc-700">
-              {card?.document && resolved ? (
-                <PreviewPane data={card.document} resolved={resolved} />
-              ) : (
-                <p className="p-4 text-sm text-red-600 dark:text-red-400">В разметке остались ошибки, превью не построено: {card?.error}</p>
-              )}
+              {document && resolved && <PreviewPane data={document} resolved={resolved} />}
             </div>
           </div>
         </div>

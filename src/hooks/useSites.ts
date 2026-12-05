@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { parseMarkdown } from '../dsl/parser'
+import { storedDocumentSchema, type DocumentJson } from '../dsl/schema/document'
 import { supabase } from '../lib/supabase'
 import type { ThemePreference } from '../lib/themePreference'
 
 export interface Site {
   id: string
   name: string
-  markdown: string
+  document: DocumentJson
   theme: string
   is_public: boolean
   slug: string | null
@@ -15,7 +15,7 @@ export interface Site {
   public_url: string | null
 }
 
-export type CreateSite = (markdown: string) => Promise<{ data: Site | null; error: { message: string } | null }>
+export type CreateSite = (document: DocumentJson) => Promise<{ data: Site | null; error: { message: string } | null }>
 
 export function useSites(userId: string) {
   const [sites, setSites] = useState<Site[] | null>(null)
@@ -34,17 +34,14 @@ export function useSites(userId: string) {
     return () => request.abort()
   }, [userId])
 
-  const createSite: CreateSite = async (markdown) => {
-    let name: string
-    try {
-      name = parseMarkdown(markdown).name
-    } catch (error) {
-      return { data: null, error: { message: error instanceof Error ? error.message : 'Ошибка разбора Markdown.' } }
-    }
+  const createSite: CreateSite = async (document) => {
+    const checked = storedDocumentSchema.safeParse(document)
+    if (!checked.success || !checked.data.name.trim()) return { data: null, error: { message: 'Проверьте данные сайта.' } }
+    const name = checked.data.name.trim()
     const baseSlug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').slice(0, 40)
     const result = await supabase
       .from('sites')
-      .insert({ user_id: userId, name, markdown, theme: 'auto', slug: `${baseSlug}-${crypto.randomUUID()}` })
+      .insert({ user_id: userId, name, document, theme: 'auto', slug: `${baseSlug}-${crypto.randomUUID()}` })
       .select('*')
       .single<Site>()
 
@@ -55,15 +52,17 @@ export function useSites(userId: string) {
     return result
   }
 
-  async function saveSite(id: string, markdown: string, theme: ThemePreference) {
-    const { name } = parseMarkdown(markdown)
+  async function saveSite(id: string, document: DocumentJson, theme: ThemePreference) {
+    const checked = storedDocumentSchema.safeParse(document)
+    if (!checked.success || !checked.data.name.trim()) return { error: { message: 'Проверьте данные сайта.' } }
+    const name = checked.data.name.trim()
     const { data, error } = await supabase
       .from('sites')
-      .update({ name, markdown, theme, updated_at: new Date().toISOString() })
+      .update({ name, document, theme, updated_at: new Date().toISOString() })
       .eq('id', id)
       .eq('user_id', userId)
-      .select('name, markdown, theme, updated_at')
-      .single<Pick<Site, 'name' | 'markdown' | 'theme' | 'updated_at'>>()
+      .select('name, document, theme, updated_at')
+      .single<Pick<Site, 'name' | 'document' | 'theme' | 'updated_at'>>()
 
     if (data) {
       setSites((previous) => {

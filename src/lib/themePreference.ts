@@ -1,5 +1,5 @@
 import { THEME_NAMES } from '../dsl/schema/frontmatter'
-import type { ThemeName } from '../types/card'
+import type { ThemeName } from '../dsl/schema/frontmatter'
 
 /** Значение селектора темы в редакторе: конкретная тема либо автоматический выбор. */
 export type ThemePreference = ThemeName | 'auto'

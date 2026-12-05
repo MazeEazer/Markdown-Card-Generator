@@ -1,4 +1,4 @@
-import { templateMarkdown, type SiteTemplate } from '../data/templates'
+import { templateDocument, type SiteTemplate } from '../data/templates'
 import type { CreateSite, Site } from '../hooks/useSites'
 import type { StartIntent } from '../lib/startIntent'
 import { GenerateSiteDialog } from './GenerateSiteDialog'
@@ -26,7 +26,7 @@ export function SitesList({
 }: SitesListProps) {
   async function handleCreateFromTemplate(name: string, templateId: SiteTemplate['id']) {
     // Название сайта в БД = то, что ввёл пользователь; оно же подставляется в шаблон как name
-    const { data, error } = await createSite(templateMarkdown(templateId, name))
+    const { data, error } = await createSite(templateDocument(templateId, name))
     if (!error && data) onEditSite(data)
   }
 

@@ -6,7 +6,7 @@ import { formatHoursLine, parseHoursLine } from '../dsl/domain/hours'
 import { parsePrice } from '../dsl/domain/price'
 import { validateSection } from '../dsl/validate'
 import { sectionSchema, type SectionJson } from '../dsl/schema/document'
-import type { HoursRow } from '../types/card'
+import type { HoursRow } from '../dsl/domain/hours'
 
 export const input = 'mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:scheme-dark'
 export const button = 'rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 disabled:opacity-40'

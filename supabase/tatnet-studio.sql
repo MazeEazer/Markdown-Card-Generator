@@ -29,7 +29,7 @@ CREATE TABLE public.sites (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,
     name text NOT NULL,
-    markdown text NOT NULL,
+    document jsonb NOT NULL,
     theme text DEFAULT 'auto'::text,
     is_public boolean DEFAULT false,
     slug text,

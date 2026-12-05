@@ -1,6 +1,21 @@
-import type { ResolvedTheme, ThemeColors, ThemeName } from '../types/card'
+import type { ThemeName } from '../dsl/schema/frontmatter.ts'
 import { parseAccent } from '../dsl/domain/color.ts'
 import type { DocumentJson } from '../dsl/schema/document'
+
+export interface ThemeColors {
+  accent: string
+  accentLight: string
+  accentDark: string
+  background: string
+  surface: string
+  text: string
+  textMuted: string
+}
+
+export interface ResolvedTheme {
+  theme: ThemeName
+  colors: ThemeColors
+}
 
 function hashString(str: string): number {
   let hash = 0

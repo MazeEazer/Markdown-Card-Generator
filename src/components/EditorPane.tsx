@@ -4,10 +4,9 @@ import type { DocumentJson, SectionJson } from '../dsl/schema/document'
 import { USERNAME_CONTACTS, usernameFromLink } from '../dsl/domain/contactLinks'
 import { compressImage } from '../lib/imageCompress'
 import { contactProblem, validateDocument, validateHeader } from '../dsl/validate'
-import type { parseCardMarkdown } from '../lib/parser'
+import { documentToMarkdown } from '../lib/documentMarkdown'
 import { AddBlockDialog, applyButton, button, HeaderFields, input, trimFields } from './AddBlockDialog'
 
-type Parsed = ReturnType<typeof parseCardMarkdown>
 type Header = Omit<DocumentJson, 'sections'>
 const card = 'relative rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900'
 const action = 'grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white'
@@ -65,13 +64,14 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
   </form>
 }
 
-export function EditorPane({ value, parsed, onChange }: { value: string; parsed: Parsed; onChange: (document: DocumentJson) => string | undefined }) {
+export function EditorPane({ document, error, onChange }: { document?: DocumentJson; error: string | null; onChange: (document: DocumentJson) => string | undefined }) {
   const [editing, setEditing] = useState<number | 'new' | 'header' | null>(null)
   const [drag, setDrag] = useState<{ from: number; over: number | null } | null>(null)
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState(false)
   const [changeError, setChangeError] = useState('')
-  const { document, error } = parsed
+  const [showMarkdown, setShowMarkdown] = useState(false)
+  const value = showMarkdown && document ? documentToMarkdown(document) : ''
   const sections = document?.sections ?? []
   const diagnostics = useMemo(() => document ? validateDocument(document) : [], [document])
 
@@ -98,7 +98,7 @@ export function EditorPane({ value, parsed, onChange }: { value: string; parsed:
   }
 
   return <div className="h-full space-y-3 overflow-auto bg-zinc-50 p-3 text-sm dark:bg-zinc-950 sm:p-4">
-    <details>
+    <details onToggle={(event) => setShowMarkdown(event.currentTarget.open)}>
       <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Markdown</summary>
       <button type="button" className={button + ' my-2'} onClick={() => {
         setCopyError(false)
@@ -107,7 +107,7 @@ export function EditorPane({ value, parsed, onChange }: { value: string; parsed:
       {copyError && <p role="alert">Выделите и скопируйте разметку вручную.</p>}
       <textarea aria-label="Markdown сайта" className={input + ' font-mono'} rows={10} value={value} readOnly />
     </details>
-    {error && <p role="alert" className="text-red-600">{error} Оригинал доступен в разделе Markdown.</p>}
+    {error && <p role="alert" className="text-red-600">{error}</p>}
     {changeError && <p role="alert" className="text-red-600">{changeError}</p>}
     {diagnostics.length > 0 && <details>
       <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Проверить поля сайта ({diagnostics.length})</summary>

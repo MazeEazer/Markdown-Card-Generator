@@ -1,7 +1,7 @@
 // Логика функции generate-site без Supabase и GigaChat: зависимости передаются снаружи (index.ts),
 // поэтому HTTP-сценарий проверяется без сети.
 // Вход: POST { description, business?, model?, siteId? } с JWT пользователя.
-// Выход: { runId, outcome, markdown, message, attempts } или { error, code? }.
+// Выход: { runId, outcome, document, message, attempts } или { error, code? }.
 
 import {
   type ChatModel,
@@ -161,7 +161,7 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
     return json({
       runId,
       outcome: result.outcome,
-      markdown: result.markdown,
+      document: result.document,
       message: outcomeMessage(result.outcome, result.failureReason),
       ...(result.failureReason ? { failureReason: result.failureReason } : {}),
       attempts: result.attempts.length,

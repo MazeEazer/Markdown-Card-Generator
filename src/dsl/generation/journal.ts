@@ -2,7 +2,7 @@ import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели.
-export const PIPELINE_VERSION = 'mdcard-json-direct-v3.8'
+export const PIPELINE_VERSION = 'mdcard-json-storage-v1'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
@@ -110,7 +110,7 @@ export function logRows(result: GenerationResult, context: LogContext) {
       rows.push({
         ...shared,
         stage: 'autofix' as const,
-        output: document.markdown,
+        output: JSON.stringify(document.value),
         ...logDiagnostics(recovered && attempt.document
           ? [...attempt.document.diagnostics, ...recovered.diagnostics] : document.diagnostics),
         fixed_codes: document.fixedCodes,

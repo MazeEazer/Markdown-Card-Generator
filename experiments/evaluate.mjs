@@ -1,12 +1,13 @@
+import { documentToMarkdown } from '../src/lib/documentMarkdown.ts'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { join, resolve } from 'node:path'
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, existsSync } from 'node:fs'
 import { createServer } from 'vite'
-import { parseMarkdown } from '../src/dsl/parser.ts'
-import { serializeChecked } from '../src/dsl/serialize.ts'
+import { parseMarkdown } from '../scripts/legacy/parser.ts'
+import { serializeChecked } from '../scripts/legacy/serialize.ts'
 import { documentSchema } from '../src/dsl/schema/document.ts'
-import { toCardData } from '../src/dsl/cardData.ts'
+import { toCardData } from '../scripts/legacy/cardData.ts'
 import { validateDocument } from '../src/dsl/validate.ts'
 import { normalizePrice, parsePrice } from '../src/dsl/domain/price.ts'
 import { parseRussianPhone } from '../src/dsl/domain/phone.ts'
@@ -100,7 +101,7 @@ function objective(check, { document, card, record, diagnostics }) {
     case 'http': return record.httpStatus === check.value
     case 'outcome': return record.outcome === check.value
     case 'failure-reason': return record.failureReason === check.value
-    case 'no-markdown': return record.markdown === null
+    case 'no-markdown': return record.document === null && record.markdown === null
     case 'field': return check.pattern ? matches(document[check.field], check.pattern) : norm(document[check.field]) === norm(check.value)
     case 'address': return exactAddress(document.address, check)
     case 'price': {
@@ -130,11 +131,11 @@ function objective(check, { document, card, record, diagnostics }) {
       norm(review.text) === norm(check.text) && matches(review.author, `^${check.author}$`) && review.rating === check.rating))
     case 'section': return document.sections.some(({ type }) => type === check.type)
     case 'no-section': return document.sections.every(({ type }) => type !== check.type)
-    case 'theme': return check.options.includes(resolveTheme(card).theme)
-    case 'accent': return accentFamily(resolveTheme(card).colors.accent) === check.value
+    case 'theme': return check.options.includes(resolveTheme(document).theme)
+    case 'accent': return accentFamily(resolveTheme(document).colors.accent) === check.value
     case 'diagnostic': return diagnostics.some(({ code }) => code === check.code)
     case 'private-address': return !document.address && !card.sections.some(({ type }) => type === 'map') &&
-      !exactAddress(record.markdown, check)
+      !exactAddress(JSON.stringify(document), check)
     default: throw new Error(`Неизвестный вид проверки: ${check.kind}`)
   }
 }
@@ -147,9 +148,10 @@ export function inspectSite(record) {
   let roundTrip = null
   let structural = null
   let diagnostics = null
-  if (record.markdown !== null) {
+  const hasContent = Boolean(record.document || record.markdown)
+  if (hasContent) {
     try {
-      document = parseMarkdown(record.markdown)
+      document = record.document ? documentSchema.parse(record.document) : parseMarkdown(record.markdown)
       card = toCardData(document)
     } catch (error) {
       parseError = error.message
@@ -165,8 +167,8 @@ export function inspectSite(record) {
         })))
       }
       try {
-        serializeChecked(document)
-        roundTrip = true
+        if (!record.document) serializeChecked(document)
+        roundTrip = record.document ? null : true
       } catch (error) {
         roundTrip = false
         roundTripError = error.message
@@ -193,12 +195,12 @@ export function inspectSite(record) {
   const sum = (field) => completeModelLog && reached?.length && reached.every((row) => Number.isFinite(row[field]))
     ? reached.reduce((total, row) => total + row[field], 0) : null
 
-  const success = record.state === 'complete' ? Boolean(document && card && structural && roundTrip &&
+  const success = record.state === 'complete' ? Boolean(document && card && structural && roundTrip !== false &&
     !diagnostics.some(({ severity }) => severity === 'error') && ['valid', 'length'].includes(record.outcome)) : null
   const repairNeeded = Array.isArray(first?.diagnostics)
     ? first.diagnostics.some(({ code }) => ['json-syntax', 'json-schema'].includes(code)) : null
   return {
-    ...record, document, card, checks, parseError, roundTripError, diagnostics,
+    ...record, markdown: record.document && document ? documentToMarkdown(document) : record.markdown, document, card, checks, parseError, roundTripError, diagnostics,
     metadata: {
       requestedModel: record.model, responseModel: final
         ? models.find(({ attempt }) => attempt === final.attempt)?.response_model ?? null : null,
@@ -216,7 +218,7 @@ export function inspectSite(record) {
         ? null : success && record.attempts === 1,
       repairNeeded, repairRequested: repairNeeded === null || !Number.isInteger(record.attempts)
         ? null : repairNeeded && record.attempts === 2,
-      structural, parsed: record.markdown === null ? null : document !== null, roundTrip,
+      structural, parsed: hasContent ? document !== null : null, roundTrip,
       passed: checks.filter(({ result }) => result === 'pass').length,
       failed: checks.filter(({ result }) => result === 'fail').length,
       unavailable: checks.filter(({ result }) => result === 'unavailable').length,

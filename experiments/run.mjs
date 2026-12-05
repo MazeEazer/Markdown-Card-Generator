@@ -146,10 +146,11 @@ export function liveTransport(config) {
 
 function decodeHttp(response, body) {
   if (response.ok && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(body?.runId ?? '') &&
-      typeof body.outcome === 'string' && (body.markdown === null || typeof body.markdown === 'string') &&
+      typeof body.outcome === 'string' && (body.document === null || (body.document && typeof body.document === 'object') ||
+        body.markdown === null || typeof body.markdown === 'string') &&
       Number.isInteger(body.attempts) && body.attempts >= 0 && body.attempts <= 2) {
     return {
-      state: 'complete', runId: body.runId, outcome: body.outcome, markdown: body.markdown,
+      state: 'complete', runId: body.runId, outcome: body.outcome, markdown: body.markdown ?? null, document: body.document ?? null,
       ...(typeof body.failureReason === 'string' ? { failureReason: body.failureReason } : {}),
       attempts: body.attempts, message: typeof body.message === 'string' ? body.message : null,
     }
@@ -218,7 +219,7 @@ export async function execute(out, manifest, transport, { retryUncertain = false
         ...job, requests, state: 'dispatching', model: manifest.model, mode: manifest.mode,
         sourceCodeVersion: manifest.serverCodeVersion, runnerCodeVersion: version,
         runnerFingerprint: fingerprint,
-        runId: null, outcome: null, markdown: null, attempts: null, message: null,
+        runId: null, outcome: null, markdown: null, document: null, attempts: null, message: null,
         httpStatus: null, elapsedMs: null, totalElapsedMs: null, journal: null,
       }
       // Сначала отмечаем отправку. При обрыве нельзя доказать, что модель не приняла запрос.

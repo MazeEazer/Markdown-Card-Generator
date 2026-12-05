@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
+import { documentSchema } from '../dsl/schema/document'
 import type { BusinessName } from '../dsl/schema/frontmatter'
 import type { GenerationModel } from '../dsl/generation/generate'
 import { callTatnetFunction } from '../lib/tatnetFunctions'
@@ -14,7 +15,7 @@ const generatedSiteSchema = z.object({
   runId: z.string(),
   outcome: z.string(),
   failureReason: z.string().optional(),
-  markdown: z.string().nullable(),
+  document: documentSchema.nullable(),
   message: z.string().nullable(),
   attempts: z.number(),
 })

@@ -2,7 +2,7 @@
 // Без React и Supabase — чтобы проверялось тестами. Запрос к generation_logs делает компонент.
 import { dropEmptyJsonFields, extractDocument } from '../dsl/generation/decode'
 import { documentSchema } from '../dsl/schema/document'
-import { serialize } from '../dsl/serialize'
+import { documentToMarkdown } from './documentMarkdown'
 
 export const PLAYGROUND_PATH = '/playground'
 export const DRAFT_KEY = 'mdcard.playground.description'
@@ -117,13 +117,13 @@ export function markdownBeforeFixes(output: string): string | null {
   const document = extractDocument(output)
   try {
     const parsed = documentSchema.safeParse(dropEmptyJsonFields(JSON.parse(document)).value)
-    return parsed.success ? serialize(parsed.data) : null
+    return parsed.success ? documentToMarkdown(parsed.data) : null
   } catch {
     return null
   }
 }
 
-const isStructural = (line: string) => line === '' || line === '---' || line === ':::'
+const isStructural = (line: string) => line === '' || line === '---'
 
 /** Строки из before, которых больше, чем в after (с учётом повторов), в порядке появления. */
 export function removedLines(before: string, after: string): string[] {
