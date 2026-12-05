@@ -2,7 +2,7 @@ import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели.
-export const PIPELINE_VERSION = 'mdcard-json-direct-v3.5'
+export const PIPELINE_VERSION = 'mdcard-json-direct-v3.6'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
@@ -58,7 +58,7 @@ export type GenerationLogRow = ReturnType<typeof logRows>[number]
 
 /**
  * Результат запуска → строки журнала: на каждое обращение к нейросети строка model и, если ответ
- * стал документом, строка autofix. Ровно одна строка is_final: последняя строка запуска. Иначе неудачные запуски выпали бы из выборки эксперимента.
+ * стал документом, строка autofix. Резервный Markdown записывается отдельно в итоговую строку fallback.
  */
 export function logRows(result: GenerationResult, context: LogContext) {
   const common = {
@@ -80,13 +80,11 @@ export function logRows(result: GenerationResult, context: LogContext) {
     outcome: result.outcome,
   }
   const rows = []
-  const attempts = result.attempts.length ? result.attempts : [{
-    request: context.prompt, reachedModel: false, latencyMs: 0,
-  } satisfies GenerationResult['attempts'][number]]
+  const { attempts } = result
   for (const [index, attempt] of attempts.entries()) {
     const { reply, document, error, latencyMs } = attempt
     const shared = { ...common, attempt: index + 1, request: attempt.request, reached_model: attempt.reachedModel }
-    const last = index === attempts.length - 1
+    const last = !result.failureReason && index === attempts.length - 1
     rows.push({
       ...shared,
       stage: 'model' as const,
@@ -119,6 +117,28 @@ export function logRows(result: GenerationResult, context: LogContext) {
         is_final: last,
       })
     }
+  }
+  if (result.failureReason) {
+    const attempt = result.recovery?.attempt ?? Math.max(1, attempts.length)
+    const document = result.recovery?.document
+    rows.push({
+      ...common,
+      attempt,
+      request: attempts[attempt - 1]?.request ?? context.prompt,
+      reached_model: false,
+      stage: 'fallback' as const,
+      output: result.markdown,
+      ...logDiagnostics(document?.diagnostics),
+      fixed_codes: document?.fixedCodes ?? [],
+      finish_reason: null,
+      error: null,
+      tokens_in: null,
+      tokens_out: null,
+      precached_prompt_tokens: null,
+      response_model: null,
+      latency_ms: null,
+      is_final: true,
+    })
   }
   return rows
 }

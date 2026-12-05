@@ -63,7 +63,7 @@ interface Attempt {
 }
 
 export type Outcome = 'valid' | 'blacklist' | 'busy' | 'recovered' | 'draft'
-type FailureReason = 'invalid-json' | 'invalid-dsl' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error'
+type FailureReason = 'invalid-json' | 'invalid-dsl' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error' | 'busy'
 
 export interface GenerationResult {
   outcome: Outcome
@@ -71,6 +71,7 @@ export interface GenerationResult {
   attempts: Attempt[]
   markdown: string | null
   failureReason?: FailureReason
+  recovery?: { attempt: number; document: ReturnType<typeof prepareDocument> }
 }
 
 export interface GenerateOptions {
@@ -142,25 +143,38 @@ export async function generateSite({
   const deadline = now() + deadlineMs
   const attempts: Attempt[] = []
   let userMessage = `Описание бизнеса:\n${description}`
+  let best: GenerationResult['recovery']
+  let bestScore = 0
   function finish(outcome: Outcome, markdown: string | null = null): GenerationResult {
     return { outcome, systemPrompt, attempts, markdown }
   }
 
-  function fallback(reason: FailureReason, markdown?: string): GenerationResult {
-    return { ...finish(markdown ? 'recovered' : 'draft', markdown ?? emptyDraft.markdown), failureReason: reason }
+  function fallback(reason: FailureReason): GenerationResult {
+    const recovery = reason === 'unsupported-currency' ? undefined : best
+    return {
+      ...finish(recovery ? 'recovered' : 'draft', recovery?.document.markdown ?? emptyDraft.markdown),
+      failureReason: reason, recovery,
+    }
   }
 
-  function recover(attempt: Attempt, raw: unknown, reason: FailureReason): GenerationResult {
+  function considerRecovery(raw: unknown) {
     const recovered = recoverDocument(raw, description)
-    if (recovered) {
-      if (business) recovered.business = business
-      const prepared = prepareDocument(recovered, description, [], true)
-      if (prepared.markdown !== emptyDraft.markdown && !prepared.diagnostics.some(({ severity }) => severity === 'error')) {
-        attempt.document = prepared
-        return fallback(reason, prepared.markdown)
-      }
+    if (!recovered) return
+    if (business) recovered.business = business
+    const document = prepareDocument(recovered, description, [], true)
+    if (document.markdown === emptyDraft.markdown || document.diagnostics.some(({ severity }) => severity === 'error')) return
+    // Считаем только данные, оставшиеся после всех проверок. При равенстве сохраняем первый вариант.
+    const score = 1 + Number(recovered.name !== DRAFT_NAME) + Number(Boolean(recovered.phone)) +
+      recovered.sections.reduce((total, section) => {
+        if ('items' in section) return total + section.items.reduce((fields, item) => fields + Object.keys(item).length, 0)
+        if (section.type === 'table') return total + section.rows.length
+        if (section.type === 'hours') return total + section.lines.length
+        return total + 1
+      }, 0)
+    if (score > bestScore) {
+      best = { attempt: attempts.length, document }
+      bestScore = score
     }
-    return fallback(reason)
   }
 
   for (let attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
@@ -178,7 +192,7 @@ export async function generateSite({
         request: userMessage, reachedModel: !notReached, latencyMs: now() - started,
         error: error instanceof Error ? error.message : String(error),
       })
-      if (notReached && error.reason === 'busy') return finish('busy')
+      if (notReached && error.reason === 'busy') return best ? fallback('busy') : finish('busy')
       return fallback(now() >= deadline ? 'deadline' : 'model-error')
     }
 
@@ -190,9 +204,10 @@ export async function generateSite({
     if (!decoded.ok) {
       attempt.jsonDiagnostics = decoded.diagnostics
       if (decoded.unsupportedCurrency) return fallback('unsupported-currency')
+      considerRecovery(decoded.raw)
       if (attemptNumber === MAX_ATTEMPTS) {
         const reason = reply.finishReason === 'length' ? 'length' : 'invalid-json'
-        return recover(attempt, decoded.raw, reason)
+        return fallback(reason)
       }
       userMessage = buildJsonRepairRequest(description, decoded.source, decoded.diagnostics)
       continue
@@ -200,10 +215,16 @@ export async function generateSite({
 
     const { document, fixedCodes } = decoded
     if (business) document.business = business
-    if (reply.finishReason === 'length') return recover(attempt, decoded.raw, 'length')
+    if (reply.finishReason === 'length') {
+      considerRecovery(decoded.raw)
+      return fallback('length')
+    }
     attempt.document = prepareDocument(document, description, fixedCodes)
     const { diagnostics, markdown } = attempt.document
-    if (diagnostics.some(({ severity }) => severity === 'error')) return recover(attempt, decoded.raw, 'invalid-dsl')
+    if (diagnostics.some(({ severity }) => severity === 'error')) {
+      considerRecovery(decoded.raw)
+      return fallback('invalid-dsl')
+    }
     return finish('valid', markdown)
   }
 

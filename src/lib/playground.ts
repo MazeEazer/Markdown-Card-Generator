@@ -41,7 +41,7 @@ export function saveDraft(text: string): void {
 
 /** Строка generation_logs — только нужные песочнице поля. */
 export interface RunLogRow {
-  stage: 'model' | 'autofix'
+  stage: 'model' | 'autofix' | 'fallback'
   attempt: number
   is_final: boolean
   output: string | null
@@ -150,7 +150,7 @@ export function summarizeRun(rows: readonly RunLogRow[], finalMarkdown: string |
   const final = rows.find((row) => row.is_final) ?? rows.at(-1)
   if (!final) return null
   const modelRow = rows.find((row) => row.stage === 'model' && row.attempt === final.attempt)
-  const autofix = final.stage === 'autofix' ? final : undefined
+  const autofix = final.stage !== 'model' ? final : undefined
   const before = modelRow?.output ? markdownBeforeFixes(modelRow.output) : null
   return {
     promptVersion: final.prompt_version,

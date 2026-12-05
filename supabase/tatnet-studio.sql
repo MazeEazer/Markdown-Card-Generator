@@ -148,12 +148,12 @@ CREATE TABLE public.generation_logs (
     -- Версия системного промпта: первые 12 знаков SHA-256 его текста в этом режиме (меняется вместе со схемой)
     prompt_version text NOT NULL,
     attempt integer NOT NULL CHECK (attempt >= 1),
-    stage text NOT NULL CHECK (stage IN ('model', 'autofix')),
+    stage text NOT NULL CHECK (stage IN ('model', 'autofix', 'fallback')),
     -- Сообщение пользователя этой попытки: описание или просьба исправить (системный промпт — из кода)
     request text NOT NULL,
     -- false — запрос до нейросети не дошёл (занято, 429): такой запуск не расходует лимит
     reached_model boolean NOT NULL,
-    -- model — ответ нейросети; autofix — документ после автоисправлений; NULL — ответа нет
+    -- model — ответ нейросети; autofix — результат валидации; fallback — Markdown, отданный как резервный результат
     output text,
     -- Замечания валидатора (или ошибки разбора JSON: коды json-syntax, json-schema)
     diagnostics jsonb NOT NULL DEFAULT '[]'::jsonb,
@@ -162,7 +162,7 @@ CREATE TABLE public.generation_logs (
     warnings_count integer NOT NULL DEFAULT 0,
     -- Замечания «нехватки данных» любой важности (MISSING_DATA_CODES в src/dsl/generation/generate.ts)
     missing_data_count integer NOT NULL DEFAULT 0,
-    -- Коды применённых автоисправлений (только stage = autofix)
+    -- Коды применённых автоисправлений для основной или резервной обработки
     fixed_codes text[] NOT NULL DEFAULT '{}',
     -- Ответ GigaChat: stop, length, blacklist…
     finish_reason text,
@@ -175,14 +175,12 @@ CREATE TABLE public.generation_logs (
     latency_ms integer,
     -- Чем закончился запуск (valid, no-progress, deadline, blacklist…) — одинаково во всех строках запуска
     outcome text NOT NULL,
-    -- Итог запуска — ровно одна строка на запуск (правило — logRows в src/dsl/generation/journal.ts, закреплено тестом):
-    -- autofix-строка лучшей попытки; если документа не дала ни одна — model-строка последней попытки.
-    -- Так неудачные запуски (blacklist, битый JSON, length) остаются в выборке эксперимента
+    -- Ровно одна итоговая строка: autofix, fallback или последний ответ модели при блокировке.
     is_final boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL DEFAULT now(),
 
     UNIQUE (run_id, attempt, stage),
-    CHECK (stage = 'model' OR reached_model)
+    CHECK (stage = 'model' OR (stage = 'autofix' AND reached_model) OR (stage = 'fallback' AND NOT reached_model))
 );
 
 -- Лимит в сутки и выборки по пользователю

@@ -130,7 +130,7 @@ test('после второй ошибки схемы сохраняются п�
   assert.deepEqual(draft.sections.filter(({ type }) => type === 'text').map(({ content }) => content),
     ['Можно работать с ноутбуком', 'Розетки в зале'])
   assert.deepEqual(logs.map(({ stage, is_final }) => [stage, is_final]),
-    [['model', false], ['model', false], ['autofix', true]])
+    [['model', false], ['model', false], ['fallback', true]])
   assert(logs.every((row) => row.outcome === 'recovered' && row.params.failure_reason === 'invalid-json'))
   assert.equal(logs[1].diagnostics[0].code, 'json-schema')
   assert.equal(logs[2].output, result.markdown)
@@ -156,8 +156,70 @@ test('обрезка, сбой модели, невалидный DSL, чужа�
     assert.equal(result.failureReason, reason)
     assert.match(result.message, /черновик/)
     assert.deepEqual(checkDraft(result.markdown), { name: 'Черновик сайта', sections: [] })
-    assert.equal(logs.find(({ is_final }) => is_final)?.params.failure_reason, reason)
+    const final = logs.find(({ is_final }) => is_final)
+    assert.equal(final?.params.failure_reason, reason)
+    assert.equal(final?.stage, 'fallback')
+    assert.equal(final?.output, result.markdown)
+    assert.equal(final?.reached_model, false)
+    if (reason === 'invalid-dsl') assert(logs.some((row) => row.stage === 'autofix' && row.errors_count > 0 && !row.is_final))
   }
+})
+
+test('первая попытка сохраняется, если повтор не даёт более полезного результата', async () => {
+  const first = JSON.stringify({ ...JSON.parse(correctAnswer), theme: 'unknown' })
+  const richer = JSON.stringify({ ...JSON.parse(first), sections: [
+    { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500' }, { title: 'Борода' }] },
+  ] })
+  for (const [retry, outcome, reason, source] of [
+    ['broken', 'recovered', 'invalid-json', 1],
+    ['weaker', 'recovered', 'invalid-json', 1],
+    ['richer', 'recovered', 'invalid-json', 2],
+    ['timeout', 'recovered', 'deadline', 1],
+    ['error', 'recovered', 'model-error', 1],
+    ['blacklist', 'blacklist', undefined, null],
+  ] as const) {
+    let calls = 0
+    let now = 0
+    const generated = await generateSite({
+      description, model: DEFAULT_MODEL, deadlineMs: 120_000, now: () => now,
+      askGigaChat: async () => {
+        if (++calls === 1) return { text: first }
+        if (retry === 'error') throw new ModelNotReachedError('Недоступно', 'unavailable')
+        if (retry === 'timeout') {
+          now = 120_000
+          throw new Error('Время ожидания истекло')
+        }
+        if (retry === 'blacklist') return { text: '', finishReason: 'blacklist' }
+        return { text: retry === 'richer' ? richer : retry === 'weaker' ? '{"name":"Мастер","theme":"unknown","sections":[]}' : '{' }
+      },
+    })
+    assert.equal(calls, 2, retry)
+    assert.equal(generated.outcome, outcome, retry)
+    assert.equal(generated.failureReason, reason, retry)
+    assert.equal(generated.recovery?.attempt ?? null, source, retry)
+    assert.equal(generated.attempts[0].reply?.text, first)
+    assert.equal(generated.attempts[0].jsonDiagnostics?.[0].code, 'json-schema')
+    if (source) assert.equal(checkDraft(generated.markdown!).sections[0].type, 'services')
+    else assert.equal(generated.markdown, null)
+  }
+})
+
+test('журнал раздельно сохраняет оба ответа и фактически выданный Markdown первой попытки', async () => {
+  const first = JSON.stringify({ ...JSON.parse(correctAnswer), theme: 'unknown' })
+  let calls = 0
+  const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+  const response = await post({ description }, 'local-test', {
+    askGigaChat: async () => ({ text: ++calls === 1 ? first : '{' }),
+    insertLogs: async (rows) => { logs.push(...rows) },
+  })
+  const result = await response.json()
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.failureReason, 'invalid-json')
+  assert.deepEqual(logs.map(({ attempt, stage, output, is_final }) => [attempt, stage, output, is_final]), [
+    [1, 'model', first, false], [2, 'model', '{', false], [1, 'fallback', result.markdown, true],
+  ])
+  assert.deepEqual(logs.slice(0, 2).map(({ diagnostics }) => diagnostics[0].code), ['json-schema', 'json-syntax'])
+  assert.equal(logs[2].params.failure_reason, 'invalid-json')
 })
 
 test('при отсутствии обязательной шапки восстанавливается секция, а фильтр модели остаётся блокирующим', async () => {
