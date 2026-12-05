@@ -1,7 +1,7 @@
 import type { ThemeProps } from './shared/ThemeParts'
 import { THEME_FONTS } from './fonts'
 import { Avatar, LinksList } from './shared/ThemeParts'
-import { SectionBody } from './shared/SectionBlocks'
+import { Sections } from './shared/Sections'
 
 /** Бордер в духе vercel.com — единственный цвет, которого нет в палитре темы. */
 const BORDER = '#262626'
@@ -58,31 +58,10 @@ export function VercelTheme({ data, colors }: ThemeProps) {
         </header>
 
         <div className="space-y-4">
-          {data.sections.map((section, i) => (
-            <section
-              key={i}
-              className="animate-fade-in"
-              style={{
-                background: colors.surface,
-                border: `1px solid ${BORDER}`,
-                borderRadius: 12,
-                padding: '1.5rem',
-                animationDelay: `${(i + 1) * 100}ms`,
-              }}
-            >
-              {section.title && (
-                <h2
-                  className="text-xs uppercase tracking-widest mb-4"
-                  style={{ fontFamily: MONO, color: colors.accent }}
-                >
-                  {section.title}
-                </h2>
-              )}
-              <div className="text-sm leading-relaxed" style={{ color: colors.textMuted }}>
-                <SectionBody section={section} card={data} colors={colors} />
-              </div>
-            </section>
-          ))}
+          <Sections data={data} colors={colors}
+            style={{ background: colors.surface, border: `1px solid ${BORDER}`, borderRadius: 12, padding: '1.5rem' }}
+            headingClass="text-xs uppercase tracking-widest mb-4" headingStyle={{ fontFamily: MONO, color: colors.accent }}
+            bodyClass="text-sm leading-relaxed" />
         </div>
 
         <footer

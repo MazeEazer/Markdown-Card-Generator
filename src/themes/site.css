@@ -14,7 +14,16 @@
   opacity: 0;
 }
 
-/* Аккордеон (секция :::accordion) — своя иконка вместо нативного маркера */
+/* Колонки интерактивных секций. */
+.md-section-stack, .md-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+
+.md-accordion { gap: .5rem; }
+
+/* Аккордеон с собственной иконкой. */
 .md-accordion summary {
   list-style: none;
   cursor: pointer;
@@ -33,7 +42,7 @@
   transform: rotate(90deg);
 }
 
-/* Карточка проекта со ссылкой (:cards + url:) */
+/* Карточка проекта со ссылкой. */
 .md-card {
   transition: transform 0.2s ease, filter 0.2s ease;
 }
@@ -59,3 +68,23 @@ a.md-card:hover {
     display: flex;
   }
 }
+
+/* Сохраняет типографику автономного HTML прежнего выпуска. */
+body.md-export {
+  height: 100%;
+  line-height: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  .md-export :is(h1, h2, h3, h4, h5, h6) { font-weight: bold; }
+  .md-export h1 { font-size: 2em; }
+  .md-export h2 { font-size: 1.5em; }
+  .md-export h3 { font-size: 1.17em; }
+  .md-export h5 { font-size: .83em; }
+  .md-export h6 { font-size: .67em; }
+}
+
+.md-export .font-mono { font-family: 'JetBrains Mono', monospace; }
+.md-export .tracking-\[0\.2em\] { letter-spacing: normal; }
+.md-export table { border-color: currentColor; }

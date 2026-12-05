@@ -1,3 +1,5 @@
+import ReactMarkdown from 'react-markdown'
+import { fencedCode } from '../../lib/documentMarkdown'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { ThemeColors } from '../../lib/themeEngine'
 import type { HoursRow } from '../../dsl/domain/hours'
@@ -81,7 +83,7 @@ function AccordionBlock({ items, colors }: { items: AccordionItem[]; colors: The
   if (!items.length) return null
 
   return (
-    <div className="md-accordion" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+    <div className="md-accordion">
       {items.map((item, i) => (
         <details
           key={i}
@@ -344,7 +346,7 @@ function ContactsBlock({ card, colors }: { card: DocumentJson; colors: ThemeColo
   const muted: CSSProperties = { fontSize: '0.8rem', lineHeight: 1.4, color: colors.textMuted }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <div className="md-section-stack">
       {phone && (
         <ContactAnchor link={phone} style={box}>
           <Icon icon={phone.icon} color={colors.accent} size={22} />
@@ -385,7 +387,7 @@ function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; ca
   const contact = primaryLink(card)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <div className="md-section-stack">
       {services.map((service, i) => (
         <div
           key={i}
@@ -469,7 +471,7 @@ function HoursBlock({ hours, colors }: { hours: HoursRow[]; colors: ThemeColors 
   const badgeColor = status.open ? colors.accent : colors.textMuted
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <div className="md-section-stack">
       <span
         data-md-hours={JSON.stringify(hours)}
         data-open-color={colors.accent}
@@ -539,7 +541,7 @@ function ReviewsBlock({ reviews, colors }: { reviews: ReviewItem[]; colors: Them
   const average = rated.length ? rated.reduce((sum, review) => sum + review.rating!, 0) / rated.length : null
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <div className="md-section-stack">
       {average !== null && reviews.length > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '1.5rem', fontWeight: 700, color: colors.text }}>{average.toFixed(1).replace('.', ',')}</span>
@@ -627,7 +629,7 @@ function MapBlock({ address, card, colors }: { address?: string; card: DocumentJ
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <div className="md-section-stack">
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', color: colors.text }}>
         <Icon icon="map-pin" color={colors.accent} size={20} />
         {query}
@@ -658,7 +660,11 @@ export function SectionBody({ section, card, colors }: { section: SectionJson; c
     case 'accordion':
       return <AccordionBlock items={section.items} colors={colors} />
     case 'code':
-      return <CodeBlockView data={{ lang: section.lang?.toLowerCase() ?? '', code: section.code }} colors={colors} />
+      return <ReactMarkdown components={{
+        pre: ({ children }) => children,
+        code: ({ children }) => <CodeBlockView
+          data={{ lang: section.lang?.toLowerCase() ?? '', code: String(children).replace(/\n$/, '') }} colors={colors} />,
+      }}>{fencedCode(section.code, section.lang)}</ReactMarkdown>
     case 'cards':
       return <CardGridBlock cards={section.items} colors={colors} />
     case 'contacts':

@@ -1,7 +1,7 @@
 import type { ThemeProps } from './shared/ThemeParts'
 import { THEME_FONTS } from './fonts'
 import { Avatar, LinksList } from './shared/ThemeParts'
-import { SectionBody } from './shared/SectionBlocks'
+import { Sections } from './shared/Sections'
 
 export function GlassTheme({ data, colors }: ThemeProps) {
   return (
@@ -47,28 +47,10 @@ export function GlassTheme({ data, colors }: ThemeProps) {
           <LinksList links={data.links} colors={colors} className="justify-center mt-4" />
         </header>
 
-        {data.sections.map((section, i) => (
-          <section
-            key={i}
-            className="rounded-2xl p-6 animate-fade-in"
-            style={{
-              background: 'rgba(255,255,255,0.2)',
-              backdropFilter: 'blur(16px)',
-              WebkitBackdropFilter: 'blur(16px)',
-              border: '1px solid rgba(255,255,255,0.35)',
-              animationDelay: `${(i + 1) * 100}ms`,
-            }}
-          >
-            {section.title && (
-              <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: colors.accent }}>
-                {section.title}
-              </h2>
-            )}
-            <div style={{ color: colors.textMuted }}>
-              <SectionBody section={section} card={data} colors={colors} />
-            </div>
-          </section>
-        ))}
+        <Sections data={data} colors={colors} className="rounded-2xl p-6"
+          style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.35)' }}
+          headingClass="text-sm font-bold uppercase tracking-widest mb-3" />
       </div>
     </div>
   )

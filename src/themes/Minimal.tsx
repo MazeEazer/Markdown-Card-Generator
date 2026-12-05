@@ -1,7 +1,7 @@
 import type { ThemeProps } from './shared/ThemeParts'
 import { THEME_FONTS } from './fonts'
 import { Avatar, LinksList } from './shared/ThemeParts'
-import { SectionBody } from './shared/SectionBlocks'
+import { Sections } from './shared/Sections'
 
 export function MinimalTheme({ data, colors }: ThemeProps) {
   return (
@@ -41,28 +41,8 @@ export function MinimalTheme({ data, colors }: ThemeProps) {
         </header>
 
         <div className="space-y-10">
-          {data.sections.map((section, i) => (
-            <section
-              key={i}
-              className="animate-fade-in"
-              style={{ animationDelay: `${(i + 1) * 100}ms` }}
-            >
-              {section.title && (
-                <h2
-                  className="text-xs font-semibold uppercase tracking-[0.2em] mb-4"
-                  style={{ color: colors.accent }}
-                >
-                  {section.title}
-                </h2>
-              )}
-              <div
-                className="pl-4 border-l-2"
-                style={{ borderColor: `${colors.accent}44`, color: colors.textMuted }}
-              >
-                <SectionBody section={section} card={data} colors={colors} />
-              </div>
-            </section>
-          ))}
+          <Sections data={data} colors={colors} headingClass="text-xs font-semibold uppercase tracking-[0.2em] mb-4"
+            bodyClass="pl-4 border-l-2" bodyStyle={{ borderColor: `${colors.accent}44`, color: colors.textMuted }} />
         </div>
 
         <footer

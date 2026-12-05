@@ -1,8 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ResolvedTheme } from './themeEngine'
 import type { DocumentJson } from '../dsl/schema/document'
-import exportCss from '../themes/export.css?raw'
-import siteCss from '../themes/site.css?raw'
+import siteCss from '../themes/render.css?inline'
 import { Site } from '../themes/Site'
 import { hoursScript } from './hoursScript'
 import { headTags } from './structuredData'
@@ -27,11 +26,10 @@ export function exportHtml(data: DocumentJson, resolved: ResolvedTheme): { html:
       --accent-light: ${resolved.colors.accentLight};
       --accent-dark: ${resolved.colors.accentDark};
     }
-    ${exportCss}
     ${siteCss}
   </style>
 </head>
-<body>
+<body class="md-export">
   ${body}${script}
 </body>
 </html>`

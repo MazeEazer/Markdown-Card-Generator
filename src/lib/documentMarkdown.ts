@@ -4,7 +4,7 @@ import { formatPrice } from '../dsl/domain/price.ts'
 import { AMENITIES } from '../dsl/schema/amenities.ts'
 import type { DocumentJson, SectionJson } from '../dsl/schema/document.ts'
 
-const literal = (text: string) => text.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}\[\]<>#!|~&]/g, '\\$&')
+const literal = (text: string) => text.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}[\]<>#!|~&]/g, '\\$&')
 const link = (label: string, url?: string | null) =>
   url && /^(https?:|tel:|mailto:)/i.test(url)
     ? `[${literal(label)}](<${url.replace(/[\s<>\\]/g, encodeURIComponent)}>)`
@@ -12,7 +12,8 @@ const link = (label: string, url?: string | null) =>
 const list = (items: string[]) => items.filter(Boolean).map((text) => '- ' + text).join('\n')
 
 export function fencedCode(code: string, lang = ''): string {
-  const size = Math.max(2, ...Array.from(code.matchAll(/`+/g), ([run]) => run.length)) + 1
+  let size = 3
+  for (const [run] of code.matchAll(/`+/g)) size = Math.max(size, run.length + 1)
   const fence = '`'.repeat(size)
   return `${fence}${/^[\w#+-]+$/.test(lang) ? lang : ''}\n${code}\n${fence}`
 }

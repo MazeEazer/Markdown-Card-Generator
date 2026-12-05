@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "./themes/site.css";
 
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;

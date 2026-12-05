@@ -1,7 +1,7 @@
 import type { ThemeProps } from './shared/ThemeParts'
 import { THEME_FONTS } from './fonts'
 import { Avatar, LinksList } from './shared/ThemeParts'
-import { SectionBody } from './shared/SectionBlocks'
+import { Sections } from './shared/Sections'
 
 export function NoirTheme({ data, colors }: ThemeProps) {
   return (
@@ -51,30 +51,10 @@ export function NoirTheme({ data, colors }: ThemeProps) {
         </header>
 
         <div className="space-y-4">
-          {data.sections.map((section, i) => (
-            <section
-              key={i}
-              className="rounded-lg p-5 animate-fade-in"
-              style={{
-                background: colors.surface,
-                border: `1px solid ${colors.accent}33`,
-                boxShadow: `0 0 15px ${colors.accent}11`,
-                animationDelay: `${(i + 1) * 100}ms`,
-              }}
-            >
-              {section.title && (
-                <h2
-                  className="text-xs font-bold uppercase tracking-widest mb-3 font-mono"
-                  style={{ color: colors.accent }}
-                >
-                  {'>'} {section.title}
-                </h2>
-              )}
-              <div className="text-sm leading-relaxed" style={{ color: colors.textMuted }}>
-                <SectionBody section={section} card={data} colors={colors} />
-              </div>
-            </section>
-          ))}
+          <Sections data={data} colors={colors} className="rounded-lg p-5"
+            style={{ background: colors.surface, border: `1px solid ${colors.accent}33`, boxShadow: `0 0 15px ${colors.accent}11` }}
+            headingClass="text-xs font-bold uppercase tracking-widest mb-3 font-mono" headingPrefix="> "
+            bodyClass="text-sm leading-relaxed" />
         </div>
 
         <p className="text-center text-xs mt-10 font-mono" style={{ color: `${colors.textMuted}88` }}>
