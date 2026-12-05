@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import ReactMarkdown from 'react-markdown'
 import type { ThemeColors } from '../../lib/themeEngine'
 import type { DocumentJson } from '../../document/schema/document'
@@ -18,29 +19,11 @@ export function SectionContent({
   accent?: string
 }) {
   return (
-    <div className={className}>
-      <ReactMarkdown
-        components={{
-          p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
-          strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-          ul: ({ children }) => <ul className="list-disc pl-5 space-y-1">{children}</ul>,
-          li: ({ children }) => <li>{children}</li>,
-          // `##` без названия → линия между «кусками» секции
-          hr: () => (
-            <hr
-              style={{
-                border: 'none',
-                height: 1,
-                margin: '1rem 0',
-                opacity: 0.3,
-                background: accent ?? 'currentColor',
-              }}
-            />
-          ),
-        }}
-      >
-        {content}
-      </ReactMarkdown>
+    <div
+      className={className ? `md-section-content ${className}` : 'md-section-content'}
+      style={{ '--md-content-accent': accent } as CSSProperties}
+    >
+      <ReactMarkdown>{content}</ReactMarkdown>
     </div>
   )
 }

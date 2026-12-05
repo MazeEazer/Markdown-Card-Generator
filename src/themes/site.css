@@ -42,6 +42,61 @@
   transform: rotate(90deg);
 }
 
+.md-section-content :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6):not(:last-child) {
+  margin-block-end: .75rem;
+}
+
+.md-section-content strong {
+  font-weight: 600;
+}
+
+.md-section-content :is(ul, ol) {
+  padding-inline-start: 2em;
+}
+
+.md-section-content ul { list-style: disc outside; }
+.md-section-content ol { list-style: decimal outside; }
+.md-section-content li + li,
+.md-section-content li > :is(ul, ol) { margin-block-start: .25em; }
+
+.md-section-content blockquote {
+  border-inline-start: 3px solid color-mix(in srgb, var(--md-content-accent, currentColor) 60%, currentColor);
+  padding-inline-start: .85em;
+}
+
+.md-section-content :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.md-section-content h1 { font-size: 1.4em; }
+.md-section-content h2 { font-size: 1.25em; }
+.md-section-content h3 { font-size: 1.125em; }
+.md-section-content h4 { font-size: 1em; }
+.md-section-content h5 { font-size: .95em; }
+.md-section-content h6 { font-size: .9em; }
+
+.md-section-content hr {
+  border: 0;
+  height: 1px;
+  margin-block: 1rem;
+  opacity: .3;
+  background: var(--md-content-accent, currentColor);
+}
+
+.md-section-content a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--md-content-accent, currentColor) 60%, currentColor);
+  text-underline-offset: .15em;
+}
+
+.md-section-content :not(pre) > code {
+  padding: .1em .3em;
+  border-radius: .25em;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: .9em;
+}
+
 /* Карточка проекта со ссылкой. */
 .md-card {
   transition: transform 0.2s ease, filter 0.2s ease;
