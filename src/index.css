@@ -5,6 +5,29 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
+/* Keep editor visibility independent of utility order in the preview stylesheet. */
+.editor-mobile-tabs {
+  display: none;
+}
+
+.editor-panes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (width < 48rem) {
+  .editor-mobile-tabs {
+    display: flex;
+  }
+
+  .editor-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-panes > [data-active="false"] {
+    display: none;
+  }
+}
+
 /*
  * Интерфейс приложения (главная, вход, список сайтов) — в духе vercel.com, только светлая тема.
  * Весь стиль — здесь: токены (bg-canvas, text-ink, border-line, font-geist…) и классы .ui-*.

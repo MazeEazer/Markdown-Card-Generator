@@ -272,7 +272,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
         publishUrl={site.public_url}
         publishing={publishing}
       />
-      <div className="md:hidden flex border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+      <div className="editor-mobile-tabs border-b border-zinc-200 dark:border-zinc-800 shrink-0">
         {(['editor', 'preview'] as MobileTab[]).map((tab) => (
           <button
             key={tab}
@@ -288,11 +288,11 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
           </button>
         ))}
       </div>
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 min-h-0 overflow-hidden">
-        <div className={`h-full min-h-0 ${mobileTab === 'editor' ? 'block' : 'hidden'} md:block`}>
+      <div className="editor-panes flex-1 grid min-h-0 overflow-hidden">
+        <div className="h-full min-h-0" data-active={mobileTab === 'editor'}>
           <EditorPane document={document} error={parseError} onChange={setDocument} />
         </div>
-        <div className={`h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800 ${mobileTab === 'preview' ? 'block' : 'hidden'} md:block`}>
+        <div className="h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800" data-active={mobileTab === 'preview'}>
           <PreviewPane
             data={document ?? { name: 'Без имени', sections: [] }}
             resolved={resolved}
