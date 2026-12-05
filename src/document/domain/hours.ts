@@ -41,7 +41,7 @@ function dayIndex(token: string): number | null {
 }
 
 /** «пн–пт», «пн, ср, пт», «будни, сб», «понедельник» → номера дней; null — не понятно. */
-export function parseDays(text: string): number[] | null {
+function parseDays(text: string): number[] | null {
   const normalized = text.toLowerCase().replace(/[–—]/g, '-').trim()
   if (!normalized) return null
   const days = new Set<number>()
@@ -135,7 +135,7 @@ export function formatDays(days: number[]): string {
 }
 
 /** «10:00» → «10:00», «09:00» → «9:00». */
-export function formatTime(time: string): string {
+function formatTime(time: string): string {
   return time.replace(/^0(\d)/, '$1')
 }
 

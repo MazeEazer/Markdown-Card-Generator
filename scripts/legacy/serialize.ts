@@ -70,7 +70,7 @@ function sectionBody(section: SectionJson): string {
   return block(section.type, items.join('\n\n'))
 }
 
-export function serialize(document: DocumentJson): string {
+function serialize(document: DocumentJson): string {
   const sections: string[] = []
   for (const section of document.sections) {
     if (section.type === 'text' && !section.content.trim()) continue
@@ -86,7 +86,7 @@ export function serialize(document: DocumentJson): string {
 }
 
 // Сверяем канонический Markdown и форму секций. Таблицы дополнительно сверяем по размерам.
-export function checkRoundTrip(document: DocumentJson, markdown: string): void {
+function checkRoundTrip(document: DocumentJson, markdown: string): void {
   const restored = parseMarkdown(markdown)
   const sections = document.sections.filter((section) => section.type !== 'text' || section.content.trim())
   const message = 'Разметка меняет содержимое или структуру документа.'

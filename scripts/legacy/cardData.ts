@@ -39,12 +39,3 @@ export function toCardData(document: DocumentJson): CardData {
     sections: document.sections.map(cardSection),
   }
 }
-
-export const FALLBACK_CARD: CardData = {
-  name: 'Без имени',
-  title: '',
-  theme: 'auto',
-  accent: 'auto',
-  links: [],
-  sections: [],
-}

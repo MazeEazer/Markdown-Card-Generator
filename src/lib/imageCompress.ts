@@ -3,11 +3,11 @@
 // в WebP (где браузер не умеет — в JPEG) с качеством 0,8: получается десятки килобайт. Перекодирование заодно
 // убирает EXIF — в нём бывают координаты съёмки, которым не место на публичном сайте.
 
-export const AVATAR_MAX_SIDE = 512
+const AVATAR_MAX_SIDE = 512
 const AVATAR_QUALITY = 0.8
 
 /** Размер, вписанный в квадрат max×max с сохранением пропорций; маленькие фото не увеличиваем. */
-export function fitWithin(width: number, height: number, max: number): { width: number; height: number } {
+function fitWithin(width: number, height: number, max: number): { width: number; height: number } {
   const scale = Math.min(1, max / Math.max(width, height))
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
 }

@@ -81,7 +81,7 @@ export function TemplateForm({ onCreate, onUseAi, onCancel }: TemplateFormProps)
  * «✦ Создать с ИИ» рядом с «Создать» — видна всегда. Если в названии похоже на описание, кнопка выделяется
  * (рамка цвета текста и обводка), а подсказка над ней объясняет почему; второй кнопки не появляется.
  */
-export function AiSwitchButton({ highlighted, onClick }: { highlighted: boolean; onClick: () => void }) {
+function AiSwitchButton({ highlighted, onClick }: { highlighted: boolean; onClick: () => void }) {
   return (
     <button
       type="button"

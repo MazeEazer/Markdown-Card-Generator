@@ -5,7 +5,7 @@ export const textField = (description: string, example: string) => z.string().me
 
 // Поля шапки документа (YAML между строками ---). Описания идут в подсказки редактора и в промпт для нейросети.
 
-export const THEMES = {
+const THEMES = {
   glass: 'стекло: полупрозрачные карточки на цветном фоне',
   minimal: 'минимализм: светлый фон, много воздуха',
   noir: 'тёмная, контрастная',
@@ -28,7 +28,7 @@ export type BusinessName = keyof typeof BUSINESSES
 export const BUSINESS_NAMES = Object.keys(BUSINESSES) as BusinessName[]
 
 /** Способы связи в `contacts` (кроме `primary`). */
-export const CONTACTS = {
+const CONTACTS = {
   telegram: 'имя пользователя в Telegram, без @ и ссылки',
   whatsapp: 'номер телефона, привязанный к WhatsApp',
   vk: 'короткое имя страницы ВКонтакте',
@@ -43,7 +43,7 @@ export type ContactName = keyof typeof CONTACTS
 export const CONTACT_NAMES = Object.keys(CONTACTS) as ContactName[]
 
 /** Куда может вести главная кнопка: любой контакт или телефон из шапки. */
-export const PRIMARY_TARGETS = [...CONTACT_NAMES, 'phone'] as const
+const PRIMARY_TARGETS = [...CONTACT_NAMES, 'phone'] as const
 
 export const linkSchema = z
   .strictObject({

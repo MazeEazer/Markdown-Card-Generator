@@ -5,7 +5,7 @@ import { documentSchema } from '../document/schema/document'
 import { documentToMarkdown } from './documentMarkdown'
 
 export const PLAYGROUND_PATH = '/playground'
-export const DRAFT_KEY = 'mdcard.playground.description'
+const DRAFT_KEY = 'mdcard.playground.description'
 
 /**
  * Песочница — для режима разработки и для пользователей из списка VITE_PLAYGROUND_USER_IDS (user_id через запятую;
@@ -106,14 +106,14 @@ const CODE_LABELS: Record<string, string> = {
   'accent-low-contrast': 'акцентный цвет исправлен для читаемости',
 }
 
-export function countFixedCodes(codes: readonly string[]): FixedCode[] {
+function countFixedCodes(codes: readonly string[]): FixedCode[] {
   const counts = new Map<string, number>()
   for (const code of codes) counts.set(code, (counts.get(code) ?? 0) + 1)
   return [...counts].map(([code, count]) => ({ code, count, label: CODE_LABELS[code] ?? code }))
 }
 
 /** Ответ модели в виде разметки до обработки: JSON проверяется по схеме. При ошибке возвращается null. */
-export function markdownBeforeFixes(output: string): string | null {
+function markdownBeforeFixes(output: string): string | null {
   const document = extractDocument(output)
   try {
     const parsed = documentSchema.safeParse(dropEmptyJsonFields(JSON.parse(document)).value)
@@ -126,7 +126,7 @@ export function markdownBeforeFixes(output: string): string | null {
 const isStructural = (line: string) => line === '' || line === '---'
 
 /** Строки из before, которых больше, чем в after (с учётом повторов), в порядке появления. */
-export function removedLines(before: string, after: string): string[] {
+function removedLines(before: string, after: string): string[] {
   const left = new Map<string, number>()
   for (const raw of after.split('\n')) {
     const line = raw.trim()

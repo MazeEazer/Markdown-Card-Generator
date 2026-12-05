@@ -28,7 +28,7 @@ export const DEFAULT_MODEL: GenerationModel = GENERATION_MODELS[0]
 /** Длина описания бизнеса в символах — одинаково проверяют форма и Edge Function. */
 export const DESCRIPTION_LIMITS = { min: 10, max: 3000 } as const
 
-export interface ModelReply {
+interface ModelReply {
   text: string
   /** stop — ответ закончен; length — обрезан по maxTokens; blacklist — сработал фильтр GigaChat */
   finishReason?: string

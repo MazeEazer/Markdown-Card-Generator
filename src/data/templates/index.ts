@@ -9,7 +9,7 @@ export interface SiteTemplate {
   document: DocumentJson
 }
 
-export const barbershop: DocumentJson = {
+const barbershop: DocumentJson = {
   name: "Барбершоп «Борода»",
   title: "Мужские стрижки и уход за бородой",
   theme: "noir",

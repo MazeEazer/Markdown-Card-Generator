@@ -17,11 +17,11 @@ import { buildSystemPrompt } from '../../../src/document/generation/prompt.ts'
 import { BUSINESS_NAMES, type BusinessName } from '../../../src/document/schema/header.ts'
 
 /** Бюджет самой генерации. JWT, подсчёт лимита и запись журнала занимают дополнительное время. */
-export const DEADLINE_MS = 120_000
+const DEADLINE_MS = 120_000
 /** Предел одного запроса к GigaChat; фактический — не больше времени до дедлайна. */
-export const REQUEST_TIMEOUT_MS = 90_000
+const REQUEST_TIMEOUT_MS = 90_000
 /** Новую попытку не начинаем, если до дедлайна меньше: ответ не успеет, а токены потратятся. */
-export const MIN_ATTEMPT_MS = 20_000
+const MIN_ATTEMPT_MS = 20_000
 export const DEFAULT_DAILY_LIMIT = 20
 const DAY_MS = 24 * 60 * 60 * 1000
 

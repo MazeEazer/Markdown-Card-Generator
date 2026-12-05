@@ -1,5 +1,5 @@
 import { type RefObject, useEffect } from 'react'
-export function parallaxOffset(scrollY: number, limit: number, reducedMotion: boolean): number {
+function parallaxOffset(scrollY: number, limit: number, reducedMotion: boolean): number {
   if (reducedMotion) return 0
   return Math.round(Math.min(Math.max(scrollY, 0), Math.max(limit, 0)))
 }

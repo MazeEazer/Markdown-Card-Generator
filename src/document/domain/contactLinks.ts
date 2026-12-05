@@ -57,7 +57,7 @@ export interface ContactLink {
   icon: IconName
 }
 
-export const CONTACT_LABELS: Record<ContactKind, { label: string; action: string; icon: IconName }> = {
+const CONTACT_LABELS: Record<ContactKind, { label: string; action: string; icon: IconName }> = {
   phone: { label: 'Телефон', action: 'Позвонить', icon: 'phone' },
   telegram: { label: 'Telegram', action: 'Написать в Telegram', icon: 'telegram' },
   whatsapp: { label: 'WhatsApp', action: 'Написать в WhatsApp', icon: 'whatsapp' },

@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Site } from '../../themes/Site'
-import { barbershop } from '../../data/templates'
+import { DEFAULT_TEMPLATE } from '../../data/templates'
 import { resolveTheme } from '../../lib/themeEngine'
 
 // Трёх секций достаточно для карточки. Карта ниже грузила бы внешний iframe.
-const preview = { ...barbershop, sections: barbershop.sections.slice(0, 3) }
+const preview = { ...DEFAULT_TEMPLATE, sections: DEFAULT_TEMPLATE.sections.slice(0, 3) }
 const resolved = resolveTheme(preview)
 
 /** Ширина, на которой рисуется сайт: как превью редактора на ноутбуке; дальше карточка его уменьшает. */

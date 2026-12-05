@@ -112,7 +112,7 @@ const BUSINESS_TYPES: Record<string, string | string[]> = {
 }
 
 /** JSON-LD LocalBusiness из данных сайта; null — это не сайт бизнеса. */
-export function localBusiness(card: DocumentJson): Record<string, unknown> | null {
+function localBusiness(card: DocumentJson): Record<string, unknown> | null {
   if (!isBusinessSite(card)) return null
   const links = contactLinks(card).filter((link) => link.href)
   const phone = links.find((link) => link.kind === 'phone')
@@ -161,7 +161,7 @@ function plainText(markdown: string): string {
 }
 
 /** Краткое описание для поисковиков и превью ссылки: подзаголовок с городом или начало первого текста. */
-export function siteDescription(card: DocumentJson): string {
+function siteDescription(card: DocumentJson): string {
   const city = card.city && card.title && !card.title.includes(card.city) ? ` — ${card.city}` : ''
   if (card.title) return `${card.title}${city}`
   const text = card.sections.find((section) => section.type === 'text' && Boolean(section.content))

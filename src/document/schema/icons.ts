@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /** Иконки для ссылок и карточек. SVG к каждой — в src/themes/shared/Icons.tsx (проверяется типом). */
-export const ICONS = {
+const ICONS = {
   github: 'GitHub',
   mail: 'почта',
   telegram: 'Telegram',
@@ -24,7 +24,7 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS
 
-export const ICON_NAMES = Object.keys(ICONS) as IconName[]
+const ICON_NAMES = Object.keys(ICONS) as IconName[]
 
 export const iconSchema = z.enum(ICON_NAMES).meta({
   description: `Иконка: ${ICON_NAMES.map((name) => `${name} — ${ICONS[name]}`).join(', ')}`,
