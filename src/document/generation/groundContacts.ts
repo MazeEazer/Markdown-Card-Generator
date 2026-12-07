@@ -120,8 +120,11 @@ export function groundContacts(document: DocumentJson, description: string, fixe
   }
 
   function hasCity(value: string): boolean {
-    const aliases = CITY_ALIASES[letters(value).trim()]
+    const name = letters(value).trim()
+    const aliases = CITY_ALIASES[name]
     if (aliases?.some((alias) => mentionsWord(normalized, alias))) return true
+    const known = CITY_FORMS.find(({ city }) => letters(city) === name)
+    if (known && hasShortCityForm(normalized, name)) return true
     const words = wordsOf(value).flatMap((word) => word.split('-')).filter((word) => word.length >= 3 && word !== 'на')
     return words.length > 0 && words.every(hasStem)
   }
@@ -266,6 +269,12 @@ function cityForms(name: string): string[] {
 
 const CITY_FORMS = CITIES.map((city) => ({ city, forms: cityForms(letters(city)) }))
 
+function hasShortCityForm(text: string, name: string): boolean {
+  if (!/^[а-я]{2}а$/u.test(name)) return false
+  const base = name.slice(0, -1)
+  return new RegExp(`(?<!\\p{L})(?:в\\s+${base}[еу]|из\\s+${base}ы|по\\s+${base}е)(?!\\p{L})`, 'u').test(text)
+}
+
 /** Возвращаем город, только если описание указывает на один. */
 export function findCity(description: string): string | null {
   const found = findCities(description)
@@ -275,11 +284,11 @@ export function findCity(description: string): string | null {
 export function findCities(description: string): string[] {
   const words = new Set(wordsOf(description).flatMap((word) => [word, ...word.split('-')]))
   const found = new Set<string>()
+  const text = letters(description)
   for (const { city, forms } of CITY_FORMS) {
-    if (forms.some((form) => words.has(form))) found.add(city)
+    if (forms.some((form) => words.has(form)) || hasShortCityForm(text, forms[0])) found.add(city)
   }
 
-  const text = letters(description)
   for (const [name, aliases] of Object.entries(CITY_ALIASES)) {
     const named = aliases.some((alias) => {
       if (AMBIGUOUS_ALIASES.has(alias)) return false

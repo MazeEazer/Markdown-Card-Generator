@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cleanDocument } from '../src/document/generation/cleanDocument.ts'
-import { groundReviews } from '../src/document/generation/groundFacts.ts'
+import { groundNumbers, groundReviews } from '../src/document/generation/groundFacts.ts'
 import type { DocumentJson } from '../src/document/schema/document.ts'
 
 test('город из частного адреса удаляется из публичных полей и не заполняется снова', () => {
@@ -60,6 +60,43 @@ test('публичная почта с названием города не де
   const doc: DocumentJson = { name: 'Студия', city: 'Казань', sections: [] }
   cleanDocument(doc, 'Публичная почта kazan@example.org. Домашний адрес: Казань, ул. Садовая, 12.', [])
   assert.equal(doc.city, undefined)
+})
+
+test('короткая падежная форма города требует контекста и проходит фильтр приватности', () => {
+  for (const [description, expected] of [
+    ['Работаем в Уфе.', 'Уфа'],
+    ['Работаем по Уфе.', 'Уфа'],
+    ['Проект называется «Уфе». Студия работает онлайн.', undefined],
+    ['Домашний адрес в Уфе, ул. Садовая, 12. Адрес не публиковать.', undefined],
+  ] as const) {
+    for (const city of [undefined, 'Уфа']) {
+      const doc: DocumentJson = { name: 'Студия', city, sections: [] }
+      cleanDocument(doc, description, [])
+      assert.equal(doc.city, expected, description)
+    }
+  }
+})
+
+test('единица расчёта переносится только при явной привязке к услуге и сумме', () => {
+  for (const [description, duration, moved] of [
+    ['Настройка — 1 200 ₽ за устройство, выезд отдельно.', 'За устройство', true],
+    ['Настройка стоит от 1200 руб. за устройство.', 'За устройство', true],
+    ['Настройка стоит от 1200 руб. за устройство целиком.', 'За устройство', false],
+    ['Настройка стоит от 11200 ₽ за устройство. Есть тариф от 1200 ₽.', 'За устройство', false],
+    ['Доставка стоит от 1200 ₽ за устройство, настройка отдельно.', 'За устройство', false],
+    ['Полная настройка стоит от 1200 ₽ за устройство.', 'За устройство', false],
+    ['Настройка не стоит от 1200 ₽ за устройство.', 'За устройство', false],
+    ['Настройка стоит от 1200 ₽. Выполняем за 30 минут.', 'За 30 минут', false],
+  ] as const) {
+    const item = { title: 'Настройка', price: description.includes('1 200') ? '1200' : 'от 1200',
+      duration, description: 'Гарантия по договору.' }
+    const doc: DocumentJson = { name: 'Сервис', sections: [{ type: 'services', title: 'Услуги', items: [item] }] }
+    const fixed: string[] = []
+    groundNumbers(doc, description, fixed)
+    assert.equal(item.duration, moved ? undefined : duration, description)
+    assert.equal(item.description, moved ? 'за устройство. Гарантия по договору.' : 'Гарантия по договору.')
+    assert.equal(fixed.includes('service-price-unit'), moved)
+  }
 })
 
 test('дата отзыва допускает падеж месяца, но сохраняет число, год и связь с цитатой', () => {

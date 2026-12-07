@@ -46,6 +46,20 @@ function priceGrounded(facts: Facts, value: string): boolean {
   return numbers.every((n) => facts.numbers.has(n))
 }
 
+// Переносим единицу только для явно указанного тарифа той же услуги.
+function groundedRate(source: string, title: string, price: string, duration: string): string | undefined {
+  const unit = letters(duration.trim()).replace(/\s+/gu, ' ')
+  const name = letters(title.trim()).replace(/\s+/gu, ' ')
+  if (!name || !/^за [\p{L}\d][\p{L}\d -]*$/u.test(unit) || !/^(?:от )?\d+$/u.test(price)) return
+  const amount = price.replace(/\B(?=(?:\d{3})+$)/g, '\\s?')
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const tariff = new RegExp(`^\\s*${escape(name)}(?:\\s+[–—:-]\\s*|:\\s*|\\s+(?:стоит\\s+)?)` +
+    `${amount}\\s*(?:₽|руб(?:лей|ля|ль)?\\.?)\\s+${escape(unit)}(?=\\s*(?:[.]|$))`, 'u')
+  for (const clause of letters(source).replace(/[^\S\n]+/gu, ' ').split(/[,;!?\n]|(?<=\.)\s+(?!за\s)/u)) {
+    if (tariff.test(clause) && !/(?<!\p{L})(?:не|вместо)(?!\p{L})/u.test(clause)) return unit
+  }
+}
+
 /** Длительность: число есть в описании как есть или в другой единице; «час» = 60 мин. */
 function durationGrounded(facts: Facts, value: string): boolean {
   const lower = value.toLowerCase()
@@ -153,7 +167,14 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
             fixed.push('price-not-number')
           }
         }
-        if (item.duration && !durationGrounded(facts, item.duration)) {
+        const rate = item.price && item.duration && groundedRate(description, item.title, item.price, item.duration)
+        if (rate) {
+          if (!item.description || !letters(item.description).includes(rate)) {
+            item.description = item.description ? `${rate}. ${item.description}` : rate
+          }
+          delete item.duration
+          fixed.push('service-price-unit')
+        } else if (item.duration && !durationGrounded(facts, item.duration)) {
           delete item.duration
           fixed.push(UNGROUNDED_NUMBER)
         }
