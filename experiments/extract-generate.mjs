@@ -12,9 +12,13 @@ export const EXTRACT_PROMPT = `Извлеки все существенные ф
 const MODEL = 'GigaChat-3-Ultra'
 const visibility = new Set(['public', 'private', 'unclear'])
 
-function readFacts(text) {
+export function readModelJson(text) {
   const clean = text.trim()
-  const data = JSON.parse(clean.match(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i)?.[1] ?? clean)
+  return JSON.parse(clean.match(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i)?.[1] ?? clean)
+}
+
+function readFacts(text) {
+  const data = readModelJson(text)
   if (!Array.isArray(data) || data.some((item) => !item ||
     typeof item.subject !== 'string' || !item.subject.trim() ||
     typeof item.statement !== 'string' || !item.statement.trim() ||
@@ -48,12 +52,17 @@ export async function runExtractGenerate(scenario, ask, onExtract = () => {}) {
   }
   const extracted = { system: EXTRACT_PROMPT, request, reply: extraction, facts, error: extractError }
   await onExtract(extracted)
+  const generation = await generateRecordedContext(description, ask, (original) => generationInput(original, facts))
+  return { id: scenario.id, extraction: extracted, generation }
+}
+
+export async function generateRecordedContext(description, ask, appendContext) {
   let generationRequest
   const generated = await generateSite({
     // Проверки фактов получают оригинальное описание, а не конспект модели.
     description, model: MODEL, deadlineMs: 55_000, minAttemptMs: 55_001,
     askGigaChat: async (_, system, original, timeout) => {
-      generationRequest = generationInput(original, facts)
+      generationRequest = appendContext(original)
       return await ask('generate', system, generationRequest, timeout)
     },
   })
@@ -64,7 +73,7 @@ export async function runExtractGenerate(scenario, ask, onExtract = () => {}) {
       valid = !validateDocument(parseDsl(dsl).document).some(({ severity }) => severity === 'error')
     } catch { /* Сырой ответ и штатная диагностика сохраняются ниже. */ }
   }
-  return { id: scenario.id, extraction: extracted, generation: { ...generated, request: generationRequest, valid, dsl } }
+  return { ...generated, request: generationRequest, valid, dsl }
 }
 
 async function main() {
@@ -87,6 +96,20 @@ async function main() {
     console.log('Подготовлены шесть сценариев. POST: 0.')
     return
   }
+  const live = await createLiveExperiment(out, write, 12)
+  await write('criteria.json', scenarios)
+  for (const scenario of scenarios) {
+    const result = await runExtractGenerate(scenario, (stage, system, request, timeout) => {
+      return live.ask(scenario.id + '-' + stage, system, request, timeout)
+    }, (extracted) => write(scenario.id + '-extract.json', extracted))
+    await write(scenario.id + '.json', result)
+    if (result.generation.dsl) await writeFile(join(out, scenario.id + '.md'), result.generation.dsl, { mode: 0o600 })
+    await write('budget.json', live.usage())
+    console.log(scenario.id, result.extraction.facts.length, result.generation.outcome)
+  }
+}
+
+export async function createLiveExperiment(out, write, limit) {
   if (!globalThis.Deno) throw new Error('Для --live нужен Deno и заранее согласованный запуск.')
   const { limitLiveFetch, preflightLive } = await import('./live-guard.mjs')
   const { askGigaChat } = await import('../supabase/functions/_shared/gigachat.ts')
@@ -96,12 +119,11 @@ async function main() {
     Deno.env.set('GIGACHAT_CA_CERT_B64', btoa(String.fromCharCode(...ca)))
   }
   await mkdir(out, { mode: 0o700 })
-  await write('criteria.json', scenarios)
   const native = globalThis.fetch
   let label = ''
   let oauth = 0
   const sent = new Set()
-  const network = limitLiveFetch({ directory: join(out, 'reservations'), limit: 12, fetchProvider: async (input, init) => {
+  const network = limitLiveFetch({ directory: join(out, 'reservations'), limit, fetchProvider: async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input)
     if (url.pathname === '/api/v2/oauth') { oauth++; return native(input, init) }
     const key = label
@@ -124,15 +146,12 @@ async function main() {
     if (url.pathname === '/v1/chat/completions' && sent.has(label)) throw Error('Повтор этапа отключён')
     return network(input, init)
   }
-  for (const scenario of scenarios) {
-    const result = await runExtractGenerate(scenario, (stage, system, request, timeout) => {
-      label = scenario.id + '-' + stage
+  return {
+    ask(key, system, request, timeout) {
+      label = key
       return askGigaChat(MODEL, system, request, timeout)
-    }, (extracted) => write(scenario.id + '-extract.json', extracted))
-    await write(scenario.id + '.json', result)
-    if (result.generation.dsl) await writeFile(join(out, scenario.id + '.md'), result.generation.dsl, { mode: 0o600 })
-    await write('budget.json', { post: sent.size, oauth })
-    console.log(scenario.id, result.extraction.facts.length, result.generation.outcome)
+    },
+    usage: () => ({ post: sent.size, oauth }),
   }
 }
 
