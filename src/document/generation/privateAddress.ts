@@ -7,6 +7,7 @@ const LANDMARK = /(?<!\p{L})(?:метро|тц|трц|бц)\s+[«"]?([\p{L}-]{3,
 const BARE_STREET = /([\p{L}-]{3,})(?:\s*,\s*|\s+)(?:(?:дом|д\.)\s*)?\d/u
 
 const PUBLIC_LABEL = /(?<!\p{L})публичн\p{L}*\s+(?:адрес|город)|(?:адрес|город)\p{L}*(?:\s+работы)?\s+для сайта/iu
+const PUBLIC_CITY_INSTRUCTION = /,\s*город\s+(?:укажи(?:те)?|указать)\s+на сайте\s*$/iu
 const PUBLIC_PLACE = /город(?: работы| обслуживания)?\s*:|(?:работа|принима|находим|мастерская|студия|офис|барбершоп|салон|магазин|кафе)[^.!?;]*?\sв\s/iu
 const CLAUSE_BOUNDARY = /[!?;\n]+|\.(?=\s|$)(?<!(?<!\p{L})(?:ул|г|д|кв|пер|просп)\.)/iu
 const ADDRESS_CITY = /(?:^|[:—–])\s*(?:г\.?\s+)?([\p{Lu}][\p{L}-]*(?:[ -][\p{Lu}][\p{L}-]*)*)\s*,/u
@@ -19,7 +20,9 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
     !(streetNames(clause).length && !PUBLIC_LABEL.test(clause) &&
       (PRIVATE.test(clauses[index - 1] ?? '') || PRIVATE.test(clauses[index + 1] ?? ''))))
   const publicPlaces = publicClauses.filter((clause) =>
-    (PUBLIC_LABEL.test(clause) || PUBLIC_PLACE.test(clause)) && (!streetNames(clause).length || PUBLIC_LABEL.test(clause)))
+    (PUBLIC_LABEL.test(clause) || PUBLIC_PLACE.test(clause) ||
+      (PUBLIC_CITY_INSTRUCTION.test(clause) && findCities(clause).length === 1)) &&
+    (!streetNames(clause).length || PUBLIC_LABEL.test(clause)))
     .map((clause) => clause.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+/gi, ''))
   const publicCities = new Set(publicPlaces.flatMap(findCities))
   const hiddenCities = new Set(findCities(description).filter((city) => !publicCities.has(city)))

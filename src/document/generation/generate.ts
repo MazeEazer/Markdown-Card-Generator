@@ -224,6 +224,10 @@ export async function generateSite({
     const { diagnostics, value } = attempt.document
     if (diagnostics.some(({ severity }) => severity === 'error')) {
       considerRecovery(decoded.raw)
+      if (format === 'dsl' && attemptNumber < MAX_ATTEMPTS) {
+        userMessage = buildRepairRequest(description, reply.text, diagnostics.filter(({ severity }) => severity === 'error'), format)
+        continue
+      }
       return fallback('invalid-document')
     }
     return finish('valid', value)

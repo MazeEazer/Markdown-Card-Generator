@@ -197,3 +197,41 @@ test('проверка даты не заимствует сведения из 
   assert(section.type === 'reviews')
   assert.deepEqual(section.items.map(({ date }) => date), [undefined, undefined])
 })
+
+test('прямое указание опубликовать город в независимой фразе не раскрывает частный адрес', () => {
+  const hidden = ' Домашний адрес для переписки в Пензе, ул. Садовая, 12. Адрес и Пензу не публиковать.'
+  for (const [description, city] of [
+    ['Школа работает из Перми, город укажите на сайте.', 'Пермь'],
+    ['Школа работает из Перми, город не указывайте на сайте.', undefined],
+    ['Школа работает из Перми и Самары, город укажите на сайте.', undefined],
+  ] as const) {
+    for (const stated of [undefined, 'Пермь']) {
+      const doc: DocumentJson = { name: 'Школа', city: stated, address: 'ул. Садовая, 12',
+        sections: [{ type: 'map', title: 'Карта' }] }
+      cleanDocument(doc, description + hidden, [])
+      assert.equal(doc.city, city)
+      assert.doesNotMatch(JSON.stringify(doc), /Пенз|Садов|Карта/)
+    }
+  }
+})
+
+test('валидный DSL с ошибкой ширины получает один полный повтор', async () => {
+  const source = ':::header\nname: "Каталог"\n:::'
+  const broken = source + '\n\n:::table\ntitle: "Цены"\nheaders: ["Товар"]\nrows: [["Товар", "Лишняя ячейка"]]\n:::'
+  assert.equal(parseDsl(broken).document.sections.length, 1)
+  let calls = 0
+  const result = await generateSite({
+    description: 'Каталог сувениров, показаны модели без цен.',
+    model: 'GigaChat-3-Ultra', deadlineMs: 10000,
+    askGigaChat: async (_, __, request) => {
+      if (++calls === 2) {
+        assert.match(request, /Раздел №1:.*количество ячеек/)
+        assert.doesNotMatch(request, /Добавьте телефон/)
+      }
+      return { text: calls === 1 ? broken : source + '\n\n:::table[Товары]\n| Товар |\n| --- |\n| Модель |\n:::' }
+    },
+  })
+  assert.equal(result.outcome, 'valid')
+  assert.equal(calls, 2)
+  assert(result.attempts[1].document?.diagnostics.some(({ code }) => code === 'no-contacts'))
+})

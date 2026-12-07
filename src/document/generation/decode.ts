@@ -328,7 +328,8 @@ export function buildRepairRequest(description: string, source: string, diagnost
   return [
     `Описание бизнеса:\n${description}`,
     `Твой ответ:\n${source}`,
-    `Исправь ошибки ${format === 'dsl' ? 'Markdown DSL' : 'JSON'}:\n${diagnostics.slice(0, 15).map(({ message }) => `- ${message}`).join('\n')}`,
+    `Исправь ошибки ${format === 'dsl' ? 'Markdown DSL' : 'JSON'}:\n${diagnostics.slice(0, 15).map(({ message, section }) =>
+      `- ${format === 'dsl' && section !== undefined ? `Раздел №${section + 1}: ` : ''}${message}`).join('\n')}`,
     `Верни только ${format === 'dsl' ? 'документ Markdown DSL' : 'JSON-объект по схеме'} целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. Удали элементы links с пустым URL целиком; не придумывай URL для заполнения схемы.`,
     'Удали элементы amenities с неизвестными ключами. Подтверждённые публичные сведения без подходящего ключа сохрани в текстовом разделе.',
     ...(format === 'dsl' ? ['Закрой все директивы. У YAML-блоков заголовок записывается полем title внутри тела, без квадратных скобок в открывающей строке.'] : []),
