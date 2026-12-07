@@ -1,3 +1,4 @@
+import { planBlockRepair, readReplacements, replaceBlocks, type RepairStrategy } from './blockRepair.ts'
 import { cleanDocument } from './cleanDocument.ts'
 import { buildRepairRequest, decodeModelDsl, decodeModelJson, DRAFT_NAME, recoverDocument } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
@@ -54,6 +55,7 @@ export class ModelNotReachedError extends Error {
 
 interface Attempt {
   request: string
+  repair?: { strategy: RepairStrategy; blocks: number[]; system: string }
   latencyMs: number
   reachedModel: boolean
   error?: string
@@ -77,6 +79,7 @@ export interface GenerationResult {
 export interface GenerateOptions {
   /** JSON используется для воспроизведения архивных ответов. */
   format?: 'json' | 'dsl'
+  repairStrategy?: RepairStrategy
   description: string
   business?: BusinessName
   model: GenerationModel
@@ -129,6 +132,7 @@ if (emptyDraft.diagnostics.some(({ severity }) => severity === 'error')) throw n
 
 export async function generateSite({
   format = 'dsl',
+  repairStrategy = 'full',
   description,
   business,
   model,
@@ -178,27 +182,74 @@ export async function generateSite({
     }
   }
 
-  for (let attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
+  async function requestModel(system: string, request: string, repair?: Attempt['repair']) {
     const started = now()
     const remaining = deadline - started
-    if (remaining <= 0 || (attemptNumber > 1 && remaining < minAttemptMs)) return fallback('deadline')
-
-    const timeoutMs = Math.min(requestTimeoutMs, remaining)
-    let reply: ModelReply
+    if (remaining <= 0 || (attempts.length && remaining < minAttemptMs)) return { failure: 'deadline' as const }
     try {
-      reply = await askGigaChat(model, systemPrompt, userMessage, timeoutMs)
+      const reply = await askGigaChat(model, system, request, Math.min(requestTimeoutMs, remaining))
+      const attempt: Attempt = { request, repair, reachedModel: true, latencyMs: now() - started, reply }
+      attempts.push(attempt)
+      return { attempt, reply }
     } catch (error) {
       const notReached = error instanceof ModelNotReachedError
-      attempts.push({
-        request: userMessage, reachedModel: !notReached, latencyMs: now() - started,
-        error: error instanceof Error ? error.message : String(error),
-      })
-      if (notReached && error.reason === 'busy') return best ? fallback('busy') : finish('busy')
-      return fallback(now() >= deadline ? 'deadline' : 'model-error')
+      attempts.push({ request, repair, reachedModel: !notReached, latencyMs: now() - started,
+        error: error instanceof Error ? error.message : String(error) })
+      const failure: FailureReason = notReached && error.reason === 'busy' ? 'busy' : now() >= deadline ? 'deadline' : 'model-error'
+      return { failure }
     }
+  }
 
-    const attempt: Attempt = { request: userMessage, reachedModel: true, latencyMs: now() - started, reply }
-    attempts.push(attempt)
+  async function repairByBlock(source: string) {
+    if (format !== 'dsl' || attempts.length !== 1) return
+    const plan = planBlockRepair(source, description, repairStrategy)
+    if (!plan) return
+    const changes: { start: number; end: number; raw: string }[] = []
+    const codes = [...plan.localCodes]
+    let last: Attempt | undefined
+    const preserveProgress = () => {
+      if (changes.length) considerRecovery(decode(replaceBlocks(plan.source, changes), description).raw)
+    }
+    for (const group of plan.groups) {
+      const result = await requestModel(group.system, group.request, {
+        strategy: repairStrategy, blocks: group.targets.map(({ index }) => index + 1), system: group.system,
+      })
+      if (!result.reply) {
+        preserveProgress()
+        return fallback(result.failure)
+      }
+      last = result.attempt
+      if (result.reply.finishReason === 'blacklist') return finish('blacklist')
+      const replacements = result.reply.finishReason === 'length' ? undefined : readReplacements(result.reply.text, group.targets)
+      if (!replacements) {
+        last.decodeDiagnostics = [{ severity: 'error', code: 'repair-blocks', message: 'Нарушены границы, число или типы исправляемых блоков.' }]
+        preserveProgress()
+        return fallback(result.reply.finishReason === 'length' ? 'length' : invalidAnswer)
+      }
+      changes.push(...replacements.changes)
+      codes.push(...replacements.codes)
+    }
+    const combined = decode(replaceBlocks(plan.source, changes), description)
+    if (combined.diagnostics.length) last!.decodeDiagnostics = combined.diagnostics
+    if (!combined.ok) {
+      if (combined.unsupportedCurrency) return fallback('unsupported-currency')
+      considerRecovery(combined.raw)
+      return fallback(invalidAnswer)
+    }
+    if (business) combined.document.business = business
+    const prepared = prepareDocument(combined.document, description, [...new Set(codes), ...combined.fixedCodes])
+    last!.document = prepared
+    if (prepared.diagnostics.some(({ severity }) => severity === 'error')) {
+      considerRecovery(combined.raw)
+      return fallback('invalid-document')
+    }
+    return finish('valid', prepared.value)
+  }
+
+  for (let attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
+    const result = await requestModel(systemPrompt, userMessage)
+    if (!result.reply) return result.failure === 'busy' && !best ? finish('busy') : fallback(result.failure)
+    const { reply, attempt } = result
     if (reply.finishReason === 'blacklist') return finish('blacklist')
 
     const decoded = decode(reply.text, description, reply.finishReason)
@@ -209,6 +260,10 @@ export async function generateSite({
       if (attemptNumber === MAX_ATTEMPTS) {
         const reason = reply.finishReason === 'length' ? 'length' : invalidAnswer
         return fallback(reason)
+      }
+      if (reply.finishReason !== 'length') {
+        const repaired = await repairByBlock(decoded.source)
+        if (repaired) return repaired
       }
       userMessage = buildRepairRequest(description, decoded.source, decoded.diagnostics, format)
       continue
@@ -224,6 +279,12 @@ export async function generateSite({
     const { diagnostics, value } = attempt.document
     if (diagnostics.some(({ severity }) => severity === 'error')) {
       considerRecovery(decoded.raw)
+      const repaired = await repairByBlock(reply.text.trim())
+      if (repaired) return repaired
+      if (attemptNumber === 1 && format === 'dsl' && repairStrategy !== 'full') {
+        userMessage = buildRepairRequest(description, reply.text, diagnostics, format)
+        continue
+      }
       return fallback('invalid-document')
     }
     return finish('valid', value)

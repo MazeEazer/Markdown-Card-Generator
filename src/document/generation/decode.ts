@@ -4,7 +4,7 @@ import { markdown, readDsl } from '../dsl.ts'
 import { parseHoursLine } from '../domain/hours.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
 import { isValidPrice, normalizePrice } from '../domain/price.ts'
-import { namesForeignCurrency, UNGROUNDED_CURRENCY } from './groundContacts.ts'
+import { letters, namesForeignCurrency, UNGROUNDED_CURRENCY } from './groundContacts.ts'
 import { cleanPlaceholderValue } from './cleanDocument.ts'
 import { BLOCKS } from '../schema/blocks.ts'
 import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
@@ -114,7 +114,7 @@ export function decodeModelDsl(output: string, description: string, finishReason
   return { ...checked, diagnostics: [...diagnostics, ...checked.diagnostics], fixedCodes: [...repaired.codes, ...checked.fixedCodes] }
 }
 
-function repairModelDsl(source: string) {
+export function repairModelDsl(source: string) {
   const nodes = markdown.parse(source).children
   const last = nodes.at(-1)
   const codes: string[] = []
@@ -181,18 +181,38 @@ function decodeFields(json: unknown, source: string, description: string, format
       fixedCodes.push('dsl-accent-color')
     }
   }
+  const publicAmenities = new Set<string>()
+  const publicStatements = format === 'dsl' ? [...description.matchAll(
+    /(?:^|(?<=[.!?;\n]))\s*(Для (?:посетителей|клиентов|гостей) есть ([\p{L}]+(?:[ -][\p{L}]+){0,5}))(?=[.!?;\n]|$)/giu,
+  )] : []
   const sections = Array.isArray(root.sections) ? root.sections.flatMap((candidate) => {
     const section = object(candidate)
     if (section.type !== 'amenities' || !Array.isArray(section.items)) return [candidate]
     const items = section.items.filter((item) => {
-      const { key } = object(item)
+      const { key, text } = object(item)
       if (typeof key !== 'string' || BLOCKS.amenities.item.shape.key.safeParse(key).success) return true
       fixedCodes.push('unknown-amenity-key')
+      if (typeof text === 'string') {
+        const statement = publicStatements.find(([, , amenity]) => letters(amenity) === letters(text.trim()))
+        if (statement && !/(?<!\p{L})(?:личн|частн|домашн|секрет|парол|телефон|адрес|почт|код)/iu.test(statement[2])) {
+          publicAmenities.add(statement[1])
+        }
+      }
       return false
     })
     if (items.length === section.items.length) return [candidate]
     return items.length ? [{ ...section, items }] : []
   }) : undefined
+  if (publicAmenities.size && sections) {
+    const content = [...publicAmenities].filter((statement) => !sections.some((candidate) => {
+      const section = object(candidate)
+      return section.type === 'text' && typeof section.content === 'string' && letters(section.content).includes(letters(statement))
+    })).join('\n\n')
+    if (content) {
+      sections.push({ type: 'text', title: 'Для посетителей', content })
+      fixedCodes.push('public-amenity-text')
+    }
+  }
   const repaired = fixedCodes.includes('unknown-amenity-key') || accent !== root.accent
   const parsed = documentSchema.safeParse(repaired ? { ...root, sections, accent } : raw)
   const original = repaired ? documentSchema.safeParse(raw) : parsed

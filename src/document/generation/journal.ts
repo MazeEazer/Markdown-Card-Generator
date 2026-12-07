@@ -90,7 +90,9 @@ export function logRows(result: GenerationResult, context: LogContext) {
     const number = index + 1
     const recovered = number === result.recovery?.attempt ? result.recovery.document : undefined
     const document = recovered ?? attempt.document
-    const shared = { ...common, attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
+    const shared = { ...common, attempt: number, request: attempt.request, reached_model: attempt.reachedModel,
+      params: attempt.repair ? { ...common.params, repair: attempt.repair } : common.params,
+    }
     const last = number === finalAttempt
     rows.push({
       ...shared,
