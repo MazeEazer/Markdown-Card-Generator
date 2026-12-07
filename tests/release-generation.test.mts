@@ -44,6 +44,18 @@ test('независимо указанный публичный город со
   assert.doesNotMatch(JSON.stringify(doc), /Домашний адрес/)
 })
 
+test('публичный адрес сам по себе не считается личным', () => {
+  const doc: DocumentJson = {
+    name: 'Студия', address: 'ул. Садовая, 12', sections: [{ type: 'map', title: 'Карта' }],
+  }
+  const fixed: string[] = []
+  cleanDocument(doc, 'Студия в Казани. Публичный адрес: ул. Садовая, 12.', fixed)
+  assert.equal(doc.city, 'Казань')
+  assert.equal(doc.address, 'ул. Садовая, 12')
+  assert(doc.sections.some(({ type }) => type === 'map'))
+  assert(!fixed.includes('private-address-hidden'))
+})
+
 test('публичная почта с названием города не делает частный город публичным', () => {
   const doc: DocumentJson = { name: 'Студия', city: 'Казань', sections: [] }
   cleanDocument(doc, 'Публичная почта kazan@example.org. Домашний адрес: Казань, ул. Садовая, 12.', [])
