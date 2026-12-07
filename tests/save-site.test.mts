@@ -3,15 +3,18 @@ import { test } from 'node:test'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { createServer } from 'vite'
+import { serializeDsl } from '../src/document/dsl.ts'
 import type { useSites } from '../src/hooks/useSites.ts'
 
-test('создание и сохранение берут название сайта из JSON', async (t) => {
+test('создание и сохранение берут название сайта из DSL', async (t) => {
   const document = { name: 'Новое название', sections: [] }
+  const source = serializeDsl(document)
   const fetch = t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
     const url = new URL(input)
     const body = JSON.parse(String(init.body))
     assert.equal(url.pathname, '/rest/v1/sites')
-    assert.deepEqual(body.document, document)
+    assert.equal(body.dsl, source)
+    assert(!('document' in body))
     assert.equal(body.name, 'Новое название')
     if (init.method === 'POST') {
       assert.equal(body.user_id, 'test-user')
@@ -41,11 +44,12 @@ test('создание и сохранение берут название са�
     renderToString(createElement(CaptureSave))
     assert(state)
     assert((await state.createSite('Повреждённая разметка')).error)
+    assert((await state.saveSite('test-site', source + '\n:::map', 'auto')).error)
     assert.equal(fetch.mock.callCount(), 0)
     const created = await state.createSite(document)
     assert.equal(created.error, null)
     assert.equal(created.data?.name, 'Новое название')
-    assert.deepEqual(await state.saveSite('test-site', document, 'auto'), { error: null })
+    assert.deepEqual(await state.saveSite('test-site', source, 'auto'), { error: null })
     assert.equal(fetch.mock.callCount(), 2)
   } finally {
     await vite.close()

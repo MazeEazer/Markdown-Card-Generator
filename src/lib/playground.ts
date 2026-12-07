@@ -1,6 +1,7 @@
 // Песочница генерации (/playground): доступ, черновик описания и разбор журнала запуска.
 // Без React и Supabase — чтобы проверялось тестами. Запрос к generation_logs делает компонент.
-import { dropEmptyJsonFields, extractDocument } from '../document/generation/decode'
+import { parseDsl, serializeDsl } from '../document/dsl'
+import { dropEmptyFields, extractDocument } from '../document/generation/decode'
 import { documentSchema } from '../document/schema/document'
 import { documentToMarkdown } from './documentMarkdown'
 
@@ -99,6 +100,7 @@ const CODE_LABELS: Record<string, string> = {
   'title-is-city': 'title состоял только из города — убран',
   'map-added': 'добавлена карта «Как добраться» (адрес в шапке есть, карты не было)',
   'contacts-block-empty': 'блок контактов без контактов убран',
+  'empty-dsl-field': 'пустое поле DSL убрано',
   'json-null-field': 'поле JSON со значением null или "" убрано',
   'phone-format': 'телефон приведён к виду +7 999 123-45-67',
   'primary-unknown': 'главный контакт указывал на несуществующий — убран',
@@ -112,11 +114,18 @@ function countFixedCodes(codes: readonly string[]): FixedCode[] {
   return [...counts].map(([code, count]) => ({ code, count, label: CODE_LABELS[code] ?? code }))
 }
 
-/** Ответ модели в виде разметки до обработки: JSON проверяется по схеме. При ошибке возвращается null. */
-function markdownBeforeFixes(output: string): string | null {
+/** Ответ модели до очистки. Архивные запуски могут содержать JSON. */
+function markdownBeforeFixes(output: string, version: string | null): string | null {
+  if (version?.startsWith('mdcard-markdown-dsl-')) {
+    try {
+      return serializeDsl(parseDsl(output).document)
+    } catch {
+      return null
+    }
+  }
   const document = extractDocument(output)
   try {
-    const parsed = documentSchema.safeParse(dropEmptyJsonFields(JSON.parse(document)).value)
+    const parsed = documentSchema.safeParse(dropEmptyFields(JSON.parse(document)).value)
     return parsed.success ? documentToMarkdown(parsed.data) : null
   } catch {
     return null
@@ -151,7 +160,7 @@ export function summarizeRun(rows: readonly RunLogRow[], finalMarkdown: string |
   if (!final) return null
   const modelRow = rows.find((row) => row.stage === 'model' && row.attempt === final.attempt)
   const autofix = final.stage === 'autofix' ? final : undefined
-  const before = modelRow?.output ? markdownBeforeFixes(modelRow.output) : null
+  const before = modelRow?.output ? markdownBeforeFixes(modelRow.output, final.pipeline_version) : null
   return {
     promptVersion: final.prompt_version,
     pipelineVersion: final.pipeline_version,

@@ -1,3 +1,4 @@
+import { parseDsl } from '../src/document/dsl.ts'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
@@ -147,11 +148,20 @@ export function liveTransport(config) {
 function decodeHttp(response, body) {
   if (response.ok && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(body?.runId ?? '') &&
       typeof body.outcome === 'string' && (body.document === null || (body.document && typeof body.document === 'object') ||
-        body.markdown === null || typeof body.markdown === 'string') &&
+        body.markdown === null || typeof body.markdown === 'string' || body.dsl === null || typeof body.dsl === 'string') &&
       Number.isInteger(body.attempts) && body.attempts >= 0 && body.attempts <= 2) {
+    let document = body.document ?? null
+    if (typeof body.dsl === 'string') {
+      try {
+        document = parseDsl(body.dsl).document
+      } catch {
+        return { state: 'uncertain', outcome: 'invalid-http-response', message: 'Сервер вернул некорректный DSL' }
+      }
+    }
     return {
-      state: 'complete', runId: body.runId, outcome: body.outcome, markdown: body.markdown ?? null, document: body.document ?? null,
-      ...(Object.hasOwn(body, 'document') ? { documentFormat: 'json' } : {}),
+      state: 'complete', runId: body.runId, outcome: body.outcome, markdown: body.dsl ?? body.markdown ?? null, document,
+      ...(Object.hasOwn(body, 'dsl') ? { documentFormat: 'dsl' } :
+        Object.hasOwn(body, 'document') ? { documentFormat: 'json' } : {}),
       ...(typeof body.failureReason === 'string' ? { failureReason: body.failureReason } : {}),
       attempts: body.attempts, message: typeof body.message === 'string' ? body.message : null,
     }

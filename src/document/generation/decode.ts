@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import { readDsl } from '../dsl.ts'
 import { parseHoursLine } from '../domain/hours.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
 import { isValidPrice, normalizePrice } from '../domain/price.ts'
@@ -21,7 +22,7 @@ export function extractDocument(output: string): string {
   return start >= 0 && end > start ? text.slice(start, end + 1) : text
 }
 
-function jsonIssue(code: 'json-syntax' | 'json-schema' | 'unsupported-currency', message: string): Diagnostic {
+function responseIssue(code: string, message: string): Diagnostic {
   return { severity: 'error', code, message }
 }
 
@@ -38,10 +39,10 @@ const JSON_NULL_FIELD = 'json-null-field'
 const linkWithoutUrl = linkSchema.omit({ url: true })
 
 /**
- * Убирает из JSON поля со значением null и пустой строкой: так модель пишет «нет данных» («phone": null),
+ * Убирает поля ответа со значением null и пустой строкой: так модель пишет «нет данных» («phone": null),
  * а это не ошибка и не выдумка. Обязательное поле после удаления схема всё равно потребует.
  */
-export function dropEmptyJsonFields(value: unknown): { value: unknown; removed: number } {
+export function dropEmptyFields(value: unknown): { value: unknown; removed: number } {
   let removed = 0
   function walk(node: unknown): unknown {
     if (Array.isArray(node)) return node.map(walk)
@@ -67,7 +68,7 @@ type Decoded =
 export function decodeModelJson(output: string, description: string): Decoded {
   const source = extractDocument(output)
   if (namesForeignCurrency(description)) {
-    return { ok: false, source, unsupportedCurrency: true, diagnostics: [jsonIssue('unsupported-currency', 'MD Card поддерживает только цены в рублях')] }
+    return { ok: false, source, unsupportedCurrency: true, diagnostics: [responseIssue('unsupported-currency', 'MD Card поддерживает только цены в рублях')] }
   }
 
   let json: unknown
@@ -75,16 +76,31 @@ export function decodeModelJson(output: string, description: string): Decoded {
     json = JSON.parse(source)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    return { ok: false, source, diagnostics: [jsonIssue('json-syntax', `Ответ — не JSON: ${message}`)] }
+    return { ok: false, source, diagnostics: [responseIssue('json-syntax', `Ответ — не JSON: ${message}`)] }
   }
-  const cleaned = dropEmptyJsonFields(json)
-  const fixedCodes = Array.from({ length: cleaned.removed }, () => JSON_NULL_FIELD)
+  return decodeFields(json, source, description, 'json', [])
+}
+
+export function decodeModelDsl(output: string, description: string): Decoded {
+  const text = output.trim()
+  // Некоторые ответы модели оборачивают весь сайт в Markdown-ограду.
+  const source = text.match(/^(`{3,}|~{3,})(?:markdown|md)?[ \t]*\r?\n([\s\S]*?)\r?\n\1$/i)?.[2] ?? text
+  if (namesForeignCurrency(description)) {
+    return { ok: false, source, unsupportedCurrency: true, diagnostics: [responseIssue('unsupported-currency', 'MD Card поддерживает только цены в рублях')] }
+  }
+  const { raw, errors } = readDsl(source)
+  return decodeFields(raw, source, description, 'dsl', errors.map((message) => responseIssue('dsl-syntax', message)))
+}
+
+function decodeFields(json: unknown, source: string, description: string, format: 'json' | 'dsl', syntax: Diagnostic[]): Decoded {
+  const cleaned = dropEmptyFields(json)
+  const fixedCodes: string[] = Array.from({ length: cleaned.removed }, () => format === 'dsl' ? 'empty-dsl-field' : JSON_NULL_FIELD)
   const raw = cleaned.value
   dropLinksWithoutUrl(json, raw, fixedCodes)
   if (raw && typeof raw === 'object' && 'currency' in raw && typeof raw.currency === 'string' && raw.currency !== 'RUB') {
     const currency = raw.currency.trim().toUpperCase()
     if (namesForeignCurrency(description, currency)) {
-      return { ok: false, source, unsupportedCurrency: true, diagnostics: [jsonIssue('unsupported-currency', 'MD Card поддерживает только цены в рублях')] }
+      return { ok: false, source, unsupportedCurrency: true, diagnostics: [responseIssue('unsupported-currency', 'MD Card поддерживает только цены в рублях')] }
     }
     if (currency === 'RUB') raw.currency = 'RUB'
     else {
@@ -109,14 +125,14 @@ export function decodeModelJson(output: string, description: string): Decoded {
   const repaired = fixedCodes.includes('unknown-amenity-key')
   const parsed = documentSchema.safeParse(repaired ? { ...root, sections } : raw)
   const original = repaired ? documentSchema.safeParse(raw) : parsed
-  const diagnostics = original.success ? [] : original.error.issues.map((issue) =>
-    jsonIssue('json-schema', `${zodPath(issue.path) || 'документ'}: ${issue.message}`))
-  if (!parsed.success) {
+  const diagnostics = [...syntax, ...(original.success ? [] : original.error.issues.map((issue) =>
+    responseIssue(`${format}-schema`, `${zodPath(issue.path) || 'документ'}: ${issue.message}`)))]
+  if (!parsed.success || syntax.length) {
     return { ok: false, source, diagnostics, raw }
   }
   const name = cleanPlaceholderValue(parsed.data.name, description, fixedCodes)
   if (!name) {
-    return { ok: false, source, diagnostics: [...diagnostics, jsonIssue('json-schema', 'name: укажите название из описания')], raw }
+    return { ok: false, source, diagnostics: [...diagnostics, responseIssue(`${format}-schema`, 'name: укажите название из описания')], raw }
   }
   parsed.data.name = name
   return { ok: true, document: parsed.data, fixedCodes, raw, diagnostics }
@@ -237,12 +253,12 @@ function dropLinksWithoutUrl(original: unknown, cleaned: unknown, fixedCodes: st
   cleaned.links = links
 }
 
-export function buildJsonRepairRequest(description: string, source: string, diagnostics: Diagnostic[]): string {
+export function buildRepairRequest(description: string, source: string, diagnostics: Diagnostic[], format: 'json' | 'dsl'): string {
   return [
     `Описание бизнеса:\n${description}`,
     `Твой ответ:\n${source}`,
-    `Исправь ошибки JSON:\n${diagnostics.slice(0, 15).map(({ message }) => `- ${message}`).join('\n')}`,
-    'Верни только JSON-объект по схеме целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. Удали элементы links с пустым URL целиком; не придумывай URL для заполнения схемы.',
+    `Исправь ошибки ${format === 'dsl' ? 'Markdown DSL' : 'JSON'}:\n${diagnostics.slice(0, 15).map(({ message }) => `- ${message}`).join('\n')}`,
+    `Верни только ${format === 'dsl' ? 'документ Markdown DSL' : 'JSON-объект по схеме'} целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. Удали элементы links с пустым URL целиком; не придумывай URL для заполнения схемы.`,
     'Удали элементы amenities с неизвестными ключами. Подтверждённые публичные сведения без подходящего ключа сохрани в текстовом разделе.',
   ].join('\n\n')
 }

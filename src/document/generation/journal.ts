@@ -1,8 +1,9 @@
+import { serializeDsl } from '../dsl.ts'
 import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели.
-const PIPELINE_VERSION = 'mdcard-json-storage-v1'
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v1'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
@@ -66,7 +67,7 @@ export function logRows(result: GenerationResult, context: LogContext) {
     user_id: context.userId,
     site_id: context.siteId,
     kind: 'generate' as const,
-    mode: 'json' as const,
+    mode: 'markdown' as const,
     model: context.model,
     business: context.business,
     prompt: context.prompt,
@@ -74,7 +75,7 @@ export function logRows(result: GenerationResult, context: LogContext) {
     prompt_base_version: context.promptBaseVersion,
     pipeline_version: PIPELINE_VERSION,
     params: {
-      ...context.params, model_stage: 'json',
+      ...context.params, model_stage: 'markdown',
       ...(result.failureReason ? { failure_reason: result.failureReason } : {}),
     },
     outcome: result.outcome,
@@ -95,7 +96,7 @@ export function logRows(result: GenerationResult, context: LogContext) {
       ...shared,
       stage: 'model' as const,
       output: reply?.text || null,
-      ...logDiagnostics(attempt.jsonDiagnostics),
+      ...logDiagnostics(attempt.decodeDiagnostics),
       fixed_codes: [],
       finish_reason: reply?.finishReason ?? null,
       error: error ?? null,
@@ -110,7 +111,7 @@ export function logRows(result: GenerationResult, context: LogContext) {
       rows.push({
         ...shared,
         stage: 'autofix' as const,
-        output: JSON.stringify(document.value),
+        output: serializeDsl(document.value),
         ...logDiagnostics(recovered && attempt.document
           ? [...attempt.document.diagnostics, ...recovered.diagnostics] : document.diagnostics),
         fixed_codes: document.fixedCodes,

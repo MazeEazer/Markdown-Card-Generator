@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
-import { documentSchema } from '../document/schema/document'
+import { parseDsl } from '../document/dsl'
 import type { BusinessName } from '../document/schema/header'
 import type { GenerationModel } from '../document/generation/generate'
 import { callTatnetFunction } from '../lib/tatnetFunctions'
@@ -15,12 +15,12 @@ const generatedSiteSchema = z.object({
   runId: z.string(),
   outcome: z.string(),
   failureReason: z.string().optional(),
-  document: documentSchema.nullable(),
+  dsl: z.string().nullable(),
   message: z.string().nullable(),
   attempts: z.number(),
 })
 const responseSchema = generatedSiteSchema.or(z.object({ error: z.string(), code: z.string().optional() }))
-export type GenerateResponse = z.infer<typeof generatedSiteSchema>
+export type GenerateResponse = z.infer<typeof generatedSiteSchema> & { document: ReturnType<typeof parseDsl>['document'] | null }
 
 type GenerateStatus = 'generating' | 'queued'
 type GenerateReply = { response: GenerateResponse; error: null } | { response: null; error: string }
@@ -47,7 +47,14 @@ export async function requestGeneratedSite(
     const parsed = responseSchema.safeParse(await response?.json().catch(() => null))
     signal.throwIfAborted()
     const body = parsed.success ? parsed.data : null
-    if (response?.ok && body && 'runId' in body) return { response: body, error: null }
+    if (response?.ok && body && 'runId' in body) {
+      try {
+        const document = body.dsl === null ? null : parseDsl(body.dsl).document
+        return { response: { ...body, document }, error: null }
+      } catch {
+        return { response: null, error: 'Сервер вернул некорректный Markdown DSL.' }
+      }
+    }
 
     if (!body || !('error' in body)) {
       const error = response?.status === 504

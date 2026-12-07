@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import type { ThemeColors } from '../../lib/themeEngine'
 import type { DocumentJson } from '../../document/schema/document'
 import { Icon } from './Icons'
@@ -23,7 +24,7 @@ export function SectionContent({
       className={className ? `md-section-content ${className}` : 'md-section-content'}
       style={{ '--md-content-accent': accent } as CSSProperties}
     >
-      <ReactMarkdown>{content}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
     </div>
   )
 }

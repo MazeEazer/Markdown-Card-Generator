@@ -3,11 +3,12 @@ import type { User } from '@supabase/supabase-js'
 import { saveAs } from 'file-saver'
 import { DEFAULT_TEMPLATE } from './data/templates'
 import { exportHtml } from './lib/exportHtml'
-import { storedDocumentSchema, type DocumentJson } from './document/schema/document'
+import { parseDsl, serializeDsl, serializeHeader } from './document/dsl'
+import { validateDocument } from './document/validate'
 import { parseAccent } from './document/domain/color'
 import { resolveTheme } from './lib/themeEngine'
 import { isThemePreference, persistTheme, resolveInitialTheme, type ThemePreference } from './lib/themePreference'
-import { EditorPane } from './components/EditorPane'
+import { EditorPane, type DslFragment } from './components/EditorPane'
 import { PreviewPane } from './components/PreviewPane'
 import { Toolbar } from './components/Toolbar'
 import { SitesList } from './components/SitesList'
@@ -129,42 +130,68 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
 interface SiteEditorProps {
   site: Site
   dirtyEditor: { current: boolean }
-  saveSite: (id: string, document: DocumentJson, theme: ThemePreference) => Promise<{ error: { message: string } | null }>
+  saveSite: (id: string, source: string, theme: ThemePreference) => Promise<{ error: { message: string } | null }>
   updatePublishedUrl: (id: string, url: string) => void
   userEmail?: string
   onSignOut: () => Promise<void>
   onBack: () => void
 }
 
+function readDraft(source: string, previous?: Partial<ReturnType<typeof parseDsl>>, fragment?: DslFragment): {
+  source: string
+  document?: ReturnType<typeof parseDsl>['document']
+  parts: string[]
+  error: string | null
+  fragment?: DslFragment
+} {
+  try {
+    const parsed = parseDsl(source)
+    const problem = validateDocument(parsed.document).find(({ severity }) => severity === 'error')
+    if (problem) throw new Error(problem.section === undefined ? problem.message : `Раздел ${problem.section + 1}: ${problem.message}`)
+    const parts = previous?.parts
+    if (fragment && parts && (parsed.parts.length !== parts.length ||
+      parsed.parts.some((part, index) => index !== fragment.index && part !== parts[index]))) {
+      throw new Error(fragment.index === 0 ? 'Здесь можно изменить только шапку.' : 'Здесь можно изменить только один раздел.')
+    }
+    return { source, ...parsed, error: null, fragment }
+  } catch (error) {
+    return { source, document: previous?.document, parts: previous?.parts ?? [], error: (error as Error).message, fragment }
+  }
+}
+
 function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
-  const [savedDocument, setSavedDocument] = useState(() => storedDocumentSchema.safeParse(site.document).data)
-  const [document, setDocument] = useState(savedDocument)
+  const [savedSource, setSavedSource] = useState(site.dsl ?? '')
+  const [draft, setDraft] = useState(() => readDraft(savedSource))
+  const { document, parts, error: parseError } = draft
+
   const [themeOverride, setThemeOverride] = useState(() => resolveInitialTheme(site.id, site.theme))
   const [mobileTab, setMobileTab] = useState<MobileTab>('editor')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
-  const parseError = document ? null : 'Проверьте сохранённый документ сайта.'
+  function changeSource(source: string, fragment?: DslFragment) {
+    setDraft((previous) => readDraft(source, previous, fragment))
+  }
 
   function changeHeader(field: 'accent' | 'avatar', value: string) {
-    setDocument((current) => current && { ...current, [field]: value })
+    if (document && !parseError) changeSource([serializeHeader({ ...document, [field]: value }), ...parts.slice(1)].join('\n\n') + '\n')
   }
 
   const resolved = useMemo(
     () => resolveTheme(document, themeOverride === 'auto' ? undefined : themeOverride),
     [document, themeOverride],
   )
-  const dirty = (document !== savedDocument && JSON.stringify(document) !== JSON.stringify(savedDocument)) || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
-  const canSave = dirty && !saving && Boolean(document)
+  const dirty = draft.source !== savedSource || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
+  const canSave = dirty && !saving && !publishing && !parseError && Boolean(document)
 
   async function handleSave() {
     if (!canSave || !document) return
     setSaving(true)
     setSaveError(null)
     try {
-      const { error } = await saveSite(site.id, document, themeOverride)
+      const { error } = await saveSite(site.id, draft.source, themeOverride)
       if (error) setSaveError(`Не удалось сохранить: ${error.message}`)
-      else setSavedDocument(document)
+      else setSavedSource(draft.source)
     } catch {
       setSaveError('Не удалось сохранить сайт. Попробуйте ещё раз')
     } finally {
@@ -206,7 +233,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
   }
 
   async function handlePublish() {
-    if (dirty || publishing) return
+    if (dirty || publishing || saving || parseError) return
     if (!document) {
       alert('Не удалось сгенерировать HTML для публикации.')
       return
@@ -254,7 +281,7 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
         }}
         onLoadTemplate={() => {
           if (!dirty || window.confirm('Загрузить пример? Несохранённые изменения будут потеряны.')) {
-            setDocument(DEFAULT_TEMPLATE)
+            changeSource(serializeDsl(DEFAULT_TEMPLATE))
           }
         }}
         onExportHtml={handleExportHtml}
@@ -290,13 +317,13 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
       </div>
       <div className="editor-panes flex-1 grid min-h-0 overflow-hidden">
         <div className="h-full min-h-0" data-active={mobileTab === 'editor'}>
-          <EditorPane document={document} error={parseError} onChange={setDocument} />
+          <EditorPane {...draft} onChange={changeSource} />
         </div>
         <div className="h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800" data-active={mobileTab === 'preview'}>
           <PreviewPane
             data={document ?? { name: 'Без имени', sections: [] }}
             resolved={resolved}
-            onImageUpload={document ? (dataUrl) => changeHeader('avatar', dataUrl) : undefined}
+            onImageUpload={document && !parseError ? (dataUrl) => changeHeader('avatar', dataUrl) : undefined}
           />
         </div>
       </div>

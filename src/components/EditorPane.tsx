@@ -4,7 +4,7 @@ import type { DocumentJson, SectionJson } from '../document/schema/document'
 import { USERNAME_CONTACTS, usernameFromLink } from '../document/domain/contactLinks'
 import { compressImage } from '../lib/imageCompress'
 import { contactProblem, validateDocument, validateHeader } from '../document/validate'
-import { documentToMarkdown } from '../lib/documentMarkdown'
+import { serializeHeader, serializeSection } from '../document/dsl'
 import { AddBlockDialog, applyButton, button, HeaderFields, input, trimFields } from './AddBlockDialog'
 
 type Header = Omit<DocumentJson, 'sections'>
@@ -63,26 +63,68 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
   </form>
 }
 
-export function EditorPane({ document, error, onChange }: { document?: DocumentJson; error: string | null; onChange: (document: DocumentJson) => void }) {
+export type DslFragment = { index: number; text: string }
+
+interface EditorPaneProps {
+  source: string
+  document?: DocumentJson
+  parts: string[]
+  error: string | null
+  fragment?: DslFragment
+  onChange: (source: string, fragment?: DslFragment) => void
+}
+
+export function EditorPane({ source, document, parts, error, fragment, onChange }: EditorPaneProps) {
   const [editing, setEditing] = useState<number | 'new' | 'header' | null>(null)
+  const [mode, setMode] = useState<'form' | 'dsl'>('form')
   const [drag, setDrag] = useState<{ from: number; over: number | null } | null>(null)
-  const [copied, setCopied] = useState(false)
-  const [copyError, setCopyError] = useState(false)
-  const [showMarkdown, setShowMarkdown] = useState(false)
-  const value = showMarkdown && document ? documentToMarkdown(document) : ''
   const sections = document?.sections ?? []
   const diagnostics = useMemo(() => document ? validateDocument(document) : [], [document])
 
+  function select(next: typeof editing) {
+    setEditing(next)
+    setMode('form')
+  }
+
+  function changeParts(next: string[]) {
+    onChange(next.join('\n\n') + '\n')
+    select(null)
+  }
+
   function replace(next: SectionJson[]) {
-    if (!document) return
-    onChange({ ...document, sections: next })
-    setEditing(null)
+    if (error) return
+    changeParts([parts[0], ...next.map((section) => {
+      const index = sections.indexOf(section)
+      return index < 0 ? serializeSection(section) : parts[index + 1]
+    })])
   }
 
   function saveSection(section: SectionJson, index = sections.length) {
     const next = [...sections]
     next[index] = section
-    return replace(next)
+    replace(next)
+  }
+
+  function sectionEditor(index: number, form: React.ReactNode) {
+    return <>
+      <div className="mb-3 flex gap-2">
+        <button type="button" className={button} aria-pressed={mode === 'form'} disabled={Boolean(error)}
+          onClick={() => setMode('form')}>Форма</button>
+        <button type="button" className={button} aria-pressed={mode === 'dsl'}
+          onClick={() => setMode('dsl')}>DSL</button>
+      </div>
+      {mode === 'form' ? form : <textarea
+        aria-label={index === 0 ? 'DSL шапки' : 'DSL раздела'}
+        className={input + ' font-mono'} rows={8} spellCheck={false}
+        value={fragment?.index === index ? fragment.text : parts[index]}
+        onChange={(event) => {
+          const text = event.currentTarget.value
+          const next = [...parts]
+          next[index] = text
+          onChange(next.join('\n\n') + '\n', { index, text })
+        }}
+      />}
+    </>
   }
 
   function move(from: number, to: number) {
@@ -94,16 +136,14 @@ export function EditorPane({ document, error, onChange }: { document?: DocumentJ
   }
 
   return <div className="h-full space-y-3 overflow-auto bg-zinc-50 p-3 text-sm dark:bg-zinc-950 sm:p-4">
-    <details onToggle={(event) => setShowMarkdown(event.currentTarget.open)}>
-      <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Markdown</summary>
-      <button type="button" className={button + ' my-2'} onClick={() => {
-        setCopyError(false)
-        void navigator.clipboard.writeText(value).then(() => setCopied(true)).catch(() => setCopyError(true))
-      }}>{copied ? 'Скопировано' : 'Копировать'}</button>
-      {copyError && <p role="alert">Выделите и скопируйте разметку вручную.</p>}
-      <textarea aria-label="Markdown сайта" className={input + ' font-mono'} rows={10} value={value} readOnly />
+    <details>
+      <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Исходный DSL сайта</summary>
+      <textarea aria-label="DSL сайта" className={input + ' mt-2 font-mono'} rows={12} spellCheck={false}
+        value={source} onChange={(event) => {
+          select(null)
+          onChange(event.currentTarget.value)
+        }} />
     </details>
-    {error && <p role="alert" className="text-red-600">{error}</p>}
     {diagnostics.length > 0 && <details>
       <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Проверить поля сайта ({diagnostics.length})</summary>
       <ul className="list-disc pl-5 text-sm">
@@ -116,18 +156,18 @@ export function EditorPane({ document, error, onChange }: { document?: DocumentJ
     {document && <>
       <div className={card}>
         <h2><button type="button" aria-expanded={editing === 'header'} className="flex w-full items-center gap-2 rounded-xl p-3 text-left font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800"
-          onClick={() => setEditing(editing === 'header' ? null : 'header')}>
+          disabled={Boolean(error)} onClick={() => select(editing === 'header' ? null : 'header')}>
           <span aria-hidden="true" className="w-4 text-zinc-500">{editing === 'header' ? '▾' : '▸'}</span>
           Шапка сайта
         </button></h2>
         {editing === 'header' && <div className={formBody}>
-          <HeaderEditor header={document} onChange={(header) => onChange({ ...header, sections })} onClose={() => setEditing(null)} />
+          {sectionEditor(0, <HeaderEditor header={document} onChange={(header) => changeParts([serializeHeader(header), ...parts.slice(1)])} onClose={() => select(null)} />)}
         </div>}
       </div>
       <div className="flex items-center justify-between gap-2 pt-2">
         <h2 className="font-semibold">Разделы</h2>
         <button type="button" className={button} aria-expanded={editing === 'new'}
-          onClick={() => setEditing(editing === 'new' ? null : 'new')}><span aria-hidden="true">＋ </span>Добавить раздел</button>
+          disabled={Boolean(error)} onClick={() => select(editing === 'new' ? null : 'new')}><span aria-hidden="true">＋ </span>Добавить раздел</button>
       </div>
       <div className="space-y-2" onDragLeave={(event) => {
         const next = event.relatedTarget
@@ -151,9 +191,10 @@ export function EditorPane({ document, error, onChange }: { document?: DocumentJ
             }}>
             {dropHere && <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded bg-indigo-500 ${drag.from < index ? '-bottom-1.5' : '-top-1.5'}`} />}
             <div className="flex items-center gap-1 px-2 py-1.5">
-              <span draggable aria-hidden="true" title="Перетащить раздел"
+              <span draggable={!error} aria-hidden="true" title="Перетащить раздел"
                 className="grid size-8 shrink-0 cursor-grab place-content-center select-none text-zinc-500 active:cursor-grabbing dark:text-zinc-400"
                 onDragStart={(event) => {
+                  if (error) return
                   event.dataTransfer.effectAllowed = 'move'
                   event.dataTransfer.setData('text/plain', '')
                   setDrag({ from: index, over: null })
@@ -165,19 +206,19 @@ export function EditorPane({ document, error, onChange }: { document?: DocumentJ
               </span>
               <h3 className="min-w-0 flex-1">
                 <button type="button" aria-expanded={open} className="flex min-h-8 w-full items-center gap-1 rounded-md px-1 text-left font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                  onClick={() => setEditing(open ? null : index)}>
+                  disabled={Boolean(error)} onClick={() => select(open ? null : index)}>
                   <span aria-hidden="true" className="w-3 shrink-0 text-zinc-500">{open ? '▾' : '▸'}</span>
                   <span className="truncate">{section.title || 'Раздел без заголовка'}</span>
                 </button>
               </h3>
-              <button type="button" className={action} aria-label="Переместить вверх" title="Переместить вверх" disabled={index === 0} onClick={() => move(index, index - 1)}>↑</button>
-              <button type="button" className={action} aria-label="Переместить вниз" title="Переместить вниз" disabled={index === sections.length - 1} onClick={() => move(index, index + 1)}>↓</button>
-              <button type="button" className={action + ' text-lg hover:text-red-600 dark:hover:text-red-400'} aria-label="Удалить раздел" title="Удалить раздел" onClick={() => {
+              <button type="button" className={action} aria-label="Переместить вверх" title="Переместить вверх" disabled={Boolean(error) || index === 0} onClick={() => move(index, index - 1)}>↑</button>
+              <button type="button" className={action} aria-label="Переместить вниз" title="Переместить вниз" disabled={Boolean(error) || index === sections.length - 1} onClick={() => move(index, index + 1)}>↓</button>
+              <button type="button" className={action + ' text-lg hover:text-red-600 dark:hover:text-red-400'} aria-label="Удалить раздел" disabled={Boolean(error)} title="Удалить раздел" onClick={() => {
                 if (window.confirm('Удалить раздел?')) replace(sections.filter((_, i) => i !== index))
               }}>×</button>
             </div>
             {open && <div className={formBody}>
-              <AddBlockDialog initial={section} onClose={() => setEditing(null)} onSave={(section) => saveSection(section, index)} />
+              {sectionEditor(index + 1, <AddBlockDialog initial={section} onClose={() => select(null)} onSave={(section) => saveSection(section, index)} />)}
             </div>}
           </div>
         })}

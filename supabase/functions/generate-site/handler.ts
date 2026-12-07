@@ -1,7 +1,7 @@
 // Логика функции generate-site без Supabase и GigaChat: зависимости передаются снаружи (index.ts),
 // поэтому HTTP-сценарий проверяется без сети.
 // Вход: POST { description, business?, model?, siteId? } с JWT пользователя.
-// Выход: { runId, outcome, document, message, attempts } или { error, code? }.
+// Выход: { runId, outcome, dsl, message, attempts } или { error, code? }.
 
 import {
   type ChatModel,
@@ -13,6 +13,7 @@ import {
   outcomeMessage,
 } from '../../../src/document/generation/generate.ts'
 import { logRows, type GenerationLogRow } from '../../../src/document/generation/journal.ts'
+import { serializeDsl } from '../../../src/document/dsl.ts'
 import { buildSystemPrompt } from '../../../src/document/generation/prompt.ts'
 import { BUSINESS_NAMES, type BusinessName } from '../../../src/document/schema/header.ts'
 
@@ -83,7 +84,7 @@ function parseInput(body: unknown): Input {
   }
   const business = BUSINESS_NAMES.find((name) => name === requestedBusiness)
   if (requestedBusiness !== undefined && !business) throw new PublicError('Неизвестный вид бизнеса')
-  if (mode !== undefined && mode !== 'json') throw new PublicError('Поддерживается только генерация через JSON')
+  if (mode !== undefined && mode !== 'markdown') throw new PublicError('Поддерживается только генерация Markdown DSL')
   const model = GENERATION_MODELS.find((name) => name === requestedModel)
   if (!model) throw new PublicError('Неизвестная модель')
   if (siteId !== undefined && (typeof siteId !== 'string' || !UUID.test(siteId))) throw new PublicError('Неверный идентификатор сайта')
@@ -161,7 +162,7 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
     return json({
       runId,
       outcome: result.outcome,
-      document: result.document,
+      dsl: result.document ? serializeDsl(result.document) : null,
       message: outcomeMessage(result.outcome, result.failureReason),
       ...(result.failureReason ? { failureReason: result.failureReason } : {}),
       attempts: result.attempts.length,

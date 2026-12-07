@@ -1,5 +1,6 @@
+import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { documentToMarkdown } from '../src/lib/documentMarkdown.ts'
-import { parseArgs } from 'node:util'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { join, resolve } from 'node:path'
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, existsSync } from 'node:fs'
@@ -149,10 +150,12 @@ export function inspectSite(record) {
   let structural = null
   let diagnostics = null
   const jsonRecord = record.documentFormat === 'json'
+  const dslRecord = record.documentFormat === 'dsl'
   const hasContent = Boolean(jsonRecord ? record.document : record.markdown)
   if (hasContent) {
     try {
-      document = jsonRecord ? documentSchema.parse(record.document) : parseMarkdown(record.markdown)
+      document = dslRecord ? (record.document ?? parseDsl(record.markdown).document) :
+        jsonRecord ? documentSchema.parse(record.document) : parseMarkdown(record.markdown)
       card = toCardData(document)
     } catch (error) {
       parseError = error.message
@@ -168,7 +171,10 @@ export function inspectSite(record) {
         })))
       }
       try {
-        if (!jsonRecord) serializeChecked(document)
+        if (dslRecord && !isDeepStrictEqual(parseDsl(serializeDsl(document)).document, document)) {
+          throw new Error('DSL меняет содержимое при повторном чтении.')
+        }
+        if (!dslRecord && !jsonRecord) serializeChecked(document)
         roundTrip = jsonRecord ? null : true
       } catch (error) {
         roundTrip = false
@@ -199,7 +205,7 @@ export function inspectSite(record) {
   const success = record.state === 'complete' ? Boolean(document && card && structural && roundTrip !== false &&
     !diagnostics.some(({ severity }) => severity === 'error') && ['valid', 'length'].includes(record.outcome)) : null
   const repairNeeded = Array.isArray(first?.diagnostics)
-    ? first.diagnostics.some(({ code }) => ['json-syntax', 'json-schema'].includes(code)) : null
+    ? first.diagnostics.some(({ code }) => ['json-syntax', 'json-schema', 'dsl-syntax', 'dsl-schema'].includes(code)) : null
   return {
     ...record, markdown: jsonRecord && document ? documentToMarkdown(document) : record.markdown, document, card, checks, parseError, roundTripError, diagnostics,
     metadata: {

@@ -1,5 +1,5 @@
 import { cleanDocument } from './cleanDocument.ts'
-import { buildJsonRepairRequest, decodeModelJson, DRAFT_NAME, recoverDocument } from './decode.ts'
+import { buildRepairRequest, decodeModelDsl, decodeModelJson, DRAFT_NAME, recoverDocument } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
 import type { BusinessName } from '../schema/header.ts'
@@ -58,12 +58,12 @@ interface Attempt {
   reachedModel: boolean
   error?: string
   reply?: ModelReply
-  jsonDiagnostics?: Diagnostic[]
+  decodeDiagnostics?: Diagnostic[]
   document?: ReturnType<typeof prepareDocument>
 }
 
 export type Outcome = 'valid' | 'blacklist' | 'busy' | 'recovered' | 'draft'
-type FailureReason = 'invalid-json' | 'invalid-document' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error' | 'busy'
+type FailureReason = 'invalid-dsl' | 'invalid-json' | 'invalid-document' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error' | 'busy'
 
 export interface GenerationResult {
   outcome: Outcome
@@ -75,6 +75,8 @@ export interface GenerationResult {
 }
 
 export interface GenerateOptions {
+  /** JSON используется для воспроизведения архивных ответов. */
+  format?: 'json' | 'dsl'
   description: string
   business?: BusinessName
   model: GenerationModel
@@ -126,6 +128,7 @@ const emptyDraft = prepareDocument(documentSchema.parse({ name: DRAFT_NAME, sect
 if (emptyDraft.diagnostics.some(({ severity }) => severity === 'error')) throw new Error('Невалидный шаблон черновика')
 
 export async function generateSite({
+  format = 'dsl',
   description,
   business,
   model,
@@ -135,7 +138,9 @@ export async function generateSite({
   minAttemptMs = 0,
   now = Date.now,
 }: GenerateOptions): Promise<GenerationResult> {
-  const systemPrompt = buildSystemPrompt({ business })
+  const systemPrompt = buildSystemPrompt({ business, format })
+  const decode = format === 'dsl' ? decodeModelDsl : decodeModelJson
+  const invalidAnswer = format === 'dsl' ? 'invalid-dsl' : 'invalid-json'
   const deadline = now() + deadlineMs
   const attempts: Attempt[] = []
   let userMessage = `Описание бизнеса:\n${description}`
@@ -196,16 +201,16 @@ export async function generateSite({
     attempts.push(attempt)
     if (reply.finishReason === 'blacklist') return finish('blacklist')
 
-    const decoded = decodeModelJson(reply.text, description)
-    if (decoded.diagnostics.length) attempt.jsonDiagnostics = decoded.diagnostics
+    const decoded = decode(reply.text, description)
+    if (decoded.diagnostics.length) attempt.decodeDiagnostics = decoded.diagnostics
     if (!decoded.ok) {
       if (decoded.unsupportedCurrency) return fallback('unsupported-currency')
       considerRecovery(decoded.raw)
       if (attemptNumber === MAX_ATTEMPTS) {
-        const reason = reply.finishReason === 'length' ? 'length' : 'invalid-json'
+        const reason = reply.finishReason === 'length' ? 'length' : invalidAnswer
         return fallback(reason)
       }
-      userMessage = buildJsonRepairRequest(description, decoded.source, decoded.diagnostics)
+      userMessage = buildRepairRequest(description, decoded.source, decoded.diagnostics, format)
       continue
     }
 
@@ -224,5 +229,5 @@ export async function generateSite({
     return finish('valid', value)
   }
 
-  return fallback('invalid-json')
+  return fallback(invalidAnswer)
 }

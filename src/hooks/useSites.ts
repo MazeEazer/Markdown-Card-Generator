@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
+import { parseDsl, serializeDsl } from '../document/dsl'
+import { validateDocument } from '../document/validate'
 import { storedDocumentSchema, type DocumentJson } from '../document/schema/document'
 import { supabase } from '../lib/supabase'
 import type { ThemePreference } from '../lib/themePreference'
 
-const siteColumns = 'id, name, document, theme, is_public, slug, created_at, updated_at, public_url'
+const siteColumns = 'id, name, dsl, theme, is_public, slug, created_at, updated_at, public_url'
 
 export interface Site {
   id: string
   name: string
-  document: DocumentJson
+  dsl: string | null
   theme: string
   is_public: boolean
   slug: string | null
@@ -17,7 +19,33 @@ export interface Site {
   public_url: string | null
 }
 
-export type CreateSite = (document: DocumentJson) => Promise<{ data: Site | null; error: { message: string } | null }>
+export type CreateSite = (document: DocumentJson | string) => Promise<{ data: Site | null; error: { message: string } | null }>
+
+type StoredSite = Site & { document: unknown; markdown: string | null }
+
+async function openStoredSite({ document, markdown, ...site }: StoredSite): Promise<Site> {
+  if (site.dsl !== null) return site
+  const legacy = storedDocumentSchema.safeParse(document)
+  if (legacy.success) return { ...site, dsl: serializeDsl(legacy.data) }
+  if (markdown) {
+    try {
+      const { parseMarkdown } = await import('../../scripts/legacy/parser')
+      return { ...site, dsl: serializeDsl(parseMarkdown(markdown)) }
+    } catch {
+      return { ...site, dsl: markdown }
+    }
+  }
+  return site
+}
+
+function siteName(source: string) {
+  try {
+    const { document } = parseDsl(source)
+    return validateDocument(document).some(({ severity }) => severity === 'error') ? '' : document.name.trim()
+  } catch {
+    return ''
+  }
+}
 
 export function useSites(userId: string) {
   const [sites, setSites] = useState<Site[] | null>(null)
@@ -26,25 +54,27 @@ export function useSites(userId: string) {
     const request = new AbortController()
     void supabase
       .from('sites')
-      .select(siteColumns)
+      .select(siteColumns + ', document, markdown')
       .eq('user_id', userId)
       .order('updated_at', { ascending: false })
       .abortSignal(request.signal)
-      .then(({ data, error }) => {
-        if (!request.signal.aborted) setSites(error ? [] : data ?? [])
+      .overrideTypes<StoredSite[], { merge: false }>()
+      .then(async ({ data, error }) => {
+        const loaded = error ? [] : await Promise.all((data ?? []).map(openStoredSite))
+        if (!request.signal.aborted) setSites(loaded)
       })
     return () => request.abort()
   }, [userId])
 
   const createSite: CreateSite = async (document) => {
-    const checked = storedDocumentSchema.safeParse(document)
-    if (!checked.success || !checked.data.name.trim()) return { data: null, error: { message: 'Проверьте данные сайта.' } }
-    const name = checked.data.name.trim()
-    const value = { ...checked.data, name }
+    const checked = typeof document === 'string' ? null : storedDocumentSchema.safeParse(document)
+    const dsl = typeof document === 'string' ? document : checked?.success ? serializeDsl(checked.data) : ''
+    const name = siteName(dsl)
+    if (!name) return { data: null, error: { message: 'Проверьте данные сайта.' } }
     const baseSlug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').slice(0, 40)
     const result = await supabase
       .from('sites')
-      .insert({ user_id: userId, name, document: value, theme: 'auto', slug: `${baseSlug}-${crypto.randomUUID()}` })
+      .insert({ user_id: userId, name, dsl, theme: 'auto', slug: `${baseSlug}-${crypto.randomUUID()}` })
       .select(siteColumns)
       .single<Site>()
 
@@ -55,18 +85,16 @@ export function useSites(userId: string) {
     return result
   }
 
-  async function saveSite(id: string, document: DocumentJson, theme: ThemePreference) {
-    const checked = storedDocumentSchema.safeParse(document)
-    if (!checked.success || !checked.data.name.trim()) return { error: { message: 'Проверьте данные сайта.' } }
-    const name = checked.data.name.trim()
-    const value = { ...checked.data, name }
+  async function saveSite(id: string, dsl: string, theme: ThemePreference) {
+    const name = siteName(dsl)
+    if (!name) return { error: { message: 'Проверьте данные сайта.' } }
     const { data, error } = await supabase
       .from('sites')
-      .update({ name, document: value, theme, updated_at: new Date().toISOString() })
+      .update({ name, dsl, theme, updated_at: new Date().toISOString() })
       .eq('id', id)
       .eq('user_id', userId)
-      .select('name, document, theme, updated_at')
-      .single<Pick<Site, 'name' | 'document' | 'theme' | 'updated_at'>>()
+      .select('name, dsl, theme, updated_at')
+      .single<Pick<Site, 'name' | 'dsl' | 'theme' | 'updated_at'>>()
 
     if (data) {
       setSites((previous) => {

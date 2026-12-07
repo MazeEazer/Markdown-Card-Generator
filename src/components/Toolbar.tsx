@@ -100,7 +100,7 @@ export function Toolbar({
               <button
                 type="button"
                 onClick={onPublish}
-                disabled={publishing || dirty}
+                disabled={publishing || saving || dirty || Boolean(parseError)}
                 title={dirty ? 'Сначала сохраните изменения' : 'Опубликовать сайт'}
                 className="text-sm px-4 py-1.5 rounded-lg font-medium transition-colors bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed"
               >
@@ -196,7 +196,7 @@ export function Toolbar({
       </div>
 
       {parseError && (
-        <div className="text-xs px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+        <div role="alert" className="text-xs whitespace-pre-wrap px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
           {parseError}
         </div>
       )}

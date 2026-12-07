@@ -42,14 +42,14 @@ function rendered(card: ReturnType<typeof toCardData>) {
 // Для сравнения с историческими версиями используем их формат промежуточного результата.
 async function processResponse(output: string, description: string) {
   const result = await generateSite({
-    description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: output }),
+    format: 'json', description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: output }),
     deadlineMs: 120_000,
   })
   const attempt = result.attempts[0]
   const stage = (text: string, diagnostics: Diagnostic[]) => ({
     output: text, diagnostics, counts: countDiagnostics(diagnostics),
   })
-  const model = stage(output, attempt.jsonDiagnostics ?? [])
+  const model = stage(output, attempt.decodeDiagnostics ?? [])
   if (!attempt.document) {
     return { ok: false, outcome: result.failureReason ?? result.outcome, model, autofix: null }
   }
@@ -77,10 +77,10 @@ test('JSON Schema для промпта сохраняет структуру Zo
 })
 
 test('промпт сохраняет JSON Schema и выбранную нишу', () => {
-  const base = buildSystemPrompt()
+  const base = buildSystemPrompt({ format: 'json' })
   assert(base.endsWith(`JSON Schema:\n${JSON.stringify(getJsonSchema())}`))
   for (const business of BUSINESS_NAMES) {
-    const prompt = buildSystemPrompt({ business })
+    const prompt = buildSystemPrompt({ business, format: 'json' })
     assert(prompt.includes(`(business: ${business}).`))
     assert(prompt.endsWith(base.slice(base.indexOf('\n\n'))))
   }
@@ -112,12 +112,12 @@ test('регрессия схемы и архивных ответов отно�
     const originalGenerator = await load(join(currentBase, 'src/dsl/generation/generate.ts'))
     const originalPrompt = await load(join(currentBase, 'src/dsl/generation/prompt.ts'))
     for (const business of [undefined, ...BUSINESS_NAMES]) {
-      assert.equal(buildSystemPrompt({ business }), originalPrompt.buildSystemPrompt({ business }))
+      assert.equal(buildSystemPrompt({ business, format: 'json' }), originalPrompt.buildSystemPrompt({ business }))
     }
     for (const run of ALL_REAL_RUNS.filter((entry: { mode: string }) => entry.mode === 'json')) {
       const options = { description: run.description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: run.output }), deadlineMs: 120_000 }
       const expected = await originalGenerator.generateSite(options)
-      const actual = await generateSite(options)
+      const actual = await generateSite({ ...options, format: 'json' })
       assert.equal(actual.outcome, expected.outcome, run.name)
       assert.equal(actual.attempts.length, expected.attempts.length, run.name)
       assert.equal(actual.document ? serializeChecked(actual.document) : null, expected.markdown, run.name)

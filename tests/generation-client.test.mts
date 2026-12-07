@@ -22,7 +22,7 @@ test('две формы используют один запрос, HTTP-оче�
     const { supabase: client } = await vite.ssrLoadModule('/src/lib/supabase.ts') as { supabase: typeof supabase }
     t.mock.method(client.auth, 'getSession', async () => ({ data: { session: { access_token: 'local-token' } }, error: null }))
     const input = { description: 'Барбершоп Борода в Самаре', model: 'GigaChat-3-Ultra' } as const
-    const reply = { runId: 'offline', outcome: 'valid', document: { name: 'Борода', sections: [] }, message: null, attempts: 1 }
+    const reply = { runId: 'offline', outcome: 'valid', dsl: '---\nname: Борода\n---\n', message: null, attempts: 1 }
 
     await t.test('busy повторяет HTTP после паузы, limit завершает запрос сразу', async (t) => {
       t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
@@ -38,7 +38,7 @@ test('две формы используют один запрос, HTTP-оче�
       await queued.promise
       assert.equal(fetch.mock.callCount(), 1)
       t.mock.timers.tick(10_000)
-      assert.deepEqual(await result, { response: reply, error: null })
+      assert.deepEqual(await result, { response: { ...reply, document: { name: 'Борода', sections: [] } }, error: null })
       assert.deepEqual(await request(input, new AbortController().signal, assert.fail), { response: null, error: 'Лимит' })
       assert.equal(fetch.mock.callCount(), 3)
     })

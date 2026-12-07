@@ -32,7 +32,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     const run = await generateSite({ description: description.trim(), model: DEFAULT_MODEL })
     if (!run) return
     const result = run.response
-    if (!result?.document) {
+    if (!result?.dsl) {
       setError(run.error ?? result?.message ?? 'Не получилось составить сайт по описанию. Попробуйте описать бизнес подробнее')
       return
     }
@@ -41,7 +41,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     const saveError = 'Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз'
     let data: Site | null
     try {
-      const saved = await createSite(result.document)
+      const saved = await createSite(result.dsl)
       if (saved.error || !saved.data) {
         setError(saveError)
         return

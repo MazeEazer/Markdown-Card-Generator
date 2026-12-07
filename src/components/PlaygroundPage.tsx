@@ -3,7 +3,6 @@ import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationMo
 import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../document/schema/header'
 import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration, type GenerateRequest, type GenerateResponse } from '../hooks/useGeneration'
-import { documentToMarkdown } from '../lib/documentMarkdown'
 import { loadDraft, RUN_LOG_COLUMNS, type RunLogRow, type RunSummary, saveDraft, summarizeRun } from '../lib/playground'
 import { supabase } from '../lib/supabase'
 import { resolveTheme } from '../lib/themeEngine'
@@ -78,7 +77,7 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
       variants: [...history.variants, { id, request, response, error, summary: response ? 'loading' : 'unavailable', waitedMs }],
       activeId: id,
     }))
-    if (response) patchVariant(id, { summary: await fetchSummary(response.runId, response.document ? documentToMarkdown(response.document) : null) })
+    if (response) patchVariant(id, { summary: await fetchSummary(response.runId, response.dsl) })
   }
 
   function handleRemove(id: number) {
@@ -208,7 +207,7 @@ function VariantView({
 }) {
   const { response, error, request } = variant
   const document = response?.document ?? null
-  const markdown = useMemo(() => document ? documentToMarkdown(document) : null, [document])
+  const markdown = response?.dsl ?? null
   const [copied, setCopied] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
@@ -227,11 +226,11 @@ function VariantView({
   }
 
   async function handleCreate() {
-    if (!document || creating) return
+    if (markdown === null || creating) return
     setCreating(true)
     setCreateError(null)
     try {
-      const { data, error } = await createSite(document)
+      const { data, error } = await createSite(markdown)
       if (error || !data) throw new Error('Создание сайта завершилось без результата')
       onSiteCreated(data)
     } catch {

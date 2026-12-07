@@ -1,3 +1,4 @@
+import { serializeDsl } from '../src/document/dsl.ts'
 import { handleGenerate } from '../supabase/functions/generate-site/handler.ts'
 import { GIGACHAT_PARAMS } from '../supabase/functions/_shared/gigachat.ts'
 
@@ -100,10 +101,10 @@ export function mockTransport(plan) {
           ({ ...row, latency_ms: null, created_at: null }))),
         askGigaChat: async (model) => {
           calls++
-          // Барбершоп проходит ветку запроса исправления JSON.
-          if (id === '1' && calls === 1) return { text: '{"sections":', responseModel: model }
+          // Барбершоп проходит ветку запроса исправления DSL.
+          if (id === '1' && calls === 1) return { text: '---\nname: [ ', responseModel: model }
           if (!ANSWERS[id]) throw new Error('В заглушке отсутствует ответ на этот тест')
-          return { text: JSON.stringify(ANSWERS[id]), finishReason: 'stop', responseModel: model }
+          return { text: serializeDsl(ANSWERS[id]), finishReason: 'stop', responseModel: model }
         },
         params: GIGACHAT_PARAMS, dailyLimit: 20, unlimitedUsers: new Set(),
       })
