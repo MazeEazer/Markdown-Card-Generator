@@ -16,7 +16,7 @@ Supabase sites.dsl (TEXT) ← Markdown DSL ← сериализация резу
 
 1. `GenerateSiteDialog.tsx` или `PlaygroundPage.tsx` передаёт описание в `useGeneration.ts`. Вызов через `tatnetFunctions.ts` добавляет JWT и обрабатывает транспортный тайм-аут. Повтор очереди выполняет `useGeneration.ts`.
 2. `supabase/functions/generate-site/index.ts` подключает Supabase и GigaChat. В `handler.ts` проверяются JWT, вход, владелец сайта и суточная квота.
-3. `src/document/generation/generate.ts` получает промпт из `prompt.ts`. Схемы Zod описывают поля, а инструкции показывают синтаксис Markdown DSL. `decode.ts` разбирает DSL через `readDsl`, нормализует поля ответа и проверяет их по Zod.
+3. `src/document/generation/generate.ts` получает промпт из `prompt.ts`. Справочник полей строится из схем Zod, а примеры задают предпочтительную форму каждой секции. `decode.ts` разбирает DSL через `readDsl`. Для ответа модели он может дописать последнюю ограду или перевести подпись YAML-секции в поле `title`. Правки действуют только после повторного разбора и проверки Zod. Исходная диагностика и коды правок сохраняются в журнале.
 4. `cleanDocument.ts` использует `groundFacts.ts`, `groundContacts.ts` и `privateAddress.ts`. `validate.ts` проверяет структуру, таблицы и остальные поля результата. Генератор сохраняет прежние дедлайны, попытку исправления, оценку восстановленных вариантов и пустой черновик для случаев, когда восстановление невозможно.
 5. `handler.ts` вызывает `serializeDsl` и возвращает `{ runId, outcome, dsl, message, attempts }` с необязательным `failureReason`. Журнал `journal.ts` хранит сырой ответ модели и прошедший очистку DSL в отдельных строках. JSON-декодер остаётся доступным для офлайн-воспроизведения архивных тестов.
 

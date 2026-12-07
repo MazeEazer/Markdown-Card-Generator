@@ -3,7 +3,7 @@ import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели.
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-v1'
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v2'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера

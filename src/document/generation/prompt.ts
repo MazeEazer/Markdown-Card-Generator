@@ -9,31 +9,112 @@ export function getJsonSchema(): Record<string, unknown> {
   })
 }
 
-let schemaText: string | undefined
+type Field = {
+  type?: string
+  const?: string
+  enum?: string[]
+  format?: string
+  properties?: Record<string, Field>
+  required?: string[]
+  items?: Field
+  oneOf?: Field[]
+}
 
-const dslSyntax = `Синтаксис Markdown DSL:
-- Начни с :::header и закрой строкой :::. Для простой шапки внутри напиши # Название, пустую строку и необязательный абзац описания. Простые параметры можно указать атрибутами шапки, например {theme="noir"}. После описания можно дать маркированный список публичных Markdown-ссылок. Если нужны contacts, иконки ссылок или многострочное значение, запиши все поля шапки как YAML внутри :::header, включая name. Поле sections в шапке не пиши.
-- Для текста используй :::text[Заголовок], обычный Markdown и закрывающую строку :::. Для часов используй :::hours[Расписание] с маркированным списком строк. Для услуг можно использовать :::services[Услуги] с GFM-таблицей. Заголовки столбцов: Название (обязателен), Цена, Длительность, Описание. Для :::table[Заголовок] используй таблицу GFM, для :::code[Заголовок] — ограду кода.
-- Универсальная запись для любого раздела: :::тип без квадратных скобок, затем title и остальные поля как YAML, затем :::. Не повторяй type в теле. items, lines, headers и rows — списки YAML. Строковые цены, оценки, телефоны и цвета заключай в кавычки. Для многострочного поля YAML используй | с отступом.
-- Отделяй секции пустой строкой. Если внутри тела есть строки с :::, используй более длинную внешнюю ограду.
-- Пример:
+function fieldDescription(field: Field): string {
+  if (field.enum) return field.enum.join('|')
+  if (field.items) return `[${fieldDescription(field.items)}]`
+  if (field.properties) return `{${Object.entries(field.properties).filter(([key]) => key !== 'type' && key !== 'sections')
+    .map(([key, value]) => `${key}${field.required?.includes(key) ? '' : '?'}: ${fieldDescription(value)}`).join(', ')}}`
+  return field.format ?? 'строка'
+}
 
-:::header
-# Мастерская
+function dslFields() {
+  const schema = getJsonSchema() as Field
+  const sections = schema.properties?.sections.items?.oneOf ?? []
+  return [`header ${fieldDescription(schema)}`, ...sections.map((section) =>
+    `${section.properties?.type.const} ${fieldDescription(section)}`)].join('\n')
+}
+
+let jsonSchemaText: string | undefined
+let dslFieldsText: string | undefined
+
+export const DSL_EXAMPLE = `:::header
+name: Садовая мастерская
+city: Тверь
+address: ул. Садовая, 8
+contacts:
+  email: garden@example.org
+  primary: email
 :::
 
 :::text[О мастерской]
-Ремонтируем **велосипеды**.
+Помогаем ухаживать за садом.
 :::
 
-:::services[Услуги]
-| Название | Цена |
-| --- | --- |
-| Настройка тормозов | 500 |
+:::services[Работы]
+| Название | Цена | Длительность |
+| --- | --- | --- |
+| Обрезка | 900 | 45 мин |
+:::
+
+:::table[Прокат]
+| Инструмент | За сутки | Залог |
+| --- | --- | --- |
+| Секатор | 300 ₽ | 1200 ₽ |
+:::
+
+:::hours[Расписание]
+- пн–пт: 10:00–18:00
+:::
+
+:::code[Пример]
+~~~js
+console.log("Сад");
+~~~
+:::
+
+:::cards
+title: Проекты
+items:
+  - title: Сад у школы
+:::
+
+:::reviews
+title: Отзывы
+items:
+  - author: Ирина
+    text: Всё сделали вовремя
+    rating: "5"
+:::
+
+:::accordion
+title: Вопросы
+items:
+  - title: Нужна ли запись?
+    content: Да, напишите заранее.
+:::
+
+:::amenities
+title: Удобства
+items:
+  - key: wifi
+:::
+
+:::map[Как добраться]{address="ул. Садовая, 8"}
+:::
+
+:::contacts[Контакты]
 :::`
 
+const dslSyntax = `Синтаксис Markdown DSL:
+- Начни с :::header. Для header, cards, reviews, accordion, amenities пиши YAML сразу внутри директивы без [заголовка] и атрибутов. В header укажи name, в других этих блоках — title и items. Не смешивай [заголовок] с YAML-телом. Строки, похожие на числа, даты, телефоны или цвета, заключай в кавычки. accent — auto или цвет #rgb/#rrggbb.
+- Для остальных секций пиши :::тип[Заголовок]. В text — обычный Markdown, в services и table — таблица GFM, в hours — маркированный список, в code — закрытая Markdown-ограда с языком. Столбцы services: Название (обязателен), Цена, Длительность, Описание. В table ставь валюту в каждую денежную ячейку, если она указана в описании, например 300 ₽. В services указание валюты в ячейке цены не нужно.
+- Для map используй атрибут address с публичным адресом, тело оставь пустым. Для contacts также оставь пустое тело. Указанные публичные каналы связи запиши в header, включая email в contacts.email. Если есть публичный контакт, добавь contacts даже при наличии контакта в обычном тексте.
+- Закрой каждую директиву отдельной строкой :::, в том числе последнюю. Если внутри есть строки с :::, используй более длинную внешнюю ограду.
+- Пример формата. Используй только подтверждённые в описании секции и факты:
+
+${DSL_EXAMPLE}`
 export function buildSystemPrompt({ business, format = 'dsl' }: { business?: BusinessName; format?: 'json' | 'dsl' } = {}): string {
-  const schema = schemaText ??= JSON.stringify(getJsonSchema())
   const niche = business ? ` Выбранный вид бизнеса: ${BUSINESSES[business]} (business: ${business}).` : ''
 
   const dsl = format === 'dsl'
@@ -41,7 +122,8 @@ export function buildSystemPrompt({ business, format = 'dsl' }: { business?: Bus
   const output = dsl
     ? 'один документ Markdown DSL без общей ограды и пояснений'
     : 'один JSON-объект с name и sections, без Markdown-ограды и пояснений'
-  const reference = dsl ? `${dslSyntax}\n\nСхема полей (справочник):` : 'JSON Schema:'
+  const reference = dsl ? `${dslSyntax}\n\nСправочник полей (? — необязательное):` : 'JSON Schema:'
+  const schema = dsl ? (dslFieldsText ??= dslFields()) : (jsonSchemaText ??= JSON.stringify(getJsonSchema()))
 
   return `Преобразуй описание бизнеса ${target}.${niche}
 

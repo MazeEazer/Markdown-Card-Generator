@@ -7,7 +7,7 @@ import { parseDocument, stringify } from 'yaml'
 import { headerSchema } from './schema/header.ts'
 import { sectionSchema, storedDocumentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
 
-const markdown = unified().use(remarkParse).use(remarkDirective).use(remarkGfm)
+export const markdown = unified().use(remarkParse).use(remarkDirective).use(remarkGfm)
 const markdownWriter = unified().use(remarkGfm, { tablePipeAlign: false }).use(remarkStringify, { bullet: '-' })
 type Header = Omit<DocumentJson, 'sections'>
 type Node = ReturnType<typeof markdown.parse>['children'][number]

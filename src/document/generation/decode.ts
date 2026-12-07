@@ -1,5 +1,6 @@
 import type { z } from 'zod'
-import { readDsl } from '../dsl.ts'
+import { stringify } from 'yaml'
+import { markdown, readDsl } from '../dsl.ts'
 import { parseHoursLine } from '../domain/hours.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
 import { isValidPrice, normalizePrice } from '../domain/price.ts'
@@ -81,7 +82,7 @@ export function decodeModelJson(output: string, description: string): Decoded {
   return decodeFields(json, source, description, 'json', [])
 }
 
-export function decodeModelDsl(output: string, description: string): Decoded {
+export function decodeModelDsl(output: string, description: string, finishReason?: string): Decoded {
   const text = output.trim()
   // Некоторые ответы модели оборачивают весь сайт в Markdown-ограду.
   const source = text.match(/^(`{3,}|~{3,})(?:markdown|md)?[ \t]*\r?\n([\s\S]*?)\r?\n\1$/i)?.[2] ?? text
@@ -89,7 +90,58 @@ export function decodeModelDsl(output: string, description: string): Decoded {
     return { ok: false, source, unsupportedCurrency: true, diagnostics: [responseIssue('unsupported-currency', 'MD Card поддерживает только цены в рублях')] }
   }
   const { raw, errors } = readDsl(source)
-  return decodeFields(raw, source, description, 'dsl', errors.map((message) => responseIssue('dsl-syntax', message)))
+  const diagnostics = errors.map((message) => responseIssue('dsl-syntax', message))
+  const original = decodeFields(raw, source, description, 'dsl', diagnostics)
+  if (original.ok || !errors.length || finishReason === 'length') return original
+
+  const repaired = repairModelDsl(source)
+  if (!repaired) return original
+  const candidate = readDsl(repaired.source)
+  if (candidate.errors.length) return original
+  const checked = decodeFields(candidate.raw, repaired.source, description, 'dsl', [])
+  if (!checked.ok) return original
+  return { ...checked, diagnostics: [...diagnostics, ...checked.diagnostics], fixedCodes: [...repaired.codes, ...checked.fixedCodes] }
+}
+
+function repairModelDsl(source: string) {
+  const nodes = markdown.parse(source).children
+  const last = nodes.at(-1)
+  const codes: string[] = []
+  // Смещения дерева относятся к исходному ответу. Меняем блоки с конца.
+  for (const node of [...nodes].reverse()) {
+    if (node.type !== 'containerDirective') continue
+    const start = node.position?.start.offset
+    const end = node.position?.end.offset
+    if (start === undefined || end === undefined) continue
+    const chunk = source.slice(start, end)
+    const opening = /^(:{3,})[a-z][\w-]*[^\r\n]*\r?\n/.exec(chunk)
+    if (!opening) continue
+    const fence = opening[1]
+    const payload = chunk.slice(opening[0].length)
+    const closing = new RegExp(`(?:^|\\r?\\n)${fence}:*[ \\t]*$`).exec(payload)
+    let body = closing ? payload.slice(0, closing.index) : payload
+    const closeLast = !closing && node === last && end === source.length && node.name !== 'header' &&
+      !/^ {0,3}:{3,}[a-z]/im.test(body) &&
+      (node.name !== 'text' || node.children.every(({ type }) => type !== 'code' && type !== 'html'))
+    if (!closing && !closeLast) continue
+
+    let prefix = opening[0]
+    const label = node.children[0]
+    if (['cards', 'reviews', 'accordion', 'amenities'].includes(node.name) &&
+      !Object.keys(node.attributes ?? {}).length && label?.type === 'paragraph' && label.data?.directiveLabel &&
+      label.children.length === 1 && label.children[0].type === 'text' && /^\s*(?:items:[ \t]*(?:\r?\n|\[)|-[ \t])/.test(body)) {
+      prefix = `${fence}${node.name}\n${stringify({ title: label.children[0].value }, { lineWidth: 0 })}`
+      if (/^\s*-[ \t]/.test(body)) {
+        body = 'items:\n' + body.split(/\r?\n/).map((line) => '  ' + line).join('\n')
+      }
+      codes.push('dsl-yaml-label')
+    }
+    if (closeLast) codes.push('dsl-close-last')
+    if (closeLast || prefix !== opening[0]) {
+      source = source.slice(0, start) + prefix + body + '\n' + (closing ? closing[0].trimStart() : fence) + source.slice(end)
+    }
+  }
+  return codes.length ? { source, codes: [...new Set(codes)] } : null
 }
 
 function decodeFields(json: unknown, source: string, description: string, format: 'json' | 'dsl', syntax: Diagnostic[]): Decoded {
@@ -260,5 +312,6 @@ export function buildRepairRequest(description: string, source: string, diagnost
     `Исправь ошибки ${format === 'dsl' ? 'Markdown DSL' : 'JSON'}:\n${diagnostics.slice(0, 15).map(({ message }) => `- ${message}`).join('\n')}`,
     `Верни только ${format === 'dsl' ? 'документ Markdown DSL' : 'JSON-объект по схеме'} целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. Удали элементы links с пустым URL целиком; не придумывай URL для заполнения схемы.`,
     'Удали элементы amenities с неизвестными ключами. Подтверждённые публичные сведения без подходящего ключа сохрани в текстовом разделе.',
+    ...(format === 'dsl' ? ['Закрой все директивы. У YAML-блоков заголовок записывается полем title внутри тела, без квадратных скобок в открывающей строке.'] : []),
   ].join('\n\n')
 }
