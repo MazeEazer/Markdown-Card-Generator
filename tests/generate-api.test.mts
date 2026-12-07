@@ -58,7 +58,7 @@ test('generate-site возвращает ответ для редактора и
 })
 
 test('синтаксис DSL и несоответствие Zod запускают ровно одну попытку исправления', async () => {
-  for (const [invalid, code] of [['{', 'dsl-syntax'], ['---\ntitle: Без имени\n---', 'dsl-schema']]) {
+  for (const [invalid, code] of [['{', 'dsl-syntax'], [':::header\ntitle: Без имени\n:::', 'dsl-schema']]) {
     const requests: string[] = []
     const logs: Parameters<GenerateServices['insertLogs']>[0] = []
     const response = await post({ description }, 'local-test', {
@@ -217,7 +217,7 @@ test('первая попытка сохраняется, если повтор 
           throw new Error('Время ожидания истекло')
         }
         if (retry === 'blacklist') return { text: '', finishReason: 'blacklist' }
-        return { text: retry === 'richer' ? richer : retry === 'weaker' ? '---\nname: Мастер\ntheme: unknown\n---' : '{' }
+        return { text: retry === 'richer' ? richer : retry === 'weaker' ? ':::header\nname: Мастер\ntheme: unknown\n:::' : '{' }
       },
     })
     assert.equal(calls, 2, retry)
@@ -252,7 +252,7 @@ test('журнал раздельно сохраняет оба ответа и 
 
 test('при отсутствии обязательной шапки восстанавливается секция, а фильтр модели остаётся блокирующим', async () => {
   const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({
-    text: '---\nname: null\n---\n:::services\ntitle: Услуги\nitems:\n  - title: Стрижка\n    price: "1500"\n:::',
+    text: ':::header\nname: null\n:::\n:::services\ntitle: Услуги\nitems:\n  - title: Стрижка\n    price: "1500"\n:::',
   }) })).json()
   assert.equal(result.outcome, 'recovered')
   const document = checkDraft(result.dsl)
@@ -319,7 +319,7 @@ test('закрытый адрес и неоднозначные контакты
 
 test('однозначно помеченный для сайта телефон проходит обычную проверку контактов', async () => {
   const response = await post({ description: 'Публичный телефон: +7 900 123-45-67.' }, 'local-test', {
-    askGigaChat: async () => ({ text: '---\nname: Сайт\nphone: +79001234567 Иван\ntheme: unknown\n---' }),
+    askGigaChat: async () => ({ text: ':::header\nname: Сайт\nphone: +79001234567 Иван\ntheme: unknown\n:::' }),
   })
   const result = await response.json()
   assert.equal(result.outcome, 'recovered')

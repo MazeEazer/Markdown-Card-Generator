@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import type { DocumentJson } from '../src/document/schema/document.ts'
+import { convertStoredDsl } from '../scripts/legacy/siteDsl.ts'
 import { validateDocument } from '../src/document/validate.ts'
 
-const header = '---\nname: Мастерская\n---\n\n'
+const header = ':::header\n# Мастерская\n:::\n\n'
 
 test('DSL сохраняет все 11 типов, порядок, опциональные поля и текст без нормализации', () => {
   const sample: DocumentJson = {
@@ -37,7 +38,10 @@ test('DSL сохраняет все 11 типов, порядок, опцион�
   assert.deepEqual(parsed.document, sample)
   assert.equal(parsed.parts.length, 12)
   assert.deepEqual(parseDsl(serializeDsl(parsed.document)).document, sample)
-  assert.match(source, /:::::text/)
+  const nativeText = { name: 'Тест', sections: [{ type: 'text', title: 'О нас', content: sample.sections[0].type === 'text' ? sample.sections[0].content : '' }] } as const
+  const nativeSource = serializeDsl({ ...nativeText, sections: [...nativeText.sections] })
+  assert.match(nativeSource, /:::::text\[О нас\]/)
+  assert.deepEqual(parseDsl(nativeSource).document, nativeText)
 })
 
 test('секции читают GFM-таблицу, обычную ограду кода и многострочный YAML', () => {
@@ -56,8 +60,8 @@ test('секции читают GFM-таблицу, обычную ограду 
 
 test('парсер сообщает о незакрытой шапке, секциях и коде, повторных полях и неизвестных типах', () => {
   for (const [source, error] of [
-    ['---\nname: Мастерская', /шапки/],
-    ['---\nname: А\nname: Б\n---', /unique/],
+    [':::header\n# Мастерская', /закрывающую/],
+    [':::header\nname: А\nname: Б\n:::', /unique/],
     [header + ':::contacts\ntitle: A', /закрывающую/],
     [header + ':::text\ntitle: A\n\nАбзац\n\n:::contacts\ntitle: Б\n:::', /Закройте предыдущую/],
     [header + ':::map\ntitle: A\ntitle: B\n:::', /unique/],
@@ -65,10 +69,77 @@ test('парсер сообщает о незакрытой шапке, секц
     [header + ':::map\ntitle: A\ntype: contacts\n:::', /Тип секции/],
     [header + ':::code\ntitle: A\n\n```js\nlet x = 1;\n:::', /Закройте ограду/],
     [header + ':::table\ntitle: A\n\n| A | B |\n:::',
-      /Ожидается одна таблица/],
+      /тело секции table/],
   ] as const) assert.throws(() => parseDsl(source), error, source)
 
   const invalidTable = header + ':::table\ntitle: A\nheaders: [A, B]\nrows: [[C]]\n:::'
   assert(validateDocument(parseDsl(invalidTable).document).some(({ code, severity }) =>
     code === 'table-width' && severity === 'error'))
+})
+
+test('шапка, таблица услуг, список часов и атрибут карты используют обычный Markdown', () => {
+  const source = `:::header{theme="noir" accent="#a78bfa" phone="+7 999 123-45-67"}
+# Мастерская
+
+Ремонт велосипедов
+
+- [Мастерская](https://example.org)
+:::
+
+:::text[О нас]
+- [Ссылка](https://example.org)
+:::
+
+:::services[Услуги]
+| Название | Цена | Длительность |
+| --- | --- | --- |
+| А \\| Б | 1500 | |
+:::
+
+:::hours[Расписание]
+- Пн–Пт: 10:00–20:00
+:::
+
+:::map[Карта]{address="Ленина, 10 &amp; двор"}
+:::
+
+:::contacts[Контакты]
+:::
+`
+  const { document } = parseDsl(source)
+  assert.deepEqual(document, {
+    name: 'Мастерская', title: 'Ремонт велосипедов', links: [{ label: 'Мастерская', url: 'https://example.org' }], theme: 'noir', accent: '#a78bfa', phone: '+7 999 123-45-67',
+    sections: [
+      { type: 'text', title: 'О нас', content: '- [Ссылка](https://example.org)' },
+      { type: 'services', title: 'Услуги', items: [{ title: 'А | Б', price: '1500' }] },
+      { type: 'hours', title: 'Расписание', lines: ['Пн–Пт: 10:00–20:00'] },
+      { type: 'map', title: 'Карта', address: 'Ленина, 10 & двор' },
+      { type: 'contacts', title: 'Контакты' },
+    ],
+  })
+  assert.deepEqual(parseDsl(serializeDsl(document)).document, document)
+})
+
+test('атрибуты, столбцы и вложенность проверяются без пропуска данных', () => {
+  for (const [source, error] of [
+    [':::header{theme="glass" theme="noir"}\n# A\n:::', /Повторный атрибут/],
+    [':::header{wrong="noir"}\n# A\n:::', /Неизвестный атрибут шапки/],
+    [header + ':::unknown[A]\n:::', /Неизвестный тип/],
+    [header + ':::text[A]{foo="x"}\nB\n:::', /Неизвестный атрибут/],
+    [header + ':::text[A]{foo="x}\nB\n:::', /секция/],
+    [header + ':::text[A]\nB\n\n:::contacts[C]\n:::', /Закройте предыдущую/],
+    [header + ':::services[A]\n| Название | Цена | Цена |\n|---|---|---|\n| A | 1 | 2 |\n:::', /столбцы/],
+    [header + ':::contacts[A]\n[Telegram](https://t.me/x)\n:::', /тело секции/],
+    [header + ':::hours[A]\n- Утро\n  - вложение\n:::', /пунктом списка/],
+  ] as const) assert.throws(() => parseDsl(source), error, source)
+})
+
+test('конвертер меняет прежнюю шапку DSL и сохраняет исходник секции', () => {
+  const section = ':::text\ntitle: История\n\nТекст.\n:::'
+  const source = '---\nname: Мастерская\n---\n\n' + section
+  const migrated = convertStoredDsl({ dsl: source, document: { name: 'Устаревший JSON', sections: [] }, markdown: null })
+  assert.equal(migrated, ':::header\nname: Мастерская\n:::\n\n' + section)
+  assert.equal(parseDsl(migrated!).document.name, 'Мастерская')
+  assert.equal(convertStoredDsl({ dsl: migrated, document: null, markdown: null }), migrated)
+  assert.throws(() => convertStoredDsl({ dsl: '---\nname: [\n---', document: null, markdown: null }))
 })

@@ -12,24 +12,36 @@ const card = 'relative rounded-xl border border-zinc-200 bg-white shadow-sm dark
 const action = 'grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white'
 const formBody = 'border-t border-zinc-200 p-3 dark:border-zinc-800'
 
-function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange: (value: Header) => void; onClose: () => void }) {
-  const [values, setValues] = useState<Record<string, string>>(() => ({
+function HeaderEditor({ header, onChange, onClose, onEdit }: {
+  header: Header
+  onChange: (value: Header, showDsl: boolean) => void
+  onClose: () => void
+  onEdit: () => void
+}) {
+  const original = {
     name: header.name, title: header.title ?? '', theme: header.theme ?? '', business: header.business ?? '',
     phone: header.phone ?? '', address: header.address ?? '', city: header.city ?? '',
     currency: header.currency ?? '', avatar: header.avatar ?? '',
-  }))
+  }
+  const [values, setValues] = useState<Record<string, string>>(original)
   const [contacts, setContacts] = useState<Record<string, string>>(header.contacts ?? {})
   const [links, setLinks] = useState<Record<string, string>[]>((header.links ?? []).map(({ label, url, icon }) => ({ label, url, ...(icon ? { icon } : {}) })))
   const [error, setError] = useState('')
-  function save() {
-    const root = trimFields(values)
-    const contact = trimFields(contacts)
-    const linkList = links.map(trimFields)
+  const [uploading, setUploading] = useState(false)
+  function save(showDsl: boolean) {
+    if (uploading) return
+    const root = trimFields(values, original)
+    for (const key of Object.keys(original) as (keyof typeof original)[]) {
+      if (header[key] === undefined && root[key] === '') delete root[key]
+    }
+    const contact = trimFields(contacts, header.contacts)
+    const linkList = links.map((link, index) => trimFields(link, header.links?.[index]))
     for (const key of USERNAME_CONTACTS) {
-      if (contact[key]) contact[key] = usernameFromLink(key, contact[key]) ?? contact[key]
+      if (contact[key] && contact[key] !== header.contacts?.[key]) contact[key] = usernameFromLink(key, contact[key]) ?? contact[key]
     }
     const result = headerSchema.safeParse({
-      ...root, accent: header.accent, location: header.location, contacts: contact, links: linkList,
+      ...root, accent: header.accent, location: header.location, contacts: header.contacts || Object.keys(contact).length ? contact : undefined,
+      links: header.links || linkList.length ? linkList : undefined,
     })
     if (!result.success) {
       setError('Проверьте обязательные поля, адреса и ссылки.')
@@ -46,19 +58,26 @@ function HeaderEditor({ header, onChange, onClose }: { header: Header; onChange:
       setError(problem.message)
       return
     }
-    onChange(result.data)
-    onClose()
+    onChange(result.data, showDsl)
   }
-  return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save() }}>
-    <HeaderFields validate={(key, value) => contactProblem(key, value)?.message ?? null} values={values} contacts={contacts} links={links} change={(next, contact, link) => { setValues(next); setContacts(contact); setLinks(link) }} />
+  return <form id="site-block-form" className="space-y-3" onSubmit={(event) => {
+    event.preventDefault()
+    const { submitter } = event.nativeEvent as SubmitEvent
+    save(submitter?.id === 'show-block-dsl')
+  }}>
+    <HeaderFields validate={(key, value) => contactProblem(key, value)?.message ?? null} values={values} contacts={contacts} links={links} change={(next, contact, link) => { setValues(next); setContacts(contact); setLinks(link); onEdit() }} />
     <label className="block">Загрузить фото или логотип
-      <input type="file" accept="image/*" className={input} onChange={(event) => {
+      <input type="file" accept="image/*" className={input} disabled={uploading} onChange={(event) => {
         const file = event.target.files?.[0]
-        if (file) void compressImage(file).then((avatar) => setValues((current) => ({ ...current, avatar }))).catch(() => setError('Не удалось загрузить изображение.'))
+        if (!file) return
+        setUploading(true)
+        onEdit()
+        void compressImage(file).then((avatar) => setValues((current) => ({ ...current, avatar })))
+          .catch(() => setError('Не удалось загрузить изображение.')).finally(() => setUploading(false))
       }} />
     </label>
     {error && <p role="alert" className="text-red-600">{error}</p>}
-    <button className={applyButton} type="submit">Применить</button>{' '}
+    <button className={applyButton} type="submit" disabled={uploading}>Применить</button>{' '}
     <button className={button} type="button" onClick={onClose}>Отмена</button>
   </form>
 }
@@ -72,9 +91,11 @@ interface EditorPaneProps {
   error: string | null
   fragment?: DslFragment
   onChange: (source: string, fragment?: DslFragment) => void
+  formDirty: boolean
+  onFormDirty: (dirty: boolean) => void
 }
 
-export function EditorPane({ source, document, parts, error, fragment, onChange }: EditorPaneProps) {
+export function EditorPane({ source, document, parts, error, fragment, onChange, formDirty, onFormDirty }: EditorPaneProps) {
   const [editing, setEditing] = useState<number | 'new' | 'header' | null>(null)
   const [mode, setMode] = useState<'form' | 'dsl'>('form')
   const [drag, setDrag] = useState<{ from: number; over: number | null } | null>(null)
@@ -82,27 +103,31 @@ export function EditorPane({ source, document, parts, error, fragment, onChange 
   const diagnostics = useMemo(() => document ? validateDocument(document) : [], [document])
 
   function select(next: typeof editing) {
+    onFormDirty(false)
     setEditing(next)
     setMode('form')
   }
 
-  function changeParts(next: string[]) {
+  function changeParts(next: string[], showDsl = false) {
     onChange(next.join('\n\n') + '\n')
-    select(null)
+    if (showDsl) {
+      onFormDirty(false)
+      setMode('dsl')
+    } else select(null)
   }
 
-  function replace(next: SectionJson[]) {
+  function replace(next: SectionJson[], showDsl = false) {
     if (error) return
     changeParts([parts[0], ...next.map((section) => {
       const index = sections.indexOf(section)
       return index < 0 ? serializeSection(section) : parts[index + 1]
-    })])
+    })], showDsl)
   }
 
-  function saveSection(section: SectionJson, index = sections.length) {
+  function saveSection(section: SectionJson, index = sections.length, showDsl = false) {
     const next = [...sections]
     next[index] = section
-    replace(next)
+    replace(next, showDsl)
   }
 
   function sectionEditor(index: number, form: React.ReactNode) {
@@ -110,8 +135,9 @@ export function EditorPane({ source, document, parts, error, fragment, onChange 
       <div className="mb-3 flex gap-2">
         <button type="button" className={button} aria-pressed={mode === 'form'} disabled={Boolean(error)}
           onClick={() => setMode('form')}>Форма</button>
-        <button type="button" className={button} aria-pressed={mode === 'dsl'}
-          onClick={() => setMode('dsl')}>DSL</button>
+        <button id="show-block-dsl" type={formDirty ? 'submit' : 'button'} form="site-block-form"
+          className={button} aria-pressed={mode === 'dsl'}
+          onClick={formDirty ? undefined : () => setMode('dsl')}>Markdown DSL</button>
       </div>
       {mode === 'form' ? form : <textarea
         aria-label={index === 0 ? 'DSL шапки' : 'DSL раздела'}
@@ -128,7 +154,7 @@ export function EditorPane({ source, document, parts, error, fragment, onChange 
   }
 
   function move(from: number, to: number) {
-    if (from === to) return
+    if (formDirty || from === to) return
     const next = [...sections]
     const [section] = next.splice(from, 1)
     next.splice(to, 0, section)
@@ -136,10 +162,11 @@ export function EditorPane({ source, document, parts, error, fragment, onChange 
   }
 
   return <div className="h-full space-y-3 overflow-auto bg-zinc-50 p-3 text-sm dark:bg-zinc-950 sm:p-4">
+    {formDirty && <p role="status">Примените или отмените правки в открытой форме.</p>}
     <details>
       <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Исходный DSL сайта</summary>
       <textarea aria-label="DSL сайта" className={input + ' mt-2 font-mono'} rows={12} spellCheck={false}
-        value={source} onChange={(event) => {
+        value={source} readOnly={formDirty} onChange={(event) => {
           select(null)
           onChange(event.currentTarget.value)
         }} />
@@ -156,18 +183,18 @@ export function EditorPane({ source, document, parts, error, fragment, onChange 
     {document && <>
       <div className={card}>
         <h2><button type="button" aria-expanded={editing === 'header'} className="flex w-full items-center gap-2 rounded-xl p-3 text-left font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800"
-          disabled={Boolean(error)} onClick={() => select(editing === 'header' ? null : 'header')}>
+          disabled={Boolean(error) || formDirty} onClick={() => select(editing === 'header' ? null : 'header')}>
           <span aria-hidden="true" className="w-4 text-zinc-500">{editing === 'header' ? '▾' : '▸'}</span>
           Шапка сайта
         </button></h2>
         {editing === 'header' && <div className={formBody}>
-          {sectionEditor(0, <HeaderEditor header={document} onChange={(header) => changeParts([serializeHeader(header), ...parts.slice(1)])} onClose={() => select(null)} />)}
+          {sectionEditor(0, <HeaderEditor header={document} onChange={(header, showDsl) => changeParts([serializeHeader(header), ...parts.slice(1)], showDsl)} onEdit={() => onFormDirty(true)} onClose={() => select(null)} />)}
         </div>}
       </div>
       <div className="flex items-center justify-between gap-2 pt-2">
         <h2 className="font-semibold">Разделы</h2>
         <button type="button" className={button} aria-expanded={editing === 'new'}
-          disabled={Boolean(error)} onClick={() => select(editing === 'new' ? null : 'new')}><span aria-hidden="true">＋ </span>Добавить раздел</button>
+          disabled={Boolean(error) || formDirty} onClick={() => select(editing === 'new' ? null : 'new')}><span aria-hidden="true">＋ </span>Добавить раздел</button>
       </div>
       <div className="space-y-2" onDragLeave={(event) => {
         const next = event.relatedTarget
@@ -191,10 +218,10 @@ export function EditorPane({ source, document, parts, error, fragment, onChange 
             }}>
             {dropHere && <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded bg-indigo-500 ${drag.from < index ? '-bottom-1.5' : '-top-1.5'}`} />}
             <div className="flex items-center gap-1 px-2 py-1.5">
-              <span draggable={!error} aria-hidden="true" title="Перетащить раздел"
+              <span draggable={!error && !formDirty} aria-hidden="true" title="Перетащить раздел"
                 className="grid size-8 shrink-0 cursor-grab place-content-center select-none text-zinc-500 active:cursor-grabbing dark:text-zinc-400"
                 onDragStart={(event) => {
-                  if (error) return
+                  if (error || formDirty) return
                   event.dataTransfer.effectAllowed = 'move'
                   event.dataTransfer.setData('text/plain', '')
                   setDrag({ from: index, over: null })
@@ -206,24 +233,24 @@ export function EditorPane({ source, document, parts, error, fragment, onChange 
               </span>
               <h3 className="min-w-0 flex-1">
                 <button type="button" aria-expanded={open} className="flex min-h-8 w-full items-center gap-1 rounded-md px-1 text-left font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                  disabled={Boolean(error)} onClick={() => select(open ? null : index)}>
+                  disabled={Boolean(error) || formDirty} onClick={() => select(open ? null : index)}>
                   <span aria-hidden="true" className="w-3 shrink-0 text-zinc-500">{open ? '▾' : '▸'}</span>
                   <span className="truncate">{section.title || 'Раздел без заголовка'}</span>
                 </button>
               </h3>
-              <button type="button" className={action} aria-label="Переместить вверх" title="Переместить вверх" disabled={Boolean(error) || index === 0} onClick={() => move(index, index - 1)}>↑</button>
-              <button type="button" className={action} aria-label="Переместить вниз" title="Переместить вниз" disabled={Boolean(error) || index === sections.length - 1} onClick={() => move(index, index + 1)}>↓</button>
-              <button type="button" className={action + ' text-lg hover:text-red-600 dark:hover:text-red-400'} aria-label="Удалить раздел" disabled={Boolean(error)} title="Удалить раздел" onClick={() => {
+              <button type="button" className={action} aria-label="Переместить вверх" title="Переместить вверх" disabled={Boolean(error) || formDirty || index === 0} onClick={() => move(index, index - 1)}>↑</button>
+              <button type="button" className={action} aria-label="Переместить вниз" title="Переместить вниз" disabled={Boolean(error) || formDirty || index === sections.length - 1} onClick={() => move(index, index + 1)}>↓</button>
+              <button type="button" className={action + ' text-lg hover:text-red-600 dark:hover:text-red-400'} aria-label="Удалить раздел" disabled={Boolean(error) || formDirty} title="Удалить раздел" onClick={() => {
                 if (window.confirm('Удалить раздел?')) replace(sections.filter((_, i) => i !== index))
               }}>×</button>
             </div>
             {open && <div className={formBody}>
-              {sectionEditor(index + 1, <AddBlockDialog initial={section} onClose={() => select(null)} onSave={(section) => saveSection(section, index)} />)}
+              {sectionEditor(index + 1, <AddBlockDialog initial={section} onClose={() => select(null)} onSave={(section, showDsl) => saveSection(section, index, showDsl)} onEdit={() => onFormDirty(true)} />)}
             </div>}
           </div>
         })}
       </div>
-      {editing === 'new' && <div className={card + ' p-3'}><AddBlockDialog onClose={() => setEditing(null)} onSave={(section) => saveSection(section)} /></div>}
+      {editing === 'new' && <div className={card + ' p-3'}><AddBlockDialog onClose={() => select(null)} onSave={(section) => saveSection(section)} onEdit={() => onFormDirty(true)} /></div>}
     </>}
   </div>
 }

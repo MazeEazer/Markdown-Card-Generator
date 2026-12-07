@@ -24,18 +24,14 @@ export type CreateSite = (document: DocumentJson | string) => Promise<{ data: Si
 type StoredSite = Site & { document: unknown; markdown: string | null }
 
 async function openStoredSite({ document, markdown, ...site }: StoredSite): Promise<Site> {
-  if (site.dsl !== null) return site
-  const legacy = storedDocumentSchema.safeParse(document)
-  if (legacy.success) return { ...site, dsl: serializeDsl(legacy.data) }
-  if (markdown) {
-    try {
-      const { parseMarkdown } = await import('../../scripts/legacy/parser')
-      return { ...site, dsl: serializeDsl(parseMarkdown(markdown)) }
-    } catch {
-      return { ...site, dsl: markdown }
-    }
+  // Только чтение старых записей до однократной миграции.
+  if (site.dsl !== null && !/^\uFEFF?---[ \t]*\r?\n/.test(site.dsl)) return site
+  try {
+    const { convertStoredDsl } = await import('../../scripts/legacy/siteDsl')
+    return { ...site, dsl: convertStoredDsl({ dsl: site.dsl, document, markdown }) }
+  } catch {
+    return { ...site, dsl: site.dsl ?? markdown }
   }
-  return site
 }
 
 function siteName(source: string) {

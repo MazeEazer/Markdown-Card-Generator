@@ -14,11 +14,12 @@ const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 type Fields = Record<string, string>
 
-export function trimFields(values: Fields): Fields {
+export function trimFields(values: Fields, original: Fields = {}): Fields {
   const entries: [string, string][] = []
   for (const [key, value] of Object.entries(values)) {
     const trimmed = value.trim()
-    if (trimmed) entries.push([key, trimmed])
+    if (value === original[key]) entries.push([key, value])
+    else if (trimmed) entries.push([key, trimmed])
   }
   return Object.fromEntries(entries)
 }
@@ -148,13 +149,20 @@ export function HeaderFields({ values, contacts, links, change, validate }: { va
   </>
 }
 
-export function AddBlockDialog({ initial, onSave, onClose }: { initial?: SectionJson; onSave: (section: SectionJson) => void; onClose: () => void }) {
+interface SectionFormProps {
+  initial?: SectionJson
+  onSave: (section: SectionJson, showDsl: boolean) => void
+  onClose: () => void
+  onEdit: () => void
+}
+
+export function AddBlockDialog({ initial, onSave, onClose, onEdit }: SectionFormProps) {
   const [type, setType] = useState<SectionJson['type']>(initial?.type ?? 'text')
   return <div className="space-y-3">
-    {!initial && <label>Тип раздела<select className={input} value={type} onChange={(e) => setType(e.target.value as SectionJson['type'])}>
+    {!initial && <label>Тип раздела<select className={input} value={type} onChange={(e) => { setType(e.target.value as SectionJson['type']); onEdit() }}>
       {Object.entries(sectionNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
     </select></label>}
-    <SectionFields key={type} type={type} initial={initial} onSave={onSave} onClose={onClose} />
+    <SectionFields key={type} type={type} initial={initial} onSave={onSave} onClose={onClose} onEdit={onEdit} />
   </div>
 }
 
@@ -179,23 +187,35 @@ function openSection(type: SectionJson['type'], initial?: SectionJson): SectionD
   }
 }
 
-function sectionInput(draft: SectionDraft) {
+function sectionInput(draft: SectionDraft, original: SectionDraft, initial?: SectionJson) {
+  if (initial && JSON.stringify(draft) === JSON.stringify(original)) return initial
   switch (draft.type) {
-    case 'code': return { type: draft.type, code: draft.code, ...trimFields(draft.fields) }
-    case 'map': return { type: draft.type, ...trimFields(draft.fields) }
+    case 'code': return { type: draft.type, code: draft.code,
+      ...trimFields(draft.fields, initial?.type === 'code' && initial.lang !== undefined ? { lang: initial.lang } : undefined) }
+    case 'map': return { type: draft.type,
+      ...trimFields(draft.fields, initial?.type === 'map' && initial.address !== undefined ? { address: initial.address } : undefined) }
     case 'hours': return { type: draft.type, lines: draft.hours.map(formatHoursLine) }
-    default: return 'items' in draft ? { ...draft, items: draft.items.map(trimFields) } : draft
+    default: {
+      if (!('items' in draft)) return draft
+      const previous = 'items' in original ? original.items : []
+      return { ...draft, items: draft.items.map((item, index) => trimFields(item, previous.find((entry) => entry === item) ?? previous[index])) }
+    }
   }
 }
 
-function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['type']; initial?: SectionJson; onSave: (section: SectionJson) => void; onClose: () => void }) {
+function SectionFields({ type, initial, onSave, onClose, onEdit }: SectionFormProps & { type: SectionJson['type'] }) {
   const [title, setTitle] = useState(initial?.title ?? sectionNames[type])
   const [draft, setDraft] = useState(() => openSection(type, initial))
   const [error, setError] = useState('')
   const block: BlockDefinition | undefined = type === 'text' || type === 'table' ? undefined : BLOCKS[type]
 
-  function save() {
-    const section = sectionSchema.safeParse({ ...sectionInput(draft), title })
+  function changeDraft(next: SectionDraft) {
+    setDraft(next)
+    onEdit()
+  }
+
+  function save(showDsl: boolean) {
+    const section = sectionSchema.safeParse({ ...sectionInput(draft, openSection(type, initial), initial), title })
     if (!section.success) {
       setError('Проверьте значения полей раздела.')
       return
@@ -203,18 +223,22 @@ function SectionFields({ type, initial, onSave, onClose }: { type: SectionJson['
     const problem = validateSection(section.data).find(({ code, severity }) => severity === 'error' ||
       ['missing-item-field', 'price-not-number', 'rating-invalid', 'hours-empty', 'hours-syntax', 'hours-day-twice', 'amenity-duplicate'].includes(code))
     if (problem) setError(problem.message)
-    else onSave(section.data)
+    else onSave(section.data, showDsl)
   }
 
-  return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); save() }}>
-    <label>Заголовок<input className={input} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-    {draft.type === 'code' && block?.attrs && <SchemaFields schema={block.attrs} values={draft.fields} change={(fields) => setDraft({ ...draft, fields })} />}
-    {draft.type === 'text' && <label>Текст<textarea rows={5} className={input} value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} /></label>}
-    {draft.type === 'code' && <label>Код<textarea rows={5} className={input} value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} /></label>}
-    {draft.type === 'table' && <TableFields {...draft} change={(headers, rows) => setDraft({ type: 'table', headers, rows })} />}
-    {draft.type === 'hours' && <HoursFields rows={draft.hours} change={(hours) => setDraft({ type: 'hours', hours })} />}
-    {draft.type === 'map' && block?.item && <SchemaFields schema={block.item} values={draft.fields} change={(fields) => setDraft({ ...draft, fields })} />}
-    {'items' in draft && block?.item && <ItemFields schema={block.item} items={draft.items} change={(items) => setDraft({ ...draft, items })} label={String(block.item.meta()?.description ?? 'Элемент')} />}
+  return <form id="site-block-form" className="space-y-3" onSubmit={(event) => {
+    event.preventDefault()
+    const { submitter } = event.nativeEvent as SubmitEvent
+    save(submitter?.id === 'show-block-dsl')
+  }}>
+    <label>Заголовок<input className={input} value={title} onChange={(e) => { setTitle(e.target.value); onEdit() }} /></label>
+    {draft.type === 'code' && block?.attrs && <SchemaFields schema={block.attrs} values={draft.fields} change={(fields) => changeDraft({ ...draft, fields })} />}
+    {draft.type === 'text' && <label>Текст<textarea rows={5} className={input} value={draft.content} onChange={(e) => changeDraft({ ...draft, content: e.target.value })} /></label>}
+    {draft.type === 'code' && <label>Код<textarea rows={5} className={input} value={draft.code} onChange={(e) => changeDraft({ ...draft, code: e.target.value })} /></label>}
+    {draft.type === 'table' && <TableFields {...draft} change={(headers, rows) => changeDraft({ type: 'table', headers, rows })} />}
+    {draft.type === 'hours' && <HoursFields rows={draft.hours} change={(hours) => changeDraft({ type: 'hours', hours })} />}
+    {draft.type === 'map' && block?.item && <SchemaFields schema={block.item} values={draft.fields} change={(fields) => changeDraft({ ...draft, fields })} />}
+    {'items' in draft && block?.item && <ItemFields schema={block.item} items={draft.items} change={(items) => changeDraft({ ...draft, items })} label={String(block.item.meta()?.description ?? 'Элемент')} />}
     {error && <p role="alert" className="text-red-600">{error}</p>}
     <button type="submit" className={applyButton}>Применить</button>{' '}
     <button type="button" className={button} onClick={onClose}>Отмена</button>

@@ -102,7 +102,7 @@ export function mockTransport(plan) {
         askGigaChat: async (model) => {
           calls++
           // Барбершоп проходит ветку запроса исправления DSL.
-          if (id === '1' && calls === 1) return { text: '---\nname: [ ', responseModel: model }
+          if (id === '1' && calls === 1) return { text: ':::header\nname: [ ', responseModel: model }
           if (!ANSWERS[id]) throw new Error('В заглушке отсутствует ответ на этот тест')
           return { text: serializeDsl(ANSWERS[id]), finishReason: 'stop', responseModel: model }
         },

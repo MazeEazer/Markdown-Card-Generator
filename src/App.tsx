@@ -169,20 +169,22 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
+  const [formDirty, setFormDirty] = useState(false)
+  const [editorVersion, setEditorVersion] = useState(0)
   function changeSource(source: string, fragment?: DslFragment) {
     setDraft((previous) => readDraft(source, previous, fragment))
   }
 
   function changeHeader(field: 'accent' | 'avatar', value: string) {
-    if (document && !parseError) changeSource([serializeHeader({ ...document, [field]: value }), ...parts.slice(1)].join('\n\n') + '\n')
+    if (document && !parseError && !formDirty) changeSource([serializeHeader({ ...document, [field]: value }), ...parts.slice(1)].join('\n\n') + '\n')
   }
 
   const resolved = useMemo(
     () => resolveTheme(document, themeOverride === 'auto' ? undefined : themeOverride),
     [document, themeOverride],
   )
-  const dirty = draft.source !== savedSource || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
-  const canSave = dirty && !saving && !publishing && !parseError && Boolean(document)
+  const dirty = formDirty || draft.source !== savedSource || themeOverride !== (isThemePreference(site.theme) ? site.theme : 'auto')
+  const canSave = dirty && !formDirty && !saving && !publishing && !parseError && Boolean(document)
 
   async function handleSave() {
     if (!canSave || !document) return
@@ -281,6 +283,8 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
         }}
         onLoadTemplate={() => {
           if (!dirty || window.confirm('Загрузить пример? Несохранённые изменения будут потеряны.')) {
+            setFormDirty(false)
+            setEditorVersion((version) => version + 1)
             changeSource(serializeDsl(DEFAULT_TEMPLATE))
           }
         }}
@@ -317,13 +321,13 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
       </div>
       <div className="editor-panes flex-1 grid min-h-0 overflow-hidden">
         <div className="h-full min-h-0" data-active={mobileTab === 'editor'}>
-          <EditorPane {...draft} onChange={changeSource} />
+          <EditorPane key={editorVersion} {...draft} onChange={changeSource} formDirty={formDirty} onFormDirty={setFormDirty} />
         </div>
         <div className="h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800" data-active={mobileTab === 'preview'}>
           <PreviewPane
             data={document ?? { name: 'Без имени', sections: [] }}
             resolved={resolved}
-            onImageUpload={document && !parseError ? (dataUrl) => changeHeader('avatar', dataUrl) : undefined}
+            onImageUpload={document && !parseError && !formDirty ? (dataUrl) => changeHeader('avatar', dataUrl) : undefined}
           />
         </div>
       </div>

@@ -46,7 +46,7 @@ test('рабочий обработчик исправляет DSL и запис
   assert.equal(raw.metrics.repairRequested, true)
   assert.equal(raw.metadata.tokensIn, null)
   assert.equal(raw.metadata.modelLatencyMs, null)
-  assert.equal(raw.metadata.rawReplies[0].output, '---\nname: [ ')
+  assert.equal(raw.metadata.rawReplies[0].output, ':::header\nname: [ ')
 
   const [result] = await writeReport(out)
   assert(result.metrics.success)

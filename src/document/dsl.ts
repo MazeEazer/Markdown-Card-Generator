@@ -1,14 +1,16 @@
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkDirective from 'remark-directive'
-import remarkFrontmatter from 'remark-frontmatter'
 import remarkGfm from 'remark-gfm'
 import { parseDocument, stringify } from 'yaml'
-import { storedDocumentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
+import { headerSchema } from './schema/header.ts'
+import { sectionSchema, storedDocumentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
 
-const markdown = unified().use(remarkParse).use(remarkDirective).use(remarkFrontmatter).use(remarkGfm)
+const markdown = unified().use(remarkParse).use(remarkDirective).use(remarkGfm)
 type Header = Omit<DocumentJson, 'sections'>
 type Node = ReturnType<typeof markdown.parse>['children'][number]
+const headerAttributes = headerSchema.omit({ name: true, title: true, links: true, contacts: true }).shape
+const sectionTypes = new Set<string>(sectionSchema.options.map(({ shape }) => shape.type.value))
 
 function yaml(source: string): Record<string, unknown> {
   const parsed = parseDocument(source)
@@ -23,53 +25,140 @@ function sourceOf(source: string, node: Node) {
   return source.slice(node.position?.start.offset, node.position?.end.offset)
 }
 
-function fencedBody(source: string, opening: RegExp, closing: RegExp) {
-  const start = opening.exec(source)
-  const end = closing.exec(source)
-  if (!start || !end) throw new Error('Проверьте открывающую и закрывающую строки блока.')
-  return source.slice(start[0].length, end.index)
-}
+type Directive = Extract<Node, { type: 'containerDirective' }>
 
-function sectionFields(source: string, node: Extract<Node, { type: 'containerDirective' }>) {
-  const block = sourceOf(source, node)
-  const fence = /^:+/.exec(block)?.[0]
-  if (!fence) throw new Error('Начните секцию с ::: и её типа.')
-  if (node.children.some((child) => child.type === 'containerDirective' &&
-    sourceOf(source, child).startsWith(fence))) {
+function block(source: string, node: Directive) {
+  const raw = sourceOf(source, node)
+  const fence = /^:+/.exec(raw)?.[0]
+  const end = fence && new RegExp(`\\r?\\n${fence}:*[ \\t]*$`).exec(raw)
+  if (!fence || !end) throw new Error('Проверьте открывающую и закрывающую строки блока.')
+  if (node.children.some((child) => child.type === 'containerDirective' && sourceOf(source, child).startsWith(fence))) {
     throw new Error('Закройте предыдущую секцию перед началом следующей.')
   }
-  const body = fencedBody(block, new RegExp(`^${fence}${node.name}[ \\t]*\\r?\\n`),
-    new RegExp(`\\r?\\n${fence}:*[ \\t]*$`))
 
-  // Одна строка YAML с title, пустая строка, затем обычный Markdown.
+  const [first, ...rest] = node.children
+  const label = first?.type === 'paragraph' && first.data?.directiveLabel ? first : undefined
+  const opening = raw.slice(0, raw.indexOf('\n')).trimEnd()
+  const afterLabel = label?.position?.end.offset
+  const suffix = opening.slice(afterLabel === undefined
+    ? fence.length + node.name.length
+    : afterLabel - (node.position?.start.offset ?? 0))
+  const attributes = node.attributes ?? {}
+  if (suffix) {
+    // remark применяет последнее значение повторного атрибута. Проверяем исходные имена до Zod.
+    const token = /[ \t]*([a-zA-Z][\w-]*)=(?:"[^"]*"|'[^']*')(?=[ \t]|$)/y
+    const keys = new Set<string>()
+    const content = suffix.slice(1, -1).trimEnd()
+    if (!suffix.startsWith('{') || !suffix.endsWith('}')) throw new Error('Повреждены атрибуты директивы.')
+    while (token.lastIndex < content.length) {
+      const match = token.exec(content)
+      if (!match) throw new Error('Запишите атрибут в виде имя="значение".')
+      if (keys.has(match[1])) throw new Error(`Повторный атрибут ${match[1]}.`)
+      keys.add(match[1])
+    }
+  }
+  return { body: raw.slice(raw.indexOf('\n') + 1, end.index), label, nodes: label ? rest : node.children, attributes }
+}
+
+function plain(children: readonly { type: string }[]) {
+  return children.map((child) => {
+    if (child.type !== 'text' || !('value' in child) || typeof child.value !== 'string') {
+      throw new Error('Ожидается обычный текст. Для буквальных знаков Markdown используйте экранирование.')
+    }
+    return child.value
+  }).join('')
+}
+
+function headerFields(source: string, node: Directive) {
+  const { body, label, nodes, attributes } = block(source, node)
+  const [name, ...bodyNodes] = nodes
+  if (label) throw new Error('Название сайта задаётся внутри header.')
+  for (const key of Object.keys(attributes)) {
+    if (!Object.hasOwn(headerAttributes, key)) throw new Error(`Неизвестный атрибут шапки ${key}.`)
+  }
+  if (name?.type === 'heading' && name.depth === 1) {
+    const title = bodyNodes[0]?.type === 'paragraph' ? bodyNodes[0] : undefined
+    const [list, extra] = title ? bodyNodes.slice(1) : bodyNodes
+    if (extra || (list && (list.type !== 'list' || list.ordered))) {
+      throw new Error('После названия ожидаются необязательные абзац описания и список ссылок.')
+    }
+    const links = list?.children.map(({ children, checked }) => {
+      const [paragraph] = children
+      const link = paragraph?.type === 'paragraph' && paragraph.children.length === 1 && paragraph.children[0]
+      if (checked != null || children.length !== 1 || !link || link.type !== 'link' || link.title != null) {
+        throw new Error('Каждый пункт списка шапки должен содержать одну ссылку без всплывающей подписи.')
+      }
+      return { label: plain(link.children), url: link.url }
+    })
+    return { ...attributes, name: plain(name.children),
+      ...(title?.type === 'paragraph' ? { title: plain(title.children) } : {}),
+      ...(links ? { links } : {}) }
+  }
+  if (Object.keys(attributes).length) throw new Error('Добавьте заголовок # или укажите все поля в YAML внутри header.')
+  const fields = yaml(body)
+  if (Object.hasOwn(fields, 'sections')) throw new Error('Добавляйте секции после шапки.')
+  return fields
+}
+
+function tableRows(source: string, node: Extract<Node, { type: 'table' }>) {
+  return node.children.map((row) => row.children.map(({ children }) => children.length
+    ? source.slice(children[0].position?.start.offset, children.at(-1)?.position?.end.offset).replace(/\\\|/g, '|')
+    : ''))
+}
+
+const serviceColumns = { Название: 'title', Цена: 'price', Длительность: 'duration', Описание: 'description' } as const
+
+function sectionFields(source: string, node: Directive) {
+  const { body, label, nodes, attributes } = block(source, node)
+  const type = node.name
+  if (label && !sectionTypes.has(type)) throw new Error(`Неизвестный тип секции ${type}.`)
+  for (const key of Object.keys(attributes)) {
+    if (type !== 'map' || key !== 'address' || !label) throw new Error(`Неизвестный атрибут секции ${key}.`)
+  }
   const native = /^(title:[^\r\n]*)\r?\n\r?\n([\s\S]*)$/.exec(body)
-  if (native && ['text', 'table', 'code'].includes(node.name)) {
-    const [, metadata, content] = native
-    const fields = yaml(metadata)
-    if (node.name === 'text') return { ...fields, type: node.name, content }
-    const [child, extra] = markdown.parse(content).children
-    if (!extra && child?.type === 'code' && node.name === 'code') {
-      const code = sourceOf(content, child)
+  if (label || (native && ['text', 'table', 'code'].includes(type))) {
+    const fields = label ? { title: plain(label.children) } : yaml(native![1])
+    const content = label ? body : native![2]
+    const [child, extra] = label ? nodes : markdown.parse(content).children
+    if (type === 'text') return { ...fields, type, content }
+    if (type === 'code' && !extra && child?.type === 'code') {
+      const code = sourceOf(label ? source : content, child)
       const ticks = /^ {0,3}(`{3,}|~{3,})/.exec(code)?.[1]
       if (child.meta) throw new Error('В ограде кода укажите только язык.')
       if (ticks && new RegExp(`\\n {0,3}${ticks}${ticks[0]}*[ \\t]*$`).test(code)) {
-        return { ...fields, type: node.name, code: child.value, ...(child.lang ? { lang: child.lang } : {}) }
+        return { ...fields, type, code: child.value, ...(child.lang ? { lang: child.lang } : {}) }
       }
       throw new Error('Закройте ограду программного кода.')
     }
-    if (!extra && child?.type === 'table' && node.name === 'table') {
-      const [headers, ...rows] = child.children.map((row) => row.children.map(({ children }) => {
-        if (!children.length) return ''
-        return content.slice(children[0].position?.start.offset, children.at(-1)?.position?.end.offset).replace(/\\\|/g, '|')
-      }))
-      return { ...fields, type: node.name, headers, rows }
+    if ((type === 'table' || type === 'services') && !extra && child?.type === 'table') {
+      const [headers, ...rows] = tableRows(label ? source : content, child)
+      if (type === 'table') return { ...fields, type, headers, rows }
+      const keys = headers.map((header) => Object.hasOwn(serviceColumns, header) ? serviceColumns[header as keyof typeof serviceColumns] : undefined)
+      if (keys.includes(undefined) || !keys.includes('title') || new Set(keys).size !== keys.length ||
+        rows.some((row) => row.length !== keys.length || !row[keys.indexOf('title')])) {
+        throw new Error('Проверьте столбцы и ширину таблицы услуг. Название обязательно.')
+      }
+      const items = rows.map((row) => Object.fromEntries(row.flatMap((value, index) => value ? [[keys[index], value]] : [])))
+      return { ...fields, type, items }
     }
-    throw new Error(node.name === 'table' ? 'Ожидается одна таблица Markdown.' : 'Ожидается один блок кода Markdown.')
+    if (type === 'hours' && !extra && child?.type === 'list' && !child.ordered) {
+      const lines = child.children.map(({ children, checked }) => {
+        if (checked != null || children.length !== 1 || children[0].type !== 'paragraph') {
+          throw new Error('Запишите каждую строку расписания отдельным пунктом списка.')
+        }
+        const line = plain(children[0].children)
+        if (line.includes('\n') || line.includes('\r')) throw new Error('Пункт расписания должен занимать одну строку.')
+        return line
+      })
+      return { ...fields, type, lines }
+    }
+    if (!child && (type === 'map' || type === 'contacts')) return { ...fields, type, ...attributes }
+    throw new Error(`Проверьте тело секции ${type}. Для полей YAML уберите заголовок в квадратных скобках.`)
   }
 
   const fields = yaml(body)
   if (Object.hasOwn(fields, 'type')) throw new Error('Тип секции задаётся после :::.')
-  return { ...fields, type: node.name }
+  return { ...fields, type }
 }
 
 export function readDsl(source: string) {
@@ -79,20 +168,18 @@ export function readDsl(source: string) {
   const sections: unknown[] = []
   const parts: string[] = []
   let header: Record<string, unknown> = {}
-  if (first?.type !== 'yaml') errors.push('Начните сайт с шапки YAML между строками ---.')
-  else {
-    const block = sourceOf(source, first)
-    parts.push(block)
+  const hasHeader = first?.type === 'containerDirective' && first.name === 'header'
+  if (hasHeader) {
+    parts.push(sourceOf(source, first))
     try {
-      header = yaml(block.slice(block.indexOf('\n') + 1, block.lastIndexOf('\n')))
-      if (Object.hasOwn(header, 'sections')) throw new Error('Добавляйте секции после шапки.')
+      header = headerFields(source, first)
     } catch (error) {
       errors.push(`Шапка: ${(error as Error).message}`)
     }
-  }
-  for (const node of first?.type === 'yaml' ? nodes.slice(1) : nodes) {
+  } else errors.push('Начните сайт с директивы :::header.')
+  for (const node of hasHeader ? nodes.slice(1) : nodes) {
     try {
-      if (node.type !== 'containerDirective') throw new Error('Ожидается секция, начинающаяся с :::тип.')
+      if (node.type !== 'containerDirective' || node.name === 'header') throw new Error('Ожидается секция, начинающаяся с :::тип.')
       sections.push(sectionFields(source, node))
       parts.push(sourceOf(source, node))
     } catch (error) {
@@ -118,15 +205,26 @@ export function parseDsl(source: string) {
 }
 
 export function serializeHeader({ sections: _, ...header }: DocumentJson | (Header & { sections?: never })) {
-  return `---\n${stringify(header, { lineWidth: 0 })}---`
+  const { name, title, ...fields } = header
+  if (typeof name === 'string' && Object.values(fields).every((value) => value === undefined) &&
+    /^[\p{L}\p{N} «».,–—-]+$/u.test(name) && name.trim() === name &&
+    (title === undefined || /^\p{L}[\p{L}\p{N} «».,–—-]*$/u.test(title) && title.trim() === title)) {
+    return enclose('header', `# ${name}${title === undefined ? '' : `\n\n${title}`}`)
+  }
+  return enclose('header', stringify(header, blockYaml).slice(0, -1))
 }
 
 const blockYaml = { lineWidth: 0, defaultStringType: 'QUOTE_DOUBLE', defaultKeyType: 'PLAIN' } as const
 
 export function serializeSection({ type, ...fields }: SectionJson): string {
-  const body = type === 'text' && 'content' in fields && !fields.content.includes('\r')
-    ? `${stringify({ title: fields.title }, blockYaml)}\n${fields.content}`
-    : stringify(fields, blockYaml).slice(0, -1)
+  if (type === 'text' && 'content' in fields && !fields.content.includes('\r') &&
+    /^[\p{L}\p{N} «».,–—-]*$/u.test(fields.title) && fields.title.trim() === fields.title) {
+    return enclose(`text[${fields.title}]`, fields.content)
+  }
+  return enclose(type, stringify(fields, blockYaml).slice(0, -1))
+}
+
+function enclose(type: string, body: string) {
   let size = 3
   for (const [, run] of body.matchAll(/^ {0,3}(:{3,})/gm)) size = Math.max(size, run.length + 1)
   const fence = ':'.repeat(size)
