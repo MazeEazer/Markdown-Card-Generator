@@ -8,7 +8,10 @@ const variables = ['LOG_TOKENS', 'LOG_STREAM', 'GIGACHAT_AUTH_KEY', 'GIGACHAT_SC
 export async function preflightLive({ checkOnly = false } = {}) {
   const permissions = variables.map((variable) => ({ name: 'env', variable }))
   if (!checkOnly) {
-    permissions.push(...[oauth, completion].map((url) => ({ name: 'net', host: new URL(url).host })))
+    permissions.push(...[oauth, completion].map((url) => {
+      const { hostname, port } = new URL(url)
+      return { name: 'net', host: hostname + ':' + (port || '443') }
+    }))
   }
   for (const permission of permissions) {
     if ((await Deno.permissions.query(permission)).state !== 'granted') {
