@@ -1,13 +1,38 @@
 import type { DocumentJson } from '../schema/document.ts'
-import { stem, wordsOf } from './groundContacts.ts'
+import { findCities, stem, wordsOf } from './groundContacts.ts'
 
-const PRIVATE = /адрес[\s,:—-]+(?:не\s+(?:публик\p{L}*|указ\p{L}*|размещ\p{L}*|показ\p{L}*|раскрыва\p{L}*)|только\s+для\s+(?:почты|корреспонденции)|не для публикации|скрыть|конфиденциальн\p{L}*|непубличн\p{L}*)|не\s+(?:публик\p{L}*|указ\p{L}*|размещ\p{L}*|показ\p{L}*|раскрыва\p{L}*)\s+(?:(?:этот|мой|домашний)\s+)?адрес|(?:непубличный|конфиденциальный)\s+адрес|(?:только\s+)?для\s+корреспонденции|(?<!\p{L})адрес(?!\p{L})(?=[^!?;\n]*?[,.:—]\s*(?:на\s+сайте\s+)?его\s+не\s+(?:публик|указ|размещ|показ|раскрыва))/iu
+const PRIVATE = /адрес[\s,:—-]+(?:не\s+(?:публик\p{L}*|указ\p{L}*|размещ\p{L}*|показ\p{L}*|раскрыва\p{L}*)|только\s+для\s+(?:почты|корреспонденции|переписки)|не для публикации|скрыть|конфиденциальн\p{L}*|непубличн\p{L}*)|не\s+(?:публик\p{L}*|указ\p{L}*|размещ\p{L}*|показ\p{L}*|раскрыва\p{L}*)\s+(?:(?:этот|мой|домашний)\s+)?адрес|(?:домашний|личный|непубличный|конфиденциальный)\s+адрес|(?:только\s+)?для\s+корреспонденции|(?<!\p{L})адрес(?!\p{L})(?=[^!?;\n]*?[,.:—]\s*(?:на\s+сайте\s+)?его\s+не\s+(?:публик|указ|размещ|показ|раскрыва))/iu
 const STREET = /(?<!\p{L})(?:ул(?:иц[аеуы])?|проспект\p{L}*|пр-т|пер(?:еулок\p{L}*)?|шоссе|наб(?:ережн\p{L}*)?|бульвар\p{L}*|пл(?:ощадь)?)\.?\s+([\p{L}\d -]+?)(?:\s*,\s*|\s+)(?:(?:дом|д\.)\s*)?\d/giu
 const LANDMARK = /(?<!\p{L})(?:метро|тц|трц|бц)\s+[«"]?([\p{L}-]{3,})/giu
 const BARE_STREET = /([\p{L}-]{3,})(?:\s*,\s*|\s+)(?:(?:дом|д\.)\s*)?\d/u
 
-export function hidePrivateAddress(document: DocumentJson, description: string, fixed: string[]): boolean {
-  if (!PRIVATE.test(description)) return false
+const PUBLIC_LABEL = /(?<!\p{L})публичн\p{L}*\s+(?:адрес|город)|(?:адрес|город)\p{L}*(?:\s+работы)?\s+для сайта/iu
+const PUBLIC_PLACE = /город(?: работы| обслуживания)?\s*:|(?:работа|принима|находим|мастерская|студия|офис|барбершоп|салон|магазин|кафе)[^.!?;]*?\sв\s/iu
+const CLAUSE_BOUNDARY = /[!?;\n]+|\.(?=\s|$)(?<!(?<!\p{L})(?:ул|г|д|кв|пер|просп)\.)/iu
+const ADDRESS_CITY = /(?:^|[:—–])\s*(?:г\.?\s+)?([\p{Lu}][\p{L}-]*(?:[ -][\p{Lu}][\p{L}-]*)*)\s*,/u
+
+export function hidePrivateAddress(document: DocumentJson, description: string, fixed: string[]) {
+  if (!PRIVATE.test(description)) return null
+
+  const clauses = description.split(CLAUSE_BOUNDARY)
+  const publicClauses = clauses.filter((clause, index) => !PRIVATE.test(clause) &&
+    !(streetNames(clause).length && !PUBLIC_LABEL.test(clause) &&
+      (PRIVATE.test(clauses[index - 1] ?? '') || PRIVATE.test(clauses[index + 1] ?? ''))))
+  const publicPlaces = publicClauses.filter((clause) =>
+    (PUBLIC_LABEL.test(clause) || PUBLIC_PLACE.test(clause)) && (!streetNames(clause).length || PUBLIC_LABEL.test(clause)))
+    .map((clause) => clause.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+/gi, ''))
+  const publicCities = new Set(publicPlaces.flatMap(findCities))
+  const hiddenCities = new Set(findCities(description).filter((city) => !publicCities.has(city)))
+  const namesPublicCity = (city: string) => {
+    const words = wordsOf(city).join(' ')
+    return words && publicPlaces.some((clause) => ` ${wordsOf(clause).join(' ')} `.includes(` ${words} `))
+  }
+  const originalCity = document.city
+  const cityMatches = originalCity ? findCities(originalCity) : []
+  const publicCity = originalCity && (cityMatches.length
+    ? cityMatches.every((city) => publicCities.has(city))
+    : namesPublicCity(originalCity))
+  if (originalCity && !publicCity) delete document.city
 
   // Источник нужен, даже если модель перенесла адрес только в FAQ или обычный текст.
   const addresses = [document.address]
@@ -28,6 +53,11 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
     const bare = context.split(/[.!?;\n]/u)[0].match(BARE_STREET)
     if (bare) streets.push(bare[1])
   }
+  for (const address of [...addresses, ...clauses.filter((clause) => streetNames(clause).length)]) {
+    const city = address?.match(ADDRESS_CITY)?.[1]
+    if (city && !findCities(city).length && !namesPublicCity(city)) streets.push(city)
+  }
+  if (originalCity && !publicCity && !cityMatches.length) streets.push(originalCity)
   const names = streets.map((street) => wordsOf(street).map(stem)).filter((words) => words.length)
   delete document.address
   document.sections = document.sections.filter((section) => section.type !== 'map')
@@ -37,7 +67,7 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
       if (typeof value === 'string') {
         const publicLines: string[] = []
         for (const line of value.split('\n')) {
-          if (!containsPrivateStreet(line, names)) publicLines.push(line)
+          if (!containsPrivatePlace(line, names, hiddenCities)) publicLines.push(line)
         }
         Reflect.set(node, key, publicLines.join('\n'))
       } else if (value && typeof value === 'object') {
@@ -50,18 +80,21 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
   if (!document.name.trim()) document.name = 'Сайт'
   for (const section of document.sections) if (!section.title.trim()) section.title = 'Раздел'
   fixed.push('private-address-hidden')
-  return true
+  return {
+    publicDescription: publicClauses.join('. '),
+    publicCity: publicCities.size === 1 ? [...publicCities][0] : null,
+  }
 }
 
 function streetNames(address: string): string[] {
   return [...address.matchAll(STREET), ...address.matchAll(LANDMARK)].map((match) => match[1])
 }
 
-function containsPrivateStreet(line: string, names: string[][]): boolean {
+function containsPrivatePlace(line: string, names: string[][], cities: ReadonlySet<string>): boolean {
   const text = line.replace(/(?:%[\da-f]{2})+/gi, (encoded) => {
     try { return decodeURIComponent(encoded) } catch { return encoded }
   }).replace(/[+*_`]/g, (char) => char === '+' ? ' ' : '')
-  if (text.match(STREET)) return true
+  if (PRIVATE.test(text) || text.match(STREET) || (cities.size && findCities(text).some((city) => cities.has(city)))) return true
   const words = wordsOf(text).map(stem)
   for (const name of names) {
     for (let start = 0; start + name.length <= words.length; start++) {

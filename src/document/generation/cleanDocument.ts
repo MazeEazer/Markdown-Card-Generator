@@ -26,12 +26,12 @@ export function cleanDocument(
     document.contacts.whatsapp = whatsappDisplay
     fixed.push('phone-format')
   }
-  groundContacts(document, description, fixed, fillMissing)
+  groundContacts(document, privateAddress?.publicDescription ?? description, fixed, fillMissing)
   const scheduleNotes = groundNumbers(document, description, fixed)
   groundReviews(document, description, fixed)
   groundAmenities(document, description, fixed)
 
-  const city = fillMissing ? findCity(description) : null
+  const city = fillMissing ? (privateAddress ? privateAddress.publicCity : findCity(description)) : null
   if (city && !document.city) {
     document.city = city
     fixed.push('city-filled')

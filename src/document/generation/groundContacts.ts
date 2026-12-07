@@ -268,6 +268,11 @@ const CITY_FORMS = CITIES.map((city) => ({ city, forms: cityForms(letters(city))
 
 /** Возвращаем город, только если описание указывает на один. */
 export function findCity(description: string): string | null {
+  const found = findCities(description)
+  return found.length === 1 ? found[0] : null
+}
+
+export function findCities(description: string): string[] {
   const words = new Set(wordsOf(description).flatMap((word) => [word, ...word.split('-')]))
   const found = new Set<string>()
   for (const { city, forms } of CITY_FORMS) {
@@ -283,7 +288,7 @@ export function findCity(description: string): string | null {
     })
     if (named || FULL_NAMES[name]?.test(text)) found.add(display(name))
   }
-  return found.size === 1 ? [...found][0] : null
+  return [...found]
 }
 
 /** «санкт-петербург» → «Санкт-Петербург», «ростов-на-дону» → «Ростов-на-Дону». */

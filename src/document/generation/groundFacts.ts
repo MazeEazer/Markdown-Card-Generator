@@ -187,6 +187,24 @@ const REVIEW = /отзыв|отклик|пишет|написал[аи]?/iu
 // Целые слова рядом с цитатой. Для имён допускаем различие в конечной гласной или «й».
 const nameWords = (text: string) => ` ${wordsOf(text).map((word) => word.length >= 4 ? word.replace(/[аяыиеуюй]$/u, '') : word).join(' ')} `
 
+const MONTH_FORMS = [
+  'январь января январе январю январем', 'февраль февраля феврале февралю февралем',
+  'март марта марте марту мартом', 'апрель апреля апреле апрелю апрелем', 'май мая мае маю маем',
+  'июнь июня июне июню июнем', 'июль июля июле июлю июлем', 'август августа августе августу августом',
+  'сентябрь сентября сентябре сентябрю сентябрем', 'октябрь октября октябре октябрю октябрем',
+  'ноябрь ноября ноябре ноябрю ноябрем', 'декабрь декабря декабре декабрю декабрем',
+].map((forms) => forms.split(' '))
+const MONTHS = new Map(MONTH_FORMS.flatMap((forms) => forms.map((form) => [form, forms[0]] as const)))
+const REVIEW_START = /(?<![\p{L}])(?:отзыв|отклик)(?![\p{L}])/u
+
+function hasReviewDate(value: string, before: string, after: string) {
+  const normalize = (text: string) => normalized(text).replace(/\p{L}+/gu, (word) => MONTHS.get(word) ?? word)
+  const date = normalize(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const exact = new RegExp(`(?<![\\p{L}\\d])${date}(?![\\p{L}\\d])`, 'u')
+  return exact.test(normalize(before.split(REVIEW_START).at(-1) ?? '')) ||
+    exact.test(normalize(after.split(REVIEW_START)[0]))
+}
+
 export function groundReviews(document: DocumentJson, description: string, fixed: string[]): void {
   const source = normalized(description)
   for (const section of document.sections) {
@@ -209,13 +227,14 @@ export function groundReviews(document: DocumentJson, description: string, fixed
         fixed.push(UNGROUNDED_REVIEW)
         continue
       }
-      for (const key of ['author', 'date'] as const) {
-        const normalize = key === 'author' ? nameWords : normalized
-        const value = item[key] && normalize(item[key])
-        if (value && !normalize(before).includes(value) && !normalize(after).includes(value)) {
-          delete item[key]
-          fixed.push(UNGROUNDED_REVIEW)
-        }
+      const author = item.author && nameWords(item.author)
+      if (author && !nameWords(before).includes(author) && !nameWords(after).includes(author)) {
+        delete item.author
+        fixed.push(UNGROUNDED_REVIEW)
+      }
+      if (item.date && !hasReviewDate(item.date, before, after)) {
+        delete item.date
+        fixed.push(UNGROUNDED_REVIEW)
       }
       if (item.rating) {
         const rating = parseRating(item.rating)
