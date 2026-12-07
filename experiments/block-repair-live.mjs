@@ -4,7 +4,7 @@ import { markdown, parseDsl, serializeDsl, serializeHeader, serializeSection } f
 import { validateDocument } from '../src/document/validate.ts'
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 
-const out = Deno.args[0]
+const [out, resume] = Deno.args
 if (!out) throw Error('Укажите новый закрытый каталог результатов')
 await Deno.mkdir(out, { mode: 0o700 })
 const write = (name, value) => Deno.writeTextFileSync(out + '/' + name, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 })
@@ -18,7 +18,8 @@ if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
 
 let phase = 'initial'
 let label
-let postCount = 0
+const previousPosts = resume ? JSON.parse(Deno.readTextFileSync(resume + '/budget.json')).postCount : 0
+let postCount = previousPosts
 let oauth = 0
 const phasePosts = { initial: 0, natural: 0, controlled: 0 }
 const limits = { initial: 8, natural: 25, controlled: 7 }
@@ -28,7 +29,7 @@ globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
   if (url.pathname === '/api/v2/oauth') {
     oauth++
-    write('budget.json', { postCount, phasePosts, oauth })
+    write('budget.json', { postCount, previousPosts, phasePosts, oauth })
     return nativeFetch(input, init)
   }
   if (url.href !== 'https://api.giga.chat/v1/chat/completions') throw Error('Внешний маршрут не разрешён')
@@ -38,7 +39,7 @@ globalThis.fetch = async (input, init) => {
   const started = performance.now()
   const details = { index, label, phase, request: JSON.parse(init.body) }
   write('post-' + index + '.json', details)
-  write('budget.json', { postCount, phasePosts, oauth })
+  write('budget.json', { postCount, previousPosts, phasePosts, oauth })
   try {
     const response = await nativeFetch(input, init)
     const raw = await response.clone().text()
@@ -52,6 +53,12 @@ globalThis.fetch = async (input, init) => {
 
 const states = []
 for (const scenario of scenarios) {
+  if (resume) {
+    const saved = JSON.parse(Deno.readTextFileSync(resume + '/initial-' + scenario.id + '.json'))
+    states.push(saved)
+    write('initial-' + scenario.id + '.json', saved)
+    continue
+  }
   label = scenario.id + '/initial'
   const started = performance.now()
   let initial
@@ -149,4 +156,4 @@ for (const count of [1, 2]) {
     break
   }
 }
-write('budget.json', { postCount, phasePosts, oauth })
+write('budget.json', { postCount, previousPosts, phasePosts, oauth })
