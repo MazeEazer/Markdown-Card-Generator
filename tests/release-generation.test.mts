@@ -1,8 +1,84 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { parseDsl } from '../src/document/dsl.ts'
 import { cleanDocument } from '../src/document/generation/cleanDocument.ts'
+import { decodeModelDsl } from '../src/document/generation/decode.ts'
+import { generateSite } from '../src/document/generation/generate.ts'
 import { groundNumbers, groundReviews } from '../src/document/generation/groundFacts.ts'
 import type { DocumentJson } from '../src/document/schema/document.ts'
+
+test('цвет CSS и подпись YAML-блока исправляются вместе, правила приватности остаются в силе', async () => {
+  const dsl = `:::header
+name: Курсы
+accent: " Teal "
+city: Казань
+address: ул. Садовая, 12
+:::
+
+:::amenities[Удобства]
+- key: card
+:::`
+  const description = 'Курсы онлайн. Оплата картой. Домашний адрес: Казань, ул. Садовая, 12. Адрес не публиковать.'
+  assert.throws(() => parseDsl(dsl))
+  assert.throws(() => parseDsl(dsl.split('\n\n')[0]), /accent/)
+  assert.equal(decodeModelDsl(dsl.replace(' Teal ', 'unknown-color'), description, 'stop').ok, false)
+  let requests = 0
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async () => {
+      requests++
+      return { text: dsl, finishReason: 'stop' }
+    },
+  })
+  assert.equal(requests, 1)
+  assert.equal(result.outcome, 'valid')
+  assert.equal(result.document?.accent, '#008080')
+  assert.deepEqual(result.document?.sections.map(({ type }) => type), ['amenities'])
+  assert.doesNotMatch(JSON.stringify(result.document), /Казан|Садов/)
+  assert(result.attempts[0].document?.fixedCodes.includes('dsl-accent-color'))
+})
+
+test('ошибка поля оставляет обе исправленные YAML-секции доступными для восстановления', async () => {
+  const dsl = `:::header
+name: Курсы
+accent: unknown-color
+:::
+
+:::amenities[Удобства]
+- key: card
+:::
+
+:::reviews[Отзывы]
+- text: Понятно и спокойно
+:::`
+  const result = await generateSite({
+    description: 'Курсы онлайн. Оплата картой. Отзыв: «Понятно и спокойно».',
+    model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async () => ({ text: dsl, finishReason: 'stop' }),
+  })
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.attempts.length, 2)
+  assert.equal(result.document?.accent, undefined)
+  assert.deepEqual(result.document?.sections.map(({ type }) => type), ['amenities', 'reviews'])
+})
+
+test('отдельное предложение с оценкой относится только к непосредственно предшествующей цитате', () => {
+  for (const [source, expected] of [
+    ['Отзыв Анны: «Уютно». Оценка 4 из 5. Отзыв Марии: «Удобно».', ['4', undefined]],
+    ['Отзыв Анны: «Уютно». Отзыв Марии: «Удобно». Оценка 4 из 5.', [undefined, '4']],
+    ['Отзыв Анны: «Уютно». Оценка 4.5 из 5. Отзыв Марии: «Удобно».', [undefined, undefined]],
+    ['Отзыв Анны: «Уютно». Оценка 4 из 10. Отзыв Марии: «Удобно».', [undefined, undefined]],
+    ['Отзыв Анны: «Уютно». Отзыв Марии: «Удобно». Оценка 4 из 5 за удобство записи.', [undefined, undefined]],
+  ] as const) {
+    const doc: DocumentJson = { name: 'Курсы', sections: [{
+      type: 'reviews', title: 'Отзывы', items: [{ text: 'Уютно', rating: '4' }, { text: 'Удобно', rating: '4' }],
+    }] }
+    groundReviews(doc, source, [])
+    const section = doc.sections[0]
+    assert(section.type === 'reviews')
+    assert.deepEqual(section.items.map(({ rating }) => rating), expected, source)
+  }
+})
 
 test('город из частного адреса удаляется из публичных полей и не заполняется снова', () => {
   for (const [description, city, match] of [

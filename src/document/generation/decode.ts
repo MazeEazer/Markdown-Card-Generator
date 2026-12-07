@@ -38,6 +38,13 @@ function zodPath(path: readonly PropertyKey[]): string {
 
 const JSON_NULL_FIELD = 'json-null-field'
 const linkWithoutUrl = linkSchema.omit({ url: true })
+// Именованные цвета CSS 2.1 имеют однозначное представление в sRGB.
+const cssColors: Readonly<Record<string, string>> = {
+  aqua: '#00ffff', black: '#000000', blue: '#0000ff', fuchsia: '#ff00ff',
+  gray: '#808080', green: '#008000', lime: '#00ff00', maroon: '#800000',
+  navy: '#000080', olive: '#808000', orange: '#ffa500', purple: '#800080',
+  red: '#ff0000', silver: '#c0c0c0', teal: '#008080', white: '#ffffff', yellow: '#ffff00',
+}
 
 /**
  * Убирает поля ответа со значением null и пустой строкой: так модель пишет «нет данных» («phone": null),
@@ -99,7 +106,11 @@ export function decodeModelDsl(output: string, description: string, finishReason
   const candidate = readDsl(repaired.source)
   if (candidate.errors.length) return original
   const checked = decodeFields(candidate.raw, repaired.source, description, 'dsl', [])
-  if (!checked.ok) return original
+  if (!checked.ok) {
+    // Для запроса исправления остаётся исходная диагностика. Восстановление
+    // получает уже разобранные секции и проверяет каждое поле как обычно.
+    return { ...original, raw: checked.raw }
+  }
   return { ...checked, diagnostics: [...diagnostics, ...checked.diagnostics], fixedCodes: [...repaired.codes, ...checked.fixedCodes] }
 }
 
@@ -162,6 +173,14 @@ function decodeFields(json: unknown, source: string, description: string, format
   }
 
   const root = object(raw)
+  let accent = root.accent
+  if (format === 'dsl' && typeof accent === 'string') {
+    const name = accent.trim().toLowerCase()
+    if (Object.hasOwn(cssColors, name)) {
+      accent = cssColors[name]
+      fixedCodes.push('dsl-accent-color')
+    }
+  }
   const sections = Array.isArray(root.sections) ? root.sections.flatMap((candidate) => {
     const section = object(candidate)
     if (section.type !== 'amenities' || !Array.isArray(section.items)) return [candidate]
@@ -174,8 +193,8 @@ function decodeFields(json: unknown, source: string, description: string, format
     if (items.length === section.items.length) return [candidate]
     return items.length ? [{ ...section, items }] : []
   }) : undefined
-  const repaired = fixedCodes.includes('unknown-amenity-key')
-  const parsed = documentSchema.safeParse(repaired ? { ...root, sections } : raw)
+  const repaired = fixedCodes.includes('unknown-amenity-key') || accent !== root.accent
+  const parsed = documentSchema.safeParse(repaired ? { ...root, sections, accent } : raw)
   const original = repaired ? documentSchema.safeParse(raw) : parsed
   const diagnostics = [...syntax, ...(original.success ? [] : original.error.issues.map((issue) =>
     responseIssue(`${format}-schema`, `${zodPath(issue.path) || 'документ'}: ${issue.message}`)))]

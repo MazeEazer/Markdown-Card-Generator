@@ -243,7 +243,8 @@ export function groundReviews(document: DocumentJson, description: string, fixed
         continue
       }
       const before = source.slice(Math.max(0, at - 100), at).replace(/"$/, '').split(REVIEW_BOUNDARY).at(-1) ?? ''
-      const after = source.slice(at + quote.length).replace(/^\.?"/, '').split(REVIEW_BOUNDARY)[0]
+      const tail = source.slice(at + quote.length)
+      const after = tail.replace(/^\.?"/, '').split(REVIEW_BOUNDARY)[0]
       if (!REVIEW.test(before) || /придумай|выдумай|добавь|отзывов нет/u.test(before)) {
         fixed.push(UNGROUNDED_REVIEW)
         continue
@@ -259,7 +260,10 @@ export function groundReviews(document: DocumentJson, description: string, fixed
       }
       if (item.rating) {
         const rating = parseRating(item.rating)
-        if (rating === null || !mentionsRating(before, after, rating)) {
+        const nextSentence = source[at - 1] === '"' && !source.includes(quote, at + quote.length) &&
+          /^"\s*[.!?]\s+([\s\S]*)$/u.exec(tail)?.[1].split(REVIEW_BOUNDARY)[0]
+        if (rating === null || (!mentionsRating(before, after, rating) &&
+          !(nextSentence && new RegExp(`^оценка\\s*[:–—-]?\\s*${rating}(?:\\s*(?:/\\s*5|из\\s+5))?\\s*$`, 'u').test(nextSentence)))) {
           delete item.rating
           fixed.push(UNGROUNDED_REVIEW)
         }
@@ -271,6 +275,8 @@ export function groundReviews(document: DocumentJson, description: string, fixed
 }
 
 function mentionsRating(before: string, after: string, rating: number): boolean {
+  before = before.split(REVIEW_START).at(-1) ?? ''
+  after = after.split(REVIEW_START)[0]
   const scale = new RegExp(`(?:^|[^\\d])${rating}\\s*(?:/\\s*5|из\\s*5|звезд|★|⭐)`, 'u')
   const label = new RegExp(`(?<!\\p{L})(?<!не\\s)оценка\\s*[:–—-]?\\s*${rating}(?![\\p{L}\\d]|[.,]\\d|\\s*(?:/|из\\s+\\d))`, 'u')
   return scale.test(before) || label.test(before) || scale.test(after) || label.test(after)

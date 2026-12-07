@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
+import { ModelNotReachedError } from '../src/document/generation/generate.ts'
 import { parseDsl } from '../src/document/dsl.ts'
 import { handleGenerate } from '../supabase/functions/generate-site/handler.ts'
 
@@ -35,15 +36,24 @@ function askLive(...args) {
   return new Promise((resolve, reject) => {
     const child = spawn('deno', ['run', '--quiet', '--env-file=.env.tatnet.local',
       '--allow-env=GIGACHAT_AUTH_KEY,GIGACHAT_SCOPE,GIGACHAT_CA_CERT_B64',
+      '--allow-read=certs/russian_trusted_ca_bundle.pem',
       '--allow-net=ngw.devices.sberbank.ru:9443,api.giga.chat:443', 'scripts/demo-gigachat.ts'],
     { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
     let output = ''
     child.stdout.on('data', (chunk) => { output += chunk })
-    child.stdin.on('error', reject)
-    child.on('error', reject)
+    const unavailable = (message) => reject(new ModelNotReachedError(message, 'unavailable'))
+    child.stdin.on('error', (error) => unavailable(error.message))
+    child.on('error', (error) => unavailable(error.message))
     child.on('close', (code) => {
-      if (code !== 0) return reject(new Error('Локальный адаптер GigaChat завершился с ошибкой. Проверьте Deno и настройки.'))
-      try { resolve(JSON.parse(output)) } catch (error) { reject(error) }
+      if (code !== 0) return unavailable('Локальный адаптер Deno завершился с ошибкой.')
+      try {
+        const { reply, error } = JSON.parse(output)
+        if (!error) return resolve(reply)
+        if (error.reason) return reject(new ModelNotReachedError(error.message, error.reason))
+        reject(new Error(error.message))
+      } catch {
+        unavailable('Некорректный ответ локального адаптера Deno.')
+      }
     })
     child.stdin.end(JSON.stringify(args))
   })
