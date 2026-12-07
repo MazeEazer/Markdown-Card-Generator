@@ -2,11 +2,13 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkDirective from 'remark-directive'
 import remarkGfm from 'remark-gfm'
+import remarkStringify from 'remark-stringify'
 import { parseDocument, stringify } from 'yaml'
 import { headerSchema } from './schema/header.ts'
 import { sectionSchema, storedDocumentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
 
 const markdown = unified().use(remarkParse).use(remarkDirective).use(remarkGfm)
+const markdownWriter = unified().use(remarkGfm, { tablePipeAlign: false }).use(remarkStringify, { bullet: '-' })
 type Header = Omit<DocumentJson, 'sections'>
 type Node = ReturnType<typeof markdown.parse>['children'][number]
 const headerAttributes = headerSchema.omit({ name: true, title: true, links: true, contacts: true }).shape
@@ -216,10 +218,65 @@ export function serializeHeader({ sections: _, ...header }: DocumentJson | (Head
 
 const blockYaml = { lineWidth: 0, defaultStringType: 'QUOTE_DOUBLE', defaultKeyType: 'PLAIN' } as const
 
-export function serializeSection({ type, ...fields }: SectionJson): string {
-  if (type === 'text' && 'content' in fields && !fields.content.includes('\r') &&
-    /^[\p{L}\p{N} «».,–—-]*$/u.test(fields.title) && fields.title.trim() === fields.title) {
-    return enclose(`text[${fields.title}]`, fields.content)
+const textNode = (value: string) => ({ type: 'text' as const, value })
+
+function markdownTable(rows: string[][]): Node {
+  return {
+    type: 'table',
+    children: rows.map((row) => ({
+      type: 'tableRow',
+      children: row.map((value) => ({ type: 'tableCell', children: [textNode(value)] })),
+    })),
+  }
+}
+
+function shortBody(section: SectionJson): Node | undefined {
+  switch (section.type) {
+    case 'table':
+      return section.headers.length ? markdownTable([section.headers, ...section.rows]) : undefined
+    case 'services': {
+      const columns = Object.entries(serviceColumns).filter(([, key]) =>
+        key === 'title' || section.items.some((item) => item[key] !== undefined))
+      return markdownTable([columns.map(([label]) => label), ...section.items.map((item) =>
+        columns.map(([, key]) => item[key] ?? ''))])
+    }
+    case 'hours':
+      return {
+        type: 'list',
+        ordered: false,
+        spread: false,
+        children: section.lines.map((line) => ({
+          type: 'listItem',
+          spread: false,
+          children: [{ type: 'paragraph', children: [textNode(line)] }],
+        })),
+      }
+    case 'code':
+      return { type: 'code', lang: section.lang, value: section.code }
+  }
+}
+
+export function serializeSection(section: SectionJson): string {
+  const { type, ...fields } = section
+  if (typeof fields.title === 'string' && /^[\p{L}\p{N} «».,–—-]*$/u.test(fields.title) && fields.title.trim() === fields.title) {
+    const opening = `${type}[${fields.title}]`
+    if (section.type === 'text' && !section.content.includes('\r')) return enclose(opening, section.content)
+
+    const original = sectionSchema.safeParse(section)
+    const body = original.success && shortBody(original.data)
+    if (body) {
+      // Краткая форма допустима, только если текущий парсер возвращает те же поля.
+      try {
+        const candidate = enclose(opening, markdownWriter.stringify({ type: 'root', children: [body] }).slice(0, -1))
+        const [node, extra] = markdown.parse(candidate).children
+        if (!extra && node?.type === 'containerDirective') {
+          const restored = sectionSchema.parse(sectionFields(candidate, node))
+          if (JSON.stringify(restored) === JSON.stringify(original.data)) return candidate
+        }
+      } catch {
+        // Представление YAML сохраняет данные, которые Markdown нормализует.
+      }
+    }
   }
   return enclose(type, stringify(fields, blockYaml).slice(0, -1))
 }

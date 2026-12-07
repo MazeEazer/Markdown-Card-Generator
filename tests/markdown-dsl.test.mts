@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
+import { parseDsl, serializeDsl, serializeSection } from '../src/document/dsl.ts'
 import type { DocumentJson } from '../src/document/schema/document.ts'
 import { convertStoredDsl } from '../scripts/legacy/siteDsl.ts'
 import { validateDocument } from '../src/document/validate.ts'
@@ -142,4 +142,34 @@ test('конвертер меняет прежнюю шапку DSL и сохр�
   assert.equal(parseDsl(migrated!).document.name, 'Мастерская')
   assert.equal(convertStoredDsl({ dsl: migrated, document: null, markdown: null }), migrated)
   assert.throws(() => convertStoredDsl({ dsl: '---\nname: [\n---', document: null, markdown: null }))
+})
+
+test('сериализатор выбирает таблицы, список часов и ограду кода без изменения полей', () => {
+  const sections: DocumentJson['sections'] = [
+    { type: 'services', title: 'Услуги', items: [{ title: 'Ремонт', price: 'от 500' }, { title: 'Осмотр', duration: '20 мин' }] },
+    { type: 'table', title: 'Тарифы', headers: ['А | Б', 'Цена'], rows: [['Услуга', ''], ['Прокат', '500 ₽']] },
+    { type: 'hours', title: 'Часы', lines: ['Пн–Пт: 10:00–20:00', 'Выходные: выходной'] },
+    { type: 'code', title: 'Пример', lang: 'js', code: 'const x = "```";\n:::\n' },
+  ]
+  const source = serializeDsl({ name: 'Мастерская', sections })
+  for (const section of sections) assert(source.includes(`${section.type}[${section.title}]`), source)
+  assert.match(source, /\| Название \| Цена \| Длительность \|/)
+  assert.match(source, /- Пн–Пт: 10:00–20:00/)
+  assert.match(source, /````js/)
+  assert.deepEqual(parseDsl(source).document.sections, sections)
+})
+
+test('сериализатор оставляет YAML для значений, которые Markdown меняет', () => {
+  const sections: DocumentJson['sections'] = [
+    { type: 'services', title: 'Описание', items: [{ title: 'Ремонт', description: 'Первая\nвторая' }] },
+    { type: 'services', title: 'Пустая цена', items: [{ title: 'Ремонт', price: '' }] },
+    { type: 'table', title: 'Тарифы', headers: ['А', 'Б'], rows: [['  Услуга  ', '500']] },
+    { type: 'hours', title: 'Точное расписание', lines: ['Пн: выходной\nСб: выходной'] },
+    { type: 'code', title: 'Код', lang: '', code: 'let x = 1;\r' },
+  ]
+  for (const section of sections) {
+    const source = serializeSection(section)
+    assert(source.startsWith(`:::${section.type}\n`), source)
+    assert.deepEqual(parseDsl(header + source).document.sections, [section])
+  }
 })
