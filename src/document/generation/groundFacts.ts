@@ -241,14 +241,26 @@ const MONTH_FORMS = [
   'ноябрь ноября ноябре ноябрю ноябрем', 'декабрь декабря декабре декабрю декабрем',
 ].map((forms) => forms.split(' '))
 const MONTHS = new Map(MONTH_FORMS.flatMap((forms) => forms.map((form) => [form, forms[0]] as const)))
+const MONTH_NUMBERS = new Map(MONTH_FORMS.map((forms, index) => [forms[0], String(index + 1).padStart(2, '0')] as const))
+const MONTH_PATTERN = [...MONTHS.keys()].sort((a, b) => b.length - a.length).join('|')
+const RUSSIAN_DATE = new RegExp(`(?<![\\p{L}\\d])(\\d{1,2})\\s+(${MONTH_PATTERN})\\s+(\\d{4})(?![\\p{L}\\d])`, 'gu')
 const REVIEW_START = /(?<![\p{L}])(?:отзыв|отклик)(?![\p{L}])/u
+
+/** «12 июля 2025» → «2025-07-12», чтобы сравнить с машинной датой от модели. */
+function normalizeDates(text: string): string {
+  return text.replace(RUSSIAN_DATE, (_, day: string, month: string, year: string) =>
+    `${year}-${MONTH_NUMBERS.get(MONTHS.get(month) ?? month)}-${day.padStart(2, '0')}`)
+}
 
 function hasReviewDate(value: string, before: string, after: string) {
   const normalize = (text: string) => normalized(text).replace(/\p{L}+/gu, (word) => MONTHS.get(word) ?? word)
-  const date = normalize(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const exact = new RegExp(`(?<![\\p{L}\\d])${date}(?![\\p{L}\\d])`, 'u')
-  return exact.test(normalize(before.split(REVIEW_START).at(-1) ?? '')) ||
-    exact.test(normalize(after.split(REVIEW_START)[0]))
+  const exact = (pattern: string, text: string) =>
+    new RegExp(`(?<![\\p{L}\\d])${pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'u').test(text)
+  const beforeText = before.split(REVIEW_START).at(-1) ?? ''
+  const afterText = after.split(REVIEW_START)[0]
+  // Сверяем и словесную дату, и машинную ISO-запись с приведённой датой описания.
+  return [[value, beforeText], [value, afterText]].some(([date, text]) => exact(normalize(date), normalize(text))) ||
+    [[value, beforeText], [value, afterText]].some(([date, text]) => exact(normalizeDates(normalize(date)), normalizeDates(normalize(text))))
 }
 
 export function groundReviews(document: DocumentJson, description: string, fixed: string[]): void {

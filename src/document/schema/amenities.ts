@@ -136,8 +136,10 @@ export interface AmenityDisplay {
 export function amenityDisplay(item: { key: string; text?: string }): AmenityDisplay {
   const key = canonicalAmenityKey(item.key)
   const known = amenity(key)
-  const text = item.text?.trim() || undefined
-  if (known) return { key, label: known.label, ...(text ? { note: text } : {}) }
-  if (/\p{Script=Cyrillic}/u.test(key)) return { key, label: key, ...(text ? { note: text } : {}) }
-  return { key, label: text ?? key }
+  const label = known?.label ?? (/\p{Script=Cyrillic}/u.test(key) ? key : item.text?.trim() || key)
+  // Модель иногда повторяет название известного удобства в уточнении.
+  // Второй строкой оставляем только то, что действительно добавляет смысл.
+  const note = item.text?.trim() || undefined
+  const duplicate = note !== undefined && [label, key].some((value) => normalize(value) === normalize(note))
+  return { key, label, ...(note && !duplicate ? { note } : {}) }
 }

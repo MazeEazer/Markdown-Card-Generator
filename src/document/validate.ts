@@ -1,6 +1,6 @@
 import { isValidPrice } from './domain/price.ts'
 import { contrast, MIN_TEXT_CONTRAST, parseAccent, readableAccent } from './domain/color.ts'
-import { contactLinks, MAX_LINK, telegramUsernameProblem, USERNAME_CONTACTS, usernameFromLink } from './domain/contactLinks.ts'
+import { contactLinks, MAX_LINK, telegramUsernameProblem, usernameFromLink } from './domain/contactLinks.ts'
 import { parseHoursLine } from './domain/hours.ts'
 import { mapQuery } from './domain/mapLinks.ts'
 import { parseRussianPhone } from './domain/phone.ts'
@@ -43,10 +43,6 @@ export function validateHeader(header: Omit<DocumentJson, 'sections'>): Diagnost
     else if (phone && phone.display !== value) {
       warning('phone-format', 'Проверьте формат записи телефона.', key)
     }
-  }
-  for (const key of USERNAME_CONTACTS) {
-    const value = header.contacts?.[key]
-    if (value && usernameFromLink(key, value)) warning('contact-link', 'Укажите имя пользователя.', key)
   }
   const primary = header.contacts?.primary
   if (primary && !(primary === 'phone' ? header.phone : header.contacts?.[primary])) {

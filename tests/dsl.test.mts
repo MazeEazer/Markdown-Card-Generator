@@ -290,6 +290,21 @@ test('постобработка сохраняет бесплатную цен�
   })
 })
 
+test('машинная дата отзыва подтверждается русской датой из описания', async () => {
+  const description = 'Отзыв Ольги от 12 июля 2025 года: «Сделали проект за две недели». Оценку не ставила.'
+  const result = await processResponse(JSON.stringify({
+    name: 'Студия',
+    sections: [{ type: 'reviews', title: 'Отзывы', items: [
+      { text: 'Сделали проект за две недели', author: 'Ольга', date: '2025-07-12' },
+    ] }],
+  }), description)
+  assert.equal(result.outcome, 'valid')
+  assert.deepEqual(parseMarkdown(result.autofix!.output).sections, [{
+    type: 'reviews', title: 'Отзывы',
+    items: [{ text: 'Сделали проект за две недели', author: 'Ольга', date: '2025-07-12' }],
+  }])
+})
+
 test('завершающая точка не меняет подтверждение цитаты, автора и оценки', async () => {
   const text = 'Быстро починил ноутбук, всё объяснил'
   for (const [sourceQuote, modelQuote] of [[text, text + '.'], [text + '.', text]]) {
@@ -346,6 +361,7 @@ test('частые машинные ключи и произвольные уд�
   // Известные и частые ключи получают подпись и иконку, произвольное — свой текст.
   assert.deepEqual(amenityDisplay({ key: 'sockets' }), { key: 'sockets', label: 'Розетки' })
   assert.deepEqual(amenityDisplay({ key: 'terrace', text: 'летом' }), { key: 'terrace', label: 'Веранда', note: 'летом' })
+  assert.deepEqual(amenityDisplay({ key: 'parking', text: 'парковка' }), { key: 'parking', label: 'Парковка' })
   assert.deepEqual(amenityDisplay(free), { key: free.key, label: free.key, note: 'В мастерской' })
   assert.deepEqual(amenityDisplay({ key: 'tool', text: 'Подставки' }), { key: 'tool', label: 'Подставки' })
 })
@@ -410,6 +426,11 @@ test('общие правила сообщают о неверных конта�
     assert(diagnostics.some((issue) => issue.code === code), code)
   }
   assert(!diagnostics.some(({ code }) => code === 'price-not-number'))
+  // @имя и ссылка на профиль — допустимые формы, ссылку строит рендер.
+  for (const telegram of ['@valid_name', 'https://t.me/valid_name']) {
+    const links = validateDocument({ name: 'Тест', phone: '+7 999 123-45-67', contacts: { telegram }, sections: [] })
+    assert(!links.some(({ code }) => code === 'contact-link'), telegram)
+  }
 })
 
 test('пять шаблонов открываются, сохраняются и экспортируются во всех четырёх темах', async () => {
