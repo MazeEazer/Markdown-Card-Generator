@@ -4,13 +4,13 @@
 
 ## Архитектура
 
-- `mdcard-core` обслуживает статический Vite-фронтенд и две Deno-функции. Браузер передаёт JWT сессии из TatNet Supabase. Supabase хранит аккаунты в `auth.users`, сайты в `sites` и журнал в `generation_runs`. Доступ к строкам ограничивает RLS. [TatNet Functions](https://docs.tatnet.ru/docs/platform/serverless)
+- `mdcard-core` обслуживает статический Vite-фронтенд и две Deno-функции. Браузер передаёт JWT сессии из TatNet Supabase. Целевая схема хранит аккаунты в `auth.users`, сайты в `sites` и журнал в `generation_runs`. В первом релизе старая схема сохраняется для отката. Доступ к строкам ограничивает RLS. [TatNet Functions](https://docs.tatnet.ru/docs/platform/serverless)
 - `generate-site` проверяет JWT и сохраняет действующий лимит генераций. Серверный ключ нужен для подсчёта запусков и записи журнала.
 - `publish-site` проверяет JWT и владельца сайта, отправляет `index.html` в TatNet Apps и сохраняет `public_url` после выхода сборки в `live`. В `mdcard-sites` каждый сайт получает свой HTTPS-origin. Повторная публикация использует то же приложение по имени на основе ID сайта. [TatNet Apps](https://docs.tatnet.ru/docs/platform/apps)
 
 ## Развёртывание
 
-1. Для пустого экземпляра Supabase выполни [tatnet-studio.sql](../supabase/tatnet-studio.sql) в Studio. Для действующей базы используй [поэтапную миграцию](DATA_MIGRATION.md). Укажи адрес фронтенда в Auth Site URL и разрешённых redirect URLs. Если включишь подтверждение почты, настрой SMTP и проверь доставку.
+1. Для пустого экземпляра Supabase выполни [tatnet-studio.sql](../supabase/tatnet-studio.sql) в Studio. Для действующей базы используй [поэтапную миграцию](DATA_MIGRATION.md) после пробного восстановления рабочей копии. Ручная очистка в первый релиз не входит. Укажи адрес фронтенда в Auth Site URL и разрешённых redirect URLs. Если включишь подтверждение почты, настрой SMTP и проверь доставку.
 2. Выполни `bash scripts/tatnet-functions.sh /tmp/mdcard-functions` из корня проекта. Загрузи оба пакета в `mdcard-core` как Deno-функции с точкой входа `index.js`.
 3. Обеим функциям задай `SUPABASE_URL` и `SUPABASE_ANON_KEY` (публичный ключ). Для `generate-site` задай секреты `SUPABASE_SERVICE_ROLE_KEY`, `GIGACHAT_AUTH_KEY` и при необходимости `GIGACHAT_CA_CERT_B64`. Для собственного центра сертификации можно использовать [готовый PEM-пакет](../certs/russian_trusted_ca_bundle.pem), передав его как Base64 в `GIGACHAT_CA_CERT_B64`. Дополнительные параметры — `GIGACHAT_SCOPE`, `GENERATION_DAILY_LIMIT` (по умолчанию 20) и `GENERATION_UNLIMITED_USERS`.
 4. Для `publish-site` задай `TATNET_PROJECT_ID` проекта `mdcard-sites` и секрет `TATNET_API_KEY` с правами на список и создание Apps, загрузку деплоев, чтение сборок и доменов.
