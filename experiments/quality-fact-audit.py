@@ -1,7 +1,7 @@
 import json, re, glob, os
 from collections import Counter, defaultdict
 
-BASE='experiments/results/quality-generation-2026-12-08'
+BASE=os.environ.get('BASE','experiments/results/quality-generation-2026-12-08')
 CASES={c['id']:c for c in json.load(open('experiments/quality-generation-cases.json'))}
 
 def norm(s):
@@ -15,6 +15,8 @@ def norm(s):
 def numset(s):
     out=set()
     s=re.sub(r'https?://\S+',' ',s)
+    # Телефоны сравниваем отдельно: форматирование может менять группы цифр.
+    s=re.sub(r'(?<!\d)\+?[78](?:[\s().-]*\d){9,10}(?!\d)',' ',s)
     s=re.sub(r'(?m)^\s*\d+[.)]\s+',' ',s)
     for m in re.finditer(r'\d+(?:\.\d+)?', norm(s)):
         v=m.group(0)

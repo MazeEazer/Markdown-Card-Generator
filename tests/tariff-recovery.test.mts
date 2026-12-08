@@ -35,10 +35,14 @@ test('несовпадающие колонки таблиц услуг восс
   assert(first?.type === 'services')
   assert.equal(first.items[0].duration, undefined)
   assert.equal(first.items[0].description, undefined)
-  for (const invalid of [serviceRaw.replace('Длительность', 'Незнакомый столбец'),
-    serviceRaw.replace('\n\n| Название', '\n\nМежду таблицами есть текст.\n\n| Название')]) {
-    assert.equal(decodeModelDsl(header + invalid, '').ok, false)
-  }
+  const unknownColumn = header + serviceRaw.replace('Длительность', 'Незнакомый столбец')
+  assert.equal(decodeModelDsl(unknownColumn, '').ok, false)
+  // Текст между таблицами не теряется: таблица остаётся, проза становится text.
+  const withProse = decodeModelDsl(header +
+    serviceRaw.replace('\n\n| Название', '\n\nМежду таблицами есть текст.\n\n| Название'), '')
+  assert(withProse.ok)
+  assert.deepEqual(withProse.document.sections.map(({ type }) => type), ['services', 'text', 'text'])
+  assert.match(JSON.stringify(withProse.document.sections), /Между таблицами есть текст/u)
   assert.equal(decodeModelDsl(raw, '', 'length').ok, false)
   const tables = decodeModelDsl(header + ':::table[Ремонт]\n| A |\n| - |\n| Один |\n\n| B |\n| - |\n| Два |\n:::', '')
   assert(tables.ok)
@@ -64,6 +68,21 @@ test('единая форма YAML выражает все 11 типов без 
   const block = (name: string, fields: object) => `:::${name}\n${stringify(fields, { lineWidth: 0 }).trimEnd()}\n:::`
   const yaml = [block('header', site), ...sections.map(({ type, ...fields }) => block(type, fields))].join('\n\n')
   assert.deepEqual(parseDsl(yaml).document, { ...site, sections })
+})
+
+test('расписание с ведущим нулём и сокращённый проспект сохраняются при очистке', async () => {
+  const raw = ':::header\nname: Кофейня\ncity: Петрозаводск\naddress: пр-т Ленина, 10\n:::\n\n' +
+    ':::hours[Расписание]\nlines:\n  - "пн, ср, пт: 07:30–21:00"\n  - "вт, чт: 09:00–21:00"\n' +
+    '  - "сб: 10:00–14:00"\n  - "вс: выходной"\n:::'
+  const source = 'Кофейня «Север» в Петрозаводске на проспекте Ленина, 10. ' +
+    'Работаем пн, ср, пт 07:30–21:00, вт, чт 09:00–21:00, сб 10:00–14:00, вс выходной.'
+  const result = await generate(source, raw)
+  assert.equal(result.outcome, 'valid')
+  assert.equal(result.document?.address, 'пр-т Ленина, 10')
+  assert.deepEqual(result.document?.sections.find(({ type }) => type === 'hours'), {
+    type: 'hours', title: 'Расписание',
+    lines: ['пн, ср, пт: 7:30–21:00', 'вт, чт: 9:00–21:00', 'сб: 10:00–14:00', 'вс: выходной'],
+  })
 })
 
 test('публичное имя города при закрытом адресе требует самостоятельного разрешения', async () => {

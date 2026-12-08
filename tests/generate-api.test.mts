@@ -122,7 +122,7 @@ function checkDraft(document: unknown) {
 
 test('после второй ошибки схемы сохраняются поля, секции и элементы, прошедшие проверку', async () => {
   const input = {
-    name: 'Борода', theme: 'unknown',
+    name: 'Борода', accent: 'unknown',
     sections: [
       { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500', duration: 60 }, { price: '2000' }] },
       { type: 'amenities', title: 'Удобства', items: [
@@ -163,17 +163,14 @@ test('после второй ошибки схемы сохраняются п�
   assert.equal(logs[1].output, result.dsl)
 })
 
-test('обрезка, сбой модели, невалидная структура, чужая валюта и приватные данные дают пустой черновик', async () => {
+test('обрезка, сбой модели, чужая валюта и приватные данные дают пустой черновик', async () => {
   const partial = { name: 'Борода', sections: [{ type: 'text', title: 'Обо мне', content: 'Домашний адрес: Лесная, 17' }] }
   const cases: { reason: string; input: string; askGigaChat: GenerateServices['askGigaChat'] }[] = [
     { reason: 'length', input: description, askGigaChat: async () => ({ text: '{"name":', finishReason: 'length' }) },
     { reason: 'model-error', input: description, askGigaChat: async () => { throw new ModelNotReachedError('Недоступно', 'unavailable') } },
-    { reason: 'invalid-document', input: description, askGigaChat: async () => ({
-      text: modelDsl({ name: 'Черновик сайта', sections: [{ type: 'table', title: 'Цены', headers: ['Цена'], rows: [['1500', 'лишняя ячейка']] }] }),
-    }) },
     { reason: 'unsupported-currency', input: 'Ремонт велосипедов. Цена 100 долларов.', askGigaChat: services.askGigaChat },
     { reason: 'invalid-dsl', input: 'Мастер. Домашний адрес: Лесная, 17. Не публиковать адрес.',
-      askGigaChat: async () => ({ text: modelDsl({ ...partial, theme: 'unknown' }) }) },
+      askGigaChat: async () => ({ text: modelDsl({ ...partial, accent: 'unknown' }) }) },
   ]
   for (const { reason, input, askGigaChat } of cases) {
     const logs: Parameters<GenerateServices['insertLogs']>[0] = []
@@ -185,16 +182,15 @@ test('обрезка, сбой модели, невалидная структу
     assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
     const final = logs.find(({ is_final }) => is_final)
     assert.equal(final?.params.failure_reason, reason)
-    assert.equal(final?.stage, reason === 'invalid-document' ? 'autofix' : 'model')
+    assert.equal(final?.stage, 'model')
     assert(logs.every((row) => row.stage === 'model' || row.reached_model))
     if (reason === 'model-error') assert.equal(final?.reached_model, false)
-    if (reason === 'invalid-document') assert(final && final.errors_count > 0)
   }
 })
 
 test('первая попытка сохраняется, если повтор не даёт более полезного результата', async () => {
-  const first = modelDsl({ ...structuredClone(answer), theme: 'unknown' })
-  const richer = modelDsl({ ...answer, theme: 'unknown', sections: [
+  const first = modelDsl({ ...structuredClone(answer), accent: 'unknown' })
+  const richer = modelDsl({ ...answer, accent: 'unknown', sections: [
     { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500' }, { title: 'Борода' }] },
   ] })
   for (const [retry, outcome, reason, source] of [
@@ -217,7 +213,7 @@ test('первая попытка сохраняется, если повтор 
           throw new Error('Время ожидания истекло')
         }
         if (retry === 'blacklist') return { text: '', finishReason: 'blacklist' }
-        return { text: retry === 'richer' ? richer : retry === 'weaker' ? ':::header\nname: Мастер\ntheme: unknown\n:::' : '{' }
+        return { text: retry === 'richer' ? richer : retry === 'weaker' ? ':::header\nname: Мастер\naccent: unknown\n:::' : '{' }
       },
     })
     assert.equal(calls, 2, retry)
@@ -232,7 +228,7 @@ test('первая попытка сохраняется, если повтор 
 })
 
 test('журнал раздельно сохраняет оба ответа и фактически выданный DSL первой попытки', async () => {
-  const first = modelDsl({ ...structuredClone(answer), theme: 'unknown' })
+  const first = modelDsl({ ...structuredClone(answer), accent: 'unknown' })
   let calls = 0
   const logs: Parameters<GenerateServices['insertLogs']>[0] = []
   const response = await post({ description }, 'local-test', {
@@ -280,16 +276,24 @@ test('закрытые секции сохраняются, когда гене�
   }
 })
 
-test('ошибка одной таблицы не удаляет корректные секции', async () => {
+test('ошибка одной таблицы сохраняет корректные секции и текст повреждённого блока', async () => {
   const model = parseDsl(correctAnswer).document as unknown as { name: string; sections: Record<string, unknown>[] }
   model.sections.push({ type: 'table', title: 'Цены', headers: ['Цена'], rows: [['1500', 'лишняя ячейка']] })
-  for (const [hasSchemaError, failureReason] of [[false, 'invalid-document'], [true, 'invalid-dsl']] as const) {
-    const text = modelDsl(hasSchemaError ? { ...model, theme: 'unknown' } : model)
-    const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({ text }) })).json()
-    assert.equal(result.outcome, 'recovered')
-    assert.equal(result.failureReason, failureReason)
-    assert.deepEqual(checkDraft(result.dsl).sections, model.sections.slice(0, 1))
-  }
+  const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({ text: modelDsl(model) }) })).json()
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.failureReason, 'invalid-document')
+  const draft = checkDraft(result.dsl)
+  assert.deepEqual(draft.sections[0], model.sections[0])
+  assert.deepEqual(draft.sections[1], {
+    type: 'text', title: 'Цены', content: '| Цена |\n| --- |\n| 1500 | лишняя ячейка |',
+  })
+
+  // Повреждённая шапка не даёт точечно ремонтировать секции — срабатывает полный повтор.
+  const invalidHeader = { ...model, accent: 'unknown' }
+  const retried = await (await post({ description }, 'local-test', { askGigaChat: async () => ({ text: modelDsl(invalidHeader) }) })).json()
+  assert.equal(retried.outcome, 'recovered')
+  assert.equal(retried.failureReason, 'invalid-dsl')
+  assert.deepEqual(checkDraft(retried.dsl).sections, model.sections.slice(0, 1))
 })
 
 test('закрытый адрес и неоднозначные контакты не попадают в черновик с публичными услугами', async () => {
@@ -304,7 +308,7 @@ test('закрытый адрес и неоднозначные контакты
   ]
   for (const note of scenarios) {
     const text = modelDsl({
-      ...model, theme: 'unknown', phone: '+79001234567', address: 'ул. Лесная, 17',
+      ...model, accent: 'unknown', phone: '+79001234567', address: 'ул. Лесная, 17',
       contacts: { email: 'ivan@example.com' },
       sections: [...model.sections, { type: 'text', title: 'Связь', content: note }],
     })
@@ -319,7 +323,7 @@ test('закрытый адрес и неоднозначные контакты
 
 test('однозначно помеченный для сайта телефон проходит обычную проверку контактов', async () => {
   const response = await post({ description: 'Публичный телефон: +7 900 123-45-67.' }, 'local-test', {
-    askGigaChat: async () => ({ text: ':::header\nname: Сайт\nphone: +79001234567 Иван\ntheme: unknown\n:::' }),
+    askGigaChat: async () => ({ text: ':::header\nname: Сайт\nphone: +79001234567 Иван\naccent: unknown\n:::' }),
   })
   const result = await response.json()
   assert.equal(result.outcome, 'recovered')

@@ -215,7 +215,7 @@ test('прямое указание опубликовать город в не�
   }
 })
 
-test('валидный DSL с ошибкой ширины получает один полный повтор', async () => {
+test('валидный DSL с ошибкой ширины чинится точечным ремонтом', async () => {
   const source = ':::header\nname: "Каталог"\n:::'
   const broken = source + '\n\n:::table\ntitle: "Цены"\nheaders: ["Товар"]\nrows: [["Товар", "Лишняя ячейка"]]\n:::'
   assert.equal(parseDsl(broken).document.sections.length, 1)

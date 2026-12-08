@@ -1,3 +1,4 @@
+import { buildBlockRepairRequest, canRepair, downgradeInvalidSections, inspectDsl, mergeBlockRepairs, parseBlockRepairs, preservesBlockFacts } from './blocks.ts'
 import { cleanDocument } from './cleanDocument.ts'
 import { buildRepairRequest, decodeModelDsl, decodeModelJson, DRAFT_NAME, recoverDocument } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
@@ -13,6 +14,8 @@ export const GENERATION_PARAMS = {
 } as const
 
 export const MAX_ATTEMPTS = 2
+/** Точечных запросов на ремонт сломанных секций — не больше двух на весь запуск. */
+export const MAX_BLOCK_REPAIRS = 2
 
 export const GENERATION_MODELS = [
   'GigaChat-3-Ultra',
@@ -61,6 +64,15 @@ interface Attempt {
   decodeDiagnostics?: Diagnostic[]
   document?: ReturnType<typeof prepareDocument>
 }
+
+type BlockRepair =
+  | { kind: 'valid'; source: string; attempt: number; downgraded: boolean; codes: string[] }
+  | { kind: 'blacklist' | 'busy' | 'failed' }
+
+type RepairApplication =
+  | { accepted: GenerationResult; stop?: never }
+  | { stop: GenerationResult; accepted?: never }
+  | { accepted?: never; stop?: never }
 
 export type Outcome = 'valid' | 'blacklist' | 'busy' | 'recovered' | 'draft'
 type FailureReason = 'invalid-dsl' | 'invalid-json' | 'invalid-document' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error' | 'busy'
@@ -182,6 +194,94 @@ export async function generateSite({
     }
   }
 
+  let blockRepairsLeft = format === 'dsl' ? MAX_BLOCK_REPAIRS : 0
+
+  /**
+   * Ремонтирует только секции с ошибками, пока цела шапка. Если модель не
+   * справилась, содержание сломанного блока сохраняется обычным текстом.
+   * Если повреждение не локализуется, возвращает failed — тогда сработает
+   * обычный полный повтор.
+   */
+  async function repairBlocks(source: string): Promise<BlockRepair> {
+    let current = source
+    const codes: string[] = []
+    while (blockRepairsLeft > 0) {
+      const { layout, invalid } = inspectDsl(current)
+      if (!invalid.length) return { kind: 'valid', source: current, attempt: attempts.length, downgraded: false,
+        codes: codes.length ? ['block-repaired', ...codes] : [] }
+      if (!layout.header || !canRepair(layout, invalid)) return { kind: 'failed' }
+
+      const remaining = deadline - now()
+      if (remaining <= 0 || (attempts.length > 0 && remaining < minAttemptMs)) break
+      const request = buildBlockRepairRequest(description, layout.header, invalid)
+      const started = now()
+      const timeoutMs = Math.min(requestTimeoutMs, remaining)
+      let reply: ModelReply
+      try {
+        reply = await askGigaChat(model, systemPrompt, request, timeoutMs)
+      } catch (error) {
+        const notReached = error instanceof ModelNotReachedError
+        attempts.push({
+          request, reachedModel: !notReached, latencyMs: now() - started,
+          error: error instanceof Error ? error.message : String(error),
+        })
+        if (notReached && error.reason === 'busy') return { kind: 'busy' }
+        return { kind: 'failed' }
+      }
+      blockRepairsLeft--
+      attempts.push({ request, reachedModel: true, latencyMs: now() - started, reply })
+      if (reply.finishReason === 'blacklist') return { kind: 'blacklist' }
+
+      const replacements = parseBlockRepairs(reply.text, invalid)
+      if (!replacements) continue
+      // Ответ модели принимается, только если не растерял числа и ссылки блока.
+      if (invalid.some((item, index) => !preservesBlockFacts(item.block.source, replacements[index]))) continue
+      const merged = mergeBlockRepairs(current, invalid, replacements)
+      if (!merged) continue
+      current = merged
+      codes.push('block-repaired')
+    }
+
+    const { invalid } = inspectDsl(current)
+    if (!invalid.length) return { kind: 'valid', source: current, attempt: attempts.length, downgraded: false,
+      codes: [...new Set(codes)] }
+    const downgraded = downgradeInvalidSections(current, invalid)
+    if (!downgraded || inspectDsl(downgraded.source).invalid.length) return { kind: 'failed' }
+    return { kind: 'valid', source: downgraded.source, attempt: attempts.length, downgraded: true,
+      codes: [...new Set([...codes, ...downgraded.codes])] }
+  }
+
+  async function applyBlockRepair(source: string, reason: FailureReason): Promise<RepairApplication> {
+    const repaired = await repairBlocks(source)
+    if (repaired.kind !== 'valid') {
+      if (repaired.kind === 'blacklist') return { stop: finish('blacklist') }
+      if (repaired.kind === 'busy') return { stop: best ? fallback('busy') : finish('busy') }
+      return {}
+    }
+
+    const decoded = decodeModelDsl(repaired.source, description, 'stop')
+    if (!decoded.ok) {
+      considerRecovery(decoded.raw)
+      return {}
+    }
+    if (business) decoded.document.business = business
+    const prepared = prepareDocument(decoded.document, description,
+      [...new Set([...decoded.fixedCodes, ...repaired.codes])], false, {
+        mode: 'gentle', ...postprocessingAudit, legacyPlaceholders: false, decodedText: decoded.decodedText,
+      })
+    if (prepared.diagnostics.some(({ severity }) => severity === 'error')) {
+      considerRecovery(decoded.raw)
+      return {}
+    }
+    const index = Math.min(attempts.length, Math.max(1, repaired.attempt))
+    attempts[index - 1].document = prepared
+    return {
+      accepted: repaired.downgraded
+        ? { ...finish('recovered', prepared.value), failureReason: reason }
+        : finish('valid', prepared.value),
+    }
+  }
+
   for (let attemptNumber = 1; attemptNumber <= MAX_ATTEMPTS; attemptNumber++) {
     const started = now()
     const remaining = deadline - started
@@ -210,6 +310,11 @@ export async function generateSite({
     if (!decoded.ok) {
       if (decoded.unsupportedCurrency) return fallback('unsupported-currency')
       considerRecovery(decoded.raw)
+      if (format === 'dsl' && reply.finishReason !== 'length' && blockRepairsLeft > 0) {
+        const repaired = await applyBlockRepair(decoded.source, invalidAnswer)
+        if (repaired.stop) return repaired.stop
+        if (repaired.accepted) return repaired.accepted
+      }
       if (attemptNumber === MAX_ATTEMPTS) {
         const reason = reply.finishReason === 'length' ? 'length' : invalidAnswer
         return fallback(reason)
@@ -231,6 +336,11 @@ export async function generateSite({
     const { diagnostics, value } = attempt.document
     if (diagnostics.some(({ severity }) => severity === 'error')) {
       considerRecovery(decoded.raw)
+      if (format === 'dsl' && reply.finishReason !== 'length' && blockRepairsLeft > 0) {
+        const repaired = await applyBlockRepair(decoded.source, 'invalid-document')
+        if (repaired.stop) return repaired.stop
+        if (repaired.accepted) return repaired.accepted
+      }
       if (format === 'dsl' && attemptNumber < MAX_ATTEMPTS) {
         userMessage = buildRepairRequest(description, reply.text, diagnostics.filter(({ severity }) => severity === 'error'), format)
         continue

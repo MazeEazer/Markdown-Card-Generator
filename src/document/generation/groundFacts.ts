@@ -93,7 +93,9 @@ function timeGrounded(facts: Facts, time: string): boolean {
   if (!hours.some((hour) => facts.numbers.has(String(hour)))) return false
   if (m === 0) return true
   const mm = String(m).padStart(2, '0')
-  return new RegExp(`(?<!\\d)(?:${hours.join('|')})[:.\\s]${mm}(?!\\d)`).test(facts.text)
+  // В описании время часто записано с ведущим нулём: «07:30».
+  const written = hours.map((hour) => hour < 10 ? `0?${hour}` : String(hour)).join('|')
+  return new RegExp(`(?<!\\d)(?:${written})[:.\\s]${mm}(?!\\d)`).test(facts.text)
 }
 
 const scheduleWords = (text: string): string[] =>

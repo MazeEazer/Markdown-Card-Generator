@@ -163,15 +163,22 @@ function matchesWeekdayRestriction(line: string, sentence: string): boolean {
 }
 
 function sharesAmenityPhrase(item: string, source: string): boolean {
+  // Сравниваем без пунктуации: «раздевалка и душ, кондиционер» содержит «душ».
   const [plain] = publicSentences(item)
-  if (!plain) return false
-  if (` ${source} `.includes(` ${plain} `)) return true
-  const words = plain.split(/[ ,;–-]+/u)
-  return words.some((_, i) => {
-    const phrase = words.slice(i, i + 4)
-    return phrase.filter((word) => word.length >= 4).length >= 3 &&
-      ` ${source} `.includes(` ${phrase.join(' ')} `)
+  const phrase = words(plain ?? item)
+  if (phrase.length < 3) return false
+  const haystack = ` ${words(source)} `
+  if (haystack.includes(` ${phrase} `)) return true
+  const parts = phrase.split(' ')
+  return parts.some((_, index) => {
+    const window = parts.slice(index, index + 4)
+    return window.filter((word) => word.length >= 4).length >= 3 &&
+      haystack.includes(` ${window.join(' ')} `)
   })
+}
+
+function words(value: string): string {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 }
 
 function publicSentences(value: string) {
