@@ -1,5 +1,5 @@
 // Песочница генерации (/playground): доступ, черновик описания и разбор журнала запуска.
-// Без React и Supabase — чтобы проверялось тестами. Запрос к generation_logs делает компонент.
+// Без React и Supabase — чтобы проверялось тестами. Запрос к generation_runs делает компонент.
 import { parseDsl, serializeDsl } from '../document/dsl'
 import { dropEmptyFields, extractDocument } from '../document/generation/decode'
 import { documentSchema } from '../document/schema/document'
@@ -40,15 +40,13 @@ export function saveDraft(text: string): void {
   }
 }
 
-/** Строка generation_logs — только нужные песочнице поля. */
-export interface RunLogRow {
+/** Поля этапа, нужные песочнице. */
+interface RunStage {
   stage: 'model' | 'autofix'
   attempt: number
   is_final: boolean
   output: string | null
   fixed_codes: string[] | null
-  prompt_version: string
-  pipeline_version: string
   response_model: string | null
   latency_ms: number | null
   tokens_in: number | null
@@ -57,8 +55,11 @@ export interface RunLogRow {
   warnings_count: number
 }
 
-export const RUN_LOG_COLUMNS =
-  'stage, attempt, is_final, output, fixed_codes, prompt_version, pipeline_version, response_model, latency_ms, tokens_in, tokens_out, errors_count, warnings_count'
+export interface PlaygroundRun {
+  prompt_version: string
+  pipeline_version: string | null
+  attempts: RunStage[]
+}
 
 interface FixedCode {
   code: string
@@ -156,15 +157,16 @@ function removedLines(before: string, after: string): string[] {
 /**
  * Журнал запуска → сводка. Итог помечен is_final. Для сравнения до и после очистки берём сырой ответ той же попытки.
  */
-export function summarizeRun(rows: readonly RunLogRow[], finalMarkdown: string | null): RunSummary | null {
+export function summarizeRun(run: PlaygroundRun, finalMarkdown: string | null): RunSummary | null {
+  const rows = run.attempts
   const final = rows.find((row) => row.is_final) ?? rows.at(-1)
   if (!final) return null
   const modelRow = rows.find((row) => row.stage === 'model' && row.attempt === final.attempt)
   const autofix = final.stage === 'autofix' ? final : undefined
-  const before = modelRow?.output ? markdownBeforeFixes(modelRow.output, final.pipeline_version) : null
+  const before = modelRow?.output ? markdownBeforeFixes(modelRow.output, run.pipeline_version) : null
   return {
-    promptVersion: final.prompt_version,
-    pipelineVersion: final.pipeline_version,
+    promptVersion: run.prompt_version,
+    pipelineVersion: run.pipeline_version ?? '',
     responseModel: modelRow?.response_model ?? null,
     latencyMs: modelRow?.latency_ms ?? null,
     tokens: { in: modelRow?.tokens_in ?? null, out: modelRow?.tokens_out ?? null },

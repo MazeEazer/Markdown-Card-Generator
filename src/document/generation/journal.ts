@@ -128,3 +128,23 @@ export function logRows(result: GenerationResult, context: LogContext) {
   }
   return rows
 }
+
+/** Общие метаданные хранятся один раз, этапы попыток — в порядке их выполнения. */
+export function generationRun([first, ...rest]: readonly GenerationLogRow[], createdAt = new Date().toISOString()) {
+  const {
+    run_id, user_id, site_id, kind, mode, model, business, prompt,
+    prompt_version, prompt_base_version, pipeline_version, params, outcome,
+  } = first
+  const attempts = [first, ...rest].map(({
+    run_id: _run, user_id: _user, site_id: _site, kind: _kind, mode: _mode, model: _model,
+    business: _business, prompt: _prompt, prompt_version: _promptVersion, prompt_base_version: _baseVersion,
+    pipeline_version: _pipeline, params: _params, outcome: _outcome, ...stage
+  }) => stage)
+  return {
+    run_id, user_id, site_id, kind, mode, model, business, prompt,
+    prompt_version, prompt_base_version, pipeline_version, params, outcome,
+    created_at: createdAt,
+    charged_at: attempts.some((attempt) => attempt.reached_model) ? createdAt : null,
+    attempts,
+  }
+}

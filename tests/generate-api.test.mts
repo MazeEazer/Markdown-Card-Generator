@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { handleGenerate, type GenerateServices } from '../supabase/functions/generate-site/handler.ts'
 import { DEFAULT_MODEL, generateSite, ModelNotReachedError } from '../src/document/generation/generate.ts'
+import { generationRun } from '../src/document/generation/journal.ts'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { documentSchema } from '../src/document/schema/document.ts'
 
@@ -55,6 +56,12 @@ test('generate-site возвращает ответ для редактора и
   assert.equal(logs.length, 2)
   assert.equal(logs.filter(({ is_final }) => is_final).length, 1)
   assert(logs.every((row) => row.run_id === reply.runId && Array.isArray(row.diagnostics)))
+  const createdAt = '2026-12-08T10:00:00Z'
+  const { attempts, charged_at, created_at, ...metadata } = generationRun(logs, createdAt)
+  assert.equal(created_at, createdAt)
+  assert.equal(charged_at, createdAt)
+  assert.deepEqual(attempts.map((stage) => ({ ...metadata, ...stage })), logs)
+  assert.equal(generationRun(logs.map((row) => ({ ...row, reached_model: false })), createdAt).charged_at, null)
 })
 
 test('синтаксис DSL и несоответствие Zod запускают ровно одну попытку исправления', async () => {

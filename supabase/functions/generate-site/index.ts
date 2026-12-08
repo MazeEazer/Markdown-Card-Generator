@@ -1,5 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { askGigaChat, GIGACHAT_PARAMS } from '../_shared/gigachat.ts'
+import { generationRun } from '../../../src/document/generation/journal.ts'
 import { handleGenerate, DEFAULT_DAILY_LIMIT, type GenerateServices } from './handler.ts'
 
 const url = Deno.env.get('SUPABASE_URL')!
@@ -39,19 +40,19 @@ const services: GenerateServices = {
 
   // Запуск считается, если хотя бы одно обращение дошло до модели (занято/429 лимит не расходует)
   async countRuns(userId, since) {
-    const { data, error } = await admin
-      .from('generation_logs')
-      .select('run_id')
+    const { count, error } = await admin
+      .from('generation_runs')
+      .select('run_id', { count: 'exact', head: true })
       .eq('user_id', userId)
       .eq('kind', 'generate')
-      .eq('reached_model', true)
-      .gte('created_at', since.toISOString())
+      .gte('charged_at', since.toISOString())
     if (error) throw new Error(`Не удалось посчитать лимит: ${error.message}`)
-    return new Set(data.map((row) => row.run_id)).size
+    if (count === null) throw new Error('Счётчик запусков недоступен')
+    return count
   },
 
   async insertLogs(rows) {
-    const { error } = await admin.from('generation_logs').insert(rows)
+    const { error } = await admin.from('generation_runs').insert(generationRun(rows))
     if (error) throw new Error(error.message)
   },
 

@@ -15,12 +15,7 @@ const REQUEST_TIMEOUT_MS = 160_000
 // Один HTTP-запуск допускает две попытки генерации, каждая с двумя повторами 429.
 export const MODEL_CALLS_PER_HTTP = 6
 
-const JOURNAL_COLUMNS = [
-  'run_id', 'model', 'response_model', 'prompt_version', 'prompt_base_version', 'pipeline_version', 'params',
-  'attempt', 'stage', 'request', 'output', 'is_final', 'reached_model', 'outcome', 'finish_reason', 'error',
-  'diagnostics', 'errors_count', 'warnings_count', 'missing_data_count', 'fixed_codes', 'tokens_in', 'tokens_out',
-  'precached_prompt_tokens', 'latency_ms', 'created_at',
-].join(',')
+const JOURNAL_COLUMNS = 'run_id, model, prompt_version, prompt_base_version, pipeline_version, params, outcome, created_at, attempts'
 
 function positive(value, name, minimum = 1) {
   const number = Number(value)
@@ -136,11 +131,12 @@ export function liveTransport(config) {
     },
     async journal(runId) {
       await authorize()
-      const { data, error } = await client.from('generation_logs').select(JOURNAL_COLUMNS)
-        .eq('run_id', runId).eq('user_id', config.userId).eq('kind', 'generate')
-        .order('attempt').order('stage')
+      const { data, error } = await client.from('generation_runs').select(JOURNAL_COLUMNS)
+        .eq('run_id', runId).eq('user_id', config.userId).eq('kind', 'generate').maybeSingle()
       if (error) throw new Error('Журнал недоступен')
-      return data
+      if (!data) return []
+      const { attempts, ...run } = data
+      return attempts.map(({ id: _legacyId, ...attempt }) => ({ ...run, ...attempt }))
     },
   }
 }

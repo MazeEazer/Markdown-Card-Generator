@@ -19,7 +19,7 @@ test('создание и сохранение берут название са�
     if (init.method === 'POST') {
       assert.equal(body.user_id, 'test-user')
       assert.equal(body.theme, 'auto')
-      assert.match(body.slug, /[0-9a-f-]{36}$/)
+      assert.deepEqual(Object.keys(body).sort(), ['dsl', 'name', 'theme', 'user_id'])
       return Response.json({ id: 'test-site', ...body })
     }
     assert.equal(init.method, 'PATCH')

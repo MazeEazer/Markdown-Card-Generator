@@ -149,7 +149,7 @@ test('HTTP busy ждёт и расходует резерв, лимит став
   assert.equal(record.state, 'paused')
 })
 
-test('HTTP-клиент использует только JWT тестового пользователя и читает журнал по двум фильтрам', async (t) => {
+test('HTTP-клиент использует только JWT тестового пользователя и читает журнал запуска с фильтром владельца', async (t) => {
   const userId = '11111111-1111-4111-8111-111111111111'
   const runId = '22222222-2222-4222-8222-222222222222'
   const fetch = t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
@@ -168,10 +168,13 @@ test('HTTP-клиент использует только JWT тестового
       assert.deepEqual(JSON.parse(String(init.body)), { description: 'Я фотограф', model })
       return Response.json({ runId })
     }
-    assert.equal(url.pathname, '/rest/v1/generation_logs')
+    assert.equal(url.pathname, '/rest/v1/generation_runs')
     assert.equal(url.searchParams.get('run_id'), `eq.${runId}`)
     assert.equal(url.searchParams.get('user_id'), `eq.${userId}`)
-    return Response.json([])
+    return Response.json([{
+      run_id: runId, model, created_at: '2026-12-08T10:00:00Z',
+      attempts: [{ id: 100, attempt: 1, stage: 'model', output: 'архив', is_final: true }],
+    }])
   })
   const config = {
     supabaseUrl: 'https://supabase.invalid', generateUrl: 'https://function.invalid/generate-site',
@@ -180,7 +183,10 @@ test('HTTP-клиент использует только JWT тестового
   const client = liveTransport(config)
   await client.authorize()
   assert.equal((await client.generate({ description: 'Я фотограф', model })).status, 200)
-  assert.deepEqual(await client.journal(runId), [])
+  assert.deepEqual(await client.journal(runId), [{
+    run_id: runId, model, created_at: '2026-12-08T10:00:00Z',
+    attempt: 1, stage: 'model', output: 'архив', is_final: true,
+  }])
   assert.equal(fetch.mock.callCount(), 3)
   await assert.rejects(() => liveTransport({ ...config, userId: 'other-user' }).authorize(), /учётной записи/)
 })

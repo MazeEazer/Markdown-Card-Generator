@@ -5,34 +5,19 @@ import { storedDocumentSchema, type DocumentJson } from '../document/schema/docu
 import { supabase } from '../lib/supabase'
 import type { ThemePreference } from '../lib/themePreference'
 
-const siteColumns = 'id, name, dsl, theme, is_public, slug, created_at, updated_at, public_url'
+const siteColumns = 'id, name, dsl, theme, created_at, updated_at, public_url'
 
 export interface Site {
   id: string
   name: string
-  dsl: string | null
+  dsl: string
   theme: string
-  is_public: boolean
-  slug: string | null
   created_at: string
   updated_at: string
   public_url: string | null
 }
 
 export type CreateSite = (document: DocumentJson | string) => Promise<{ data: Site | null; error: { message: string } | null }>
-
-type StoredSite = Site & { document: unknown; markdown: string | null }
-
-async function openStoredSite({ document, markdown, ...site }: StoredSite): Promise<Site> {
-  // Только чтение старых записей до однократной миграции.
-  if (site.dsl !== null && !/^\uFEFF?---[ \t]*\r?\n/.test(site.dsl)) return site
-  try {
-    const { convertStoredDsl } = await import('../../scripts/legacy/siteDsl')
-    return { ...site, dsl: convertStoredDsl({ dsl: site.dsl, document, markdown }) }
-  } catch {
-    return { ...site, dsl: site.dsl ?? markdown }
-  }
-}
 
 function siteName(source: string) {
   try {
@@ -50,14 +35,13 @@ export function useSites(userId: string) {
     const request = new AbortController()
     void supabase
       .from('sites')
-      .select(siteColumns + ', document, markdown')
+      .select(siteColumns)
       .eq('user_id', userId)
       .order('updated_at', { ascending: false })
       .abortSignal(request.signal)
-      .overrideTypes<StoredSite[], { merge: false }>()
-      .then(async ({ data, error }) => {
-        const loaded = error ? [] : await Promise.all((data ?? []).map(openStoredSite))
-        if (!request.signal.aborted) setSites(loaded)
+      .overrideTypes<Site[], { merge: false }>()
+      .then(({ data, error }) => {
+        if (!request.signal.aborted) setSites(error ? [] : data ?? [])
       })
     return () => request.abort()
   }, [userId])
@@ -67,10 +51,9 @@ export function useSites(userId: string) {
     const dsl = typeof document === 'string' ? document : checked?.success ? serializeDsl(checked.data) : ''
     const name = siteName(dsl)
     if (!name) return { data: null, error: { message: 'Проверьте данные сайта.' } }
-    const baseSlug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').slice(0, 40)
     const result = await supabase
       .from('sites')
-      .insert({ user_id: userId, name, dsl, theme: 'auto', slug: `${baseSlug}-${crypto.randomUUID()}` })
+      .insert({ user_id: userId, name, dsl, theme: 'auto' })
       .select(siteColumns)
       .single<Site>()
 

@@ -3,7 +3,7 @@ import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationMo
 import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../document/schema/header'
 import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration, type GenerateRequest, type GenerateResponse } from '../hooks/useGeneration'
-import { loadDraft, RUN_LOG_COLUMNS, type RunLogRow, type RunSummary, saveDraft, summarizeRun } from '../lib/playground'
+import { loadDraft, type PlaygroundRun, type RunSummary, saveDraft, summarizeRun } from '../lib/playground'
 import { supabase } from '../lib/supabase'
 import { resolveTheme } from '../lib/themeEngine'
 import { PreviewPane } from './PreviewPane'
@@ -32,8 +32,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /** Журнал пишется функцией до ответа, но подстрахуемся от гонки: до трёх попыток. */
 async function fetchSummary(runId: string, markdown: string | null): Promise<SummaryState> {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data, error } = await supabase.from('generation_logs').select(RUN_LOG_COLUMNS).eq('run_id', runId)
-    if (!error && data?.length) return summarizeRun(data as RunLogRow[], markdown) ?? 'unavailable'
+    const { data, error } = await supabase.from('generation_runs').select('prompt_version, pipeline_version, attempts').eq('run_id', runId).maybeSingle<PlaygroundRun>()
+    if (!error && data) return summarizeRun(data, markdown) ?? 'unavailable'
     await sleep(700)
   }
   return 'unavailable'
@@ -320,7 +320,7 @@ function SummaryCard({ variant }: { variant: Variant }) {
         <div className="mt-4">
           <h4 className="font-medium mb-1">Что сделала обработка</h4>
           {summary === 'loading' && <p className="text-zinc-500">Читаем журнал запуска…</p>}
-          {summary === 'unavailable' && <p className="text-zinc-500">Журнал запуска недоступен (запись не нашлась в generation_logs).</p>}
+          {summary === 'unavailable' && <p className="text-zinc-500">Журнал запуска недоступен (запись не нашлась в generation_runs).</p>}
           {typeof summary === 'object' && (
             <>
               {summary.fixedCodes.length === 0 ? (

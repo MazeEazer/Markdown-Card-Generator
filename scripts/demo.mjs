@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
+import { generationRun } from '../src/document/generation/journal.ts'
 import { ModelNotReachedError } from '../src/document/generation/generate.ts'
 import { parseDsl } from '../src/document/dsl.ts'
 import { handleGenerate } from '../supabase/functions/generate-site/handler.ts'
@@ -16,7 +17,7 @@ const session = { access_token: 'offline-access', refresh_token: 'offline-refres
 const sample = readFileSync(root + '/docs/DSL.md', 'utf8').match(/~~~~markdown\n([\s\S]*?)~~~~/)[1]
 const fixture = {
   id: '22222222-2222-4222-8222-222222222222', name: parseDsl(sample).document.name,
-  user_id: user.id, dsl: sample, theme: 'auto', document: null, markdown: null,
+  user_id: user.id, dsl: sample, theme: 'auto',
   created_at: new Date().toISOString(), updated_at: new Date().toISOString(), public_url: null,
 }
 const db = new DatabaseSync(root + 'demo-db.local')
@@ -91,7 +92,7 @@ const vite = await createServer({
         try {
           if (url.pathname === '/auth/v1/user') return json(user)
           if (url.pathname === '/auth/v1/logout') return json({})
-          if (url.pathname === '/rest/v1/generation_logs') return json(runs.get(url.searchParams.get('run_id')?.slice(3)) ?? [])
+          if (url.pathname === '/rest/v1/generation_runs') return json(runs.get(url.searchParams.get('run_id')?.slice(3)) ?? null)
           if (url.pathname === '/rest/v1/sites') {
             if (req.method === 'GET') return json(db.prepare('SELECT payload FROM sites ORDER BY rowid DESC').all().map(({ payload }) => JSON.parse(payload)))
             const id = url.searchParams.get('id')?.slice(3)
@@ -117,7 +118,7 @@ const vite = await createServer({
             if (!live && values.description?.trim() !== description) return json({error: 'Для демонстрации используйте описание пекарни со страницы /local/demo'}, 400)
             const response = await handleGenerate(new Request(url, { method: 'POST', headers: req.headers, body: JSON.stringify(values) }), {
               getUserId: async () => user.id, siteBelongsToUser: async () => true, countRuns: async () => 0,
-              insertLogs: async (rows) => { runs.set(rows[0].run_id, rows) },
+              insertLogs: async (rows) => { const run = generationRun(rows); runs.set(run.run_id, run) },
               askGigaChat: live ? askLive : async () => ({ text: raw }), params: {}, dailyLimit: 20, unlimitedUsers: new Set(),
             })
             return json(await response.json(), response.status)
