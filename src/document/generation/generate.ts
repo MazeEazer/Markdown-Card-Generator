@@ -3,7 +3,7 @@ import { cleanDocument } from './cleanDocument.ts'
 import { buildRepairRequest, decodeModelDsl, decodeModelJson, DRAFT_NAME, recoverDocument } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
-import type { BusinessName } from '../schema/header.ts'
+import type { BusinessName, ContactName } from '../schema/header.ts'
 import { normalizeRating } from '../domain/rating.ts'
 import { validateDocument, validateGeneratedStructure, validateSection, type Diagnostic } from '../validate.ts'
 
@@ -160,6 +160,28 @@ export async function generateSite({
   let userMessage = `Описание бизнеса:\n${description}`
   let best: GenerationResult['recovery']
   let bestScore = 0
+  // Подтверждённые контакты из уже обработанных вариантов: ремонт не должен их терять.
+  const preserved = { phone: undefined as string | undefined, contacts: {} as Partial<Record<ContactName, string>> }
+  function rememberContacts(document: DocumentJson): void {
+    if (document.phone) preserved.phone = document.phone
+    for (const [key, value] of Object.entries(document.contacts ?? {}) as [ContactName, string | undefined][]) {
+      if (value) preserved.contacts[key] = value
+    }
+  }
+  function restoreContacts(document: DocumentJson, fixedCodes: string[]): void {
+    if (!document.phone && preserved.phone) {
+      document.phone = preserved.phone
+      fixedCodes.push('contact-preserved')
+    }
+    const entries = Object.entries(preserved.contacts) as [ContactName, string][]
+    if (!entries.length) return
+    document.contacts ??= {}
+    for (const [key, value] of entries) {
+      if (document.contacts[key]) continue
+      document.contacts[key] = value
+      fixedCodes.push('contact-preserved')
+    }
+  }
   function finish(outcome: Outcome, document: DocumentJson | null = null): GenerationResult {
     return { outcome, systemPrompt, attempts, document }
   }
@@ -179,6 +201,7 @@ export async function generateSite({
     const document = prepareDocument(recovered, description, [], true, {
       mode: 'current', ...postprocessingAudit, legacyPlaceholders: format === 'json',
     })
+    rememberContacts(document.value)
     if (JSON.stringify(recovered) === JSON.stringify(emptyDraft.value) || document.diagnostics.some(({ severity }) => severity === 'error')) return
     // Считаем только данные, оставшиеся после всех проверок. При равенстве сохраняем первый вариант.
     const score = 1 + Number(recovered.name !== DRAFT_NAME) + Number(Boolean(recovered.phone)) +
@@ -265,10 +288,12 @@ export async function generateSite({
       return {}
     }
     if (business) decoded.document.business = business
+    restoreContacts(decoded.document, decoded.fixedCodes)
     const prepared = prepareDocument(decoded.document, description,
       [...new Set([...decoded.fixedCodes, ...repaired.codes])], false, {
-        mode: 'gentle', ...postprocessingAudit, legacyPlaceholders: false, decodedText: decoded.decodedText,
+        mode: 'gentle', ...postprocessingAudit, legacyPlaceholders: false,
       })
+    rememberContacts(prepared.value)
     if (prepared.diagnostics.some(({ severity }) => severity === 'error')) {
       considerRecovery(decoded.raw)
       return {}
@@ -329,10 +354,12 @@ export async function generateSite({
       considerRecovery(decoded.raw)
       return fallback('length')
     }
+    restoreContacts(document, fixedCodes)
     attempt.document = prepareDocument(document, description, fixedCodes, false, {
       mode: format === 'dsl' ? 'gentle' : 'current',
-      ...postprocessingAudit, legacyPlaceholders: format === 'json', decodedText: decoded.decodedText,
+      ...postprocessingAudit, legacyPlaceholders: format === 'json',
     })
+    rememberContacts(attempt.document.value)
     const { diagnostics, value } = attempt.document
     if (diagnostics.some(({ severity }) => severity === 'error')) {
       considerRecovery(decoded.raw)

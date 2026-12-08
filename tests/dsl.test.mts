@@ -16,6 +16,7 @@ import { parseMarkdown } from '../scripts/legacy/parser.ts'
 import { serializeChecked } from '../scripts/legacy/serialize.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { documentSchema, type DocumentJson } from '../src/document/schema/document.ts'
+import { amenityDisplay } from '../src/document/schema/amenities.ts'
 import { BUSINESS_NAMES } from '../src/document/schema/header.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -30,6 +31,25 @@ function checkoutFiles(target: string, commit: string, path: string) {
 }
 
 const load = (path: string) => import(pathToFileURL(path).href)
+
+// Исторические версии знали только фиксированный список удобств.
+// Свободное название — утверждённое расширение грамматики, остальную схему сравниваем строго.
+function normalizeAmenitiesSchema(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map(normalizeAmenitiesSchema)
+  const copy = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalizeAmenitiesSchema(item)]))
+  const properties = copy.properties as Record<string, any> | undefined
+  const amenityKey = properties?.items?.items?.properties?.key
+  if (properties?.type?.const === 'amenities' && amenityKey) {
+    properties.items.items.properties.key = { type: 'string' }
+  }
+  return copy
+}
+
+// В промпте изменилось только описание удобств.
+const currentAmenitiesHint = 'amenities — подтверждённые удобства: известное запиши его ключом, а удобство без подходящего ключа — коротким русским названием из описания'
+const previousAmenitiesHint = 'amenities — подтверждённые удобства с ключами из схемы'
+const normalizePrompt = (text: string) => text.replace(currentAmenitiesHint, previousAmenitiesHint)
 
 function rendered(card: ReturnType<typeof toCardData>) {
   // Специализированные темы используют поля блока. content у них раньше дублировал исходный DSL.
@@ -112,7 +132,8 @@ test('регрессия схемы и архивных ответов отно�
     const originalGenerator = await load(join(currentBase, 'src/dsl/generation/generate.ts'))
     const originalPrompt = await load(join(currentBase, 'src/dsl/generation/prompt.ts'))
     for (const business of [undefined, ...BUSINESS_NAMES]) {
-      assert.equal(buildSystemPrompt({ business, format: 'json' }), originalPrompt.buildSystemPrompt({ business }))
+      const promptText = (text: string) => normalizePrompt(text.slice(0, text.indexOf('\n\nJSON Schema:')))
+      assert.equal(promptText(buildSystemPrompt({ business, format: 'json' })), promptText(originalPrompt.buildSystemPrompt({ business })))
     }
     for (const run of ALL_REAL_RUNS.filter((entry: { mode: string }) => entry.mode === 'json')) {
       const options = { description: run.description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: run.output }), deadlineMs: 120_000 }
@@ -132,7 +153,7 @@ test('регрессия схемы и архивных ответов отно�
       assert.deepEqual(GENERATION_PARAMS, previous.GENERATION_PARAMS)
       assert.equal(DEFAULT_MODEL, previous.DEFAULT_MODEL)
       assert.equal(MAX_ATTEMPTS, previous.MAX_ATTEMPTS)
-      const schemaShape = (schema: unknown) => JSON.stringify(schema, (key, value) => key === 'description' && typeof value === 'string' ? undefined : value)
+      const schemaShape = (schema: unknown) => JSON.stringify(normalizeAmenitiesSchema(schema), (key, value) => key === 'description' && typeof value === 'string' ? undefined : value)
       assert.equal(schemaShape(getJsonSchema()), schemaShape(previousPrompt.getJsonSchema()), commit)
       const previousParser = await load(join(baseline, 'src/dsl/parser.ts'))
       const usesDocumentModel = commit === baselineCommits[2] || commit === refactorBase
@@ -305,6 +326,30 @@ test('удобства подтверждаются перечнем и зоно
   assert.deepEqual(await keys('Есть бесплатный Wi-Fi. Кофе и парковка.'), ['wifi', 'parking'])
 })
 
+test('частые машинные ключи и произвольные удобства сохраняются с общей иконкой', async () => {
+  const keys = ['sockets', 'wardrobe', 'shower', 'ac'].map((key) => ({ key }))
+  const terrace = { key: 'terrace', text: 'летом' }
+  const free = { key: 'Подставки для крупного формата', text: 'В мастерской' }
+  const output = JSON.stringify({
+    name: 'Кофейня',
+    sections: [{ type: 'amenities', title: 'Удобства', items: [keys[0], terrace, { key: 'visit' }, ...keys.slice(1), free] }],
+  })
+  const description = 'Кофейня. Есть веранда летом, внутри 14 посадочных мест, Wi-Fi и розетки. ' +
+    'Есть гардероб, душ и кондиционер. В мастерской есть подставки для крупного формата.'
+  const result = await processResponse(output, description)
+  assert.equal(result.autofix?.counts.errors, 0)
+  const section = parseMarkdown(result.autofix!.output).sections.find(({ type }) => type === 'amenities')
+  assert.deepEqual(section?.items, [
+    { key: 'sockets' }, { key: 'terrace', text: 'летом' }, { key: 'wardrobe' }, { key: 'shower' }, { key: 'ac' },
+    free,
+  ])
+  // Известные и частые ключи получают подпись и иконку, произвольное — свой текст.
+  assert.deepEqual(amenityDisplay({ key: 'sockets' }), { key: 'sockets', label: 'Розетки' })
+  assert.deepEqual(amenityDisplay({ key: 'terrace', text: 'летом' }), { key: 'terrace', label: 'Веранда', note: 'летом' })
+  assert.deepEqual(amenityDisplay(free), { key: free.key, label: free.key, note: 'В мастерской' })
+  assert.deepEqual(amenityDisplay({ key: 'tool', text: 'Подставки' }), { key: 'tool', label: 'Подставки' })
+})
+
 test('смешанные блоки переносятся без потери текста и соседних блоков', () => {
   const document = parseMarkdown('---\nname: Тест\n---\n## Раздел\nВступление\n:::services\ntitle: Стрижка\nprice: 500\n:::\n:::contacts\n:::\n')
   assert.deepEqual(document.sections.map(({ type }) => type), ['text', 'services', 'contacts'])
@@ -449,6 +494,41 @@ test('AI восстанавливает явно публичный телефо
   assert.equal(document.phone, '+7 999 123-45-67')
   assert.deepEqual(document.sections, [...sections, { type: 'contacts', title: 'Контакты' }])
   assert.deepEqual(parseMarkdown(serializeChecked(document)), document)
+})
+
+test('WhatsApp по тому же номеру сохраняется вместе с телефоном', async () => {
+  const description = 'Мастер маникюра. Телефон для записи +7 912 345-67-89, есть WhatsApp по тому же номеру.'
+  const output = JSON.stringify({
+    name: 'Маникюр', phone: '+7 912 345-67-89',
+    contacts: { whatsapp: '+7 912 345-67-89', primary: 'whatsapp' }, sections: [],
+  })
+  const result = await processResponse(output, description)
+  assert.equal(result.outcome, 'valid')
+  const document = parseMarkdown(result.autofix!.output)
+  assert.equal(document.phone, '+7 912 345-67-89')
+  assert.deepEqual(document.contacts, { whatsapp: '+7 912 345-67-89', primary: 'whatsapp' })
+  const alien = await processResponse(JSON.stringify({
+    name: 'Маникюр', phone: '+7 912 345-67-89',
+    contacts: { whatsapp: '+7 999 000-00-00', primary: 'whatsapp' }, sections: [],
+  }), description)
+  assert.equal(parseMarkdown(alien.autofix!.output).contacts, undefined)
+})
+
+test('ремонт не теряет подтверждённые телефон и WhatsApp', async () => {
+  const description = 'Мастер маникюра. Телефон для записи +7 912 345-67-89, есть WhatsApp по тому же номеру.'
+  const first = ':::header\nname: Маникюр\nphone: "+7 912 345-67-89"\ncontacts:\n  whatsapp: "+7 912 345-67-89"\n:::\n\n' +
+    ':::table[Цены]\n| Услуга | Цена |\n| --- | --- |\n| Маникюр |\n:::'
+  const repaired = ':::header\nname: Маникюр\n:::\n\n:::text[О мастере]\nМаникюр по записи\n:::'
+  const replies = [first, 'Не могу исправить.', 'Тоже не могу.', repaired]
+  const result = await generateSite({
+    format: 'dsl', description, model: DEFAULT_MODEL, deadlineMs: 120_000,
+    askGigaChat: async () => ({ text: replies.shift()! }),
+  })
+  assert.equal(result.outcome, 'valid')
+  assert(result.attempts.at(-1)?.document?.fixedCodes.includes('contact-preserved'))
+  const document = parseMarkdown(serializeChecked(result.document!))
+  assert.equal(document.phone, '+7 912 345-67-89')
+  assert.equal(document.contacts?.whatsapp, '+7 912 345-67-89')
 })
 
 test('AI не восстанавливает номер при запрете, отрицании или неоднозначности', async () => {

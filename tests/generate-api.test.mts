@@ -88,7 +88,7 @@ test('синтаксис DSL и несоответствие Zod запуска�
   assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
 })
 
-test('неизвестные ключи удобств очищаются локально, ошибки исходного ответа остаются в журнале', async () => {
+test('удобства без подтверждения удаляются, исходный ответ остаётся валидным', async () => {
   const model = parseDsl(correctAnswer).document as unknown as { name: string; sections: Record<string, unknown>[] }
   model.sections.push(
     { type: 'amenities', title: 'Удобства', items: [{ key: 'shower', text: 'Душ' }, { key: 'wifi' }] },
@@ -108,12 +108,10 @@ test('неизвестные ключи удобств очищаются лок
     model.sections[0], { type: 'amenities', title: 'Удобства', items: [{ key: 'wifi' }] },
   ])
   assert.equal(logs[0].output, raw)
-  assert.deepEqual(logs[0].diagnostics.map(({ code, message }) => [code, message.split(':')[0]]), [
-    ['dsl-schema', 'sections[1].items[0].key'], ['dsl-schema', 'sections[2].items[0].key'],
-  ])
+  assert.deepEqual(logs[0].diagnostics, [])
   assert.equal(logs[1].is_final, true)
   assert.equal(logs[1].errors_count, 0)
-  assert.deepEqual(logs[1].fixed_codes, ['unknown-amenity-key', 'unknown-amenity-key'])
+  assert.deepEqual(logs[1].fixed_codes, ['ungrounded-amenity', 'ungrounded-amenity', 'empty-block'])
 })
 
 function checkDraft(document: unknown) {
@@ -152,10 +150,12 @@ test('после второй ошибки схемы сохраняются п�
     type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500' }],
   })
   assert.deepEqual(draft.sections.find(({ type }) => type === 'amenities'), {
-    type: 'amenities', title: 'Удобства', items: [{ key: 'wifi' }],
+    type: 'amenities', title: 'Удобства', items: [
+      { key: 'wifi' }, { key: 'laptop', text: 'Можно работать с ноутбуком' },
+    ],
   })
   assert.deepEqual(draft.sections.filter(({ type }) => type === 'text').map(({ content }) => content),
-    ['Можно работать с ноутбуком', 'Розетки в зале'])
+    ['Розетки в зале'])
   assert.deepEqual(logs.map(({ stage, is_final }) => [stage, is_final]),
     [['model', false], ['autofix', true], ['model', false]])
   assert(logs.every((row) => row.outcome === 'recovered' && row.params.failure_reason === 'invalid-dsl'))

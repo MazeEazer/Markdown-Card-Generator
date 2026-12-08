@@ -7,7 +7,6 @@ import { namesForeignCurrency, UNGROUNDED_CURRENCY } from './groundContacts.ts'
 import { cleanPlaceholderValue } from './cleanDocument.ts'
 import { responseIssue, schemaDiagnostics } from './diagnostics.ts'
 import { normalizeModelDsl } from './normalize.ts'
-import { BLOCKS } from '../schema/blocks.ts'
 import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
 import { linkSchema } from '../schema/header.ts'
 import type { Diagnostic } from '../validate.ts'
@@ -58,7 +57,7 @@ export function dropEmptyFields(value: unknown): { value: unknown; removed: numb
 }
 
 type Decoded =
-  | { ok: true; source: string; document: DocumentJson; fixedCodes: string[]; raw: unknown; diagnostics: Diagnostic[]; decodedText?: string[] }
+  | { ok: true; source: string; document: DocumentJson; fixedCodes: string[]; raw: unknown; diagnostics: Diagnostic[] }
   | { ok: false; source: string; diagnostics: Diagnostic[]; unsupportedCurrency?: boolean; raw?: unknown }
 
 export function decodeModelJson(output: string, description: string): Decoded {
@@ -135,22 +134,8 @@ function decodeFields(json: unknown, source: string, description: string, format
       fixedCodes.push('dsl-accent-color')
     }
   }
-  const decodedText: string[] = []
-  const sections = Array.isArray(root.sections) ? root.sections.flatMap((candidate) => {
-    const section = object(candidate)
-    if (section.type !== 'amenities' || !Array.isArray(section.items)) return [candidate]
-    const items = section.items.filter((item) => {
-      const { key, text } = object(item)
-      if (typeof key !== 'string' || BLOCKS.amenities.item.shape.key.safeParse(key).success) return true
-      fixedCodes.push('unknown-amenity-key')
-      if (typeof text === 'string') decodedText.push(text)
-      return false
-    })
-    if (items.length === section.items.length) return [candidate]
-    return items.length ? [{ ...section, items }] : []
-  }) : undefined
-  const repaired = fixedCodes.includes('unknown-amenity-key') || accent !== root.accent
-  const parsed = documentSchema.safeParse(repaired ? { ...root, sections, accent } : raw)
+  const repaired = accent !== root.accent
+  const parsed = documentSchema.safeParse(repaired ? { ...root, accent } : raw)
   const original = repaired ? documentSchema.safeParse(raw) : parsed
   const diagnostics = [...syntax, ...(original.success ? [] : schemaDiagnostics(original.error.issues, `${format}-schema`))]
   if (!parsed.success || syntax.length) {
@@ -161,7 +146,7 @@ function decodeFields(json: unknown, source: string, description: string, format
     return { ok: false, source, diagnostics: [...diagnostics, responseIssue(`${format}-schema`, 'name: укажите название из описания')], raw }
   }
   parsed.data.name = name
-  return { ok: true, source, document: parsed.data, fixedCodes, raw, diagnostics, decodedText }
+  return { ok: true, source, document: parsed.data, fixedCodes, raw, diagnostics }
 }
 
 function object(value: unknown): Record<string, unknown> {
@@ -286,7 +271,7 @@ export function buildRepairRequest(description: string, source: string, diagnost
     `Исправь ошибки ${format === 'dsl' ? 'Markdown DSL' : 'JSON'}:\n${diagnostics.slice(0, 15).map(({ message, section }) =>
       `- ${format === 'dsl' && section !== undefined ? `Раздел №${section + 1}: ` : ''}${message}`).join('\n')}`,
     `Верни только ${format === 'dsl' ? 'документ Markdown DSL' : 'JSON-объект по схеме'} целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. Удали элементы links с пустым URL целиком; не придумывай URL для заполнения схемы.`,
-    'Удали элементы amenities с неизвестными ключами. Подтверждённые публичные сведения без подходящего ключа сохрани в текстовом разделе.',
+    'Для удобств используй известный ключ, если он подходит по смыслу. Подтверждённое удобство без подходящего ключа назови по-русски словами из описания; не подбирай приблизительный ключ.',
     ...(format === 'dsl' ? ['Закрой все директивы. У YAML-блоков заголовок записывается полем title внутри тела, без квадратных скобок в открывающей строке.'] : []),
   ].join('\n\n')
 }

@@ -103,6 +103,7 @@ const CODE_LABELS: Record<string, string> = {
   'empty-dsl-field': 'пустое поле DSL убрано',
   'json-null-field': 'поле JSON со значением null или "" убрано',
   'phone-format': 'телефон приведён к виду +7 999 123-45-67',
+  'contact-preserved': 'подтверждённый контакт сохранён из предыдущего варианта ответа',
   'primary-unknown': 'главный контакт указывал на несуществующий — убран',
   'unclosed-frontmatter': 'шапка закрыта `---`',
   'accent-low-contrast': 'акцентный цвет исправлен для читаемости',

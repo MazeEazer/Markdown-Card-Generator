@@ -26,14 +26,16 @@ const run = async (mode: typeof modes[number], description: string, text = raw) 
   return serializeDsl(result.document!)
 }
 
-test('щадящий режим сохраняет полное исходное предложение и не объявляет парковку удобством', async () => {
+test('щадящий режим сохраняет подтверждённое нестандартное удобство и не объявляет парковку удобством', async () => {
   const description = 'Музей. Для посетителей есть ячейки для рюкзаков. Парковки нет.'
-  assert.doesNotMatch(await run('current', description), /Ячейки|ячейки|Парковки нет/)
+  const current = await run('current', description)
+  assert.match(current, /key: "storage"/)
+  assert.doesNotMatch(current, /key: "parking"|Парковки нет/)
   assert.match(await run('minimal', description), /key: "parking"/)
   const gentle = await run('gentle', description)
-  assert.match(gentle, /Для посетителей есть ячейки для рюкзаков/)
+  assert.match(gentle, /key: "storage"/)
   assert.match(gentle, /Парковки нет/)
-  assert.doesNotMatch(gentle, /key: "parking"|key: "storage"/)
+  assert.doesNotMatch(gentle, /key: "parking"/)
   assert.doesNotMatch(await run('gentle', 'Музей. Парковки нет.'), /ячейки/iu)
 })
 

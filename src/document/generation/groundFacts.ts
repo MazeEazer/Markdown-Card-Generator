@@ -1,6 +1,6 @@
 import { formatHoursLine, parseHoursLine, parseTime } from '../domain/hours.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
-import { AMENITIES } from '../schema/amenities.ts'
+import { amenityDefinition, canonicalAmenityKey } from '../schema/amenities.ts'
 import { parseRating } from '../domain/rating.ts'
 import { normalizePrice } from '../domain/price.ts'
 import type { DocumentJson } from '../schema/document.ts'
@@ -319,33 +319,63 @@ export function groundAmenities(document: DocumentJson, description: string, fix
     .flatMap((clause) => COFFEE_LIST.test(clause) ? [clause] : clause.split(','))
   for (const section of document.sections) {
     if (section.type !== 'amenities') continue
-    section.items = section.items.filter((item) => {
-      const text = item.text && letters(item.text.trim())
-      let confirmed = false
-      let confirmedText = false
-      for (const clause of clauses) {
-        const match = AMENITIES[item.key].mention.exec(clause) ?? (item.key === 'coffee' ? COFFEE_LIST.exec(clause) : null)
-        if (!match) continue
-        const rest = clause.slice(0, match.index) + ' ' + clause.slice(match.index + match[0].length)
-        if (NEGATED.test(rest) || /(?:^|\s)не\s/u.test(match[0]) ||
-            (item.key === 'card' && /только\s+наличн/u.test(clause))) continue
-        confirmed = true
-        if (!text || clause.includes(text)) {
-          confirmedText = true
-          break
+    section.items = section.items.flatMap((item) => {
+      const key = canonicalAmenityKey(item.key)
+      const definition = amenityDefinition(key)
+      // Известный ключ или частый псевдоним подтверждаем его упоминанием,
+      // произвольное удобство — словами из названия или уточнения.
+      if (definition) {
+        const clause = confirmedMention(clauses, key, definition.mention)
+        if (clause) {
+          const next = { ...item, key }
+          const text = item.text?.trim()
+          if (text && !confirmedPhrase([clause], text)) {
+            delete next.text
+            fixed.push(UNGROUNDED_AMENITY_TEXT)
+          }
+          return [next]
         }
       }
-      if (!confirmed) {
-        fixed.push(UNGROUNDED_AMENITY)
-        return false
+      const text = item.text?.trim()
+      if (text && confirmedPhrase(clauses, text)) {
+        // Известный ключ назван не по смыслу: показываем подтверждённый текст с общей иконкой.
+        return definition ? [{ key: text }] : [{ ...item, key }]
       }
-      if (text && !confirmedText) {
-        delete item.text
-        fixed.push(UNGROUNDED_AMENITY_TEXT)
-      }
-      return true
+      if (!definition && confirmedPhrase(clauses, key)) return [{ ...item, key }]
+      fixed.push(UNGROUNDED_AMENITY)
+      return []
     })
   }
+}
+
+/** Предложение, в котором известное удобство названо без отрицания. */
+function confirmedMention(clauses: string[], key: string, mention: RegExp): string | undefined {
+  for (const clause of clauses) {
+    const match = mention.exec(clause) ?? (key === 'coffee' ? COFFEE_LIST.exec(clause) : null)
+    if (!match) continue
+    const rest = clause.slice(0, match.index) + ' ' + clause.slice(match.index + match[0].length)
+    if (NEGATED.test(rest) || /(?:^|\s)не\s/u.test(match[0]) ||
+        (key === 'card' && /только\s+наличн/u.test(clause))) continue
+    return clause
+  }
+  return undefined
+}
+
+const AMENITY_STOP = new Set([
+  'для', 'или', 'при', 'без', 'есть', 'нет', 'как', 'что', 'это', 'все', 'вас', 'вам', 'где',
+  'под', 'над', 'про', 'через', 'можно', 'очень', 'если', 'также', 'тоже',
+])
+
+/** Подтверждённый оборот: значимые слова названия встречаются в описании без отрицания. */
+function confirmedPhrase(clauses: string[], phrase: string): string | undefined {
+  const words = wordsOf(letters(phrase))
+    .filter((word) => word.length >= 3 && !AMENITY_STOP.has(word))
+    .map(stem)
+  if (!words.length) return undefined
+  // Слова могут стоять в соседних предложениях: «в мастерской» и «есть подставки».
+  const positive = clauses.filter((clause) => !NEGATED.test(clause))
+  const present = new Set(positive.flatMap((clause) => wordsOf(letters(clause)).map(stem)))
+  return words.every((word) => present.has(word)) ? positive[0] : undefined
 }
 
 const UNGROUNDED_PHRASE = 'ungrounded-phrase'

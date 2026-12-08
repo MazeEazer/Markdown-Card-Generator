@@ -5,6 +5,7 @@ import { parseHoursLine } from './domain/hours.ts'
 import { mapQuery } from './domain/mapLinks.ts'
 import { parseRussianPhone } from './domain/phone.ts'
 import { parseRating } from './domain/rating.ts'
+import { canonicalAmenityKey } from './schema/amenities.ts'
 import { documentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
 import { CONTACT_NAMES } from './schema/header.ts'
 export interface Diagnostic {
@@ -97,8 +98,9 @@ export function validateSection(section: SectionJson, index?: number, serviceTit
   if (section.type === 'amenities') {
     const keys = new Set<string>()
     for (const { key } of section.items) {
-      if (keys.has(key)) report('amenity-duplicate', 'Это удобство уже есть в разделе.', 'key')
-      keys.add(key)
+      const canonical = canonicalAmenityKey(key)
+      if (keys.has(canonical)) report('amenity-duplicate', 'Это удобство уже есть в разделе.', 'key')
+      keys.add(canonical)
     }
   }
   if (section.type === 'hours') {

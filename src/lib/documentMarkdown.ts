@@ -1,7 +1,7 @@
 import { contactLinks } from '../document/domain/contactLinks.ts'
 import { mapLinks, mapQuery } from '../document/domain/mapLinks.ts'
 import { formatPrice } from '../document/domain/price.ts'
-import { AMENITIES } from '../document/schema/amenities.ts'
+import { amenityDisplay } from '../document/schema/amenities.ts'
 import type { DocumentJson, SectionJson } from '../document/schema/document.ts'
 
 const literal = (text: string) => text.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}[\]<>#!|~&]/g, '\\$&')
@@ -37,7 +37,10 @@ function sectionMarkdown(section: SectionJson, document: DocumentJson): string {
     case 'reviews': return section.items.map(({ text, author, rating, date }) =>
       `> ${literal(text)}` + ([author, rating && `${rating}/5`, date].some(Boolean)
         ? '\n>\n> ' + [author, rating && `${rating}/5`, date].filter(Boolean).map((value) => literal(value!)).join(' · ') : '')).join('\n\n')
-    case 'amenities': return list(section.items.map(({ key, text }) => literal(AMENITIES[key].label + (text ? ` — ${text}` : ''))))
+    case 'amenities': return list(section.items.map((item) => {
+      const { label, note } = amenityDisplay(item)
+      return literal(label + (note ? ` — ${note}` : ''))
+    }))
     case 'contacts': return [literal([document.city, document.address].filter(Boolean).join(', ')),
       list(contactLinks(document).map(({ display, href }) => link(display, href)))].filter(Boolean).join('\n\n')
     case 'map': {

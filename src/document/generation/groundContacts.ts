@@ -101,6 +101,18 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     if (isCall || !isMessenger) callNumbers.add(key)
     if (isMessenger || !isCall) messengerNumbers.add(key)
   }
+  // «WhatsApp по тому же номеру»: отдельного номера у мессенджера нет,
+  // он совпадает с ближайшим названным телефоном.
+  const sameNumber = /(?:whats\s?app|в[ао]тс?апп?|вацап)[^.!?;\n]{0,60}?(?:по|на)\s+(?:тому|этому|одному|этот|тот)\s*(?:же\s+)?номер/iu.exec(description)
+  if (sameNumber?.index !== undefined) {
+    let nearest: string | undefined
+    for (const match of description.slice(0, sameNumber.index).matchAll(/\+?\d[\d\s().-]{6,}\d/g)) {
+      const phone = parseRussianPhone(match[0])
+      if (phone) nearest = phone.e164
+    }
+    if (nearest) messengerNumbers.add(nearest)
+    else if (callNumbers.size === 1) messengerNumbers.add([...callNumbers][0])
+  }
 
   const descNumbers = new Set(numbersOf(description))
   const hasStem = stemMatcher(description)

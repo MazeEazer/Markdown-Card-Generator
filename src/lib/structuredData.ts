@@ -1,7 +1,7 @@
 // Разметка для поисковиков и мессенджеров: JSON-LD Schema.org LocalBusiness, description, Open Graph.
 import { contactLinks } from '../document/domain/contactLinks'
 import { normalizePrice, parsePrice } from '../document/domain/price'
-import { AMENITIES } from '../document/schema/amenities'
+import { amenityDisplay } from '../document/schema/amenities'
 import { parseHoursLines } from '../document/domain/hours'
 import { parseRating } from '../document/domain/rating'
 import type { DocumentJson } from '../document/schema/document'
@@ -64,7 +64,7 @@ function amenityFeatures(card: DocumentJson): Record<string, unknown> {
     .flatMap((section) => section.items)
     .map((amenity) => ({
       '@type': 'LocationFeatureSpecification',
-      name: AMENITIES[amenity.key].label,
+      name: amenityDisplay(amenity).label,
       value: true,
       ...(amenity.text ? { description: amenity.text } : {}),
     }))

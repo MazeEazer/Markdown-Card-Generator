@@ -11,7 +11,7 @@ import { mapLinks, mapQuery } from '../../document/domain/mapLinks'
 import { formatPrice } from '../../document/domain/price'
 import { readableAccent } from '../../document/domain/color'
 import { TOKEN_COLORS, highlightCode } from '../../lib/highlight'
-import { AMENITIES, type AmenityKey } from '../../document/schema/amenities'
+import { amenityDisplay } from '../../document/schema/amenities'
 import { AmenityIcon } from './AmenityIcons'
 import { Icon } from './Icons'
 import { SectionContent, SkillsTags, isMonochromeAccent, isSkillsSection } from './ThemeParts'
@@ -567,28 +567,31 @@ function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; color
       className="md-amenities"
       style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem' }}
     >
-      {amenities.map((amenity, i) => (
-        <li
-          key={i}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.7rem',
-            padding: '0.7rem 0.9rem',
-            borderRadius: '0.75rem',
-            background: `${colors.accent}0f`,
-            border: `1px solid ${colors.accent}26`,
-          }}
-        >
-          <span style={{ display: 'flex', flexShrink: 0 }}>
-            <AmenityIcon amenity={amenity.key} color={colors.accent} />
-          </span>
-          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <span style={{ fontSize: '0.9rem', fontWeight: 600, color: colors.text }}>{AMENITIES[amenity.key as AmenityKey]?.label ?? amenity.key}</span>
-            {amenity.text && <span style={{ fontSize: '0.8rem', color: colors.textMuted }}>{amenity.text}</span>}
-          </span>
-        </li>
-      ))}
+      {amenities.map((amenity, i) => {
+        const { key, label, note } = amenityDisplay(amenity)
+        return (
+          <li
+            key={i}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.7rem',
+              padding: '0.7rem 0.9rem',
+              borderRadius: '0.75rem',
+              background: `${colors.accent}0f`,
+              border: `1px solid ${colors.accent}26`,
+            }}
+          >
+            <span style={{ display: 'flex', flexShrink: 0 }}>
+              <AmenityIcon amenity={key} color={colors.accent} />
+            </span>
+            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: colors.text }}>{label}</span>
+              {note && <span style={{ fontSize: '0.8rem', color: colors.textMuted }}>{note}</span>}
+            </span>
+          </li>
+        )
+      })}
     </ul>
   )
 }

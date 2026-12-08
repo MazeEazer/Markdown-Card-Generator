@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { textField } from './header.ts'
-import { AMENITY_KEYS, AMENITY_LIST } from './amenities.ts'
+import { AMENITY_LIST } from './amenities.ts'
 import { iconSchema } from './icons.ts'
 
 // Общие схемы секций для генерации и визуального редактора.
@@ -83,12 +83,13 @@ export const BLOCKS = {
   },
   amenities: {
     label: 'Удобства',
-    description: 'Удобства для клиентов: парковка, Wi-Fi, оплата картой и т. п. Название и иконку сайт подставляет сам. Только те, что названы в описании',
+    description: 'Удобства для клиентов: парковка, Wi-Fi, оплата картой и т. п. Известным удобствам сайт подставляет название и иконку, остальным — название из описания и общую иконку. Только те, что названы в описании',
     item: z
       .strictObject({
-        key: z
-          .enum(AMENITY_KEYS)
-          .meta({ description: `Какое удобство: ${AMENITY_LIST}`, examples: ['parking'] }),
+        key: textField(
+          `Какое удобство. Известный ключ: ${AMENITY_LIST}. Подтверждённое удобство без готового ключа назови по-русски словами из описания`,
+          'parking',
+        ),
         text: textField('Уточнение к удобству', 'бесплатная, 10 мест').optional(),
       })
       .meta({ description: 'Удобство' }),

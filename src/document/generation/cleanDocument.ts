@@ -17,7 +17,6 @@ export function cleanDocument(
     mode: 'current' | 'minimal' | 'gentle'
     audit?: (stage: string, document: DocumentJson) => void
     legacyPlaceholders?: boolean
-    decodedText?: string[]
   },
 ): void {
   const audit = (stage: string) => experiment?.audit?.(stage, document)
@@ -108,26 +107,19 @@ export function cleanDocument(
     document.sections.push({ type: 'contacts', title: 'Контакты' })
   }
   audit('blocks')
-  const unknownAmenities = experiment?.mode === 'gentle' && !sensitive ? experiment.decodedText ?? [] : []
-  if (before.length || unknownAmenities.length || rejectedHours.length) {
+  if (before.length || rejectedHours.length) {
     const keptHours = new Set(document.sections.flatMap((section) => section.type === 'hours' ? section.lines : []))
     const after = letters(JSON.stringify(document))
     const removed = [...new Set(before.flatMap(publicSentences))]
       .filter((line) => !after.includes(line))
     const sentences = description.split(/[.!?\n]+/u).map((text) => text.trim())
-    const restored = sentences.flatMap((text, index) => {
+    const restored = sentences.flatMap((text) => {
       const [source] = publicSentences(text)
       if (!source || after.includes(source)) return []
       const searchable = source.replace(/[;,]/g, ' ')
       if (removed.some((line) => ` ${searchable} `.includes(` ${line} `))) return [text]
       if (rejectedHours.some((line) => !keptHours.has(line) && matchesWeekdayRestriction(line, text))) return [text]
-      if (!unknownAmenities.some((item) => sharesAmenityPhrase(item, source))) return []
-      // У указательного оборота сохраняем дословный контекст места или объекта.
-      if (/^(?:там же|здесь же)(?!\p{L})/iu.test(text)) {
-        const previous = sentences[index - 1]
-        return previous && publicSentences(previous).length ? [previous, text] : []
-      }
-      return [text]
+      return []
     })
     if (restored.length) {
       // Переносим полное исходное предложение с условиями, не обрывок из поля.
@@ -160,25 +152,6 @@ function matchesWeekdayRestriction(line: string, sentence: string): boolean {
     fromLine.row.days[0] !== fromSource.row.days[0]) return false
   const words = wordsOf(sentence).map(stem)
   return wordsOf(match[2]).some((word) => word.length >= 5 && word !== 'только' && words.includes(stem(word)))
-}
-
-function sharesAmenityPhrase(item: string, source: string): boolean {
-  // Сравниваем без пунктуации: «раздевалка и душ, кондиционер» содержит «душ».
-  const [plain] = publicSentences(item)
-  const phrase = words(plain ?? item)
-  if (phrase.length < 3) return false
-  const haystack = ` ${words(source)} `
-  if (haystack.includes(` ${phrase} `)) return true
-  const parts = phrase.split(' ')
-  return parts.some((_, index) => {
-    const window = parts.slice(index, index + 4)
-    return window.filter((word) => word.length >= 4).length >= 3 &&
-      haystack.includes(` ${window.join(' ')} `)
-  })
-}
-
-function words(value: string): string {
-  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 }
 
 function publicSentences(value: string) {

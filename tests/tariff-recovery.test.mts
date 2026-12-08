@@ -95,12 +95,12 @@ test('публичное имя города при закрытом адрес�
   assert.equal(privateSite?.city, undefined)
 })
 
-test('нестандартное удобство переносится дословно без значка и без закрытых данных', async () => {
+test('нестандартное удобство остаётся в блоке с общей иконкой и без закрытых данных', async () => {
   const raw = header + ':::amenities\ntitle: Удобства\nitems:\n  - key: tool\n    text: Подставки для крупного формата в мастерской\n:::'
   const source = 'В мастерской можно рисовать. Там же есть подставки для крупного формата.'
-  const text = (await generate(source, raw)).document?.sections[0]
-  assert.deepEqual(text, { type: 'text', title: 'Дополнительная информация',
-    content: 'В мастерской можно рисовать.\n\nТам же есть подставки для крупного формата.' })
+  const amenity = (await generate(source, raw)).document?.sections[0]
+  assert.deepEqual(amenity, { type: 'amenities', title: 'Удобства',
+    items: [{ key: 'tool', text: 'Подставки для крупного формата в мастерской' }] })
   assert.equal((await generate('Подставки для крупного формата не публиковать.', raw)).document?.sections.length, 0)
   assert.equal((await generate('Есть стол и стул.', raw)).document?.sections.length, 0)
 })

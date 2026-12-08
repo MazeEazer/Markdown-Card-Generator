@@ -1,6 +1,6 @@
 import { parseDocument } from 'yaml'
 import { markdown, readDsl, serializeSection } from '../dsl.ts'
-import { AMENITIES } from '../schema/amenities.ts'
+import { amenityDisplay } from '../schema/amenities.ts'
 import { BLOCKS } from '../schema/blocks.ts'
 import { headerSchema } from '../schema/header.ts'
 import { sectionSchema } from '../schema/document.ts'
@@ -277,9 +277,8 @@ function itemToMarkdown(value: unknown): string {
   const item = value as Record<string, unknown>
   const key = scalar(item.key)
   if (key) {
-    const label = AMENITIES[key as keyof typeof AMENITIES]?.label ?? key
-    const text = scalar(item.text)
-    return `- ${label}${text ? ` — ${text}` : ''}`
+    const { label, note } = amenityDisplay({ key, text: scalar(item.text) ?? undefined })
+    return `- ${label}${note ? ` — ${note}` : ''}`
   }
 
   const title = scalar(item.title)
