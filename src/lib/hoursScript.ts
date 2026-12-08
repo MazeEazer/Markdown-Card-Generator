@@ -16,7 +16,6 @@ export function hoursScript(): string {
     var color = badge.getAttribute(status.open ? 'data-open-color' : 'data-closed-color');
     badge.querySelector('[data-md-hours-text]').textContent = status.text;
     badge.style.color = color;
-    badge.style.background = color + '18';
     badge.style.borderColor = color + '44';
   });
   document.querySelectorAll('[data-md-days]').forEach(function (cell) {

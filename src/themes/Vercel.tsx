@@ -37,12 +37,12 @@ export function VercelTheme({ data, colors }: ThemeProps) {
                 background: colors.surface,
               }}
             >
-              <Avatar src={data.avatar} name={data.name} size={72} shape="square" textColor="#000000" />
+              <Avatar src={data.avatar} name={data.name} size={72} shape="square" textColor={colors.textOnAccent} />
             </div>
             <div>
               <p
                 className="text-xs uppercase tracking-widest mb-2"
-                style={{ fontFamily: MONO, color: colors.accent }}
+                style={{ fontFamily: MONO, color: colors.accentText }}
               >
                 ▲ {data.location || 'profile'}
               </p>
@@ -60,7 +60,7 @@ export function VercelTheme({ data, colors }: ThemeProps) {
         <div className="space-y-4">
           <Sections data={data} colors={colors}
             style={{ background: colors.surface, border: `1px solid ${BORDER}`, borderRadius: 12, padding: '1.5rem' }}
-            headingClass="text-xs uppercase tracking-widest mb-4" headingStyle={{ fontFamily: MONO, color: colors.accent }}
+            headingClass="text-xs uppercase tracking-widest mb-4" headingStyle={{ fontFamily: MONO, color: colors.accentText }}
             bodyClass="text-sm leading-relaxed" />
         </div>
 

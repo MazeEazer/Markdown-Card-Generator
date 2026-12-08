@@ -28,10 +28,10 @@ export function NoirTheme({ data, colors }: ThemeProps) {
               className="rounded-lg p-0.5"
               style={{ boxShadow: `0 0 20px ${colors.accent}66` }}
             >
-              <Avatar src={data.avatar} name={data.name} size={72} />
+              <Avatar src={data.avatar} name={data.name} size={72} textColor={colors.textOnAccent} />
             </div>
             <div>
-              <p className="text-xs uppercase tracking-widest mb-1" style={{ color: colors.accent }}>
+              <p className="text-xs uppercase tracking-widest mb-1" style={{ color: colors.accentText }}>
                 // profile
               </p>
               <h1 className="text-2xl font-bold">{data.name}</h1>
@@ -57,7 +57,7 @@ export function NoirTheme({ data, colors }: ThemeProps) {
             bodyClass="text-sm leading-relaxed" />
         </div>
 
-        <p className="text-center text-xs mt-10 font-mono" style={{ color: `${colors.textMuted}88` }}>
+        <p className="text-center text-xs mt-10 font-mono" style={{ color: `${colors.textMuted}` }}>
           {'/*'} generated with md-card {'*/'}
         </p>
       </div>

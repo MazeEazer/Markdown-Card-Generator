@@ -17,7 +17,7 @@ export function MinimalTheme({ data, colors }: ThemeProps) {
       <div className="max-w-xl mx-auto px-8 py-16">
         <header className="mb-12 animate-fade-in">
           <div className="flex items-start gap-6 mb-8">
-            <Avatar src={data.avatar} name={data.name} size={80} />
+            <Avatar src={data.avatar} name={data.name} size={80} textColor={colors.textOnAccent} />
             <div>
               <h1
                 className="text-4xl font-serif leading-tight"

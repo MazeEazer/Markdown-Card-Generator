@@ -10,20 +10,6 @@ const BAR_KINDS: ContactKind[] = ['phone', 'telegram', 'whatsapp', 'max', 'vk']
 
 const SHORT_LABEL: Partial<Record<ContactKind, string>> = { phone: 'Позвонить' }
 
-/** Сплошной фон панели: у Glass фон темы — полупрозрачный градиент, сквозь него просвечивал бы сайт. */
-/** Цвет текста на залитой кнопке: тёмный на светлом цвете темы (жёлтый, белый), иначе белый. */
-function readableOn(color: string): string {
-  const hex = color.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i)
-  if (!hex) return '#ffffff'
-  const [r, g, b] = hex.slice(1).map((part) => parseInt(part, 16) / 255)
-  // Относительная яркость (упрощённо, как в WCAG без гамма-коррекции)
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 ? '#111111' : '#ffffff'
-}
-
-function barBackground(colors: ThemeColors): string {
-  return /gradient|rgba/.test(colors.background) ? 'rgba(255, 255, 255, 0.92)' : colors.background
-}
-
 /**
  * Панель связи на телефоне: до трёх кнопок, главный контакт (contacts.primary) — первым и залитым.
  * Видна только на узком экране — правило @container md-site в CSS (site.css),
@@ -48,7 +34,7 @@ export function ContactBar({ card, colors, font }: { card: DocumentJson; colors:
         gap: '0.5rem',
         padding: '0.6rem 0.75rem max(0.6rem, env(safe-area-inset-bottom))',
         fontFamily: font,
-        background: barBackground(colors),
+        background: colors.background,
         backdropFilter: 'blur(12px)',
         borderTop: `1px solid ${colors.accent}33`,
         boxShadow: '0 -4px 16px rgba(0, 0, 0, 0.12)',
@@ -69,7 +55,7 @@ export function ContactBar({ card, colors, font }: { card: DocumentJson; colors:
           fontWeight: 600,
           whiteSpace: 'nowrap',
           textDecoration: 'none',
-          color: filled ? readableOn(colors.accent) : colors.accent,
+          color: filled ? colors.textOnAccent : colors.accentText,
           background: filled ? colors.accent : 'transparent',
           border: `1.5px solid ${colors.accent}`,
         }
@@ -81,7 +67,7 @@ export function ContactBar({ card, colors, font }: { card: DocumentJson; colors:
             {...(/^https?:/.test(link.href!) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             style={style}
           >
-            <Icon icon={link.icon} color={filled ? readableOn(colors.accent) : colors.accent} size={18} />
+            <Icon icon={link.icon} color={filled ? colors.textOnAccent : colors.accentText} size={18} />
             {SHORT_LABEL[link.kind] ?? link.label}
           </a>
         )

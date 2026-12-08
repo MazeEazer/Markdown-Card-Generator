@@ -102,3 +102,28 @@ test('HTML показывает город и тариф, но не выводи
   document.sections.push({ type: 'text', title: 'Условия', content: 'Тариф за день.' })
   assert.doesNotMatch(exportHtml(document, resolveTheme(document)).html, /"price":/)
 })
+
+test('явно разрешённый город вне справочника виден в HTML, закрытый адрес скрыт', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
+  const raw = ':::header\nname: Онлайн-бюро\ncity: Киров\naddress: ул. Скрытая, 91\ncontacts:\n  email: bureau@example.org\n:::\n\n:::text[Формат]\nРаботаем онлайн.\n:::'
+  const source = 'Работаем онлайн из Кирова. Киров можно публиковать. Домашний адрес не публиковать: ул. Скрытая, 91. Почта для сайта bureau@example.org.'
+  const doc = (await generate(source, raw)).document!
+  const { html } = exportHtml(doc, resolveTheme(doc))
+  assert.match(html.split('<body')[1], /Киров/)
+  assert.doesNotMatch(html, /Скрытая/)
+  for (const denied of [source.replace('Киров можно публиковать.', ''), source + ' Киров не публиковать.']) {
+    assert.equal((await generate(denied, raw)).document?.city, undefined)
+  }
+})
+
+test('ошибочный общий график не скрывает дословное ограничение на отдельный день', async () => {
+  const raw = header + ':::hours[График]\n- ср–пт: продажи\n- вт: только принимаем заявления\n:::'
+  const result = await generate('По вторникам заявления только принимаем, справки не выдаём.', raw)
+  assert.deepEqual(result.document?.sections, [{ type: 'text', title: 'Дополнительная информация',
+    content: 'По вторникам заявления только принимаем, справки не выдаём.' }])
+  const unrelated = await generate('По понедельникам заявления только принимаем, справки не выдаём.', raw)
+  assert.deepEqual(unrelated.document?.sections, [])
+})

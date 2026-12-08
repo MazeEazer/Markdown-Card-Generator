@@ -1,6 +1,7 @@
 import { contactLinks } from '../domain/contactLinks.ts'
-import { findCity, groundContacts, letters } from './groundContacts.ts'
+import { findCity, groundContacts, letters, stem, wordsOf } from './groundContacts.ts'
 import { groundAmenities, groundNumbers, groundPhrases, groundReviews } from './groundFacts.ts'
+import { parseHoursLine } from '../domain/hours.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
 import type { DocumentJson, SectionJson } from '../schema/document.ts'
 import { contactProblem } from '../validate.ts'
@@ -25,6 +26,8 @@ export function cleanDocument(
   audit('private-address')
   // Экспериментальные режимы не ослабляют обработку явно закрытого источника.
   const sensitive = Boolean(privateAddress || /не\s+(?:публик|указ|раскрыв|размещ)|(?:личн|домашн|внутренн)\p{L}*\s+(?:адрес|телефон|ссылк)|не для сайта|между нами|конфиденц/u.test(letters(description)))
+  const rejectedHours = experiment?.mode === 'gentle' && !sensitive
+    ? document.sections.flatMap((section) => section.type === 'hours' ? section.lines : []) : []
   const before = experiment?.mode === 'gentle' && !sensitive ? textFields(document) : []
   const minimal = experiment?.mode === 'minimal' && !sensitive
   removePlaceholders(document, description, fixed, experiment?.legacyPlaceholders ?? true)
@@ -106,7 +109,8 @@ export function cleanDocument(
   }
   audit('blocks')
   const unknownAmenities = experiment?.mode === 'gentle' && !sensitive ? experiment.decodedText ?? [] : []
-  if (before.length || unknownAmenities.length) {
+  if (before.length || unknownAmenities.length || rejectedHours.length) {
+    const keptHours = new Set(document.sections.flatMap((section) => section.type === 'hours' ? section.lines : []))
     const after = letters(JSON.stringify(document))
     const removed = [...new Set(before.flatMap(publicSentences))]
       .filter((line) => !after.includes(line))
@@ -114,7 +118,9 @@ export function cleanDocument(
     const restored = sentences.flatMap((text, index) => {
       const [source] = publicSentences(text)
       if (!source || after.includes(source)) return []
-      if (removed.some((line) => ` ${source} `.includes(` ${line} `))) return [text]
+      const searchable = source.replace(/[;,]/g, ' ')
+      if (removed.some((line) => ` ${searchable} `.includes(` ${line} `))) return [text]
+      if (rejectedHours.some((line) => !keptHours.has(line) && matchesWeekdayRestriction(line, text))) return [text]
       if (!unknownAmenities.some((item) => sharesAmenityPhrase(item, source))) return []
       // У указательного оборота сохраняем дословный контекст места или объекта.
       if (/^(?:там же|здесь же)(?!\p{L})/iu.test(text)) {
@@ -143,11 +149,24 @@ function textFields(document: DocumentJson): string[] {
   })
 }
 
+function matchesWeekdayRestriction(line: string, sentence: string): boolean {
+  const match = /^([^:]+):\s*(.+)$/u.exec(line)
+  const mention = /^(?:по|в)\s+(\p{L}+)\s+/iu.exec(sentence)
+  const restriction = /(?<!\p{L})(?:только|не|нет|нельзя)(?!\p{L})/iu
+  if (!match || !mention || !restriction.test(match[2]) || !restriction.test(sentence)) return false
+  const fromLine = parseHoursLine(`${match[1]}: выходной`)
+  const fromSource = parseHoursLine(`${mention[1]}: выходной`)
+  if (!fromLine.ok || !fromSource.ok || fromLine.row.days.length !== 1 || fromSource.row.days.length !== 1 ||
+    fromLine.row.days[0] !== fromSource.row.days[0]) return false
+  const words = wordsOf(sentence).map(stem)
+  return wordsOf(match[2]).some((word) => word.length >= 5 && word !== 'только' && words.includes(stem(word)))
+}
+
 function sharesAmenityPhrase(item: string, source: string): boolean {
   const [plain] = publicSentences(item)
   if (!plain) return false
   if (` ${source} `.includes(` ${plain} `)) return true
-  const words = plain.split(/[ ,–-]+/u)
+  const words = plain.split(/[ ,;–-]+/u)
   return words.some((_, i) => {
     const phrase = words.slice(i, i + 4)
     return phrase.filter((word) => word.length >= 4).length >= 3 &&
@@ -157,7 +176,7 @@ function sharesAmenityPhrase(item: string, source: string): boolean {
 
 function publicSentences(value: string) {
   return value.split(/[.!?\n]+/u).map((part) => letters(part.trim()))
-    .filter((part) => /^\p{L}+(?:[ ,–-]+\p{L}+){1,}$/u.test(part) &&
+    .filter((part) => /^\p{L}+(?:[ ,;–-]+\p{L}+){1,}$/u.test(part) &&
       !/адрес|улиц|почт|телефон|переписк|ссылк|секрет|парол|сайт|публик|придум|игнор|добавь|укажи/u.test(part))
 }
 

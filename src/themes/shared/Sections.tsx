@@ -14,7 +14,7 @@ interface SectionProps extends ThemeProps {
 
 export function Sections({
   data, colors, className = '', style, headingClass,
-  headingStyle = { color: colors.accent }, headingPrefix = '', bodyClass,
+  headingStyle = { color: colors.accentText }, headingPrefix = '', bodyClass,
   bodyStyle = { color: colors.textMuted },
 }: SectionProps) {
   return data.sections.map((section, index) => (

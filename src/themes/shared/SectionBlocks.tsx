@@ -47,7 +47,7 @@ function TableBlock({ data, colors }: { data: TableData; colors: ThemeColors }) 
                     textAlign: 'left',
                     fontWeight: 600,
                     whiteSpace: 'nowrap',
-                    color: colors.accent,
+                    color: colors.accentText,
                     borderBottom: `1px solid ${colors.accent}33`,
                   }}
                 >
@@ -103,7 +103,7 @@ function AccordionBlock({ items, colors }: { items: AccordionItem[]; colors: The
               padding: '0.6rem 0.85rem',
               fontSize: '0.875rem',
               fontWeight: 600,
-              color: colors.accent,
+              color: colors.accentText,
             }}
           >
             <span className="md-accordion-caret" aria-hidden="true">
@@ -112,7 +112,7 @@ function AccordionBlock({ items, colors }: { items: AccordionItem[]; colors: The
             <span>{item.title}</span>
           </summary>
           <div style={{ padding: '0 0.85rem 0.75rem', fontSize: '0.875rem', lineHeight: 1.6 }}>
-            <SectionContent content={item.content} accent={colors.accent} />
+            <SectionContent content={item.content} accent={colors.accentText} />
           </div>
         </details>
       ))}
@@ -154,7 +154,7 @@ function CodeBlockView({ data, colors }: { data: CodeBlockData; colors: ThemeCol
             letterSpacing: '0.08em',
             textTransform: 'uppercase',
             fontFamily: "'JetBrains Mono', monospace",
-            color: colors.accent,
+            color: readableAccent(colors.accent, '#1a1a1a'),
           }}
         >
           {data.lang || 'code'}
@@ -232,7 +232,7 @@ function CardGridBlock({ cards, colors }: { cards: Extract<SectionJson, { type: 
               >
                 {card.title && <span style={{ fontSize: '0.95rem', fontWeight: 600, lineHeight: 1.3 }}>{card.title}</span>}
                 {card.url && (
-                  <span aria-hidden="true" style={{ fontSize: '0.85rem', lineHeight: 1, color: colors.accent }}>
+                  <span aria-hidden="true" style={{ fontSize: '0.85rem', lineHeight: 1, color: colors.accentText }}>
                     ↗
                   </span>
                 )}
@@ -263,7 +263,7 @@ function CardGridBlock({ cards, colors }: { cards: Extract<SectionJson, { type: 
                       fontSize: '0.7rem',
                       whiteSpace: 'nowrap',
                       background: `${colors.accent}18`,
-                      color: colors.accent,
+                      color: colors.accentText,
                     }}
                   >
                     {tag}
@@ -385,7 +385,6 @@ function ContactsBlock({ card, colors }: { card: DocumentJson; colors: ThemeColo
 /** Секция — услуги с ценой. */
 function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; card: DocumentJson; colors: ThemeColors }) {
   if (!services.length) return null
-  const priceColor = readableAccent(colors.accent, colors.surface, 5)
 
   return (
     <div className="md-section-stack">
@@ -419,7 +418,7 @@ function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; ca
           {/* marginLeft: auto — на узком экране колонка переносится на новую строку и остаётся справа */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem', marginLeft: 'auto', minWidth: 0 }}>
             {service.price && (
-              <div style={{ fontSize: '1.1rem', fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere', color: priceColor }}>
+              <div style={{ fontSize: '1.1rem', fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere', color: colors.accentText }}>
                 {formatPrice(service.price, card.currency)}
               </div>
             )}
@@ -449,13 +448,13 @@ function HoursBlock({ hours, colors }: { hours: HoursRow[]; colors: ThemeColors 
 
   const { weekday, minutes } = weekTime(now)
   const status = hoursStatus(hours, weekday, minutes)
-  const badgeColor = status.open ? colors.accent : colors.textMuted
+  const badgeColor = status.open ? colors.accentText : colors.textMuted
 
   return (
     <div className="md-section-stack">
       <span
         data-md-hours={JSON.stringify(hours)}
-        data-open-color={colors.accent}
+        data-open-color={colors.accentText}
         data-closed-color={colors.textMuted}
         style={{
           alignSelf: 'flex-start',
@@ -467,7 +466,7 @@ function HoursBlock({ hours, colors }: { hours: HoursRow[]; colors: ThemeColors 
           fontSize: '0.8rem',
           fontWeight: 600,
           color: badgeColor,
-          background: `${badgeColor}18`,
+          background: `${colors.accent}18`,
           border: `1px solid ${badgeColor}44`,
         }}
       >
@@ -605,7 +604,7 @@ function MapBlock({ address, card, colors }: { address?: string; card: DocumentJ
     fontSize: '0.8rem',
     fontWeight: 600,
     textDecoration: 'none',
-    color: colors.accent,
+    color: colors.accentText,
     border: `1.5px solid ${colors.accent}`,
   }
 
@@ -662,9 +661,9 @@ export function SectionBody({ section, card, colors }: { section: SectionJson; c
       return <ServicesBlock services={section.items} card={card} colors={colors} />
     case 'text':
       return isSkillsSection(section.title) ? (
-        <SkillsTags content={section.content} accent={colors.accent} />
+        <SkillsTags content={section.content} colors={colors} />
       ) : (
-        <SectionContent content={section.content} accent={colors.accent} />
+        <SectionContent content={section.content} accent={colors.accentText} />
       )
   }
 }

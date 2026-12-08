@@ -364,7 +364,7 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
       if (!negated(sentence, hit.index, hit[0].length)) confirmed.add(conditionKey(hit[0]))
     }
   }
-  const individual = /индивидуальн\p{L}*\s+(?:заняти|урок|трениров|консультац)|один на один|one[- ]on[- ]one/iu.test(source)
+  const individual = (tariffText && /(?:^|[.!?]\s+)индивидуальн\p{L}*\s*[—–:-]\s*(?=\d)/iu.test(source)) || /индивидуальн\p{L}*\s+(?:заняти|урок|трениров|консультац)|один на один|one[- ]on[- ]one/iu.test(source)
   function unsupported(text: string): boolean {
     const normalized = letters(text)
     for (const hit of normalized.matchAll(CONDITIONS)) {

@@ -1,5 +1,5 @@
 import type { ThemeName } from '../document/schema/header.ts'
-import { parseAccent } from '../document/domain/color.ts'
+import { compositeColor, contrast, parseAccent, readableAccent, textOn } from '../document/domain/color.ts'
 import type { DocumentJson } from '../document/schema/document'
 
 export interface ThemeColors {
@@ -10,6 +10,8 @@ export interface ThemeColors {
   surface: string
   text: string
   textMuted: string
+  accentText: string
+  textOnAccent: string
 }
 
 export interface ResolvedTheme {
@@ -40,7 +42,9 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`
 }
 
-function generatePalette(seed: string): ThemeColors {
+type Palette = Omit<ThemeColors, 'accentText' | 'textOnAccent'>
+
+function generatePalette(seed: string): Palette {
   const hash = hashString(seed)
   const hue = hash % 360
   const accent = hslToHex(hue, 72, 55)
@@ -90,7 +94,7 @@ function detectTheme(data: DocumentJson): ThemeName {
 /** Темы, которые всегда остаются чёрно-белыми: пользовательский accent к ним не применяется. */
 const MONOCHROME_THEMES: ThemeName[] = ['vercel']
 
-function paletteForTheme(theme: ThemeName, seed: string): ThemeColors {
+function paletteForTheme(theme: ThemeName, seed: string): Palette {
   const base = generatePalette(seed)
 
   switch (theme) {
@@ -113,7 +117,7 @@ function paletteForTheme(theme: ThemeName, seed: string): ThemeColors {
     case 'glass':
       return {
         ...base,
-        background: `linear-gradient(135deg, ${base.accentLight}22, ${base.accent}11)`,
+        background: '#ffffff',
         surface: 'rgba(255,255,255,0.15)',
         text: '#1a1a2e',
         textMuted: '#555570',
@@ -148,7 +152,24 @@ export function resolveTheme(data: DocumentJson | null | undefined, overrideThem
     ? { ...paletteForTheme(theme, seed), accent, accentLight: accent, accentDark: accent }
     : paletteForTheme(theme, seed)
 
-  return { theme, colors }
+  // Граница яркости реальных фонов (градиент темы и полупрозрачные плашки).
+  // Glass смешивает градиент с белым, а Noir — два акцентных слоя поверх тёмной основы.
+  const background = theme === 'glass' ? compositeColor(colors.background, `${colors.accentLight}44`)
+    : theme === 'noir' ? compositeColor(colors.background, `${colors.accent}15`, `${colors.accentDark}20`)
+      : colors.background
+  const tinted = [background, compositeColor(colors.background, colors.surface)].map((base) =>
+    compositeColor(base, `${colors.accent}0f`, `${colors.accent}22`, `${colors.text}1a`))
+  const darkestOrLightest = [background, ...tinted].reduce((worst, surface) =>
+    contrast(colors.text, surface) < contrast(colors.text, worst) ? surface : worst)
+  return {
+    theme,
+    colors: {
+      ...colors,
+      accentText: readableAccent(colors.accent, darkestOrLightest, 4.7),
+      textMuted: readableAccent(colors.textMuted, darkestOrLightest, 4.7),
+      textOnAccent: textOn(colors.accent),
+    },
+  }
 }
 
 export const THEME_LABELS: Record<ThemeName, string> = {

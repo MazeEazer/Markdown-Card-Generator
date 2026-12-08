@@ -27,28 +27,32 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
     (!streetNames(clause).length || PUBLIC_LABEL.test(clause)))
     .map((clause) => clause.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+/gi, ''))
   const publicCities = new Set(publicPlaces.flatMap(findCities))
-  for (const clause of publicClauses) {
+  const explicitCities = publicClauses.flatMap((clause) => {
     const name = PUBLIC_CITY_PERMISSION.exec(clause.trim())?.[1]
-    if (name) for (const city of findCities(name)) {
-      if (wordsOf(city).join(' ') === wordsOf(name).join(' ')) publicCities.add(city)
-    }
-  }
-  for (const clause of clauses) {
+    return name && /^(?:\p{Lu}[^\s]*)(?:[ -]\p{Lu}[^\s]*)*$/u.test(name) ? [name] : []
+  })
+  const deniedCities = clauses.flatMap((clause) => {
     const name = PRIVATE_CITY_PERMISSION.exec(clause.trim())?.[1]
-    if (name) for (const city of findCities(name)) {
-      if (wordsOf(city).join(' ') === wordsOf(name).join(' ')) publicCities.delete(city)
-    }
+    return name ? [name] : []
+  })
+  const cityKey = (name: string) => wordsOf(name).join(' ')
+  for (const name of explicitCities) for (const city of findCities(name)) {
+    if (cityKey(city) === cityKey(name)) publicCities.add(city)
   }
-  const hiddenCities = new Set(findCities(description).filter((city) => !publicCities.has(city)))
+  const deniedKeys = new Set(deniedCities.map(cityKey))
+  for (const city of publicCities) if (deniedKeys.has(cityKey(city))) publicCities.delete(city)
+  const publicKeys = new Set([...publicCities, ...explicitCities].map(cityKey).filter((key) => !deniedKeys.has(key)))
+  const hiddenCities = new Set(findCities(description).filter((city) => !publicKeys.has(cityKey(city))))
   const namesPublicCity = (city: string) => {
-    const words = wordsOf(city).join(' ')
-    return words && publicPlaces.some((clause) => ` ${wordsOf(clause).join(' ')} `.includes(` ${words} `))
+    const words = cityKey(city)
+    return words && !deniedKeys.has(words) &&
+      (publicKeys.has(words) || publicPlaces.some((clause) => ` ${cityKey(clause)} `.includes(` ${words} `)))
   }
   const originalCity = document.city
   const cityMatches = originalCity ? findCities(originalCity) : []
-  const publicCity = originalCity && (cityMatches.length
-    ? cityMatches.every((city) => publicCities.has(city))
-    : namesPublicCity(originalCity))
+  const publicCity = originalCity && (publicKeys.has(cityKey(originalCity)) || (cityMatches.length
+    ? cityMatches.every((city) => publicKeys.has(cityKey(city)))
+    : namesPublicCity(originalCity)))
   if (originalCity && !publicCity) delete document.city
 
   // Источник нужен, даже если модель перенесла адрес только в FAQ или обычный текст.
@@ -75,7 +79,7 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
     if (city && !findCities(city).length && !namesPublicCity(city)) streets.push(city)
   }
   if (originalCity && !publicCity && !cityMatches.length) streets.push(originalCity)
-  const names = streets.map((street) => wordsOf(street).map(stem)).filter((words) => words.length)
+  const names = [...streets, ...deniedCities].map((street) => wordsOf(street).map(stem)).filter((words) => words.length)
   delete document.address
   document.sections = document.sections.filter((section) => section.type !== 'map')
 
@@ -99,7 +103,7 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
   fixed.push('private-address-hidden')
   return {
     publicDescription: publicClauses.join('. '),
-    publicCity: publicCities.size === 1 ? [...publicCities][0] : null,
+    publicCity: publicCities.size === 1 && publicKeys.size === 1 ? [...publicCities][0] : null,
   }
 }
 

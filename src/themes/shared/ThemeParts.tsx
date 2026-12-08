@@ -29,7 +29,7 @@ export function SectionContent({
   )
 }
 
-export function SkillsTags({ content, accent }: { content: string; accent: string }) {
+export function SkillsTags({ content, colors }: { content: string; colors: ThemeColors }) {
   const skills = content
     .split(/[,;\n]/)
     .map((s) => s.trim())
@@ -37,7 +37,7 @@ export function SkillsTags({ content, accent }: { content: string; accent: strin
     .filter((s) => Boolean(s) && !/^\*+$/.test(s))
 
   if (skills.length <= 1) {
-    return <SectionContent content={content} accent={accent} />
+    return <SectionContent content={content} accent={colors.accentText} />
   }
 
   return (
@@ -46,7 +46,7 @@ export function SkillsTags({ content, accent }: { content: string; accent: strin
         <span
           key={i}
           className="px-3 py-1 rounded-full text-sm font-medium"
-          style={{ backgroundColor: `${accent}22`, color: accent }}
+          style={{ backgroundColor: `${colors.accent}22`, color: colors.accentText }}
         >
           {skill}
         </span>
@@ -72,7 +72,7 @@ export function LinksList({
   const isOutline = variant === 'outline'
   const linkStyle = isOutline
     ? { backgroundColor: `${colors.text}0a`, border: `1px solid ${colors.textMuted}44`, color: colors.text }
-    : { backgroundColor: `${colors.accent}18`, color: colors.accent }
+    : { backgroundColor: `${colors.accent}18`, color: colors.accentText }
 
   return (
     <div className={`flex flex-wrap gap-3 ${className ?? ''}`}>
@@ -82,7 +82,7 @@ export function LinksList({
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg transition-opacity hover:opacity-80"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg hover:underline"
           style={linkStyle}
         >
           <Icon icon={link.icon} color={isOutline ? colors.text : colors.accent} />

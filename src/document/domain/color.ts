@@ -6,12 +6,34 @@ export const MIN_TEXT_CONTRAST = 4.5
 
 type Rgb = [number, number, number]
 
+function rgba(color: string): [...Rgb, number] {
+  const match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i.exec(color)
+  if (match) return [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4] ?? 1)]
+  const hex = color.slice(1)
+  if (!/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(color)) throw new TypeError('Ожидается цвет CSS в HEX или rgb(a)')
+  const full = hex.length < 5 ? [...hex].map((c) => c + c).join('') : hex
+  return [0, 2, 4, 6].map((i) => i === 6 ? parseInt(full.slice(i, i + 2) || 'ff', 16) / 255
+    : parseInt(full.slice(i, i + 2), 16)) as [...Rgb, number]
+}
+
 function toRgb(hex: string): Rgb {
-  const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex
-  return [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16)) as Rgb
+  const [r, g, b] = rgba(hex)
+  return [r, g, b]
 }
 
 const toHex = (rgb: Rgb) => `#${rgb.map((c) => Math.round(Math.min(255, Math.max(0, c))).toString(16).padStart(2, '0')).join('')}`
+
+/** Смешивает слои CSS от фона к переднему плану поверх непрозрачного основания. */
+export function compositeColor(underlay: string, ...layers: string[]): string {
+  return toHex(layers.reduce((base, layer): Rgb => {
+    const [r, g, b, alpha] = rgba(layer)
+    return [r, g, b].map((value, i) => value * alpha + base[i] * (1 - alpha)) as Rgb
+  }, toRgb(underlay)))
+}
+
+export function textOn(background: string): string {
+  return contrast('#000000', background) >= contrast('#ffffff', background) ? '#000000' : '#ffffff'
+}
 
 /** Относительная яркость по WCAG (с гамма-коррекцией). */
 function luminance(rgb: Rgb): number {
@@ -33,7 +55,7 @@ export function contrast(a: string, b: string): number {
  */
 export function readableAccent(color: string, background: string, target = MIN_TEXT_CONTRAST): string {
   if (contrast(color, background) >= target) return toHex(toRgb(color))
-  const towards: Rgb = luminance(toRgb(background)) > 0.5 ? [0, 0, 0] : [255, 255, 255]
+  const towards = toRgb(textOn(background))
   const rgb = toRgb(color)
   for (let step = 1; step <= 100; step++) {
     const t = step / 100

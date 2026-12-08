@@ -8,7 +8,7 @@ export function GlassTheme({ data, colors }: ThemeProps) {
     <div
       className="min-h-full w-full overflow-auto relative"
       style={{
-        background: `linear-gradient(160deg, ${colors.accentLight}44 0%, ${colors.background} 50%, ${colors.accent}22 100%)`,
+        background: `linear-gradient(160deg, ${colors.accentLight}44 0%, transparent 50%, ${colors.accent}22 100%), ${colors.background}`,
         color: colors.text,
         fontFamily: THEME_FONTS.glass,
         ['--accent' as string]: colors.accent,
@@ -30,12 +30,12 @@ export function GlassTheme({ data, colors }: ThemeProps) {
               className="rounded-full p-1"
               style={{ background: `linear-gradient(135deg, ${colors.accent}, ${colors.accentLight})` }}
             >
-              <Avatar src={data.avatar} name={data.name} size={96} />
+              <Avatar src={data.avatar} name={data.name} size={96} textColor={colors.textOnAccent} />
             </div>
           </div>
           <h1 className="text-3xl font-bold tracking-tight">{data.name}</h1>
           {data.title && (
-            <p className="text-base mt-1 font-medium" style={{ color: colors.accent }}>
+            <p className="text-base mt-1 font-medium" style={{ color: colors.accentText }}>
               {data.title}
             </p>
           )}
