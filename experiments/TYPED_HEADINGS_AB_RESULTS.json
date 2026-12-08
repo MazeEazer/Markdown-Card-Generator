@@ -1,0 +1,1103 @@
+{
+  "experiment": "typed-headings-ab",
+  "generatedAt": "2026-12-08T11:28:13.411129+00:00",
+  "protocol": "experiments/TYPED_HEADINGS_AB_PROTOCOL.md",
+  "run": {
+    "startedAt": "2026-12-08T11:20:44.726Z",
+    "model": "GigaChat-3-Ultra",
+    "temperature": 0.2,
+    "maxTokens": 4000,
+    "budgetPosts": 24,
+    "completionPosts": 22,
+    "reservedPosts": 22,
+    "oauthRequests": 1,
+    "repairsSent": 10,
+    "repairLimit": 12,
+    "stopped": null
+  },
+  "byArm": {
+    "current": {
+      "runs": 6,
+      "outcomes": {
+        "recovered-first": 3,
+        "valid-after-repair": 1,
+        "valid-first": 2
+      },
+      "strictValidFirst": 2,
+      "repairsSent": 4,
+      "cleanAfterProcessing": 3,
+      "recoveredAfterProcessing": 3,
+      "schemaValidFinal": 6,
+      "roundTripFinal": 6,
+      "schemaErrorsFinal": 0,
+      "rawFacts": "73/81",
+      "docFacts": "70/81",
+      "htmlFacts": "71/81",
+      "casesWithNovelNumbers": 0,
+      "casesWithNovelLinks": 0,
+      "casesWithUngroundedServices": 0,
+      "casesWithEmptySections": 0,
+      "casesWithDuplicateTitles": 0,
+      "casesWithPlaceholder": 0,
+      "riskyCategories": [
+        "доставка",
+        "парковка"
+      ],
+      "tokens": {
+        "firstIn": 12883,
+        "firstOut": 1835,
+        "repairIn": 8710,
+        "repairOut": 1160,
+        "total": 24588
+      },
+      "latencyMs": {
+        "firstTotal": 16426,
+        "repairTotal": 10636,
+        "firstMean": 2738,
+        "repairMean": 2659
+      }
+    },
+    "typed": {
+      "runs": 6,
+      "outcomes": {
+        "recovered-after-repair": 1,
+        "recovered-first": 2,
+        "valid-after-repair": 3
+      },
+      "strictValidFirst": 0,
+      "repairsSent": 6,
+      "cleanAfterProcessing": 3,
+      "recoveredAfterProcessing": 3,
+      "schemaValidFinal": 6,
+      "roundTripFinal": 6,
+      "schemaErrorsFinal": 0,
+      "rawFacts": "80/81",
+      "docFacts": "79/81",
+      "htmlFacts": "80/81",
+      "casesWithNovelNumbers": 0,
+      "casesWithNovelLinks": 0,
+      "casesWithUngroundedServices": 0,
+      "casesWithEmptySections": 0,
+      "casesWithDuplicateTitles": 1,
+      "casesWithPlaceholder": 0,
+      "riskyCategories": [
+        "доставка",
+        "парковка"
+      ],
+      "tokens": {
+        "firstIn": 12253,
+        "firstOut": 1692,
+        "repairIn": 9435,
+        "repairOut": 1682,
+        "total": 25062
+      },
+      "latencyMs": {
+        "firstTotal": 14895,
+        "repairTotal": 13514,
+        "firstMean": 2482,
+        "repairMean": 2252
+      }
+    }
+  },
+  "runs": [
+    {
+      "arm": "current",
+      "case": "nails",
+      "title": "Студия маникюра",
+      "order": 1,
+      "outcome": "valid-after-repair",
+      "chosen": "repair",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "contacts: Unrecognized key: \"phone\"",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2121,
+      "firstTokensOut": 275,
+      "firstLatencyMs": 3378,
+      "repairTokensIn": 2517,
+      "repairTokensOut": 259,
+      "repairLatencyMs": 3189,
+      "rawFacts": {
+        "present": 11,
+        "total": 11,
+        "missing": []
+      },
+      "docFacts": {
+        "present": 9,
+        "total": 11,
+        "missing": [
+          "phone",
+          "whatsapp"
+        ]
+      },
+      "htmlFacts": {
+        "present": 9,
+        "total": 11,
+        "missing": [
+          "phone",
+          "whatsapp"
+        ]
+      },
+      "missingHtml": [
+        "phone",
+        "whatsapp"
+      ],
+      "missingRaw": [],
+      "risky": [
+        "парковка"
+      ],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [
+          "2"
+        ],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "services",
+        "hours",
+        "amenities",
+        "text",
+        "map",
+        "contacts"
+      ],
+      "serviceCount": 3,
+      "cardCount": 0,
+      "amenityCount": 2,
+      "hoursLines": 1,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 423,
+      "htmlChars": 32226,
+      "signals": {
+        "phone": false,
+        "email": false,
+        "telegram": false,
+        "whatsapp": false,
+        "address": true,
+        "city": true,
+        "hours": true
+      }
+    },
+    {
+      "arm": "current",
+      "case": "electrician",
+      "title": "Электрик",
+      "order": 4,
+      "outcome": "recovered-first",
+      "chosen": "first",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "contacts: Unrecognized key: \"phone\"",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2112,
+      "firstTokensOut": 235,
+      "firstLatencyMs": 2046,
+      "repairTokensIn": 554,
+      "repairTokensOut": 235,
+      "repairLatencyMs": 1988,
+      "rawFacts": {
+        "present": 11,
+        "total": 12,
+        "missing": [
+          "hours"
+        ]
+      },
+      "docFacts": {
+        "present": 11,
+        "total": 12,
+        "missing": [
+          "hours"
+        ]
+      },
+      "htmlFacts": {
+        "present": 11,
+        "total": 12,
+        "missing": [
+          "hours"
+        ]
+      },
+      "missingHtml": [
+        "hours"
+      ],
+      "missingRaw": [
+        "hours"
+      ],
+      "risky": [],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "services",
+        "hours",
+        "text",
+        "contacts"
+      ],
+      "serviceCount": 4,
+      "cardCount": 0,
+      "amenityCount": 0,
+      "hoursLines": 1,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 474,
+      "htmlChars": 33290,
+      "signals": {
+        "phone": true,
+        "email": false,
+        "telegram": true,
+        "whatsapp": false,
+        "address": false,
+        "city": true,
+        "hours": false
+      }
+    },
+    {
+      "arm": "current",
+      "case": "coffee",
+      "title": "Кофейня",
+      "order": 5,
+      "outcome": "recovered-first",
+      "chosen": "first",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "contacts: Unrecognized key: \"phone\"",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2149,
+      "firstTokensOut": 328,
+      "firstLatencyMs": 2563,
+      "repairTokensIn": 2858,
+      "repairTokensOut": 303,
+      "repairLatencyMs": 2664,
+      "rawFacts": {
+        "present": 13,
+        "total": 17,
+        "missing": [
+          "pastry",
+          "veranda",
+          "seats",
+          "wifi-sockets"
+        ]
+      },
+      "docFacts": {
+        "present": 13,
+        "total": 17,
+        "missing": [
+          "pastry",
+          "veranda",
+          "seats",
+          "wifi-sockets"
+        ]
+      },
+      "htmlFacts": {
+        "present": 13,
+        "total": 17,
+        "missing": [
+          "pastry",
+          "veranda",
+          "seats",
+          "wifi-sockets"
+        ]
+      },
+      "missingHtml": [
+        "pastry",
+        "veranda",
+        "seats",
+        "wifi-sockets"
+      ],
+      "missingRaw": [
+        "pastry",
+        "veranda",
+        "seats",
+        "wifi-sockets"
+      ],
+      "risky": [
+        "доставка"
+      ],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [
+          "2"
+        ],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "map",
+        "contacts"
+      ],
+      "serviceCount": 5,
+      "cardCount": 0,
+      "amenityCount": 1,
+      "hoursLines": 2,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 438,
+      "htmlChars": 35671,
+      "signals": {
+        "phone": true,
+        "email": true,
+        "telegram": false,
+        "whatsapp": false,
+        "address": true,
+        "city": true,
+        "hours": true
+      }
+    },
+    {
+      "arm": "current",
+      "case": "photographer",
+      "title": "Фотограф",
+      "order": 8,
+      "outcome": "valid-first",
+      "chosen": "first",
+      "strictValid": true,
+      "strictErrors": 0,
+      "strictError": "",
+      "repairSent": false,
+      "firstFinish": "stop",
+      "firstTokensIn": 2151,
+      "firstTokensOut": 280,
+      "firstLatencyMs": 2701,
+      "repairTokensIn": null,
+      "repairTokensOut": null,
+      "repairLatencyMs": null,
+      "rawFacts": {
+        "present": 11,
+        "total": 11,
+        "missing": []
+      },
+      "docFacts": {
+        "present": 11,
+        "total": 11,
+        "missing": []
+      },
+      "htmlFacts": {
+        "present": 11,
+        "total": 11,
+        "missing": []
+      },
+      "missingHtml": [],
+      "missingRaw": [],
+      "risky": [],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "services",
+        "text",
+        "cards",
+        "contacts"
+      ],
+      "serviceCount": 3,
+      "cardCount": 2,
+      "amenityCount": 0,
+      "hoursLines": 0,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 519,
+      "htmlChars": 29606,
+      "signals": {
+        "phone": false,
+        "email": true,
+        "telegram": true,
+        "whatsapp": false,
+        "address": false,
+        "city": true,
+        "hours": false
+      }
+    },
+    {
+      "arm": "current",
+      "case": "fitness",
+      "title": "Фитнес-студия",
+      "order": 9,
+      "outcome": "recovered-first",
+      "chosen": "first",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "contacts: Unrecognized key: \"phone\"",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2177,
+      "firstTokensOut": 354,
+      "firstLatencyMs": 2849,
+      "repairTokensIn": 2781,
+      "repairTokensOut": 363,
+      "repairLatencyMs": 2795,
+      "rawFacts": {
+        "present": 13,
+        "total": 16,
+        "missing": [
+          "wardrobe",
+          "shower",
+          "ac"
+        ]
+      },
+      "docFacts": {
+        "present": 13,
+        "total": 16,
+        "missing": [
+          "wardrobe",
+          "shower",
+          "ac"
+        ]
+      },
+      "htmlFacts": {
+        "present": 14,
+        "total": 16,
+        "missing": [
+          "wardrobe",
+          "shower"
+        ]
+      },
+      "missingHtml": [
+        "wardrobe",
+        "shower"
+      ],
+      "missingRaw": [
+        "wardrobe",
+        "shower",
+        "ac"
+      ],
+      "risky": [],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [
+          "2"
+        ],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "map",
+        "contacts"
+      ],
+      "serviceCount": 3,
+      "cardCount": 0,
+      "amenityCount": 2,
+      "hoursLines": 4,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 574,
+      "htmlChars": 36572,
+      "signals": {
+        "phone": true,
+        "email": false,
+        "telegram": false,
+        "whatsapp": false,
+        "address": true,
+        "city": true,
+        "hours": true
+      }
+    },
+    {
+      "arm": "current",
+      "case": "detailing",
+      "title": "Автодетейлинг",
+      "order": 12,
+      "outcome": "valid-first",
+      "chosen": "first",
+      "strictValid": true,
+      "strictErrors": 0,
+      "strictError": "",
+      "repairSent": false,
+      "firstFinish": "stop",
+      "firstTokensIn": 2173,
+      "firstTokensOut": 363,
+      "firstLatencyMs": 2889,
+      "repairTokensIn": null,
+      "repairTokensOut": null,
+      "repairLatencyMs": null,
+      "rawFacts": {
+        "present": 14,
+        "total": 14,
+        "missing": []
+      },
+      "docFacts": {
+        "present": 13,
+        "total": 14,
+        "missing": [
+          "leave car"
+        ]
+      },
+      "htmlFacts": {
+        "present": 13,
+        "total": 14,
+        "missing": [
+          "leave car"
+        ]
+      },
+      "missingHtml": [
+        "leave car"
+      ],
+      "missingRaw": [],
+      "risky": [],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [
+          "2"
+        ],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "services",
+        "hours",
+        "amenities",
+        "text",
+        "map",
+        "contacts"
+      ],
+      "serviceCount": 4,
+      "cardCount": 0,
+      "amenityCount": 2,
+      "hoursLines": 2,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 577,
+      "htmlChars": 36621,
+      "signals": {
+        "phone": true,
+        "email": false,
+        "telegram": false,
+        "whatsapp": true,
+        "address": true,
+        "city": true,
+        "hours": true
+      }
+    },
+    {
+      "arm": "typed",
+      "case": "nails",
+      "title": "Студия маникюра",
+      "order": 2,
+      "outcome": "recovered-first",
+      "chosen": "first",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "Строка 25: Неизвестное удобство «wifi: Бесплатный Wi-Fi».",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2016,
+      "firstTokensOut": 247,
+      "firstLatencyMs": 2284,
+      "repairTokensIn": 475,
+      "repairTokensOut": 247,
+      "repairLatencyMs": 2012,
+      "rawFacts": {
+        "present": 11,
+        "total": 11,
+        "missing": []
+      },
+      "docFacts": {
+        "present": 10,
+        "total": 11,
+        "missing": [
+          "whatsapp"
+        ]
+      },
+      "htmlFacts": {
+        "present": 10,
+        "total": 11,
+        "missing": [
+          "whatsapp"
+        ]
+      },
+      "missingHtml": [
+        "whatsapp"
+      ],
+      "missingRaw": [],
+      "risky": [
+        "парковка"
+      ],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [
+          "2"
+        ],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "services",
+        "hours",
+        "text",
+        "text",
+        "map",
+        "contacts"
+      ],
+      "serviceCount": 3,
+      "cardCount": 0,
+      "amenityCount": 0,
+      "hoursLines": 1,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 575,
+      "htmlChars": 32779,
+      "signals": {
+        "phone": true,
+        "email": false,
+        "telegram": false,
+        "whatsapp": false,
+        "address": true,
+        "city": true,
+        "hours": true
+      }
+    },
+    {
+      "arm": "typed",
+      "case": "electrician",
+      "title": "Электрик",
+      "order": 3,
+      "outcome": "valid-after-repair",
+      "chosen": "repair",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "business: Invalid option: expected one of \"barbershop\"|\"tutor\"|\"nails\"|\"photographer\"|\"other\"",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2007,
+      "firstTokensOut": 220,
+      "firstLatencyMs": 2279,
+      "repairTokensIn": 2439,
+      "repairTokensOut": 219,
+      "repairLatencyMs": 2034,
+      "rawFacts": {
+        "present": 12,
+        "total": 12,
+        "missing": []
+      },
+      "docFacts": {
+        "present": 12,
+        "total": 12,
+        "missing": []
+      },
+      "htmlFacts": {
+        "present": 12,
+        "total": 12,
+        "missing": []
+      },
+      "missingHtml": [],
+      "missingRaw": [],
+      "risky": [],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "contacts"
+      ],
+      "serviceCount": 4,
+      "cardCount": 0,
+      "amenityCount": 0,
+      "hoursLines": 1,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 604,
+      "htmlChars": 33363,
+      "signals": {
+        "phone": true,
+        "email": false,
+        "telegram": true,
+        "whatsapp": false,
+        "address": false,
+        "city": true,
+        "hours": false
+      }
+    },
+    {
+      "arm": "typed",
+      "case": "coffee",
+      "title": "Кофейня",
+      "order": 6,
+      "outcome": "valid-after-repair",
+      "chosen": "repair",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "Строка 22: Неизвестное удобство «Розетки».",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2044,
+      "firstTokensOut": 296,
+      "firstLatencyMs": 2590,
+      "repairTokensIn": 2557,
+      "repairTokensOut": 300,
+      "repairLatencyMs": 2657,
+      "rawFacts": {
+        "present": 16,
+        "total": 17,
+        "missing": [
+          "seats"
+        ]
+      },
+      "docFacts": {
+        "present": 17,
+        "total": 17,
+        "missing": []
+      },
+      "htmlFacts": {
+        "present": 17,
+        "total": 17,
+        "missing": []
+      },
+      "missingHtml": [],
+      "missingRaw": [
+        "seats"
+      ],
+      "risky": [
+        "доставка"
+      ],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [
+          "2"
+        ],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "services",
+        "amenities",
+        "hours",
+        "text",
+        "map",
+        "contacts"
+      ],
+      "serviceCount": 5,
+      "cardCount": 0,
+      "amenityCount": 1,
+      "hoursLines": 2,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 865,
+      "htmlChars": 36473,
+      "signals": {
+        "phone": true,
+        "email": true,
+        "telegram": false,
+        "whatsapp": false,
+        "address": true,
+        "city": true,
+        "hours": false
+      }
+    },
+    {
+      "arm": "typed",
+      "case": "photographer",
+      "title": "Фотограф",
+      "order": 7,
+      "outcome": "recovered-after-repair",
+      "chosen": "repair",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "Строка 35: Неизвестный контакт Telegram.",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2046,
+      "firstTokensOut": 318,
+      "firstLatencyMs": 2773,
+      "repairTokensIn": 639,
+      "repairTokensOut": 308,
+      "repairLatencyMs": 2378,
+      "rawFacts": {
+        "present": 11,
+        "total": 11,
+        "missing": []
+      },
+      "docFacts": {
+        "present": 11,
+        "total": 11,
+        "missing": []
+      },
+      "htmlFacts": {
+        "present": 11,
+        "total": 11,
+        "missing": []
+      },
+      "missingHtml": [],
+      "missingRaw": [],
+      "risky": [],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "services",
+        "cards",
+        "text",
+        "text",
+        "contacts"
+      ],
+      "serviceCount": 3,
+      "cardCount": 2,
+      "amenityCount": 0,
+      "hoursLines": 0,
+      "emptySections": [],
+      "duplicateTitles": [
+        "Контакты"
+      ],
+      "placeholder": false,
+      "textChars": 927,
+      "htmlChars": 30678,
+      "signals": {
+        "phone": false,
+        "email": true,
+        "telegram": true,
+        "whatsapp": false,
+        "address": false,
+        "city": true,
+        "hours": false
+      }
+    },
+    {
+      "arm": "typed",
+      "case": "fitness",
+      "title": "Фитнес-студия",
+      "order": 10,
+      "outcome": "valid-after-repair",
+      "chosen": "repair",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "Строка 31: Неизвестное удобство «раздевалка».",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2072,
+      "firstTokensOut": 288,
+      "firstLatencyMs": 2225,
+      "repairTokensIn": 2577,
+      "repairTokensOut": 289,
+      "repairLatencyMs": 2150,
+      "rawFacts": {
+        "present": 16,
+        "total": 16,
+        "missing": []
+      },
+      "docFacts": {
+        "present": 15,
+        "total": 16,
+        "missing": [
+          "ac"
+        ]
+      },
+      "htmlFacts": {
+        "present": 16,
+        "total": 16,
+        "missing": []
+      },
+      "missingHtml": [],
+      "missingRaw": [],
+      "risky": [],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [
+          "2"
+        ],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "map",
+        "contacts"
+      ],
+      "serviceCount": 3,
+      "cardCount": 0,
+      "amenityCount": 1,
+      "hoursLines": 4,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 750,
+      "htmlChars": 35932,
+      "signals": {
+        "phone": true,
+        "email": false,
+        "telegram": false,
+        "whatsapp": false,
+        "address": true,
+        "city": true,
+        "hours": true
+      }
+    },
+    {
+      "arm": "typed",
+      "case": "detailing",
+      "title": "Автодетейлинг",
+      "order": 11,
+      "outcome": "recovered-first",
+      "chosen": "first",
+      "strictValid": false,
+      "strictErrors": 1,
+      "strictError": "Строка 28: Неизвестное удобство «waiting: Зона ожидания».",
+      "repairSent": true,
+      "firstFinish": "stop",
+      "firstTokensIn": 2068,
+      "firstTokensOut": 323,
+      "firstLatencyMs": 2744,
+      "repairTokensIn": 748,
+      "repairTokensOut": 319,
+      "repairLatencyMs": 2283,
+      "rawFacts": {
+        "present": 14,
+        "total": 14,
+        "missing": []
+      },
+      "docFacts": {
+        "present": 14,
+        "total": 14,
+        "missing": []
+      },
+      "htmlFacts": {
+        "present": 14,
+        "total": 14,
+        "missing": []
+      },
+      "missingHtml": [],
+      "missingRaw": [],
+      "risky": [],
+      "novel": {
+        "numbers": 0,
+        "links": 0
+      },
+      "htmlNovel": {
+        "numbers": [
+          "2"
+        ],
+        "links": []
+      },
+      "ungroundedServices": [],
+      "schemaOk": true,
+      "finalErrors": 0,
+      "roundTrip": true,
+      "sections": [
+        "services",
+        "hours",
+        "text",
+        "text",
+        "map",
+        "contacts"
+      ],
+      "serviceCount": 5,
+      "cardCount": 0,
+      "amenityCount": 0,
+      "hoursLines": 2,
+      "emptySections": [],
+      "duplicateTitles": [],
+      "placeholder": false,
+      "textChars": 778,
+      "htmlChars": 36051,
+      "signals": {
+        "phone": true,
+        "email": false,
+        "telegram": false,
+        "whatsapp": true,
+        "address": true,
+        "city": true,
+        "hours": true
+      }
+    }
+  ]
+}
