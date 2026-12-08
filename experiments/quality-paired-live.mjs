@@ -6,7 +6,7 @@ import { readDsl, serializeDsl, parseDsl } from '../src/document/dsl.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 
-const [baseline, out] = Deno.args
+const [baseline, out, criteriaPath = 'experiments/quality-holdout-final.json', protocolPath = 'experiments/QUALITY_FINAL_PROTOCOL.md'] = Deno.args
 if (!baseline || !out) throw Error('Укажите checkout f9e8dc6 и новый каталог')
 await preflightLive()
 const oldRoot = pathToFileURL(baseline.replace(/\/$/, '') + '/')
@@ -17,12 +17,12 @@ if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
   const ca = Deno.readFileSync('certs/russian_trusted_ca_bundle.pem')
   Deno.env.set('GIGACHAT_CA_CERT_B64', btoa(String.fromCharCode(...ca)))
 }
-const criteria = JSON.parse(Deno.readTextFileSync('experiments/quality-holdout-final.json'))
+const criteria = JSON.parse(Deno.readTextFileSync(criteriaPath))
 if (criteria.length !== 6) throw Error('Ожидается шесть замороженных сценариев')
 await Deno.mkdir(out, { mode: 0o700 })
 const write = (name, value) => Deno.writeTextFileSync(out + '/' + name, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 })
 write('criteria.json', criteria)
-Deno.copyFileSync('experiments/QUALITY_FINAL_PROTOCOL.md', out + '/PROTOCOL.md')
+Deno.copyFileSync(protocolPath, out + '/PROTOCOL.md')
 
 const native = globalThis.fetch
 let label = ''
@@ -50,6 +50,7 @@ const network = limitLiveFetch({ directory: out + '/reservations', limit: 16, fe
 } })
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
+  if (post + oauth >= 16) throw Error('Общий предел POST, включая OAuth')
   if (url.pathname === '/v1/chat/completions' && phasePosts >= (repairs ? 4 : 12)) throw Error('Лимит фазы POST')
   return network(input, init)
 }
@@ -93,7 +94,7 @@ async function run(row, processor, live) {
   const dsl = result.document ? serializeDsl(result.document) : null
   return { ...result, needsRepair, dsl, diagnostics: result.document ? validateDocument(result.document) : [] }
 }
-for (const row of saved.filter(({ reply }) => reply)) {
+for (const row of saved.filter(({ reply }) => reply).sort((a, b) => Number(b.prompt === 'new') - Number(a.prompt === 'new'))) {
   const stem = row.scenario.id + '-' + row.prompt
   const raw = readDsl(row.reply.text.trim())
   write('raw-analysis-' + stem + '.json', raw)
@@ -104,7 +105,7 @@ for (const row of saved.filter(({ reply }) => reply)) {
     if (processed.dsl) Deno.writeTextFileSync(out + '/first-' + stem + '-' + processor + '.md', processed.dsl)
     if (processor === row.prompt) own = processed
   }
-  const final = own.needsRepair && phasePosts < 4 ? await run(row, row.prompt, true) : own
+  const final = own.needsRepair && phasePosts < 4 && post + oauth < 16 ? await run(row, row.prompt, true) : own
   write('final-' + stem + '.json', final)
   if (final.dsl) Deno.writeTextFileSync(out + '/final-' + stem + '.md', final.dsl)
   console.log(stem, own.outcome, final.outcome)

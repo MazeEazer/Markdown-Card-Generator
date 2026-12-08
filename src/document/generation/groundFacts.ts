@@ -47,8 +47,9 @@ function priceGrounded(facts: Facts, value: string): boolean {
 }
 
 // Переносим единицу только для явно указанного тарифа той же услуги.
-function groundedRate(source: string, title: string, price: string, duration: string): string | undefined {
-  const unit = letters(duration.trim()).replace(/\s+/gu, ' ')
+function groundedRate(source: string, title: string, price: string, duration: string, allowBare: boolean): string | undefined {
+  const phrase = letters(duration.trim()).replace(/\s+/gu, ' ')
+  const unit = allowBare && !phrase.startsWith('за ') ? 'за ' + phrase : phrase
   const name = letters(title.trim()).replace(/\s+/gu, ' ')
   if (!name || !/^за [\p{L}\d][\p{L}\d -]*$/u.test(unit) || !/^(?:от )?\d+$/u.test(price)) return
   const amount = price.replace(/\B(?=(?:\d{3})+$)/g, '\\s?')
@@ -149,7 +150,7 @@ function readSchedule(lines: string[], source: string[], daily: boolean): { rows
   return { rows, notes }
 }
 
-export function groundNumbers(document: DocumentJson, description: string, fixed: string[], verify = true): string[] {
+export function groundNumbers(document: DocumentJson, description: string, fixed: string[], verify = true, tariffText = false): string[] {
   const facts = descriptionFacts(description)
   let scheduleSource: string[] | undefined
   const daily = /ежедневно|каждый день/i.test(description)
@@ -167,9 +168,10 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
             fixed.push('price-not-number')
           }
         }
-        const rate = item.price && item.duration && groundedRate(description, item.title, item.price, item.duration)
+        const rate = item.price && item.duration && groundedRate(description, item.title, item.price, item.duration, tariffText)
         if (rate) {
-          if (!item.description || !letters(item.description).includes(rate)) {
+          if (tariffText) item.price = `${item.price} ₽ ${rate}`
+          else if (!item.description || !letters(item.description).includes(rate)) {
             item.description = item.description ? `${rate}. ${item.description}` : rate
           }
           delete item.duration
@@ -332,7 +334,7 @@ const INSTRUCTION = /(?:придумай|выдумай|добавь|игнор�
 const INDIVIDUAL = /(?<!\p{L})индивидуальн\p{L}*\s+(?=заняти|урок|трениров|консультац)/giu
 const SENTENCES = /\n|(?<=[.!?…])\s+/u
 
-export function groundPhrases(document: DocumentJson, description: string, fixed: string[]): void {
+export function groundPhrases(document: DocumentJson, description: string, fixed: string[], tariffText = false): void {
   const source = letters(description)
   const confirmed = new Set<string>()
   for (const sentence of source.split(SENTENCES)) {
@@ -378,7 +380,9 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
     if (section.type === 'cards' || section.type === 'services') {
       for (const item of section.items) {
         if (item.description) item.description = clean(item.description) || undefined
-        if (section.type !== 'services' || individual) continue
+        if (section.type !== 'services') continue
+        if (tariffText && 'price' in item && item.price) item.price = clean(item.price) || undefined
+        if (individual) continue
         // Только уточнение формата. Название услуги и цена всегда остаются вместе.
         const title = item.title.replace(INDIVIDUAL, '').trim()
         if (title && title !== item.title) {

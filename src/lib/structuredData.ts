@@ -1,6 +1,6 @@
 // Разметка для поисковиков и мессенджеров: JSON-LD Schema.org LocalBusiness, description, Open Graph.
 import { contactLinks } from '../document/domain/contactLinks'
-import { parsePrice } from '../document/domain/price'
+import { normalizePrice, parsePrice } from '../document/domain/price'
 import { AMENITIES } from '../document/schema/amenities'
 import { parseHoursLines } from '../document/domain/hours'
 import { parseRating } from '../document/domain/rating'
@@ -45,21 +45,13 @@ function offerCatalog(card: DocumentJson, currency: string): object | undefined 
     '@type': 'OfferCatalog',
     name: sections[0].title || 'Услуги',
     itemListElement: services.map((service) => {
-      const price = service.price ? parsePrice(service.price) : null
+      const price = service.price ? parsePrice(normalizePrice(service.price) ?? service.price) : null
       const offer: Record<string, unknown> = {
         '@type': 'Offer',
         itemOffered: { '@type': 'Service', name: service.title, ...(service.description ? { description: service.description } : {}) },
       }
-      // Точная цена — price; «от 800» и «1500–2000» — диапазон в priceSpecification
-      if (price && !price.atLeast && price.to === undefined) {
+      if (price && Number.isSafeInteger(price.from) && !price.atLeast && price.to === undefined) {
         Object.assign(offer, { price: String(price.from), priceCurrency: currency })
-      } else if (price) {
-        offer.priceSpecification = {
-          '@type': 'PriceSpecification',
-          minPrice: price.from,
-          ...(price.to !== undefined ? { maxPrice: price.to } : {}),
-          priceCurrency: currency,
-        }
       }
       return offer
     }),

@@ -203,7 +203,7 @@ function decodeFields(json: unknown, source: string, description: string, format
   if (!parsed.success || syntax.length) {
     return { ok: false, source, diagnostics, raw }
   }
-  const name = cleanPlaceholderValue(parsed.data.name, description, fixedCodes)
+  const name = cleanPlaceholderValue(parsed.data.name, description, fixedCodes, format === 'json')
   if (!name) {
     return { ok: false, source, diagnostics: [...diagnostics, responseIssue(`${format}-schema`, 'name: укажите название из описания')], raw }
   }
@@ -227,7 +227,7 @@ function validFields(value: Record<string, unknown>, shape: Record<string, z.Zod
 
 export const DRAFT_NAME = 'Черновик сайта'
 
-export function recoverDocument(input: unknown, description: string): DocumentJson | null {
+export function recoverDocument(input: unknown, description: string, legacy = true): DocumentJson | null {
   const raw = object(input)
   if (!Object.keys(raw).length) return null
   // Публикация номера однозначна, только если всё описание явно помечает этот номер для сайта.
@@ -237,7 +237,7 @@ export function recoverDocument(input: unknown, description: string): DocumentJs
     contactLike.test(description) || contactLike.test(JSON.stringify(raw)))
   const { sections: _, contacts: __, links: ___, address: ____, avatar: _____, phone: ______, ...headerShape } = documentSchema.shape
   const header = validFields(raw, headerShape)
-  const name = !restricted && typeof header.name === 'string' ? cleanPlaceholderValue(header.name, description, []) : undefined
+  const name = !restricted && typeof header.name === 'string' ? cleanPlaceholderValue(header.name, description, [], legacy) : undefined
   if (restricted) {
     delete header.title
     delete header.city

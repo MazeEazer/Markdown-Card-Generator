@@ -416,9 +416,9 @@ function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; ca
           </div>
 
           {/* marginLeft: auto — на узком экране колонка переносится на новую строку и остаётся справа */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem', marginLeft: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem', marginLeft: 'auto', minWidth: 0 }}>
             {service.price && (
-              <div style={{ fontSize: '1.1rem', fontWeight: 700, whiteSpace: 'nowrap', color: colors.accent }}>
+              <div style={{ fontSize: '1.1rem', fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere', color: colors.accent }}>
                 {formatPrice(service.price, card.currency)}
               </div>
             )}

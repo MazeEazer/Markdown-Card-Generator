@@ -353,7 +353,7 @@ test('поля внутри карты не подменяют заголово�
     [{ title: 'Адрес', type: 'map', address: 'ул. Ленина, 10' }])
 })
 
-test('общие правила сообщают о неверных контактах, ценах и расписании', () => {
+test('общие правила сообщают о неверных контактах и расписании, текстовый тариф допустим', () => {
   const diagnostics = validateDocument({
     name: 'Тест', phone: '42', contacts: { primary: 'email' },
     sections: [
@@ -361,9 +361,10 @@ test('общие правила сообщают о неверных конта�
       { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: 'дорого' }] },
     ],
   })
-  for (const code of ['phone-format', 'primary-unknown', 'hours-syntax', 'price-not-number']) {
+  for (const code of ['phone-format', 'primary-unknown', 'hours-syntax']) {
     assert(diagnostics.some((issue) => issue.code === code), code)
   }
+  assert(!diagnostics.some(({ code }) => code === 'price-not-number'))
 })
 
 test('пять шаблонов открываются, сохраняются и экспортируются во всех четырёх темах', async () => {

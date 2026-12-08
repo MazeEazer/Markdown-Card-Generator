@@ -113,7 +113,7 @@ function prepareDocument(document: DocumentJson, description: string, fixedCodes
       return valid
     })
   }
-  const diagnostics = [...validateGeneratedStructure(document), ...validateDocument(document)]
+  const diagnostics = [...validateGeneratedStructure(document), ...validateDocument(document, audit?.legacyPlaceholders)]
   document.name = document.name.trim()
   for (const section of document.sections) {
     if (section.type !== 'reviews') continue
@@ -161,10 +161,12 @@ export async function generateSite({
   }
 
   function considerRecovery(raw: unknown) {
-    const recovered = recoverDocument(raw, description)
+    const recovered = recoverDocument(raw, description, format === 'json')
     if (!recovered) return
     if (business) recovered.business = business
-    const document = prepareDocument(recovered, description, [], true, postprocessingAudit)
+    const document = prepareDocument(recovered, description, [], true, {
+      mode: 'current', ...postprocessingAudit, legacyPlaceholders: format === 'json',
+    })
     if (JSON.stringify(recovered) === JSON.stringify(emptyDraft.value) || document.diagnostics.some(({ severity }) => severity === 'error')) return
     // Считаем только данные, оставшиеся после всех проверок. При равенстве сохраняем первый вариант.
     const score = 1 + Number(recovered.name !== DRAFT_NAME) + Number(Boolean(recovered.phone)) +
@@ -222,8 +224,9 @@ export async function generateSite({
       considerRecovery(decoded.raw)
       return fallback('length')
     }
-    attempt.document = prepareDocument(document, description, fixedCodes, false, postprocessingAudit && {
-      ...postprocessingAudit, decodedText: decoded.decodedText,
+    attempt.document = prepareDocument(document, description, fixedCodes, false, {
+      mode: format === 'dsl' ? 'gentle' : 'current',
+      ...postprocessingAudit, legacyPlaceholders: format === 'json', decodedText: decoded.decodedText,
     })
     const { diagnostics, value } = attempt.document
     if (diagnostics.some(({ severity }) => severity === 'error')) {

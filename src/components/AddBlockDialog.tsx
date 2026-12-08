@@ -28,16 +28,23 @@ const sectionNames = { text: 'Текст', table: 'Таблица', ...Object.fr
 
 function PriceInput({ value, change }: { value: string; change: (value: string) => void }) {
   const price = parsePrice(value)
+  const [textValue, selectText] = useState<string>()
   const range = value.split(/[–-]/)
-  let mode = ''
-  if (/^бесплатно/i.test(value)) mode = 'free'
-  else if (/договор/i.test(value)) mode = 'negotiable'
-  else if (range.length > 1) mode = 'range'
-  else if (/^от /i.test(value)) mode = 'from'
-  else if (value) mode = 'fixed'
-  const from = price ? String(price.from) : range[0].replace(/^от /i, '').trim()
-  const to = price?.to?.toString() ?? range[1] ?? ''
+  const plain = value.trim()
+  const mode = value === textValue ? 'text'
+    : /^бесплатно$/i.test(plain) ? 'free'
+      : /^(?:по договор[её]нности|договорная)$/i.test(plain) ? 'negotiable'
+        : price?.to !== undefined || /^\d*–\d*$/u.test(value) ? 'range'
+          : price?.atLeast || /^от\s*$/i.test(value) ? 'from'
+            : price || value === ' ' ? 'fixed' : value ? 'text' : ''
+  const from = price ? String(price.from) : /^\d*$/u.test(range[0].trim()) ? range[0].trim() : ''
+  const to = price?.to?.toString() ?? (mode === 'range' ? range[1] ?? '' : '')
   function update(mode: string, from: string, to: string) {
+    if (mode === 'text') {
+      selectText(value)
+      return
+    }
+    selectText(undefined)
     switch (mode) {
       case 'free': return change('бесплатно')
       case 'negotiable': return change('по договорённости')
@@ -50,8 +57,13 @@ function PriceInput({ value, change }: { value: string; change: (value: string) 
   return <div className="space-y-1">
     <select aria-label="Формат цены" className={input} value={mode} onChange={(e) => update(e.target.value, from, to)}>
       <option value="">Без цены</option><option value="fixed">Фиксированная</option><option value="from">От суммы</option>
-      <option value="range">Диапазон</option><option value="free">Бесплатно</option><option value="negotiable">По договорённости</option>
+      <option value="range">Диапазон</option><option value="text">Текст тарифа</option><option value="free">Бесплатно</option><option value="negotiable">По договорённости</option>
     </select>
+    {mode === 'text' && <input aria-label="Текст тарифа" className={input} value={value}
+      placeholder="500 ₽/час или бесплатно по средам" onChange={(e) => {
+        selectText(e.target.value)
+        change(e.target.value)
+      }} />}
     {['fixed', 'from', 'range'].includes(mode) && <input aria-label="Сумма" type="number" min="0" step="1" required className={input} value={from} onChange={(e) => update(mode, e.target.value, to)} />}
     {mode === 'range' && <input aria-label="Верхняя граница" type="number" min={from || '0'} step="1" required className={input} value={to} onChange={(e) => update(mode, from, e.target.value)} />}
   </div>
@@ -221,7 +233,7 @@ function SectionFields({ type, initial, onSave, onClose, onEdit }: SectionFormPr
       return
     }
     const problem = validateSection(section.data).find(({ code, severity }) => severity === 'error' ||
-      ['missing-item-field', 'price-not-number', 'rating-invalid', 'hours-empty', 'hours-syntax', 'hours-day-twice', 'amenity-duplicate'].includes(code))
+      ['missing-item-field', 'rating-invalid', 'hours-empty', 'hours-syntax', 'hours-day-twice', 'amenity-duplicate'].includes(code))
     if (problem) setError(problem.message)
     else onSave(section.data, showDsl)
   }

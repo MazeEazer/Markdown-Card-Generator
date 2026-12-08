@@ -14,11 +14,12 @@ export function cleanDocument(
   fillMissing = true,
   experiment?: {
     mode: 'current' | 'minimal' | 'gentle'
-    audit: (stage: string, document: DocumentJson) => void
+    audit?: (stage: string, document: DocumentJson) => void
+    legacyPlaceholders?: boolean
     decodedText?: string[]
   },
 ): void {
-  const audit = (stage: string) => experiment?.audit(stage, document)
+  const audit = (stage: string) => experiment?.audit?.(stage, document)
   audit('decoded')
   const privateAddress = hidePrivateAddress(document, description, fixed)
   audit('private-address')
@@ -26,7 +27,7 @@ export function cleanDocument(
   const sensitive = Boolean(privateAddress || /не\s+(?:публик|указ|раскрыв|размещ)|(?:личн|домашн|внутренн)\p{L}*\s+(?:адрес|телефон|ссылк)|не для сайта|между нами|конфиденц/u.test(letters(description)))
   const before = experiment?.mode === 'gentle' && !sensitive ? [...textFields(document), ...(experiment.decodedText ?? [])] : []
   const minimal = experiment?.mode === 'minimal' && !sensitive
-  removePlaceholders(document, description, fixed)
+  removePlaceholders(document, description, fixed, experiment?.legacyPlaceholders ?? true)
   const phone = document.phone && parseRussianPhone(document.phone)?.display
   if (phone && phone !== document.phone) {
     document.phone = phone
@@ -41,7 +42,7 @@ export function cleanDocument(
   audit('format-and-placeholders')
   groundContacts(document, privateAddress?.publicDescription ?? description, fixed, fillMissing)
   audit('contacts')
-  const scheduleNotes = groundNumbers(document, description, fixed, !minimal)
+  const scheduleNotes = groundNumbers(document, description, fixed, !minimal, experiment?.legacyPlaceholders === false)
   audit('prices-and-hours')
   if (!minimal) {
     groundReviews(document, description, fixed)
@@ -55,7 +56,7 @@ export function cleanDocument(
     document.city = city
     fixed.push('city-filled')
   }
-  if (!minimal) groundPhrases(document, description, fixed)
+  if (!minimal) groundPhrases(document, description, fixed, experiment?.legacyPlaceholders === false)
   audit('conditions')
 
   const mapAllowed = !privateAddress && !/(?:только\s+онлайн|только\s+на\s+выезде|клиент(?:ы|ов)\s+не\s+принима)/iu.test(description)
@@ -115,7 +116,7 @@ export function cleanDocument(
       // Переносим полное исходное предложение с условиями, не обрывок из поля.
       const content = [...new Set(restored)].join('.\n\n') + '.'
       document.sections.push({ type: 'text', title: 'Дополнительная информация', content })
-      fixed.push('audit-exact-public-text')
+      fixed.push('exact-public-text')
       audit('exact-public-text')
     }
   }
@@ -145,12 +146,12 @@ function isMapAddress(address: string | undefined): boolean {
 
 const LEGACY_MARKER = /(?:^|\s|[—–-])из описания[.!]?$/iu
 
-export function cleanPlaceholderValue(value: string, description: string, fixed: string[]): string | undefined {
+export function cleanPlaceholderValue(value: string, description: string, fixed: string[], legacy = true): string | undefined {
   if (/^[\s—–\-.]*$/.test(value)) {
     fixed.push('empty-field')
     return
   }
-  if (!LEGACY_MARKER.test(value.trim())) return value
+  if (!legacy || !LEGACY_MARKER.test(value.trim())) return value
   const rest = value.trim().replace(/(?:\s*[—–-])?\s*из описания[.!]?$/iu, '').trim()
   if (rest && letters(description).includes(letters(rest))) {
     fixed.push('placeholder-stripped')
@@ -159,11 +160,11 @@ export function cleanPlaceholderValue(value: string, description: string, fixed:
   fixed.push('placeholder-value')
 }
 
-function removePlaceholders(document: DocumentJson, description: string, fixed: string[]): void {
+function removePlaceholders(document: DocumentJson, description: string, fixed: string[], legacy: boolean): void {
   function clean(object: object, skip: string[] = []): void {
     for (const [key, value] of Object.entries(object)) {
       if (typeof value !== 'string' || skip.includes(key)) continue
-      const result = cleanPlaceholderValue(value, description, fixed)
+      const result = cleanPlaceholderValue(value, description, fixed, legacy)
       if (result === undefined) Reflect.deleteProperty(object, key)
       else Reflect.set(object, key, result)
     }
@@ -177,9 +178,9 @@ function removePlaceholders(document: DocumentJson, description: string, fixed: 
   })
   for (const section of document.sections) {
     if (section.type === 'text') {
-      section.content = section.content.split('\n').map((line) =>
+      section.content = (legacy ? section.content.split('\n').map((line) =>
         LEGACY_MARKER.test(line.trim()) ? cleanPlaceholderValue(line, description, fixed) ?? '' : line,
-      ).join('\n').trim()
+      ).join('\n') : section.content).trim()
     }
     if (section.type === 'map') clean(section, ['type', 'title'])
     if ('items' in section) {
