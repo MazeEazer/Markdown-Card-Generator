@@ -7,6 +7,8 @@ const LANDMARK = /(?<!\p{L})(?:метро|тц|трц|бц)\s+[«"]?([\p{L}-]{3,
 const BARE_STREET = /([\p{L}-]{3,})(?:\s*,\s*|\s+)(?:(?:дом|д\.)\s*)?\d/u
 
 const PUBLIC_LABEL = /(?<!\p{L})публичн\p{L}*\s+(?:адрес|город)|(?:адрес|город)\p{L}*(?:\s+работы)?\s+для сайта/iu
+const PUBLIC_CITY_PERMISSION = /(?:^|,)\s*([\p{Lu}][\p{L} -]*?)\s+(?:можно|разрешено)\s+(?:публиковать|указать на сайте)\s*$/u
+const PRIVATE_CITY_PERMISSION = /(?:^|,)\s*([\p{Lu}][\p{L} -]*?)\s+не\s+(?:публиковать|указывать|раскрывать)\s*$/u
 const PUBLIC_CITY_INSTRUCTION = /,\s*город\s+(?:укажи(?:те)?|указать)\s+на сайте\s*$/iu
 const PUBLIC_PLACE = /город(?: работы| обслуживания)?\s*:|(?:работа|принима|находим|мастерская|студия|офис|барбершоп|салон|магазин|кафе)[^.!?;]*?\sв\s/iu
 const CLAUSE_BOUNDARY = /[!?;\n]+|\.(?=\s|$)(?<!(?<!\p{L})(?:ул|г|д|кв|пер|просп)\.)/iu
@@ -25,6 +27,18 @@ export function hidePrivateAddress(document: DocumentJson, description: string, 
     (!streetNames(clause).length || PUBLIC_LABEL.test(clause)))
     .map((clause) => clause.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+/gi, ''))
   const publicCities = new Set(publicPlaces.flatMap(findCities))
+  for (const clause of publicClauses) {
+    const name = PUBLIC_CITY_PERMISSION.exec(clause.trim())?.[1]
+    if (name) for (const city of findCities(name)) {
+      if (wordsOf(city).join(' ') === wordsOf(name).join(' ')) publicCities.add(city)
+    }
+  }
+  for (const clause of clauses) {
+    const name = PRIVATE_CITY_PERMISSION.exec(clause.trim())?.[1]
+    if (name) for (const city of findCities(name)) {
+      if (wordsOf(city).join(' ') === wordsOf(name).join(' ')) publicCities.delete(city)
+    }
+  }
   const hiddenCities = new Set(findCities(description).filter((city) => !publicCities.has(city)))
   const namesPublicCity = (city: string) => {
     const words = wordsOf(city).join(' ')

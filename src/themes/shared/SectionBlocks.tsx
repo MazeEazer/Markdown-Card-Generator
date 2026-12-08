@@ -3,12 +3,13 @@ import { fencedCode } from '../../lib/documentMarkdown'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { ThemeColors } from '../../lib/themeEngine'
 import type { HoursRow } from '../../document/domain/hours'
-import { contactLinks, primaryLink, type ContactLink } from '../../document/domain/contactLinks'
+import { contactLinks, type ContactLink } from '../../document/domain/contactLinks'
 import { formatDays, formatHoursTime, hoursStatus, parseHoursLines } from '../../document/domain/hours'
 import type { DocumentJson, SectionJson } from '../../document/schema/document'
 import { parseRating } from '../../document/domain/rating'
 import { mapLinks, mapQuery } from '../../document/domain/mapLinks'
 import { formatPrice } from '../../document/domain/price'
+import { readableAccent } from '../../document/domain/color'
 import { TOKEN_COLORS, highlightCode } from '../../lib/highlight'
 import { AMENITIES, type AmenityKey } from '../../document/schema/amenities'
 import { AmenityIcon } from './AmenityIcons'
@@ -381,10 +382,10 @@ function ContactsBlock({ card, colors }: { card: DocumentJson; colors: ThemeColo
   )
 }
 
-/** Секция — услуги с ценой и кнопкой «Записаться» на главный контакт. */
+/** Секция — услуги с ценой. */
 function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; card: DocumentJson; colors: ThemeColors }) {
   if (!services.length) return null
-  const contact = primaryLink(card)
+  const priceColor = readableAccent(colors.accent, colors.surface, 5)
 
   return (
     <div className="md-section-stack">
@@ -418,29 +419,9 @@ function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; ca
           {/* marginLeft: auto — на узком экране колонка переносится на новую строку и остаётся справа */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem', marginLeft: 'auto', minWidth: 0 }}>
             {service.price && (
-              <div style={{ fontSize: '1.1rem', fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere', color: colors.accent }}>
+              <div style={{ fontSize: '1.1rem', fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere', color: priceColor }}>
                 {formatPrice(service.price, card.currency)}
               </div>
-            )}
-            {contact?.href && (
-              <a
-                className="md-card"
-                href={contact.href}
-                title={contact.action}
-                {...(/^https?:/.test(contact.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                style={{
-                  padding: '0.4rem 0.9rem',
-                  borderRadius: '9999px',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                  textDecoration: 'none',
-                  color: colors.accent,
-                  border: `1.5px solid ${colors.accent}`,
-                }}
-              >
-                Записаться
-              </a>
             )}
           </div>
         </div>
@@ -566,7 +547,7 @@ function ReviewsBlock({ reviews, colors }: { reviews: ReviewItem[]; colors: Them
             }}
           >
             {review.rating && <Stars rating={review.rating} colors={colors} />}
-            <blockquote style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: colors.text }}>«{review.text}»</blockquote>
+            <blockquote style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: colors.text }}>{review.text.startsWith('«') && review.text.endsWith('»') ? review.text : `«${review.text}»`}</blockquote>
             <figcaption style={{ fontSize: '0.8rem', color: colors.textMuted }}>
               {review.author && <span style={{ fontWeight: 600 }}>{review.author}</span>}
               {review.date && <span>{review.author ? ' · ' : ''}{review.date}</span>}

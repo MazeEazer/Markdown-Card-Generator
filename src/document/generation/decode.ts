@@ -138,14 +138,40 @@ function repairModelDsl(source: string) {
 
     let prefix = opening[0]
     const label = node.children[0]
-    if (['cards', 'reviews', 'accordion', 'amenities'].includes(node.name) &&
-      !Object.keys(node.attributes ?? {}).length && label?.type === 'paragraph' && label.data?.directiveLabel &&
-      label.children.length === 1 && label.children[0].type === 'text' && /^\s*(?:items:[ \t]*(?:\r?\n|\[)|-[ \t])/.test(body)) {
-      prefix = `${fence}${node.name}\n${stringify({ title: label.children[0].value }, { lineWidth: 0 })}`
-      if (/^\s*-[ \t]/.test(body)) {
-        body = 'items:\n' + body.split(/\r?\n/).map((line) => '  ' + line).join('\n')
+    if (!Object.keys(node.attributes ?? {}).length && label?.type === 'paragraph' && label.data?.directiveLabel &&
+      label.children.length === 1 && label.children[0].type === 'text') {
+      const title = label.children[0].value
+      const children = node.children.slice(1)
+      const fields = sectionSchema.options.find(({ shape }) => shape.type.value === node.name)?.shape
+      const firstField = /^\s*([a-zA-Z]\w*):/u.exec(body)?.[1]
+      const yamlMapping = node.name !== 'text' && fields && firstField && firstField !== 'type' && Object.hasOwn(fields, firstField)
+      const yamlItems = fields && Object.hasOwn(fields, 'items') && /^\s*-[ \t]/u.test(body)
+
+      if (['services', 'table'].includes(node.name) && children.length > 1 &&
+        children.every((child) => child.type === 'table')) {
+        const part = (child: typeof children[number]) =>
+          source.slice(child.position?.start.offset, child.position?.end.offset)
+        const blocks = children.map((child) => opening[0] + part(child) + '\n' + fence)
+        if (node.name === 'table') {
+          source = source.slice(0, start) + blocks.join('\n\n') + source.slice(end)
+          codes.push('dsl-separate-tables')
+          continue
+        }
+        // Каждая таблица проверяется по своим столбцам до объединения строк.
+        const parsed = readDsl(':::header\n# Сайт\n:::\n\n' + blocks.join('\n\n'))
+        if (!parsed.errors.length && parsed.raw.sections.length === blocks.length) {
+          const items = parsed.raw.sections.flatMap((section) => object(section).items)
+          prefix = `${fence}${node.name}\n`
+          body = stringify({ title, items }, { lineWidth: 0 }).trimEnd()
+          codes.push('dsl-merge-service-tables')
+        }
+      } else if (yamlMapping || yamlItems) {
+        prefix = `${fence}${node.name}\n${stringify({ title }, { lineWidth: 0 })}`
+        if (yamlItems) {
+          body = 'items:\n' + body.split(/\r?\n/).map((line) => '  ' + line).join('\n')
+        }
+        codes.push('dsl-yaml-label')
       }
-      codes.push('dsl-yaml-label')
     }
     if (closeLast) codes.push('dsl-close-last')
     if (closeLast || prefix !== opening[0]) {

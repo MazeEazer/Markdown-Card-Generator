@@ -24,7 +24,7 @@ test('текстовые тарифы обратимы, видимы досло�
   const tags = headTags(document)
   const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(tags)![1])
   const offers = json.hasOfferCatalog.itemListElement
-  assert.deepEqual(offers.map(({ price }: { price?: string }) => price), ['1500', '500', ...Array(5).fill(undefined)])
+  assert.deepEqual(offers.map(({ price }: { price?: string }) => price), ['1500', '500'])
   assert(!tags.includes('priceSpecification'))
   for (const fare of fares.slice(4)) assert.equal(formatPrice(fare), fare)
 })

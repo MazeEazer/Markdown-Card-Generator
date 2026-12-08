@@ -150,6 +150,20 @@ function readSchedule(lines: string[], source: string[], daily: boolean): { rows
   return { rows, notes }
 }
 
+function confirmedResultTime(
+  { title, price, duration }: { title: string; price?: string; duration?: string },
+  items: { title: string }[],
+  source: string,
+): boolean {
+  if (!duration) return false
+  const amount = price?.match(/^\d+/u)?.[0]
+  const [name] = wordsOf(title)
+  if (!amount || !name || name.length < 4 || items.filter((item) => wordsOf(item.title)[0] === name).length !== 1) return false
+  const amountWord = new RegExp(`(?<!\\d)${amount}(?!\\d)`, 'u')
+  return source.split(/[.!?;\n]/u).some((clause) =>
+    wordsOf(clause).some((word) => word === name) && amountWord.test(clause) && letters(clause).includes(letters(duration)))
+}
+
 export function groundNumbers(document: DocumentJson, description: string, fixed: string[], verify = true, tariffText = false): string[] {
   const facts = descriptionFacts(description)
   let scheduleSource: string[] | undefined
@@ -176,6 +190,13 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
           }
           delete item.duration
           fixed.push('service-price-unit')
+        } else if (tariffText && item.duration && /^результат\s+через\s/iu.test(item.duration)) {
+          // Срок получения результата относится к условиям, а не к длительности сеанса.
+          if (confirmedResultTime(item, section.items, description)) {
+            item.description = [item.description, item.duration].filter(Boolean).join(' · ')
+            fixed.push('service-result-time')
+          } else fixed.push(UNGROUNDED_NUMBER)
+          delete item.duration
         } else if (verify && item.duration && !durationGrounded(facts, item.duration)) {
           delete item.duration
           fixed.push(UNGROUNDED_NUMBER)

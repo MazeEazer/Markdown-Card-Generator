@@ -38,24 +38,24 @@ function openingHours(card: DocumentJson): object[] {
 
 function offerCatalog(card: DocumentJson, currency: string): object | undefined {
   const sections = card.sections.filter((section) => section.type === 'services')
-  const services = sections.flatMap((section) => section.items)
-  if (!services.length) return undefined
+  // Отдельные смысловые блоки могут содержать условия, которые нельзя однозначно связать с Offer.
+  if (card.sections.some(({ type }) => ['text', 'table', 'accordion', 'cards'].includes(type))) return
 
-  return {
-    '@type': 'OfferCatalog',
-    name: sections[0].title || 'Услуги',
-    itemListElement: services.map((service) => {
-      const price = service.price ? parsePrice(normalizePrice(service.price) ?? service.price) : null
-      const offer: Record<string, unknown> = {
-        '@type': 'Offer',
-        itemOffered: { '@type': 'Service', name: service.title, ...(service.description ? { description: service.description } : {}) },
-      }
-      if (price && Number.isSafeInteger(price.from) && !price.atLeast && price.to === undefined) {
-        Object.assign(offer, { price: String(price.from), priceCurrency: currency })
-      }
-      return offer
-    }),
-  }
+  const itemListElement = sections.flatMap((section) => section.items.flatMap((service) => {
+    const price = service.price ? parsePrice(normalizePrice(service.price) ?? service.price) : null
+    const duration = service.duration?.trim()
+    if (!price || !Number.isSafeInteger(price.from) || price.from <= 0 || price.atLeast || price.to !== undefined ||
+      service.description?.trim() || (duration && !/^\d+(?:[.,]\d+)?\s*(?:мин\p{L}*|ч(?:ас\p{L}*)?|сек\p{L}*)\.?$/iu.test(duration))) return []
+    return [{
+      '@type': 'Offer',
+      itemOffered: { '@type': 'Service', name: service.title },
+      price: String(price.from),
+      priceCurrency: currency,
+    }]
+  }))
+  return itemListElement.length
+    ? { '@type': 'OfferCatalog', name: sections[0].title || 'Услуги', itemListElement }
+    : undefined
 }
 
 /** Удобства → amenityFeature (LocationFeatureSpecification): название, value: true и уточнение как description. */

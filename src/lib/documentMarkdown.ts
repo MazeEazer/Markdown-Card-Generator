@@ -1,4 +1,4 @@
-import { contactLinks, primaryLink } from '../document/domain/contactLinks.ts'
+import { contactLinks } from '../document/domain/contactLinks.ts'
 import { mapLinks, mapQuery } from '../document/domain/mapLinks.ts'
 import { formatPrice } from '../document/domain/price.ts'
 import { AMENITIES } from '../document/schema/amenities.ts'
@@ -30,12 +30,9 @@ function sectionMarkdown(section: SectionJson, document: DocumentJson): string {
     case 'accordion': return section.items.map(({ title, content }) => `### ${literal(title)}\n\n${content}`).join('\n\n')
     case 'cards': return list(section.items.map(({ title, url, description, tags }) =>
       [link(title, url), description && literal(description), tags && literal(tags)].filter(Boolean).join(' · ')))
-    case 'services': {
-      const booking = primaryLink(document)
-      return list(section.items.map(({ title, price, duration, description }) =>
-        [literal(title), price && literal(formatPrice(price, document.currency)), duration && literal(duration),
-          description && literal(description), booking?.href && link('Записаться', booking.href)].filter(Boolean).join(' · ')))
-    }
+    case 'services': return list(section.items.map(({ title, price, duration, description }) =>
+      [literal(title), price && literal(formatPrice(price, document.currency)), duration && literal(duration),
+        description && literal(description)].filter(Boolean).join(' · ')))
     case 'hours': return list(section.lines.map(literal))
     case 'reviews': return section.items.map(({ text, author, rating, date }) =>
       `> ${literal(text)}` + ([author, rating && `${rating}/5`, date].some(Boolean)

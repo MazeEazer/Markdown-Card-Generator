@@ -25,7 +25,7 @@ export function cleanDocument(
   audit('private-address')
   // Экспериментальные режимы не ослабляют обработку явно закрытого источника.
   const sensitive = Boolean(privateAddress || /не\s+(?:публик|указ|раскрыв|размещ)|(?:личн|домашн|внутренн)\p{L}*\s+(?:адрес|телефон|ссылк)|не для сайта|между нами|конфиденц/u.test(letters(description)))
-  const before = experiment?.mode === 'gentle' && !sensitive ? [...textFields(document), ...(experiment.decodedText ?? [])] : []
+  const before = experiment?.mode === 'gentle' && !sensitive ? textFields(document) : []
   const minimal = experiment?.mode === 'minimal' && !sensitive
   removePlaceholders(document, description, fixed, experiment?.legacyPlaceholders ?? true)
   const phone = document.phone && parseRussianPhone(document.phone)?.display
@@ -105,13 +105,24 @@ export function cleanDocument(
     document.sections.push({ type: 'contacts', title: 'Контакты' })
   }
   audit('blocks')
-  if (before.length) {
+  const unknownAmenities = experiment?.mode === 'gentle' && !sensitive ? experiment.decodedText ?? [] : []
+  if (before.length || unknownAmenities.length) {
     const after = letters(JSON.stringify(document))
     const removed = [...new Set(before.flatMap(publicSentences))]
       .filter((line) => !after.includes(line))
-    const restored = description.split(/[.!?\n]+/u).map((text) => text.trim())
-      .filter((text) => publicSentences(text).some((source) => !after.includes(source) &&
-        removed.some((line) => ` ${source} `.includes(` ${line} `))))
+    const sentences = description.split(/[.!?\n]+/u).map((text) => text.trim())
+    const restored = sentences.flatMap((text, index) => {
+      const [source] = publicSentences(text)
+      if (!source || after.includes(source)) return []
+      if (removed.some((line) => ` ${source} `.includes(` ${line} `))) return [text]
+      if (!unknownAmenities.some((item) => sharesAmenityPhrase(item, source))) return []
+      // У указательного оборота сохраняем дословный контекст места или объекта.
+      if (/^(?:там же|здесь же)(?!\p{L})/iu.test(text)) {
+        const previous = sentences[index - 1]
+        return previous && publicSentences(previous).length ? [previous, text] : []
+      }
+      return [text]
+    })
     if (restored.length) {
       // Переносим полное исходное предложение с условиями, не обрывок из поля.
       const content = [...new Set(restored)].join('.\n\n') + '.'
@@ -129,6 +140,18 @@ function textFields(document: DocumentJson): string[] {
     if (section.type === 'amenities') return section.items.flatMap(({ text }) => text ? [text] : [])
     if (section.type === 'services') return section.items.flatMap(({ description }) => description ? [description] : [])
     return []
+  })
+}
+
+function sharesAmenityPhrase(item: string, source: string): boolean {
+  const [plain] = publicSentences(item)
+  if (!plain) return false
+  if (` ${source} `.includes(` ${plain} `)) return true
+  const words = plain.split(/[ ,–-]+/u)
+  return words.some((_, i) => {
+    const phrase = words.slice(i, i + 4)
+    return phrase.filter((word) => word.length >= 4).length >= 3 &&
+      ` ${source} `.includes(` ${phrase.join(' ')} `)
   })
 }
 
