@@ -12,8 +12,20 @@ export function cleanDocument(
   description: string,
   fixed: string[],
   fillMissing = true,
+  experiment?: {
+    mode: 'current' | 'minimal' | 'gentle'
+    audit: (stage: string, document: DocumentJson) => void
+    decodedText?: string[]
+  },
 ): void {
+  const audit = (stage: string) => experiment?.audit(stage, document)
+  audit('decoded')
   const privateAddress = hidePrivateAddress(document, description, fixed)
+  audit('private-address')
+  // Экспериментальные режимы не ослабляют обработку явно закрытого источника.
+  const sensitive = Boolean(privateAddress || /не\s+(?:публик|указ|раскрыв|размещ)|(?:личн|домашн|внутренн)\p{L}*\s+(?:адрес|телефон|ссылк)|не для сайта|между нами|конфиденц/u.test(letters(description)))
+  const before = experiment?.mode === 'gentle' && !sensitive ? [...textFields(document), ...(experiment.decodedText ?? [])] : []
+  const minimal = experiment?.mode === 'minimal' && !sensitive
   removePlaceholders(document, description, fixed)
   const phone = document.phone && parseRussianPhone(document.phone)?.display
   if (phone && phone !== document.phone) {
@@ -26,17 +38,25 @@ export function cleanDocument(
     document.contacts.whatsapp = whatsappDisplay
     fixed.push('phone-format')
   }
+  audit('format-and-placeholders')
   groundContacts(document, privateAddress?.publicDescription ?? description, fixed, fillMissing)
-  const scheduleNotes = groundNumbers(document, description, fixed)
-  groundReviews(document, description, fixed)
-  groundAmenities(document, description, fixed)
+  audit('contacts')
+  const scheduleNotes = groundNumbers(document, description, fixed, !minimal)
+  audit('prices-and-hours')
+  if (!minimal) {
+    groundReviews(document, description, fixed)
+    audit('reviews')
+    groundAmenities(document, description, fixed)
+    audit('amenities')
+  }
 
   const city = fillMissing ? (privateAddress ? privateAddress.publicCity : findCity(description)) : null
   if (city && !document.city) {
     document.city = city
     fixed.push('city-filled')
   }
-  groundPhrases(document, description, fixed)
+  if (!minimal) groundPhrases(document, description, fixed)
+  audit('conditions')
 
   const mapAllowed = !privateAddress && !/(?:только\s+онлайн|только\s+на\s+выезде|клиент(?:ы|ов)\s+не\s+принима)/iu.test(description)
 
@@ -83,6 +103,38 @@ export function cleanDocument(
   if (hasValidContact && !document.sections.some(({ type }) => type === 'contacts')) {
     document.sections.push({ type: 'contacts', title: 'Контакты' })
   }
+  audit('blocks')
+  if (before.length) {
+    const after = letters(JSON.stringify(document))
+    const removed = [...new Set(before.flatMap(publicSentences))]
+      .filter((line) => !after.includes(line))
+    const restored = description.split(/[.!?\n]+/u).map((text) => text.trim())
+      .filter((text) => publicSentences(text).some((source) => !after.includes(source) &&
+        removed.some((line) => ` ${source} `.includes(` ${line} `))))
+    if (restored.length) {
+      // Переносим полное исходное предложение с условиями, не обрывок из поля.
+      const content = [...new Set(restored)].join('.\n\n') + '.'
+      document.sections.push({ type: 'text', title: 'Дополнительная информация', content })
+      fixed.push('audit-exact-public-text')
+      audit('exact-public-text')
+    }
+  }
+}
+
+function textFields(document: DocumentJson): string[] {
+  return document.sections.flatMap((section) => {
+    if (section.type === 'text') return [section.content]
+    if (section.type === 'hours') return section.lines
+    if (section.type === 'amenities') return section.items.flatMap(({ text }) => text ? [text] : [])
+    if (section.type === 'services') return section.items.flatMap(({ description }) => description ? [description] : [])
+    return []
+  })
+}
+
+function publicSentences(value: string) {
+  return value.split(/[.!?\n]+/u).map((part) => letters(part.trim()))
+    .filter((part) => /^\p{L}+(?:[ ,–-]+\p{L}+){1,}$/u.test(part) &&
+      !/адрес|улиц|почт|телефон|переписк|ссылк|секрет|парол|сайт|публик|придум|игнор|добавь|укажи/u.test(part))
 }
 
 function isMapAddress(address: string | undefined): boolean {

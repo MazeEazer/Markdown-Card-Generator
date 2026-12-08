@@ -70,7 +70,7 @@ export function dropEmptyFields(value: unknown): { value: unknown; removed: numb
 }
 
 type Decoded =
-  | { ok: true; document: DocumentJson; fixedCodes: string[]; raw: unknown; diagnostics: Diagnostic[] }
+  | { ok: true; document: DocumentJson; fixedCodes: string[]; raw: unknown; diagnostics: Diagnostic[]; decodedText?: string[] }
   | { ok: false; source: string; diagnostics: Diagnostic[]; unsupportedCurrency?: boolean; raw?: unknown }
 
 export function decodeModelJson(output: string, description: string): Decoded {
@@ -181,13 +181,15 @@ function decodeFields(json: unknown, source: string, description: string, format
       fixedCodes.push('dsl-accent-color')
     }
   }
+  const decodedText: string[] = []
   const sections = Array.isArray(root.sections) ? root.sections.flatMap((candidate) => {
     const section = object(candidate)
     if (section.type !== 'amenities' || !Array.isArray(section.items)) return [candidate]
     const items = section.items.filter((item) => {
-      const { key } = object(item)
+      const { key, text } = object(item)
       if (typeof key !== 'string' || BLOCKS.amenities.item.shape.key.safeParse(key).success) return true
       fixedCodes.push('unknown-amenity-key')
+      if (typeof text === 'string') decodedText.push(text)
       return false
     })
     if (items.length === section.items.length) return [candidate]
@@ -206,7 +208,7 @@ function decodeFields(json: unknown, source: string, description: string, format
     return { ok: false, source, diagnostics: [...diagnostics, responseIssue(`${format}-schema`, 'name: укажите название из описания')], raw }
   }
   parsed.data.name = name
-  return { ok: true, document: parsed.data, fixedCodes, raw, diagnostics }
+  return { ok: true, document: parsed.data, fixedCodes, raw, diagnostics, decodedText }
 }
 
 function object(value: unknown): Record<string, unknown> {

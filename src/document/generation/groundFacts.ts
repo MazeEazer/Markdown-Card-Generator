@@ -149,7 +149,7 @@ function readSchedule(lines: string[], source: string[], daily: boolean): { rows
   return { rows, notes }
 }
 
-export function groundNumbers(document: DocumentJson, description: string, fixed: string[]): string[] {
+export function groundNumbers(document: DocumentJson, description: string, fixed: string[], verify = true): string[] {
   const facts = descriptionFacts(description)
   let scheduleSource: string[] | undefined
   const daily = /ежедневно|каждый день/i.test(description)
@@ -159,7 +159,7 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
       for (const item of section.items) {
         if (item.price) {
           const price = normalizePrice(item.price) ?? item.price
-          if (namesForeignCurrency(price) || !priceGrounded(facts, price)) {
+          if (namesForeignCurrency(price) || verify && !priceGrounded(facts, price)) {
             delete item.price
             fixed.push(UNGROUNDED_NUMBER)
           } else if (price !== item.price) {
@@ -174,13 +174,13 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
           }
           delete item.duration
           fixed.push('service-price-unit')
-        } else if (item.duration && !durationGrounded(facts, item.duration)) {
+        } else if (verify && item.duration && !durationGrounded(facts, item.duration)) {
           delete item.duration
           fixed.push(UNGROUNDED_NUMBER)
         }
       }
     }
-    if (section.type === 'hours') {
+    if (verify && section.type === 'hours') {
       const schedule = readSchedule(section.lines, scheduleSource ??= scheduleWords(description), daily)
       const grounded = schedule?.rows.every((row) => {
         if (row.closed) return true

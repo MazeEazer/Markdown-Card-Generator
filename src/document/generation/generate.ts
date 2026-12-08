@@ -77,6 +77,7 @@ export interface GenerationResult {
 export interface GenerateOptions {
   /** JSON используется для воспроизведения архивных ответов. */
   format?: 'json' | 'dsl'
+  postprocessingAudit?: Parameters<typeof cleanDocument>[4]
   description: string
   business?: BusinessName
   model: GenerationModel
@@ -103,8 +104,8 @@ export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason):
   }
 }
 
-function prepareDocument(document: DocumentJson, description: string, fixedCodes: string[], recovering = false) {
-  cleanDocument(document, description, fixedCodes, !recovering)
+function prepareDocument(document: DocumentJson, description: string, fixedCodes: string[], recovering = false, audit?: Parameters<typeof cleanDocument>[4]) {
+  cleanDocument(document, description, fixedCodes, !recovering, audit)
   if (recovering) {
     document.sections = document.sections.filter((section) => {
       const valid = !validateSection(section).some(({ severity }) => severity === 'error')
@@ -129,6 +130,7 @@ if (emptyDraft.diagnostics.some(({ severity }) => severity === 'error')) throw n
 
 export async function generateSite({
   format = 'dsl',
+  postprocessingAudit,
   description,
   business,
   model,
@@ -162,7 +164,7 @@ export async function generateSite({
     const recovered = recoverDocument(raw, description)
     if (!recovered) return
     if (business) recovered.business = business
-    const document = prepareDocument(recovered, description, [], true)
+    const document = prepareDocument(recovered, description, [], true, postprocessingAudit)
     if (JSON.stringify(recovered) === JSON.stringify(emptyDraft.value) || document.diagnostics.some(({ severity }) => severity === 'error')) return
     // Считаем только данные, оставшиеся после всех проверок. При равенстве сохраняем первый вариант.
     const score = 1 + Number(recovered.name !== DRAFT_NAME) + Number(Boolean(recovered.phone)) +
@@ -220,7 +222,9 @@ export async function generateSite({
       considerRecovery(decoded.raw)
       return fallback('length')
     }
-    attempt.document = prepareDocument(document, description, fixedCodes)
+    attempt.document = prepareDocument(document, description, fixedCodes, false, postprocessingAudit && {
+      ...postprocessingAudit, decodedText: decoded.decodedText,
+    })
     const { diagnostics, value } = attempt.document
     if (diagnostics.some(({ severity }) => severity === 'error')) {
       considerRecovery(decoded.raw)
