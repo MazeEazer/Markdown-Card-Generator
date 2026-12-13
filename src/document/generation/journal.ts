@@ -5,7 +5,7 @@ import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели.
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-v4'
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v5'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
@@ -17,7 +17,8 @@ const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'telegram-username', // имя в Telegram не подходит — нужно настоящее
   'max-not-link', // в MAX нужна ссылка на профиль
   'whatsapp-not-phone', // в WhatsApp нужен номер телефона
-  // У трёх кодов ниже обычный случай чинит автоисправление; остаётся только то, что без данных не исправить
+  // У трёх кодов ниже прежняя очистка исправляла обычный случай; теперь это данные, которых
+  // не хватает в ответе модели.
   'phone-format', // не 10 цифр после +7
   'price-not-number', // цена словами — числа в описании нет
   'rating-invalid', // оценка не из 1–5
@@ -98,20 +99,23 @@ export function logRows(result: GenerationResult, context: LogContext) {
   const attempts = result.attempts.length ? result.attempts : [{
     request: context.prompt, reachedModel: false, latencyMs: 0,
   } satisfies GenerationResult['attempts'][number]]
-  const finalAttempt = result.recovery?.attempt ?? attempts.length
+  const finalAttempt = attempts.length
   for (const [index, attempt] of attempts.entries()) {
     const { reply, error, latencyMs } = attempt
     const number = index + 1
-    const recovered = number === result.recovery?.attempt ? result.recovery.document : undefined
-    const document = recovered ?? (number === finalAttempt && (!result.document || result.outcome === 'draft') ? undefined : attempt.document)
+    const document = number === finalAttempt && (!result.document || result.outcome === 'draft') ? undefined : attempt.document
     const shared = { ...common, attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
     const last = number === finalAttempt
     // 3. Записываем исходный ответ и показатели запроса, включая ошибку или обрыв по лимиту.
+    // Для последнего черновика сохраняем и ошибки проверки: иначе причина отказа теряется.
+    const modelDiagnostics = attempt.decodeDiagnostics?.length
+      ? attempt.decodeDiagnostics
+      : last && !document ? attempt.document?.diagnostics : undefined
     rows.push({
       ...shared,
       stage: 'model' as const,
       output: reply?.text || null,
-      ...logDiagnostics(attempt.decodeDiagnostics),
+      ...logDiagnostics(modelDiagnostics),
       fixed_codes: [],
       finish_reason: reply?.finishReason ?? null,
       error: error ?? null,
@@ -129,8 +133,7 @@ export function logRows(result: GenerationResult, context: LogContext) {
         ...shared,
         stage: 'autofix' as const,
         output: serializeDsl(document.value),
-        ...logDiagnostics(recovered && attempt.document
-          ? [...attempt.document.diagnostics, ...recovered.diagnostics] : document.diagnostics),
+        ...logDiagnostics(document.diagnostics),
         fixed_codes: document.fixedCodes,
         finish_reason: null,
         error: null,

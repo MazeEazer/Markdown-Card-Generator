@@ -1,13 +1,11 @@
-/** Управляет одним запуском генерации от первого запроса до возврата сайта, частичного результата или черновика. */
+/** Управляет одним запуском генерации: запрос, проверка, точечный ремонт и полный повтор. */
 
-import { buildBlockRepairRequest, downgradeInvalidSections, inspectDsl, mergeBlockRepairs, parseBlockRepairs } from './blocks.ts'
-import { cleanDocument } from './cleanDocument.ts'
-import { buildRepairRequest, decodeModelDsl, DRAFT_NAME, recoverDocument } from './decode.ts'
+import { buildBlockRepairRequest, inspectDsl, mergeBlockRepairs, parseBlockRepairs } from './blocks.ts'
+import { buildRepairRequest, decodeModelDsl, DRAFT_NAME } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
-import type { BusinessName, ContactName } from '../schema/header.ts'
-import { normalizeRating } from '../domain/rating.ts'
-import { validateDocument, validateGeneratedStructure, validateSection, type Diagnostic } from '../validate.ts'
+import type { BusinessName } from '../schema/header.ts'
+import { validateDocument, validateGeneratedStructure, type Diagnostic } from '../validate.ts'
 
 export const GENERATION_PARAMS = {
   // Низкая температура уменьшает разброс между повторами.
@@ -61,6 +59,12 @@ export class ModelNotReachedError extends Error {
   }
 }
 
+interface CheckedDocument {
+  value: DocumentJson
+  diagnostics: Diagnostic[]
+  fixedCodes: string[]
+}
+
 interface Attempt {
   request: string
   latencyMs: number
@@ -68,11 +72,11 @@ interface Attempt {
   error?: string
   reply?: ModelReply
   decodeDiagnostics?: Diagnostic[]
-  document?: ReturnType<typeof prepareDocument>
+  document?: CheckedDocument
 }
 
-export type Outcome = 'valid' | 'blacklist' | 'busy' | 'recovered' | 'draft'
-type FailureReason = 'invalid-dsl' | 'invalid-document' | 'unsupported-currency' | 'deadline' | 'length' | 'model-error' | 'busy'
+export type Outcome = 'valid' | 'blacklist' | 'busy' | 'draft' | 'recovered'
+type FailureReason = 'invalid-dsl' | 'invalid-document' | 'deadline' | 'length' | 'model-error' | 'busy'
 
 export interface GenerationResult {
   outcome: Outcome
@@ -80,7 +84,6 @@ export interface GenerationResult {
   attempts: Attempt[]
   document: DocumentJson | null
   failureReason?: FailureReason
-  recovery?: { attempt: number; document: ReturnType<typeof prepareDocument> }
 }
 
 export interface GenerateOptions {
@@ -96,6 +99,8 @@ export interface GenerateOptions {
   minAttemptMs?: number
   /** Часы — подменяются в тестах */
   now?: () => number
+  /** Готовый системный промпт для эксперимента. Обычный запуск строит его из вида бизнеса. */
+  systemPrompt?: string
 }
 
 /**
@@ -106,61 +111,31 @@ export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason):
   switch (outcome) {
     case 'valid': return null
     case 'recovered': return 'Сайт восстановлен частично. Проверьте разделы и дополните их в редакторе.'
-    case 'draft': return failureReason === 'unsupported-currency'
-      ? 'Подготовлен пустой черновик. Цены в другой валюте можно указать вручную в тексте.'
+    case 'draft': return failureReason === 'length'
+      ? 'Ответ нейросети обрезан. Создан пустой черновик для заполнения в редакторе.'
       : 'Не удалось подготовить сайт целиком. Создан пустой черновик для заполнения в редакторе.'
     case 'blacklist': return 'Нейросеть отказалась составлять сайт по этому описанию. Попробуйте описать бизнес другими словами'
     case 'busy': return 'Нейросеть сейчас занята другим запросом. Попробуйте ещё раз через минуту'
   }
 }
 
-/**
- * Очищает документ по описанию, проверяет его и возвращает значение с диагностикой и кодами
- * правок. При восстановлении отбрасывает секции с ошибками перед общей проверкой.
- */
-function prepareDocument(document: DocumentJson, description: string, fixedCodes: string[], recovering = false) {
-  cleanDocument(document, description, fixedCodes, !recovering)
-  if (recovering) {
-    document.sections = document.sections.filter((section) => {
-      const valid = !validateSection(section).some(({ severity }) => severity === 'error')
-      if (!valid) fixedCodes.push('recovery-section-invalid')
-      return valid
-    })
-  }
-  const diagnostics = [...validateGeneratedStructure(document), ...validateDocument(document)]
-  document.name = document.name.trim()
-  for (const section of document.sections) {
-    if (section.type !== 'reviews') continue
-    for (const review of section.items) {
-      const rating = review.rating && normalizeRating(review.rating)
-      if (rating) review.rating = String(rating)
-    }
-  }
-  return { value: document, diagnostics, fixedCodes }
-}
-
 const draft = documentSchema.parse({ name: DRAFT_NAME, sections: [] })
 
 /**
- * Определяет, блокирует ли диагностика возврат сайта. Предупреждения остаются в журнале и
- * допускают выдачу документа.
+ * Проверяет структуру и технические связи документа. Предупреждения остаются в журнале и
+ * допускают выдачу документа, ошибки блокируют его.
  */
-function hasErrors(diagnostics: Diagnostic[]): boolean {
-  return diagnostics.some(({ severity }) => severity === 'error')
+function check(document: DocumentJson, fixedCodes: string[] = []): CheckedDocument {
+  document.name = document.name.trim()
+  return {
+    value: document,
+    diagnostics: [...validateGeneratedStructure(document), ...validateDocument(document)],
+    fixedCodes,
+  }
 }
 
-/**
- * Оценивает объём сохранённых данных по имени, контактам и полям секций. Балл нужен только для
- * выбора между уже проверенными кандидатами восстановления.
- */
-function recoveryScore(document: DocumentJson): number {
-  return Number(document.name !== DRAFT_NAME) + Number(Boolean(document.phone)) +
-    Object.keys(document.contacts ?? {}).length + document.sections.reduce((total, section) => {
-      if ('items' in section) return total + section.items.reduce((fields, item) => fields + Object.keys(item).length, 0)
-      if (section.type === 'table') return total + section.rows.length
-      if (section.type === 'hours') return total + section.lines.length
-      return total + 1
-    }, 0)
+function hasErrors(diagnostics: Diagnostic[]): boolean {
+  return diagnostics.some(({ severity }) => severity === 'error')
 }
 
 /**
@@ -169,37 +144,22 @@ function recoveryScore(document: DocumentJson): number {
  */
 export async function generateSite({
   description, business, model, askGigaChat, deadlineMs,
-  requestTimeoutMs = deadlineMs, minAttemptMs = 0, now = Date.now,
+  requestTimeoutMs = deadlineMs, minAttemptMs = 0, now = Date.now, systemPrompt = buildSystemPrompt({ business }),
 }: GenerateOptions): Promise<GenerationResult> {
-  // 1. Устанавливаем срок для всего запуска. Обе полные попытки используют общий счётчик
-  // точечных запросов и общий запасной результат.
-  const systemPrompt = buildSystemPrompt({ business })
+  // 1. Срок общий для всех запросов запуска, включая точечные ремонты и полный повтор.
   const deadline = now() + deadlineMs
   const attempts: Attempt[] = []
-  const contacts: Partial<Record<ContactName, string>> = {}
-  let phone: string | undefined
-  let best: GenerationResult['recovery']
-  let bestScore = 0
   let blockRepairs = 0
 
-  /**
-   * Собирает результат с общей историей запросов, чтобы каждый исход можно было записать в
-   * журнал.
-   */
   const result = (outcome: Outcome, document: DocumentJson | null = null): GenerationResult =>
     ({ outcome, systemPrompt, attempts, document })
 
   /**
-   * Выбирает лучший сохранённый документ или пустой редактируемый шаблон. При неподдерживаемой
-   * валюте выдаёт шаблон, чтобы не перенести цену как рублёвую.
+   * Возвращает пустой редактируемый черновик с причиной сбоя. Пользователь может заполнить сайт
+   * вручную.
    */
-  function fallback(failureReason: FailureReason): GenerationResult {
-    const recovery = failureReason === 'unsupported-currency' ? undefined : best
-    return {
-      ...result(recovery ? 'recovered' : 'draft', recovery?.document.value ?? { ...draft, sections: [] }),
-      failureReason, recovery,
-    }
-  }
+  const fallback = (failureReason: FailureReason): GenerationResult =>
+    ({ ...result('draft', { ...draft, sections: [] }), failureReason })
 
   /**
    * Вычисляет допустимый тайм-аут следующего запроса. Ноль означает, что времени недостаточно
@@ -232,131 +192,73 @@ export async function generateSite({
   }
 
   /**
-   * Готовит кандидата к выдаче. В полном документе восполняет пропуски контактами из прошлых
-   * попыток и повторно проверяет их при очистке.
+   * Разбирает ответ и проверяет его. Возвращает документ только без ошибок, иначе — диагностику
+   * для запроса исправления.
    */
-  function prepare(document: DocumentJson, codes: string[], recovering: boolean) {
-    if (business) document.business = business
-    if (!recovering) {
-      if (phone && !document.phone) {
-        document.phone = phone
-        codes.push('contact-preserved')
-      }
-      for (const [key, value] of Object.entries(contacts) as [ContactName, string][]) {
-        document.contacts ??= {}
-        if (document.contacts[key]) continue
-        document.contacts[key] = value
-        codes.push('contact-preserved')
-      }
-    }
-    const prepared = prepareDocument(document, description, codes, recovering)
-    phone = document.phone || phone
-    Object.assign(contacts, document.contacts)
-    return prepared
-  }
-
-  /**
-   * Запоминает документ без ошибок и номер попытки, если он сохранил больше данных. При равном
-   * балле остаётся более ранний результат.
-   */
-  function remember(document: Attempt['document'], attempt: number) {
-    if (!document || hasErrors(document.diagnostics)) return
-    const score = recoveryScore(document.value)
-    if (score <= bestScore) return
-    bestScore = score
-    best = { document, attempt }
-  }
-
-  /**
-   * Проверяет полный или собранный после ремонта DSL. При неудаче пробует извлечь запасной
-   * документ из полей парсера и возвращает актуальные ошибки для повтора.
-   */
-  function evaluate(
-    attempt: Attempt, source: string, finishReason?: string, codes: string[] = [],
-  ) {
-    const decoded = decodeModelDsl(source, description, finishReason)
+  function evaluate(attempt: Attempt, source: string, finishReason?: string) {
+    const decoded = decodeModelDsl(source)
     if (decoded.diagnostics.length) attempt.decodeDiagnostics = decoded.diagnostics
-    if (decoded.ok && finishReason !== 'length') {
-      attempt.document = prepare(decoded.document, [...new Set([...decoded.fixedCodes, ...codes])], false)
-      if (!hasErrors(attempt.document.diagnostics)) {
-        return { decoded, document: attempt.document, diagnostics: [], reason: 'invalid-document' as const }
+    if (!decoded.ok || finishReason === 'length') {
+      return { decoded, diagnostics: decoded.diagnostics, reason: 'invalid-dsl' as const }
+    }
+    attempt.document = check(decoded.document)
+    if (hasErrors(attempt.document.diagnostics)) {
+      return {
+        decoded, diagnostics: attempt.document.diagnostics.filter(({ severity }) => severity === 'error'),
+        reason: 'invalid-document' as const,
       }
     }
-    const recovered = recoverDocument(decoded.raw, description)
-    if (recovered) remember(prepare(recovered, [], true), attempts.indexOf(attempt) + 1)
-    return {
-      decoded,
-      diagnostics: attempt.document?.diagnostics.filter(({ severity }) => severity === 'error') ?? decoded.diagnostics,
-      reason: finishReason === 'length' ? 'length' as const : decoded.ok ? 'invalid-document' as const : 'invalid-dsl' as const,
-    }
+    return { decoded, document: attempt.document, diagnostics: [], reason: 'invalid-document' as const }
   }
 
   let request = `Описание бизнеса:\n${description}`
-  // 2. Запрашиваем полный DSL. Для занятости, отказа модели и исчерпания времени предусмотрены
-  // отдельные исходы.
   for (let full = 0; full < MAX_ATTEMPTS; full++) {
+    // 2. Полный запрос DSL. Занятость, отказ модели и исчерпание времени завершают запуск.
     const timeout = timeForRequest()
     if (!timeout) return fallback('deadline')
     const { attempt, busy } = await ask(request, timeout)
+    if (busy) return result('busy')
     const reply = attempt.reply
-    if (busy) return best ? fallback('busy') : result('busy')
     if (!reply) return fallback(now() >= deadline ? 'deadline' : 'model-error')
     if (reply.finishReason === 'blacklist') return result('blacklist')
 
-    // 3. Проверяем ответ. При ошибке evaluate пробует сохранить пригодные данные для восстановления.
+    // 3. Полный документ без ошибок возвращаем сразу, обрезанный ответ повтору не подлежит.
     const first = evaluate(attempt, reply.text, reply.finishReason)
-    const fullAttempt = attempts.length
     if (first.document) return result('valid', first.document.value)
-    if (!first.decoded.ok && first.decoded.unsupportedCurrency) return fallback('unsupported-currency')
-    if (first.decoded.ok && reply.finishReason === 'length') return fallback('length')
+    if (reply.finishReason === 'length') return fallback('length')
 
+    // 4. При целом ответе с известными границами секций ремонтируем только ошибочные блоки.
     const source = first.decoded.source
-    // 4. Для целого ответа с известными границами секций пробуем ремонт. Лимит общий для обеих
-    // полных попыток.
-    if (reply.finishReason !== 'length') {
-      const repairable = inspectDsl(source)
-      if (repairable) {
-        const { header, invalid } = repairable
-        while (blockRepairs < MAX_BLOCK_REPAIRS) {
-          const repairTimeout = timeForRequest()
-          if (!repairTimeout) break
-          blockRepairs++
-          const repair = await ask(buildBlockRepairRequest(description, header, invalid), repairTimeout)
-          if (repair.busy) return best ? fallback('busy') : result('busy')
-          const response = repair.attempt.reply
-          if (!response) break
-          if (response.finishReason === 'blacklist') return result('blacklist')
-          if (response.finishReason === 'length') continue
-          const replacements = parseBlockRepairs(response.text, invalid, header, description)
-          if (!replacements) continue
-          const merged = mergeBlockRepairs(source, invalid, replacements.map((block) => block.source))
-          if (!merged) continue
-          const checked = evaluate(repair.attempt, merged, 'stop', ['block-repaired'])
-          if (checked.document) {
-            if (replacements.some((block, index) => block.name === 'text' && invalid[index].block.name !== 'text')) {
-              checked.document.fixedCodes.push('section-downgraded')
-              return { ...result('recovered', checked.document.value), failureReason: first.reason }
-            }
-            return result('valid', checked.document.value)
-          }
+    const repairable = inspectDsl(source)
+    if (repairable && reply.finishReason !== 'length') {
+      const { header, invalid } = repairable
+      while (blockRepairs < MAX_BLOCK_REPAIRS) {
+        const repairTimeout = timeForRequest()
+        if (!repairTimeout) break
+        blockRepairs++
+        const repair = await ask(buildBlockRepairRequest(description, header, invalid), repairTimeout)
+        if (repair.busy) return result('busy')
+        const response = repair.attempt.reply
+        if (!response) break
+        if (response.finishReason === 'blacklist') return result('blacklist')
+        if (response.finishReason === 'length') continue
+        const replacements = parseBlockRepairs(response.text, invalid, header)
+        if (!replacements) continue
+        const merged = mergeBlockRepairs(source, invalid, replacements.map((block) => block.source))
+        if (!merged) continue
+        const checked = evaluate(repair.attempt, merged, 'stop')
+        if (!checked.document) continue
+        checked.document.fixedCodes.push('block-repaired')
+        // Замена специализированной секции на text сохраняет содержание, но теряет структуру.
+        if (replacements.some((block, index) => block.name === 'text' && invalid[index].block.name !== 'text')) {
+          checked.document.fixedCodes.push('section-downgraded')
+          return { ...result('recovered', checked.document.value), failureReason: first.reason }
         }
-
-        // 5. После неудачного ремонта сохраняем читаемое содержимое повреждённых секций как
-        // текст и проверяем весь сайт.
-        const downgraded = downgradeInvalidSections(source, invalid, description)
-        if (downgraded) {
-          const decoded = decodeModelDsl(downgraded.source, description)
-          if (decoded.ok) {
-            const recovered = prepare(decoded.document, [...decoded.fixedCodes, 'section-downgraded'], false)
-            remember(recovered, fullAttempt)
-            if (downgraded.complete && best && !hasErrors(recovered.diagnostics)) return fallback(first.reason)
-          }
-        }
+        return result('valid', checked.document.value)
       }
     }
 
-    // 6. Если осталась полная попытка, передаём модели ошибки. Иначе выбираем сохранённый
-    // результат.
+    // 5. Ремонт не удался — передаём модели ошибки полным повтором либо отдаём черновик.
     if (full + 1 === MAX_ATTEMPTS) return fallback(first.reason)
     request = buildRepairRequest(description, source, first.diagnostics)
   }
