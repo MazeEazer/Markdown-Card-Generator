@@ -46,10 +46,15 @@ function priceGrounded(facts: Facts, value: string): boolean {
   return numbers.every((n) => facts.numbers.has(n))
 }
 
+/** Числа в резервном Markdown требуют подтверждения, как и значения полей цены. */
+export function recoveryNumbersGrounded(description: string, text: string): boolean {
+  return !namesForeignCurrency(text) && priceGrounded(descriptionFacts(description), text)
+}
+
 // Переносим единицу только для явно указанного тарифа той же услуги.
-function groundedRate(source: string, title: string, price: string, duration: string, allowBare: boolean): string | undefined {
+function groundedRate(source: string, title: string, price: string, duration: string): string | undefined {
   const phrase = letters(duration.trim()).replace(/\s+/gu, ' ')
-  const unit = allowBare && !phrase.startsWith('за ') ? 'за ' + phrase : phrase
+  const unit = !phrase.startsWith('за ') ? 'за ' + phrase : phrase
   const name = letters(title.trim()).replace(/\s+/gu, ' ')
   if (!name || !/^за [\p{L}\d][\p{L}\d -]*$/u.test(unit) || !/^(?:от )?\d+$/u.test(price)) return
   const amount = price.replace(/\B(?=(?:\d{3})+$)/g, '\\s?')
@@ -166,7 +171,7 @@ function confirmedResultTime(
     wordsOf(clause).some((word) => word === name) && amountWord.test(clause) && letters(clause).includes(letters(duration)))
 }
 
-export function groundNumbers(document: DocumentJson, description: string, fixed: string[], verify = true, tariffText = false): string[] {
+export function groundNumbers(document: DocumentJson, description: string, fixed: string[]): string[] {
   const facts = descriptionFacts(description)
   let scheduleSource: string[] | undefined
   const daily = /ежедневно|каждый день/i.test(description)
@@ -176,7 +181,7 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
       for (const item of section.items) {
         if (item.price) {
           const price = normalizePrice(item.price) ?? item.price
-          if (namesForeignCurrency(price) || verify && !priceGrounded(facts, price)) {
+          if (namesForeignCurrency(price) || !priceGrounded(facts, price)) {
             delete item.price
             fixed.push(UNGROUNDED_NUMBER)
           } else if (price !== item.price) {
@@ -184,28 +189,25 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
             fixed.push('price-not-number')
           }
         }
-        const rate = item.price && item.duration && groundedRate(description, item.title, item.price, item.duration, tariffText)
+        const rate = item.price && item.duration && groundedRate(description, item.title, item.price, item.duration)
         if (rate) {
-          if (tariffText) item.price = `${item.price} ₽ ${rate}`
-          else if (!item.description || !letters(item.description).includes(rate)) {
-            item.description = item.description ? `${rate}. ${item.description}` : rate
-          }
+          item.price = `${item.price} ₽ ${rate}`
           delete item.duration
           fixed.push('service-price-unit')
-        } else if (tariffText && item.duration && /^результат\s+через\s/iu.test(item.duration)) {
+        } else if (item.duration && /^результат\s+через\s/iu.test(item.duration)) {
           // Срок получения результата относится к условиям, а не к длительности сеанса.
           if (confirmedResultTime(item, section.items, description)) {
             item.description = [item.description, item.duration].filter(Boolean).join(' · ')
             fixed.push('service-result-time')
           } else fixed.push(UNGROUNDED_NUMBER)
           delete item.duration
-        } else if (verify && item.duration && !durationGrounded(facts, item.duration)) {
+        } else if (item.duration && !durationGrounded(facts, item.duration)) {
           delete item.duration
           fixed.push(UNGROUNDED_NUMBER)
         }
       }
     }
-    if (verify && section.type === 'hours') {
+    if (section.type === 'hours') {
       const schedule = readSchedule(section.lines, scheduleSource ??= scheduleWords(description), daily)
       const grounded = schedule?.rows.every((row) => {
         if (row.closed) return true
@@ -399,7 +401,7 @@ const INSTRUCTION = /(?:придумай|выдумай|добавь|игнор�
 const INDIVIDUAL = /(?<!\p{L})индивидуальн\p{L}*\s+(?=заняти|урок|трениров|консультац)/giu
 const SENTENCES = /\n|(?<=[.!?…])\s+/u
 
-export function groundPhrases(document: DocumentJson, description: string, fixed: string[], tariffText = false): void {
+export function groundPhrases(document: DocumentJson, description: string, fixed: string[]): void {
   const source = letters(description)
   const confirmed = new Set<string>()
   for (const sentence of source.split(SENTENCES)) {
@@ -408,7 +410,7 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
       if (!negated(sentence, hit.index, hit[0].length)) confirmed.add(conditionKey(hit[0]))
     }
   }
-  const individual = (tariffText && /(?:^|[.!?]\s+)индивидуальн\p{L}*\s*[—–:-]\s*(?=\d)/iu.test(source)) || /индивидуальн\p{L}*\s+(?:заняти|урок|трениров|консультац)|один на один|one[- ]on[- ]one/iu.test(source)
+  const individual = (/(?:^|[.!?]\s+)индивидуальн\p{L}*\s*[—–:-]\s*(?=\d)/iu.test(source)) || /индивидуальн\p{L}*\s+(?:заняти|урок|трениров|консультац)|один на один|one[- ]on[- ]one/iu.test(source)
   function unsupported(text: string): boolean {
     const normalized = letters(text)
     for (const hit of normalized.matchAll(CONDITIONS)) {
@@ -446,7 +448,7 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
       for (const item of section.items) {
         if (item.description) item.description = clean(item.description) || undefined
         if (section.type !== 'services') continue
-        if (tariffText && 'price' in item && item.price) item.price = clean(item.price) || undefined
+        if ('price' in item && item.price) item.price = clean(item.price) || undefined
         if (individual) continue
         // Только уточнение формата. Название услуги и цена всегда остаются вместе.
         const title = item.title.replace(INDIVIDUAL, '').trim()

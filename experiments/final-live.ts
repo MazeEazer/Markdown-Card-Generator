@@ -95,7 +95,7 @@ const exists = (path: string) => {
   }
 }
 
-const systemPrompt = buildSystemPrompt({ format: 'dsl' })
+const systemPrompt = buildSystemPrompt()
 const manifest = {
   startedAt: new Date().toISOString(),
   gitHead: git(['rev-parse', 'HEAD']),
@@ -304,6 +304,6 @@ write('summary.json', {
   productHashesAfter: productHashes(),
   productUnchanged: Object.entries(manifest.productHashes)
     .every(([file, hash]) => productHashes()[file] === hash),
-  systemPromptHashAfter: sha256(buildSystemPrompt({ format: 'dsl' })),
+  systemPromptHashAfter: sha256(buildSystemPrompt()),
 })
 console.log(JSON.stringify({ completions, oauthCalls, budget: BUDGET, budgetExhausted }, null, 2))

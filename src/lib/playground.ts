@@ -1,7 +1,7 @@
 // Песочница генерации (/playground): доступ, черновик описания и разбор журнала запуска.
 // Без React и Supabase — чтобы проверялось тестами. Запрос к generation_runs делает компонент.
 import { parseDsl, serializeDsl } from '../document/dsl'
-import { dropEmptyFields, extractDocument } from '../document/generation/decode'
+import { dropEmptyFields } from '../document/generation/decode'
 import { documentSchema } from '../document/schema/document'
 import { documentToMarkdown } from './documentMarkdown'
 
@@ -116,6 +116,18 @@ function countFixedCodes(codes: readonly string[]): FixedCode[] {
   return [...counts].map(([code, count]) => ({ code, count, label: CODE_LABELS[code] ?? code }))
 }
 
+/** Ответ без обёртки: убирает ```…``` вокруг и пояснения до документа. */
+function extractHistoricalJson(output: string): string {
+  let text = output.trim()
+  const fenced = text.match(/```[a-zA-Z]*[ \t]*\r?\n([\s\S]*?)\r?\n?```/)
+  if (fenced) text = fenced[1].trim()
+
+  if (text.startsWith('[')) return text
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  return start >= 0 && end > start ? text.slice(start, end + 1) : text
+}
+
 /** Ответ модели до очистки. Архивные запуски могут содержать JSON. */
 function markdownBeforeFixes(output: string, version: string | null): string | null {
   if (version?.startsWith('mdcard-markdown-dsl-')) {
@@ -125,7 +137,7 @@ function markdownBeforeFixes(output: string, version: string | null): string | n
       return null
     }
   }
-  const document = extractDocument(output)
+  const document = extractHistoricalJson(output)
   try {
     const parsed = documentSchema.safeParse(dropEmptyFields(JSON.parse(document)).value)
     return parsed.success ? documentToMarkdown(parsed.data) : null

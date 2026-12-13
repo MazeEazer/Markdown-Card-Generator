@@ -77,8 +77,32 @@ function phoneKey(value: string): string {
   return parseRussianPhone(value)?.e164 ?? value.replace(/\D/g, '')
 }
 
+const CONTACT_LITERAL = /https?:\/\/[^\s)\]>"'«»,;]+|[\w.+-]+@[\w.-]+\.\w+|(?<![\w/])@[a-z\d_][\w.]+|\+?\d[\d ().-]{6,}\d/gi
+const CONTACT_NOUN = /телефон|номер|почт[ауеы]|e-?mail|ссылк|контакт|whatsapp|telegram|телеграм/iu
+const PRIVATE_NOTE = /не\s+(?:публик|указ|раскрыв|размещ|показ|для сайта)|между нами|оставьте? (?:у себя|себе)|вне сайта|(?<!\p{L})личн|конфиденц|для вас|только для переписки/iu
+
+function publicContactSource(description: string): string {
+  const clauses = description.split(/(?<=[.!?;])\s+|\n/u)
+  const hidden = new Set<number>()
+  for (const [index, clause] of clauses.entries()) {
+    if (!PRIVATE_NOTE.test(clause)) continue
+    const literal = clause.match(CONTACT_LITERAL)
+    if (literal && (CONTACT_NOUN.test(clause) || literal.some((value) => /[@/]/u.test(value)))) {
+      hidden.add(index)
+    } else if (index && (CONTACT_NOUN.test(clause) || /^(?:это|его|ее|их|оставьте?|не публик)/iu.test(clause.trim())) &&
+        clauses[index - 1].match(CONTACT_LITERAL) && !/адрес/iu.test(clause)) {
+      hidden.add(index - 1)
+      hidden.add(index)
+    }
+  }
+  return clauses.filter((_, index) => !hidden.has(index)).join('\n')
+}
+
 /** Убираем контакты и адреса, которые не подтверждаются описанием. */
 export function groundContacts(document: DocumentJson, description: string, fixed: string[], restorePhone = true): void {
+  const publicSource = publicContactSource(description)
+  const mayRestore = !POSSIBLE_PRIVACY_RESTRICTION.test(description)
+  description = publicSource
   const lower = description.toLowerCase()
   const normalized = letters(description)
   const urls = bareUrl(lower.replace(/[a-z]+:\/\//g, '').replace(/(^|[\s(«"])www\./g, '$1'))
@@ -195,7 +219,7 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     }
   }
   if (restorePhone && !document.phone && publicPhone && phones.size === 1 && callNumbers.size === 1 &&
-      callNumbers.has(publicPhone.e164) && !POSSIBLE_PRIVACY_RESTRICTION.test(description) &&
+      callNumbers.has(publicPhone.e164) && mayRestore &&
       phoneKey(document.contacts?.whatsapp ?? '') !== publicPhone.e164) {
     document.phone = publicPhone.display
     fixed.push('phone-restored')
@@ -214,6 +238,29 @@ export function groundContacts(document: DocumentJson, description: string, fixe
       }
     }
   }
+
+  // Контакт может находиться в тексте, ячейке таблицы или подписи.
+  function scrubText(node: object): void {
+    for (const [key, value] of Object.entries(node)) {
+      if (value && typeof value === 'object') {
+        scrubText(value)
+      } else if (typeof value === 'string') {
+        const cleaned = value.split('\n').filter((line) => (line.match(CONTACT_LITERAL) ?? []).every((token) => {
+          const contact = token.replace(/[.!?]+$/, '')
+          if (/^https?:/i.test(contact)) return hasUrl(contact)
+          if (contact.includes('@')) return hasWord(contact.replace(/^@/, ''))
+          const phone = parseRussianPhone(contact)
+          return !phone ? contact.replace(/\D/g, '').length < 10 : phones.has(phone.e164)
+        })).join('\n')
+        if (cleaned !== value) {
+          Reflect.set(node, key, key === 'name' && !cleaned ? 'Сайт' : cleaned)
+          fixed.push(UNGROUNDED)
+        }
+      }
+    }
+  }
+  scrubText(document)
+
 }
 
 // «1500 тг ivan» может указывать Telegram. В конце цены «1500 тг» — сумма в тенге.

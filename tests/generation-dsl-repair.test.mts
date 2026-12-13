@@ -57,3 +57,13 @@ test('неоднозначный ответ остаётся для запрос
     assert.equal(decoded.source, source)
   }
 })
+
+test('конфликт двух телефонов и псевдоним YAML остаются ошибками декодирования', () => {
+  const conflicting = ':::header\nname: Учебная студия\nphone: +7 900 000-00-00\ncontacts:\n  phone: +7 900 111-11-11\n:::'
+  const alias = ':::header\nname: &name Учебная студия\ncontacts:\n  email: *name\n:::'
+  for (const source of [conflicting, alias]) {
+    const decoded = decodeModelDsl(source, 'Учебная студия')
+    assert(!decoded.ok)
+    assert.equal(decoded.source, source)
+  }
+})

@@ -94,3 +94,59 @@ test('после двух неудачных точечных ремонтов �
   assert.match(sections[1].content, /1500/u)
   assert.doesNotMatch(sections[1].content, /headers|rows/u)
 })
+
+test('таймаут точечного запроса учитывается в общем лимите', async () => {
+  const damaged = [header, ':::services[Услуги]\nТаблица не читается.\n:::'].join('\n\n')
+  const requests: string[] = []
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10000,
+    askGigaChat: async (_model, _prompt, request) => {
+      requests.push(request)
+      if (requests.length === 2 || requests.length === 4) throw new Error('Время ожидания истекло')
+      return { text: damaged }
+    },
+  })
+  assert.equal(requests.length, 4)
+  assert.equal(requests.filter((request) => request.includes('Исправь только перечисленные блоки')).length, 2)
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.attempts.filter(({ error }) => error).length, 2)
+})
+
+test('ответ точечного ремонта свободным текстом помечается как частичное восстановление', async () => {
+  const replies = [[header, brokenServices].join('\n\n'), ':::text[Услуги]\nСтрижка 1500 руб.\n:::']
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10000,
+    askGigaChat: async () => ({ text: replies.shift()! }),
+  })
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.attempts.length, 2)
+  assert.equal(result.document?.sections[0]?.type, 'text')
+  assert(result.attempts[1].document?.fixedCodes.includes('section-downgraded'))
+})
+
+test('резервный перенос оставляет подтверждённую сумму и исключает неподтверждённую', async () => {
+  const raw = [header, ':::table\ntitle: Цены\nheaders: [Услуга]\nrows: [[Стрижка, "1500"], [Укладка, "9999"]]\n:::'].join('\n\n')
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10000,
+    askGigaChat: async () => ({ text: raw }),
+  })
+  assert.equal(result.outcome, 'recovered')
+  assert.match(JSON.stringify(result.document), /Стрижка.*1500/u)
+  assert.doesNotMatch(JSON.stringify(result.document), /Укладка|9999/u)
+})
+
+test('фильтр контактов применяется к шапке и к свободному тексту', async () => {
+  const raw = [
+    ':::header\nname: Борода\ncontacts:\n  email: secret@example.org\n  website: https://invented.example/\n  telegram: "@boroda"\n:::',
+    ':::text[Связь]\nПишите на secret@example.org.\nТелефон +7 900 000-00-00.\nСайт https://invented.example/.\nСтрижка 1500 руб.\n:::',
+  ].join('\n\n')
+  const result = await generateSite({
+    description: description + ' Почта secret@example.org только для переписки. Telegram для сайта: @boroda.',
+    model: 'GigaChat-3-Ultra', deadlineMs: 10000, askGigaChat: async () => ({ text: raw }),
+  })
+  assert.equal(result.outcome, 'valid')
+  const saved = JSON.stringify(result.document)
+  assert.match(saved, /Стрижка 1500 руб\./)
+  assert.doesNotMatch(saved, /secret@example|900 000|invented.example/u)
+  assert.equal(result.document?.contacts?.telegram, '@boroda')
+})

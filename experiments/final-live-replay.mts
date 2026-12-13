@@ -32,7 +32,6 @@ for (const file of files) {
   const calls = []
   let next = 0
   const result = await generateSite({
-    format: 'dsl',
     description: original.case.description,
     model: DEFAULT_MODEL,
     deadlineMs: 600_000,

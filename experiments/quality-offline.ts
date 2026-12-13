@@ -30,8 +30,8 @@ for (const file of files) {
   let decoded = decodeModelDsl(source, description, 'stop')
   let outcome = 'valid'
   if (!decoded.ok) {
-    const { invalid } = inspectDsl(source)
-    const downgraded = invalid.length ? downgradeInvalidSections(source, invalid) : null
+    const repairable = inspectDsl(source)
+    const downgraded = repairable ? downgradeInvalidSections(source, repairable.invalid, description) : null
     if (downgraded) {
       source = downgraded.source
       decoded = decodeModelDsl(source, description, 'stop')
@@ -43,9 +43,7 @@ for (const file of files) {
   } else {
     // Как в prepareDocument: щадящая очистка возвращает подтверждённые
     // удобства и предложения, не попавшие в схему.
-    cleanDocument(decoded.document, description, decoded.fixedCodes, true, {
-      mode: 'gentle', legacyPlaceholders: false, decodedText: decoded.decodedText,
-    })
+    cleanDocument(decoded.document, description, decoded.fixedCodes)
   }
 
   writeFileSync(join(dest, file), JSON.stringify({

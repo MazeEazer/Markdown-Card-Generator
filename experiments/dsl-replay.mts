@@ -44,7 +44,6 @@ for (const file of cases) {
   const calls: { index: number; kind: string; reply: number; chars: number }[] = []
   let next = 0
   const result = await generateSite({
-    format: 'dsl',
     description: run.case.description,
     model: DEFAULT_MODEL,
     deadlineMs: 600_000,

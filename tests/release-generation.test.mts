@@ -170,7 +170,8 @@ test('единица расчёта переносится только при �
     const fixed: string[] = []
     groundNumbers(doc, description, fixed)
     assert.equal(item.duration, moved ? undefined : duration, description)
-    assert.equal(item.description, moved ? 'за устройство. Гарантия по договору.' : 'Гарантия по договору.')
+    assert.equal(item.description, 'Гарантия по договору.')
+    assert.equal(item.price.endsWith(' ₽ за устройство'), moved)
     assert.equal(fixed.includes('service-price-unit'), moved)
   }
 })

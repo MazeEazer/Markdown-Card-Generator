@@ -7,13 +7,14 @@ import { pathToFileURL } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { createClient } from '@supabase/supabase-js'
-import { DEFAULT_MODEL, GENERATION_MODELS } from '../src/document/generation/generate.ts'
+import { DEFAULT_MODEL, GENERATION_MODELS, MAX_ATTEMPTS, MAX_BLOCK_REPAIRS } from '../src/document/generation/generate.ts'
 import { DEFAULT_OUT, inspectSite, readJson, saveJson, writeReport } from './evaluate.mjs'
 
 const PROMPTS = new URL('./prompts.json', import.meta.url)
 const REQUEST_TIMEOUT_MS = 160_000
 // Один HTTP-запуск допускает две попытки генерации, каждая с двумя повторами 429.
-export const MODEL_CALLS_PER_HTTP = 6
+// Один логический запрос допускает два повтора адаптера при HTTP 429.
+export const MODEL_CALLS_PER_HTTP = (MAX_ATTEMPTS + MAX_BLOCK_REPAIRS) * 3
 
 const JOURNAL_COLUMNS = 'run_id, model, prompt_version, prompt_base_version, pipeline_version, params, outcome, created_at, attempts'
 
@@ -335,7 +336,7 @@ async function main(argv) {
       dryRun: true, model: manifest.model, selected: manifest.plan.map(({ id, case: item }) => ({
         id, group: item.group, title: item.title, characters: item.description.length,
       })),
-      plannedFirstPosts: manifest.plan.length, serverAttemptsWithoutBusy: manifest.plan.length * 2,
+      plannedFirstPosts: manifest.plan.length, serverAttemptsWithoutBusy: manifest.plan.length * (MAX_ATTEMPTS + MAX_BLOCK_REPAIRS),
       conservativeUpperBound: manifest.plan.length * (busyRetries + 1) * MODEL_CALLS_PER_HTTP,
       modelCallBudget: manifest.maxModelCalls ?? null, realRequests: 0,
     }, null, 2))

@@ -16,6 +16,7 @@ import { parseMarkdown } from '../scripts/legacy/parser.ts'
 import { serializeChecked } from '../scripts/legacy/serialize.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { documentSchema, type DocumentJson } from '../src/document/schema/document.ts'
+import { serializeDsl } from '../src/document/dsl.ts'
 import { amenityDisplay } from '../src/document/schema/amenities.ts'
 import { BUSINESS_NAMES } from '../src/document/schema/header.ts'
 
@@ -59,12 +60,16 @@ function rendered(card: ReturnType<typeof toCardData>) {
   }))
 }
 
-// Для сравнения с историческими версиями используем их формат промежуточного результата.
+// Для прикладных проверок подставляем тот же набор полей в Markdown DSL.
 async function processResponse(output: string, description: string) {
+  const dsl = serializeDsl(JSON.parse(output))
   const result = await generateSite({
-    format: 'json', description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: output }),
-    deadlineMs: 120_000,
+    description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: dsl }), deadlineMs: 120_000,
   })
+  return summarizeResponse(output, result)
+}
+
+function summarizeResponse(output: string, result: Awaited<ReturnType<typeof generateSite>>) {
   const attempt = result.attempts[0]
   const stage = (text: string, diagnostics: Diagnostic[]) => ({
     output: text, diagnostics, counts: countDiagnostics(diagnostics),
@@ -96,11 +101,11 @@ test('JSON Schema для промпта сохраняет структуру Zo
   assert.equal(JSON.stringify(getJsonSchema()), JSON.stringify(expected))
 })
 
-test('промпт сохраняет JSON Schema и выбранную нишу', () => {
-  const base = buildSystemPrompt({ format: 'json' })
-  assert(base.endsWith(`JSON Schema:\n${JSON.stringify(getJsonSchema())}`))
+test('DSL-промпт сохраняет справочник полей и выбранную нишу', () => {
+  const base = buildSystemPrompt()
+  assert(base.includes('Справочник полей'))
   for (const business of BUSINESS_NAMES) {
-    const prompt = buildSystemPrompt({ business, format: 'json' })
+    const prompt = buildSystemPrompt({ business })
     assert(prompt.includes(`(business: ${business}).`))
     assert(prompt.endsWith(base.slice(base.indexOf('\n\n'))))
   }
@@ -131,14 +136,23 @@ test('регрессия схемы и архивных ответов отно�
     symlinkSync(join(root, 'node_modules'), join(currentBase, 'node_modules'), 'dir')
     const originalGenerator = await load(join(currentBase, 'src/dsl/generation/generate.ts'))
     const originalPrompt = await load(join(currentBase, 'src/dsl/generation/prompt.ts'))
+    // Архивные JSON-ответы воспроизводит исходный конвейер из Git.
+    const archive = join(temp, '75f4b7a')
+    checkoutFiles(archive, '75f4b7a', 'src')
+    symlinkSync(join(root, 'node_modules'), join(archive, 'node_modules'), 'dir')
+    const archived = await load(join(archive, 'src/document/generation/generate.ts'))
+    const archivedPrompt = await load(join(archive, 'src/document/generation/prompt.ts'))
+    const processArchivedResponse = async (output: string, description: string) => summarizeResponse(output, await archived.generateSite({
+      format: 'json', description, model: DEFAULT_MODEL, deadlineMs: 120_000, askGigaChat: async () => ({ text: output }),
+    }))
     for (const business of [undefined, ...BUSINESS_NAMES]) {
       const promptText = (text: string) => normalizePrompt(text.slice(0, text.indexOf('\n\nJSON Schema:')))
-      assert.equal(promptText(buildSystemPrompt({ business, format: 'json' })), promptText(originalPrompt.buildSystemPrompt({ business })))
+      assert.equal(promptText(archivedPrompt.buildSystemPrompt({ business, format: 'json' })), promptText(originalPrompt.buildSystemPrompt({ business })))
     }
     for (const run of ALL_REAL_RUNS.filter((entry: { mode: string }) => entry.mode === 'json')) {
       const options = { description: run.description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: run.output }), deadlineMs: 120_000 }
       const expected = await originalGenerator.generateSite(options)
-      const actual = await generateSite({ ...options, format: 'json' })
+      const actual = await archived.generateSite({ ...options, format: 'json' })
       assert.equal(actual.outcome, expected.outcome, run.name)
       assert.equal(actual.attempts.length, expected.attempts.length, run.name)
       assert.equal(actual.document ? serializeChecked(actual.document) : null, expected.markdown, run.name)
@@ -165,7 +179,7 @@ test('регрессия схемы и архивных ответов отно�
         let markdown: string
         let originalMarkdown: string
         if (run.mode === 'json') {
-          const actual = await processResponse(run.output, run.description)
+          const actual = await processArchivedResponse(run.output, run.description)
           const expected = previous.processResponse(run.output, run.description)
           // Сравниваем с историческими версиями без нового автоматического блока.
           const contactsSuffix = '\n## Контакты\n:::contacts\n:::\n'
@@ -213,7 +227,7 @@ test('регрессия схемы и архивных ответов отно�
         assert.deepEqual(rendered(reopened), { ...expected, name: edited.name }, label)
       }
       for (const output of ['', '{', '{}', '[]', '{"name":"X","sections":[{"type":"unknown"}]}']) {
-        assert.deepEqual(responseSummary(await processResponse(output, 'Тест')), responseSummary(previous.processResponse(output, 'Тест')))
+        assert.deepEqual(responseSummary(await processArchivedResponse(output, 'Тест')), responseSummary(previous.processResponse(output, 'Тест')))
       }
     }
   } finally {
@@ -254,7 +268,7 @@ test('все типы секций сохраняются при изменен�
   assert.equal(parseMarkdown('---\nname: Тест\nphone: +79991234567\n---\n').phone, example.phone)
 })
 
-test('обработка JSON от GigaChat сохраняет все одиннадцать типов секций', async () => {
+test('обработка Markdown DSL от GigaChat сохраняет все одиннадцать типов секций', async () => {
   const { location: _location, ...model } = { ...example, sections: example.sections.map((section) => ({ ...section, title: section.title || 'О сайте' })), address: 'ул. Ленина, 10', city: 'Москва' }
   const description = 'Сайт #1, Москва, ул. Ленина, 10. Телефон и WhatsApp +79991234567. Стрижка от 500 ₽. ' +
     'Работаем пн–пт 22:00–02:00, сб круглосуточно, вс выходной. Есть парковка. Отзыв: «Хорошо», оценка 5.'
@@ -542,7 +556,7 @@ test('ремонт не теряет подтверждённые телефон
   const repaired = ':::header\nname: Маникюр\n:::\n\n:::text[О мастере]\nМаникюр по записи\n:::'
   const replies = [first, 'Не могу исправить.', 'Тоже не могу.', repaired]
   const result = await generateSite({
-    format: 'dsl', description, model: DEFAULT_MODEL, deadlineMs: 120_000,
+    description, model: DEFAULT_MODEL, deadlineMs: 120_000,
     askGigaChat: async () => ({ text: replies.shift()! }),
   })
   assert.equal(result.outcome, 'valid')

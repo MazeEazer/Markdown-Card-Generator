@@ -3,7 +3,7 @@ import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели.
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-v3'
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v4'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
@@ -89,7 +89,7 @@ export function logRows(result: GenerationResult, context: LogContext) {
     const { reply, error, latencyMs } = attempt
     const number = index + 1
     const recovered = number === result.recovery?.attempt ? result.recovery.document : undefined
-    const document = recovered ?? attempt.document
+    const document = recovered ?? (number === finalAttempt && (!result.document || result.outcome === 'draft') ? undefined : attempt.document)
     const shared = { ...common, attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
     const last = number === finalAttempt
     rows.push({

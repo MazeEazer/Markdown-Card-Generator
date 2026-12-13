@@ -10,7 +10,7 @@ import { mockTransport } from '../experiments/mock.mjs'
 
 const cases = readJson(new URL('../experiments/prompts.json', import.meta.url))
 const model = 'GigaChat-3-Ultra'
-const manifestFor = (values: object, mode = 'mock', maxModelCalls = 54) => ({
+const manifestFor = (values: object, mode = 'mock', maxModelCalls = 108) => ({
   plan: buildPlan(cases, values), mode, model, maxModelCalls,
   serverCodeVersion: null, runnerCodeVersion: 'offline',
 })
@@ -29,8 +29,8 @@ test('dry-run показывает девять прежних номеров и
   ], { encoding: 'utf8' }))
   assert.deepEqual(result.selected.slice(0, 9).map(({ id }) => id), ['1-r1', '2-r1', '3-r1', '4-r1', '6-r1', '7-r1', '8-r1', '9-r1', '10-r1'])
   assert.equal(result.plannedFirstPosts, 27)
-  assert.equal(result.serverAttemptsWithoutBusy, 54)
-  assert.equal(result.conservativeUpperBound, 162)
+  assert.equal(result.serverAttemptsWithoutBusy, 108)
+  assert.equal(result.conservativeUpperBound, 324)
   assert.equal(result.realRequests, 0)
   assert(!existsSync(out))
 })
@@ -125,7 +125,7 @@ test('после таймаута запрос не повторяется, по
 
 test('HTTP busy ждёт и расходует резерв, лимит ставит эксперимент на паузу', async (t) => {
   const out = temporary(t)
-  const manifest = manifestFor({ case: '1' }, 'live', 6)
+  const manifest = manifestFor({ case: '1' }, 'live', 12)
   const mock = mockTransport(manifest.plan)
   let calls = 0
   let waited = 0
@@ -139,10 +139,10 @@ test('HTTP busy ждёт и расходует резерв, лимит став
   const first = await execute(out, manifest, transport, { busyRetries: 1, pause: async (ms) => { waited += ms } })
   assert.equal(calls, 1)
   assert.equal(waited, 10_000)
-  assert.equal(first.reserved, 6)
+  assert.equal(first.reserved, 12)
   assert.match(first.reason, /бюджет/)
-  const second = await execute(out, { ...manifest, maxModelCalls: 12 }, transport)
-  assert.equal(second.reserved, 12)
+  const second = await execute(out, { ...manifest, maxModelCalls: 24 }, transport)
+  assert.equal(second.reserved, 24)
   assert.match(second.reason, /limit/)
   const record = readJson(join(out, 'records/1-r1.json'))
   assert.equal(record.requests.length, 2)

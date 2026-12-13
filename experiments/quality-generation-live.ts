@@ -87,7 +87,7 @@ const plainMarkdownPrompt = `Создай привлекательный рус�
 - Структуру и оформление выбери сам.`
 
 function systemFor(config: Config): string {
-  if (config.format === 'dsl-current') return buildSystemPrompt({ format: 'dsl' })
+  if (config.format === 'dsl-current') return buildSystemPrompt()
   if (config.format === 'dsl-simplified') return simplifiedDslPrompt
   return plainMarkdownPrompt
 }
@@ -156,7 +156,7 @@ async function runDsl(config: Config, item: Case) {
     if (!decoded.ok) {
       consider(decoded.raw)
       if (attempt === 2) return fallback(reply.finishReason === 'length' ? 'length' : 'invalid-dsl', attempts, best, systemPrompt)
-      request = buildRepairRequest(item.description, decoded.source, decoded.diagnostics, 'dsl')
+      request = buildRepairRequest(item.description, decoded.source, decoded.diagnostics)
       continue
     }
     if (reply.finishReason === 'length') { consider(decoded.raw); return fallback('length', attempts, best, systemPrompt) }
@@ -165,7 +165,7 @@ async function runDsl(config: Config, item: Case) {
     if (prepared.diagnostics.some(({ severity }) => severity === 'error')) {
       consider(decoded.raw)
       if (attempt === 2) return fallback('invalid-document', attempts, best, systemPrompt)
-      request = buildRepairRequest(item.description, serializeDsl(decoded.document), prepared.diagnostics, 'dsl')
+      request = buildRepairRequest(item.description, serializeDsl(decoded.document), prepared.diagnostics)
       continue
     }
     return { outcome: 'valid', systemPrompt, attempts, document: prepared.value }
