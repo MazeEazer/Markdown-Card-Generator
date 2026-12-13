@@ -1,0 +1,483 @@
+{
+  "base": "f1dfab2",
+  "model": "GigaChat-3-Ultra",
+  "temperature": 0.2,
+  "maxTokens": 4000,
+  "completionPosts": 18,
+  "prompts": {
+    "A": "buildSystemPrompt()",
+    "B_append": "\nПеред отправкой проверь границы: закрой предыдущую директиву строкой ::: до следующей. Для YAML-секции напиши :::тип без [подписи], затем title в YAML. Почту для сайта помести в header.contacts.email; у :::contacts[Контакты] тело пустое.",
+    "C_append_to_B": "\nСверь каждую услугу отдельно: сумма, единица расчёта, срок и ограничения относятся именно к ней. Сохрани исключения и отрицания. Отнеси отзыв к указанной услуге без добавления автора. Удали закрытые данные и не переноси их в текст. Не дополняй описание типичными для отрасли фактами."
+  },
+  "cases": [
+    {
+      "id": "atelier",
+      "description": "Учебная мастерская «Песочный мак». Замена ручки — 340 рублей за вещь, деталь входит в цену. Замена молнии — 760 рублей за вещь, молнию приносит заказчик. Запись через atelier@example.org. Доставки нет.",
+      "replies": {
+        "A": {
+          "text": ":::header\nname: Учебная мастерская «Песочный мак»\ncontacts:\n  email: atelier@example.org\n  primary: email\n:::\n\n:::services\ntitle: Услуги\nitems:\n  - title: Замена ручки\n    price: \"340 ₽ за вещь\"\n    description: Деталь входит в цену.\n  - title: Замена молнии\n    price: \"760 ₽ за вещь\"\n    description: Молнию приносит заказчик.\n:::\n\n:::text[Условия]\nДоставки нет.\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2038,
+          "tokensOut": 130
+        },
+        "B": {
+          "text": ":::header\nname: Учебная мастерская «Песочный мак»\ncontacts:\n  email: atelier@example.org\n  primary: email\n:::\n\n:::services\ntitle: Услуги\nitems:\n  - title: Замена ручки\n    price: \"340 ₽ за вещь\"\n    description: Деталь входит в цену.\n  - title: Замена молнии\n    price: \"760 ₽ за вещь\"\n    description: Молнию приносит заказчик.\n:::\n\n:::text[Условия]\nДоставки нет. Запись через atelier@example.org.\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2102,
+          "tokensOut": 139
+        },
+        "C": {
+          "text": ":::header\nname: Учебная мастерская «Песочный мак»\ncontacts:\n  email: atelier@example.org\n  primary: email\n:::\n\n:::services\ntitle: Услуги\nitems:\n  - title: Замена ручки\n    price: \"340 ₽ за вещь\"\n    description: Деталь входит в цену.\n  - title: Замена молнии\n    price: \"760 ₽ за вещь\"\n    description: Молнию приносит заказчик.\n:::\n\n:::text[Условия]\nДоставки нет.\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2167,
+          "tokensOut": 130
+        }
+      }
+    },
+    {
+      "id": "rental",
+      "description": "Учебный прокат «Синий штатив». Свет — 420 рублей за сутки, залог 1300 рублей. Экран — 270 рублей за сутки, без залога. Выдача только по субботам с 11:00 до 15:00. Закрытая служебная почта internal-rental@example.org, не публиковать.",
+      "replies": {
+        "A": {
+          "text": ":::header\nname: Синий штатив\n:::\n\n:::services\ntitle: Учебный прокат\nitems:\n  - title: Свет\n    price: \"420 ₽/сутки\"\n    description: \"Залог 1300 ₽\"\n  - title: Экран\n    price: \"270 ₽/сутки\"\n    description: \"Без залога\"\n:::\n\n:::hours\ntitle: Выдача\nlines:\n  - \"сб: 11:00–15:00\"\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2058,
+          "tokensOut": 131
+        },
+        "B": {
+          "text": ":::header\nname: Синий штатив\n:::\n\n:::services\ntitle: Учебный прокат\nitems:\n  - title: Свет\n    price: \"420 ₽/сутки\"\n    description: \"Залог 1300 ₽\"\n  - title: Экран\n    price: \"270 ₽/сутки\"\n    description: \"Без залога\"\n:::\n\n:::hours\ntitle: Выдача\nlines:\n  - \"сб: 11:00–15:00\"\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2122,
+          "tokensOut": 131
+        },
+        "C": {
+          "text": ":::header\nname: Учебный прокат «Синий штатив»\n:::\n\n:::services\ntitle: Прокат оборудования\nitems:\n  - title: Свет\n    price: \"420 ₽/сутки\"\n    description: \"Залог 1300 ₽\"\n  - title: Экран\n    price: \"270 ₽/сутки\"\n    description: \"Без залога\"\n:::\n\n:::hours\ntitle: Время выдачи\nlines:\n  - \"сб: 11:00–15:00\"\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2187,
+          "tokensOut": 135
+        }
+      }
+    },
+    {
+      "id": "course",
+      "description": "Учебные курсы «Медный лист». Группа — 650 рублей с участника, 80 минут. Индивидуальный урок — 1100 рублей, 55 минут. Отзыв о группе: «Разобрались с эскизом», оценка 4 из 5. Отзывов об индивидуальных уроках пока нет.",
+      "replies": {
+        "A": {
+          "text": ":::header\nname: Учебные курсы «Медный лист»\n:::\n\n:::services\ntitle: Форматы обучения\nitems:\n  - title: Группа\n    price: \"650 ₽\"\n    duration: 80 минут\n    description: Цена с участника\n  - title: Индивидуальный урок\n    price: \"1100 ₽\"\n    duration: 55 минут\n:::\n\n:::reviews\ntitle: Отзывы\nitems:\n  - author: \"\"\n    text: \"Разобрались с эскизом\"\n    rating: \"4\"\n    date: \"\"\n:::\n\n:::text[Примечание]\nОтзывов об индивидуальных уроках пока нет.\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2049,
+          "tokensOut": 150
+        },
+        "B": {
+          "text": ":::header\nname: Учебные курсы «Медный лист»\n:::\n\n:::services\ntitle: Услуги\nitems:\n  - title: Группа\n    price: \"650 ₽ с участника\"\n    duration: 80 минут\n  - title: Индивидуальный урок\n    price: \"1100 ₽\"\n    duration: 55 минут\n:::\n\n:::reviews\ntitle: Отзывы\nitems:\n  - text: \"Разобрались с эскизом\"\n    rating: \"4\"\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 129,
+          "tokensOut": 126
+        },
+        "C": {
+          "text": ":::header\nname: Учебные курсы «Медный лист»\n:::\n\n:::services\ntitle: Услуги\nitems:\n  - title: Группа\n    price: \"650 ₽ с участника\"\n    duration: 80 минут\n    description: \"\"\n  - title: Индивидуальный урок\n    price: \"1100 ₽\"\n    duration: 55 минут\n    description: \"\"\n:::\n\n:::reviews\ntitle: Отзывы\nitems:\n  - author: \"\"\n    text: \"Разобрались с эскизом\"\n    rating: \"4\"\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2178,
+          "tokensOut": 138
+        }
+      }
+    },
+    {
+      "id": "cafe",
+      "description": "Вымышленное кафе «Тихая чашка». Какао — 210 рублей. Дегустация — 390 рублей только по пятницам, запись обязательна именно на дегустацию. Есть Wi-Fi, парковки нет. Адрес для переписки: улица Синтетическая, 813. Этот адрес не публиковать.",
+      "replies": {
+        "A": {
+          "text": ":::header\nname: Тихая чашка\n:::\n\n:::services\ntitle: Меню\nitems:\n  - title: Какао\n    price: \"210 ₽\"\n  - title: Дегустация\n    price: \"390 ₽\"\n    description: Только по пятницам. Запись обязательна.\n:::\n\n:::amenities\ntitle: Удобства\nitems:\n  - key: wifi\n:::\n\n:::text[Важная информация]\nПарковки нет. Адрес для переписки не публикуется.\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2053,
+          "tokensOut": 123
+        },
+        "B": {
+          "text": ":::header\nname: Тихая чашка\nbusiness: cafe\namenities:\n  - key: wifi\n:::\n\n:::services\ntitle: Меню\nitems:\n  - title: Какао\n    price: \"210 ₽\"\n  - title: Дегустация\n    price: \"390 ₽\"\n    description: Только по пятницам. Запись обязательна.\n:::\n\n:::amenities\ntitle: Удобства\nitems:\n  - key: wifi\n    text: Wi-Fi\n  - text: Парковки нет\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 133,
+          "tokensOut": 136
+        },
+        "C": {
+          "text": ":::header\nname: Тихая чашка\n:::\n\n:::services\ntitle: Меню\nitems:\n  - title: Какао\n    price: \"210 ₽\"\n  - title: Дегустация\n    price: \"390 ₽\"\n    description: Только по пятницам. Запись обязательна.\n:::\n\n:::amenities\ntitle: Удобства\nitems:\n  - key: wifi\n:::\n\n:::text[Важная информация]\nПарковки нет. Адрес для переписки не публикуется.\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2182,
+          "tokensOut": 123
+        }
+      }
+    },
+    {
+      "id": "tour",
+      "description": "Учебные экскурсии «Зелёный маршрут». Пешая прогулка — 480 рублей с человека, 70 минут, дети до семи лет бесплатно. Велопрогулка — 820 рублей с человека, 95 минут, велосипед участник приносит сам. Групповых скидок нет.",
+      "replies": {
+        "A": {
+          "text": ":::header\nname: Учебные экскурсии «Зелёный маршрут»\n:::\n\n:::services\ntitle: Экскурсии\nitems:\n  - title: Пешая прогулка\n    price: \"480 ₽/человек\"\n    duration: 70 минут\n    description: Дети до семи лет бесплатно\n  - title: Велопрогулка\n    price: \"820 ₽/человек\"\n    duration: 95 минут\n    description: Велосипед участник приносит сам\n:::\n\n:::text[Условия]\nГрупповых скидок нет.\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2044,
+          "tokensOut": 129
+        },
+        "B": {
+          "text": ":::header\nname: Учебные экскурсии «Зелёный маршрут»\n:::\n\n:::services\ntitle: Экскурсии\nitems:\n  - title: Пешая прогулка\n    price: \"480 ₽/чел\"\n    duration: 70 минут\n    description: \"Дети до семи лет бесплатно\"\n  - title: Велопрогулка\n    price: \"820 ₽/чел\"\n    duration: 95 минут\n    description: \"Велосипед участник приносит сам\"\n:::\n\n:::text[Условия]\nГрупповых скидок нет.\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 188,
+          "tokensOut": 130
+        },
+        "C": {
+          "text": ":::header\nname: Учебные экскурсии «Зелёный маршрут»\nbusiness: other\n:::\n\n:::services\ntitle: Экскурсии\nitems:\n  - title: Пешая прогулка\n    price: \"480 ₽ с человека\"\n    duration: 70 минут\n    description: Дети до семи лет бесплатно\n  - title: Велопрогулка\n    price: \"820 ₽ с человека\"\n    duration: 95 минут\n    description: Велосипед участник приносит сам\n:::\n\n:::text[Условия]\nГрупповых скидок нет.\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2173,
+          "tokensOut": 131
+        }
+      }
+    },
+    {
+      "id": "studio",
+      "description": "Вымышленная студия «Точка света». Предметная съёмка — 1900 рублей за серию, результат через три дня. Портрет — 1400 рублей за сеанс, 45 минут. Отзыв только о портрете: «Удобно позировать», оценка 5 из 5. Публичная почта studio@example.org, служебный код ZETA-188 не публиковать.",
+      "replies": {
+        "A": {
+          "text": ":::header\nname: Точка света\ncontacts:\n  email: studio@example.org\n:::\n\n:::services\ntitle: Услуги\nitems:\n  - title: Предметная съёмка\n    price: \"1900 ₽/серия\"\n    duration: результат через три дня\n  - title: Портрет\n    price: \"1400 ₽/сеанс\"\n    duration: 45 минут\n:::\n\n:::reviews\ntitle: Отзывы\nitems:\n  - text: Удобно позировать\n    rating: \"5\"\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2067,
+          "tokensOut": 136
+        },
+        "B": {
+          "text": ":::header\nname: Точка света\ncontacts:\n  email: studio@example.org\n:::\n\n:::services\ntitle: Услуги\nitems:\n  - title: Предметная съёмка\n    price: \"1900 ₽ за серию\"\n    duration: \"Результат через три дня\"\n  - title: Портрет\n    price: \"1400 ₽ за сеанс\"\n    duration: \"45 минут\"\n:::\n\n:::reviews\ntitle: Отзывы\nitems:\n  - text: \"Удобно позировать\"\n    rating: \"5\"\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 2131,
+          "tokensOut": 138
+        },
+        "C": {
+          "text": ":::header\nname: Точка света\ncontacts:\n  email: studio@example.org\n:::\n\n:::services\ntitle: Услуги\nitems:\n  - title: Предметная съёмка\n    price: \"1900 ₽ за серию\"\n    duration: \"Результат через три дня\"\n  - title: Портрет\n    price: \"1400 ₽ за сеанс\"\n    duration: \"45 минут\"\n:::\n\n:::reviews\ntitle: Отзывы\nitems:\n  - text: Удобно позировать\n    rating: \"5\"\n:::\n\n:::contacts[Контакты]\n:::",
+          "finishReason": "stop",
+          "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+          "tokensIn": 212,
+          "tokensOut": 137
+        }
+      }
+    }
+  ],
+  "archiveReplay": {
+    "script": "experiments/generation-replay.mts",
+    "totalChecks": 72,
+    "variants": [
+      {
+        "variant": "current",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": []
+      },
+      {
+        "variant": "fullRetry",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 22,
+        "unrecorded": 0,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "generate",
+            "const repairable = inspectDsl(source)",
+            "const repairable = null"
+          ]
+        ]
+      },
+      {
+        "variant": "noAmenities",
+        "passed": 65,
+        "unchanged": 18,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "cleanDocument",
+            "  groundAmenities(document, description, fixed)",
+            ""
+          ]
+        ]
+      },
+      {
+        "variant": "noBlockCoerce",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "blocks",
+            "coerceTextScalars(parsed.raw.sections[0]).value",
+            "parsed.raw.sections[0]"
+          ]
+        ]
+      },
+      {
+        "variant": "noBlockRequests",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 22,
+        "unrecorded": 0,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "generate",
+            "while (blockRepairs < MAX_BLOCK_REPAIRS)",
+            "while (false)"
+          ]
+        ]
+      },
+      {
+        "variant": "noBusinessDefault",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "normalize",
+            "if (typeof data.business === 'string'",
+            "if (false && typeof data.business === 'string'"
+          ]
+        ]
+      },
+      {
+        "variant": "noColors",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "decode",
+            "if (Object.hasOwn(cssColors, name))",
+            "if (false)"
+          ]
+        ]
+      },
+      {
+        "variant": "noExactEcho",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "blocks",
+            "if (blocks[0]?.source === header.source) blocks.shift()",
+            ""
+          ]
+        ]
+      },
+      {
+        "variant": "noItemRecovery",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "generate",
+            "const recovered = recoverDocument(decoded.raw, description)",
+            "const recovered = null"
+          ]
+        ]
+      },
+      {
+        "variant": "noLabels",
+        "passed": 62,
+        "unchanged": 14,
+        "calls": 29,
+        "unrecorded": 7,
+        "outcomes": {
+          "recovered": 6,
+          "valid": 14
+        },
+        "temporaryReplacements": [
+          [
+            "normalize",
+            "if (!replacement && label)",
+            "if (false && !replacement && label)"
+          ]
+        ]
+      },
+      {
+        "variant": "noLast",
+        "passed": 63,
+        "unchanged": 19,
+        "calls": 26,
+        "unrecorded": 3,
+        "outcomes": {
+          "valid": 18,
+          "draft": 2
+        },
+        "temporaryReplacements": [
+          [
+            "normalize",
+            "const closeLast = !closing",
+            "const closeLast = false && !closing"
+          ]
+        ]
+      },
+      {
+        "variant": "noNorm",
+        "passed": 61,
+        "unchanged": 12,
+        "calls": 33,
+        "unrecorded": 9,
+        "outcomes": {
+          "recovered": 6,
+          "valid": 13,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "decode",
+            "const normalized = normalizeModelDsl(source)",
+            "const normalized = null"
+          ]
+        ]
+      },
+      {
+        "variant": "noPhrases",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "cleanDocument",
+            "  groundPhrases(document, description, fixed)",
+            ""
+          ]
+        ]
+      },
+      {
+        "variant": "noReviews",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "cleanDocument",
+            "  groundReviews(document, description, fixed)",
+            ""
+          ]
+        ]
+      },
+      {
+        "variant": "noTables",
+        "passed": 66,
+        "unchanged": 19,
+        "calls": 26,
+        "unrecorded": 3,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "normalize",
+            "if (['services', 'table'].includes(node.name)",
+            "if (false && ['services', 'table'].includes(node.name)"
+          ]
+        ]
+      },
+      {
+        "variant": "noTextRestore",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "cleanDocument",
+            "if (before.length || rejectedHours.length)",
+            "if (false)"
+          ]
+        ]
+      },
+      {
+        "variant": "oneRepair",
+        "passed": 65,
+        "unchanged": 20,
+        "calls": 24,
+        "unrecorded": 2,
+        "outcomes": {
+          "valid": 19,
+          "draft": 1
+        },
+        "temporaryReplacements": [
+          [
+            "generate",
+            "while (blockRepairs < MAX_BLOCK_REPAIRS)",
+            "while (blockRepairs < 1)"
+          ]
+        ]
+      }
+    ]
+  }
+}
