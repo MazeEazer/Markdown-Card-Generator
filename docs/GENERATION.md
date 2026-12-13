@@ -29,4 +29,4 @@
 | `blocks.ts` | Поиск повреждённых секций, точечный запрос и подстановка |
 | `journal.ts` | Этапы попыток, диагностика, коды исправлений и отметка итогового этапа |
 
-Очистка `cleanDocument`, сверка `groundFacts` и `groundContacts`, нормализация `normalize`, скрытие адреса `privateAddress` и восстановление `recoverDocument` в этой ветке удалены. Грамматику определяет [DSL.md](DSL.md). Проверки с подменой провайдера находятся в `tests/generate-api.test.mts` и `tests/generation-block-repair.test.mts`. Сравнение записанных ответов и бюджет живого прогона описаны в [отчёте об упрощении](../experiments/RADICAL_GENERATION_2026-12-13.md).
+Очистка `cleanDocument`, сверка `groundFacts` и `groundContacts`, нормализация `normalize`, скрытие адреса `privateAddress` и восстановление `recoverDocument` в этой ветке удалены. Грамматику определяет [DSL.md](DSL.md). Проверки с подменой провайдера находятся в `tests/generate-api.test.mts` и `tests/generation-block-repair.test.mts`. Сравнение записанных ответов, живой прогон, бюджет и найденные ограничения описаны в [отчёте об упрощении](../experiments/RADICAL_GENERATION_2026-12-13.md).

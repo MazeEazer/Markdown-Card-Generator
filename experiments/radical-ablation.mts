@@ -23,6 +23,10 @@ if (live && !(maxCalls > 0)) throw new Error('Для live-режима укаж�
 const previous = await import(pathToFileURL(resolve(baseline, 'src/document/generation/generate.ts')).href)
 const current = await import('../src/document/generation/generate.ts')
 const provider = live ? (await import('../supabase/functions/_shared/gigachat.ts')).askGigaChat : null
+if (live && !Deno.env.get('GIGACHAT_CA_CERT_B64')) {
+  const ca = readFileSync('certs/russian_trusted_ca_bundle.pem')
+  Deno.env.set('GIGACHAT_CA_CERT_B64', btoa(String.fromCharCode(...ca)))
+}
 
 const RUNS = ['ffab83b-markdown-pilot', 'ffab83b-markdown-pilot-v2', 'md-card-3-release']
 
@@ -87,8 +91,9 @@ function saveCache() {
 }
 
 const budget = { live: 0, replayed: 0, cached: 0, missing: 0 }
+const traceDir = process.env.RADICAL_TRACE ? join(out, 'trace') : null
 
-async function replay(mod, description, recorded, requestModel) {
+async function replay(mod, description, recorded, requestModel, label) {
   const calls = { first: 0, block: 0, retry: 0, missing: 0 }
   const used = new Set()
   const sources = []
@@ -97,36 +102,42 @@ async function replay(mod, description, recorded, requestModel) {
     askGigaChat: async (model, system, request, timeoutMs) => {
       const kind = phase(request)
       calls[kind]++
+      const key = digest(`${system}\n${model}\n${request}`)
+      let source
+      let reply
       // 1. Точный запрос из архива отдаём без обращения к модели; каждый ответ используется один раз.
       if (!used.has(request) && recorded.has(request)) {
         used.add(request)
         budget.replayed++
-        sources.push('recorded')
-        return recorded.get(request)
-      }
+        source = 'recorded'
+        reply = recorded.get(request)
       // 2. Ранее записанный живой ответ берём из кэша — запуск можно продолжать после остановки.
-      const key = digest(`${system}\n${model}\n${request}`)
-      if (cache.has(key)) {
+      } else if (cache.has(key)) {
         budget.cached++
-        sources.push('cache')
-        return cache.get(key)
-      }
-      if (!live) {
+        source = 'cache'
+        reply = cache.get(key)
+      } else if (!live) {
         calls.missing++
         budget.missing++
         sources.push('missing')
         throw new mod.ModelNotReachedError('Ответ на этот этап не записан', 'unavailable')
-      }
-      if (budget.live >= maxCalls) {
+      } else if (budget.live >= maxCalls) {
         calls.missing++
         sources.push('budget')
         throw new mod.ModelNotReachedError('Предел запросов эксперимента исчерпан', 'unavailable')
+      } else {
+        budget.live++
+        source = 'live'
+        reply = await provider(model, system, request, timeoutMs)
+        cache.set(key, reply)
+        saveCache()
       }
-      budget.live++
-      sources.push('live')
-      const reply = await provider(model, system, request, timeoutMs)
-      cache.set(key, reply)
-      saveCache()
+      sources.push(source)
+      // След сравнения для разбора расхождений: запрос, ответ и источник каждого этапа.
+      if (traceDir) {
+        writeFileSync(join(traceDir, `${label}-${digest(description)}-${key}.json`),
+          JSON.stringify({ label, description, kind, source, model, request, reply }, null, 2))
+      }
       return reply
     },
   })
@@ -183,11 +194,12 @@ if (casesPath) {
 }
 
 mkdirSync(out, { recursive: true })
+if (traceDir) mkdirSync(traceDir, { recursive: true })
 const rows = []
 for (const item of cases) {
   const { run, id, title, description, privateMarkers, expectedTypes, recorded, model, original } = item
-  const before = await replay(previous, description, recorded, model)
-  const after = await replay(current, description, recorded, model)
+  const before = await replay(previous, description, recorded, model, 'a')
+  const after = await replay(current, description, recorded, model, 'b')
   const markers = privateMarkers.filter((marker) =>
     `${before.dsl}\n${after.dsl}`.toLowerCase().includes(marker.toLowerCase()))
   const row = {
