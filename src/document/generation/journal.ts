@@ -1,3 +1,5 @@
+/** Преобразует результат генерации в этапы журнала и одну запись запуска для хранения в generation_runs. */
+
 import { serializeDsl } from '../dsl.ts'
 import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
@@ -21,6 +23,10 @@ const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'rating-invalid', // оценка не из 1–5
 ])
 
+/**
+ * Считает ошибки и предупреждения по уровню диагностики. Нехватку данных дополнительно считает
+ * по коду, поэтому этот показатель может пересекаться с первыми двумя.
+ */
 export function countDiagnostics(diagnostics: Diagnostic[]): { errors: number; warnings: number; missingData: number } {
   let errors = 0
   let warnings = 0
@@ -33,6 +39,10 @@ export function countDiagnostics(diagnostics: Diagnostic[]): { errors: number; w
   return { errors, warnings, missingData }
 }
 
+/**
+ * Добавляет к списку диагностик счётчики в формате журнала. Одинаково используется для ответа
+ * модели и проверенного документа.
+ */
 function logDiagnostics(diagnostics: Diagnostic[] = []) {
   const { errors, warnings, missingData } = countDiagnostics(diagnostics)
   return { diagnostics, errors_count: errors, warnings_count: warnings, missing_data_count: missingData }
@@ -62,6 +72,8 @@ export type GenerationLogRow = ReturnType<typeof logRows>[number]
  * стал документом, строка autofix. Если восстановление удалось, итог относится к попытке-источнику.
  */
 export function logRows(result: GenerationResult, context: LogContext) {
+  // 1. Собираем общие данные запуска, чтобы связать этапы с моделью, промптом и итоговым
+  // статусом.
   const common = {
     run_id: context.runId,
     user_id: context.userId,
@@ -81,6 +93,8 @@ export function logRows(result: GenerationResult, context: LogContext) {
     outcome: result.outcome,
   }
   const rows = []
+  // 2. Определяем попытку, давшую итог. Сохраняем запись о запуске, даже если ни одного
+  // обращения к модели не состоялось.
   const attempts = result.attempts.length ? result.attempts : [{
     request: context.prompt, reachedModel: false, latencyMs: 0,
   } satisfies GenerationResult['attempts'][number]]
@@ -92,6 +106,7 @@ export function logRows(result: GenerationResult, context: LogContext) {
     const document = recovered ?? (number === finalAttempt && (!result.document || result.outcome === 'draft') ? undefined : attempt.document)
     const shared = { ...common, attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
     const last = number === finalAttempt
+    // 3. Записываем исходный ответ и показатели запроса, включая ошибку или обрыв по лимиту.
     rows.push({
       ...shared,
       stage: 'model' as const,
@@ -107,6 +122,8 @@ export function logRows(result: GenerationResult, context: LogContext) {
       latency_ms: latencyMs,
       is_final: !document && last,
     })
+    // 4. При наличии проверенного документа добавляем этап с его DSL, диагностикой и кодами
+    // исправлений.
     if (document) {
       rows.push({
         ...shared,
@@ -129,7 +146,10 @@ export function logRows(result: GenerationResult, context: LogContext) {
   return rows
 }
 
-/** Общие метаданные хранятся один раз, этапы попыток — в порядке их выполнения. */
+/**
+ * Группирует строки этапов одного запуска в запись для хранения. Метаданные сохраняет один раз,
+ * а время списания выставляет, если хотя бы один запрос дошёл до модели.
+ */
 export function generationRun([first, ...rest]: readonly GenerationLogRow[], createdAt = new Date().toISOString()) {
   const {
     run_id, user_id, site_id, kind, mode, model, business, prompt,

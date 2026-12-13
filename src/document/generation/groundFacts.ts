@@ -1,3 +1,5 @@
+/** Проверки фактов после разбора DSL. Здесь сверяются числа, расписания, отзывы, удобства и условия с исходным описанием. */
+
 import { formatHoursLine, parseHoursLine, parseTime } from '../domain/hours.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
 import { amenityDefinition, canonicalAmenityKey } from '../schema/amenities.ts'
@@ -46,12 +48,18 @@ function priceGrounded(facts: Facts, value: string): boolean {
   return numbers.every((n) => facts.numbers.has(n))
 }
 
-/** Числа в резервном Markdown требуют подтверждения, как и значения полей цены. */
+/**
+ * Проверяет числа резервной текстовой секции по описанию и отклоняет иностранную валюту.
+ * Превращение блока в Markdown иначе обошло бы проверку полей цены.
+ */
 export function recoveryNumbersGrounded(description: string, text: string): boolean {
   return !namesForeignCurrency(text) && priceGrounded(descriptionFacts(description), text)
 }
 
-// Переносим единицу только для явно указанного тарифа той же услуги.
+/**
+ * Возвращает единицу расчёта из поля длительности, если название, цена и единица вместе образуют
+ * тариф в описании. Например, «за пару» относится к цене.
+ */
 function groundedRate(source: string, title: string, price: string, duration: string): string | undefined {
   const phrase = letters(duration.trim()).replace(/\s+/gu, ' ')
   const unit = !phrase.startsWith('за ') ? 'за ' + phrase : phrase
@@ -103,9 +111,17 @@ function timeGrounded(facts: Facts, time: string): boolean {
   return new RegExp(`(?<!\\d)(?:${written})[:.\\s]${mm}(?!\\d)`).test(facts.text)
 }
 
+/**
+ * Разбивает расписание на слова и числа для поиска примечаний. Слова сравниваются по основам,
+ * числовые значения сохраняются как записаны.
+ */
 const scheduleWords = (text: string): string[] =>
   (letters(text).match(/[\p{L}\d]+/gu) ?? []).map((word) => /\d/u.test(word) ? word : stem(word))
 
+/**
+ * Ищет примечание среди последовательных слов описания. Примечание должно содержать хотя бы три
+ * слова и совпасть целиком с учётом окончаний.
+ */
 function mentionsScheduleNote(description: string[], note: string): boolean {
   const words = scheduleWords(note)
   if (words.length < 3) return false
@@ -123,10 +139,16 @@ function mentionsScheduleNote(description: string[], note: string): boolean {
   return false
 }
 
+/**
+ * Разделяет строки расписания на интервалы и подтверждённые текстовые примечания. Возвращает
+ * null при неоднозначности, чтобы генератор не назначил произвольные дни работы.
+ */
 function readSchedule(lines: string[], source: string[], daily: boolean): { rows: HoursRow[]; notes: string[] } | null {
   const rows: HoursRow[] = []
   const notes: string[] = []
   let bareTime: { open: string; close: string } | undefined
+  // 1. Разбираем строки с днями, отдельный интервал без дня и примечания, найденные в исходном
+  // тексте.
   for (const line of lines) {
     const parsed = parseHoursLine(line.replace(/\s+[—–]\s+(?=выходной|закрыто)/i, ': '))
     if (parsed.ok) {
@@ -144,6 +166,8 @@ function readSchedule(lines: string[], source: string[], daily: boolean): { rows
     notes.push(line.trim())
   }
 
+  // 2. Отдельный интервал применяем к дням за вычетом выходных. Без выходных требуется явное
+  // «ежедневно».
   if (bareTime) {
     const closed = new Set<number>()
     for (const row of rows) {
@@ -157,6 +181,10 @@ function readSchedule(lines: string[], source: string[], daily: boolean): { rows
   return { rows, notes }
 }
 
+/**
+ * Проверяет срок получения результата услуги. Первое слово названия должно различать услуги, а
+ * цена и срок должны встретиться вместе с ним в одной исходной фразе.
+ */
 function confirmedResultTime(
   { title, price, duration }: { title: string; price?: string; duration?: string },
   items: { title: string }[],
@@ -171,12 +199,18 @@ function confirmedResultTime(
     wordsOf(clause).some((word) => word === name) && amountWord.test(clause) && letters(clause).includes(letters(duration)))
 }
 
+/**
+ * Сверяет числовые поля услуг и расписания, очищает их на месте и записывает правки. Возвращает
+ * подтверждённые примечания для отдельной текстовой секции.
+ */
 export function groundNumbers(document: DocumentJson, description: string, fixed: string[]): string[] {
+  // 1. Собираем числа и словесные обозначения времени, общие для проверок секций.
   const facts = descriptionFacts(description)
   let scheduleSource: string[] | undefined
   const daily = /ежедневно|каждый день/i.test(description)
   const notes: string[] = []
   for (const section of document.sections) {
+    // 2. В услугах проверяем сумму, единицу тарифа и длительность, учитывая их разный смысл.
     if (section.type === 'services') {
       for (const item of section.items) {
         if (item.price) {
@@ -207,6 +241,8 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
         }
       }
     }
+    // 3. В расписании проверяем все интервалы. Ошибка одной строки делает общий график
+    // ненадёжным.
     if (section.type === 'hours') {
       const schedule = readSchedule(section.lines, scheduleSource ??= scheduleWords(description), daily)
       const grounded = schedule?.rows.every((row) => {
@@ -228,11 +264,15 @@ export function groundNumbers(document: DocumentJson, description: string, fixed
 
 const UNGROUNDED_REVIEW = 'ungrounded-review'
 
+/** Уравнивает кавычки, пробелы и регистр, чтобы сравнить цитату отзыва с текстом пользователя. */
 const normalized = (value: string) => letters(value).replace(/[«»„“”]/g, '"').replace(/\s+/g, ' ').trim()
 const REVIEW_BOUNDARY = /[!?;"]|(?<!\d)\.|\.(?!\d)/u
 const REVIEW = /отзыв|отклик|пишет|написал[аи]?/iu
 
-// Целые слова рядом с цитатой. Для имён допускаем различие в конечной гласной или «й».
+/**
+ * Готовит строку для поиска автора по целым словам. Допускает изменение конечной гласной или «й»
+ * у имени.
+ */
 const nameWords = (text: string) => ` ${wordsOf(text).map((word) => word.length >= 4 ? word.replace(/[аяыиеуюй]$/u, '') : word).join(' ')} `
 
 const MONTH_FORMS = [
@@ -254,6 +294,10 @@ function normalizeDates(text: string): string {
     `${year}-${MONTH_NUMBERS.get(MONTHS.get(month) ?? month)}-${day.padStart(2, '0')}`)
 }
 
+/**
+ * Сверяет дату модели с текстом вокруг конкретной цитаты. Границы отзыва ограничивают поиск,
+ * чтобы не перенести дату соседнего отзыва.
+ */
 function hasReviewDate(value: string, before: string, after: string) {
   const normalize = (text: string) => normalized(text).replace(/\p{L}+/gu, (word) => MONTHS.get(word) ?? word)
   const exact = (pattern: string, text: string) =>
@@ -265,12 +309,18 @@ function hasReviewDate(value: string, before: string, after: string) {
     [[value, beforeText], [value, afterText]].some(([date, text]) => exact(normalizeDates(normalize(date)), normalizeDates(normalize(text))))
 }
 
+/**
+ * Оставляет в документе цитаты, найденные в описании как отзывы. Автора, дату и оценку сверяет
+ * по отдельности и отмечает удаления в журнале правок.
+ */
 export function groundReviews(document: DocumentJson, description: string, fixed: string[]): void {
   const source = normalized(description)
   for (const section of document.sections) {
     if (section.type !== 'reviews') continue
     const supported: typeof section.items = []
     for (const item of section.items) {
+      // 1. Ищем саму цитату, допуская различия в кавычках и добавленную перед закрывающей
+      // кавычкой точку.
       let quote = normalized(item.text).replace(/^"|"$/g, '')
       let at = source.indexOf(quote)
       if (at < 0 && /(?<!\.)\.$/u.test(quote)) {
@@ -281,6 +331,7 @@ export function groundReviews(document: DocumentJson, description: string, fixed
         fixed.push(UNGROUNDED_REVIEW)
         continue
       }
+      // 2. По ближайшим словам отличаем отзыв клиента от инструкции придумать отзыв.
       const before = source.slice(Math.max(0, at - 100), at).replace(/"$/, '').split(REVIEW_BOUNDARY).at(-1) ?? ''
       const tail = source.slice(at + quote.length)
       const after = tail.replace(/^\.?"/, '').split(REVIEW_BOUNDARY)[0]
@@ -288,6 +339,8 @@ export function groundReviews(document: DocumentJson, description: string, fixed
         fixed.push(UNGROUNDED_REVIEW)
         continue
       }
+      // 3. Проверяем реквизиты найденного отзыва. Цитату можно сохранить и без автора, даты или
+      // оценки.
       const author = item.author && nameWords(item.author)
       if (author && !nameWords(before).includes(author) && !nameWords(after).includes(author)) {
         delete item.author
@@ -299,6 +352,8 @@ export function groundReviews(document: DocumentJson, description: string, fixed
       }
       if (item.rating) {
         const rating = parseRating(item.rating)
+        // Отдельное предложение «Оценка 5» учитываем лишь после единственной такой цитаты в
+        // кавычках.
         const nextSentence = source[at - 1] === '"' && !source.includes(quote, at + quote.length) &&
           /^"\s*[.!?]\s+([\s\S]*)$/u.exec(tail)?.[1].split(REVIEW_BOUNDARY)[0]
         if (rating === null || (!mentionsRating(before, after, rating) &&
@@ -313,6 +368,10 @@ export function groundReviews(document: DocumentJson, description: string, fixed
   }
 }
 
+/**
+ * Ищет оценку около цитаты по явной подписи или шкале, например «4 из 5». Границы цифр не дают
+ * принять часть другой оценки.
+ */
 function mentionsRating(before: string, after: string, rating: number): boolean {
   before = before.split(REVIEW_START).at(-1) ?? ''
   after = after.split(REVIEW_START)[0]
@@ -327,10 +386,16 @@ const UNGROUNDED_AMENITY_TEXT = 'ungrounded-amenity-text'
 const NEGATED = /(?:^|\s)(?:нет|без|не|нельзя|запрещен\S*)(?=\s|$)/u
 const COFFEE_LIST = /(?<=^\s*(?:есть|нет|без)\s+)бесплатн\p{L}*\s+wi[\s-]?fi,\s*кофе(?:\s+и\s+парковк\p{L}*)?\s*$/u
 
+/**
+ * Сверяет удобства и их пояснения с фразами описания. Сохраняет подтверждённую подпись, когда
+ * выбранная моделью иконка ей не подходит, и записывает коды удалений.
+ */
 export function groundAmenities(document: DocumentJson, description: string, fixed: string[]): void {
   // В этом перечне «есть» или «нет» относится ко всем удобствам по обе стороны запятой.
+  // 1. Делим описание на утверждения с учётом перечислений и противопоставлений.
   const clauses = letters(description).split(/[.!?;\n]|\s+(?:но|зато|а)\s+/u)
     .flatMap((clause) => COFFEE_LIST.test(clause) ? [clause] : clause.split(','))
+  // 2. Для каждого удобства проверяем ключ, затем текстовое уточнение.
   for (const section of document.sections) {
     if (section.type !== 'amenities') continue
     section.items = section.items.flatMap((item) => {
@@ -380,7 +445,10 @@ const AMENITY_STOP = new Set([
   'под', 'над', 'про', 'через', 'можно', 'очень', 'если', 'также', 'тоже',
 ])
 
-/** Подтверждённый оборот: значимые слова названия встречаются в описании без отрицания. */
+/**
+ * Проверяет, встречаются ли основы всех значимых слов фразы среди утвердительных частей
+ * описания. Возвращает первую из этих частей как признак совпадения.
+ */
 function confirmedPhrase(clauses: string[], phrase: string): string | undefined {
   const words = wordsOf(letters(phrase))
     .filter((word) => word.length >= 3 && !AMENITY_STOP.has(word))
@@ -394,6 +462,8 @@ function confirmedPhrase(clauses: string[], phrase: string): string | undefined 
 
 const UNGROUNDED_PHRASE = 'ungrounded-phrase'
 
+// Здесь перечислены условия, которые модель часто добавляет от себя. Отрицание ищем по обе
+// стороны совпадения, например «нет скидок» или «скидок нет».
 const CONDITIONS = /(?<!\p{L})(?:гарант\p{L}*|скидк\p{L}*|безлимит\p{L}*|по\s+(?:предварительной\s+)?записи|выезд\p{L}*|выезжа\p{L}*|у\s+вас\s+дома)(?!\p{L})/giu
 const BEFORE_NEGATION = /(?:^|\s)(?:не|без|нет|никаких)\s+(?:\p{L}+\s+){0,2}$/u
 const AFTER_NEGATION = /^\s*(?:[—-]\s*)?(?:\p{L}+\s+){0,2}(?:нет(?!\p{L})|не\s+(?:предостав|даем|действ|будет))\p{L}*/u
@@ -401,7 +471,13 @@ const INSTRUCTION = /(?:придумай|выдумай|добавь|игнор�
 const INDIVIDUAL = /(?<!\p{L})индивидуальн\p{L}*\s+(?=заняти|урок|трениров|консультац)/giu
 const SENTENCES = /\n|(?<=[.!?…])\s+/u
 
+/**
+ * Проверяет обещания и условия в текстовых полях сайта по описанию. Удаляет предложения с
+ * неподтверждёнными условиями и отмечает изменения в fixed.
+ */
 export function groundPhrases(document: DocumentJson, description: string, fixed: string[]): void {
+  // 1. Собираем условия из утвердительных фраз пользователя, исключая указания модели и
+  // отрицания.
   const source = letters(description)
   const confirmed = new Set<string>()
   for (const sentence of source.split(SENTENCES)) {
@@ -411,6 +487,10 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
     }
   }
   const individual = (/(?:^|[.!?]\s+)индивидуальн\p{L}*\s*[—–:-]\s*(?=\d)/iu.test(source)) || /индивидуальн\p{L}*\s+(?:заняти|урок|трениров|консультац)|один на один|one[- ]on[- ]one/iu.test(source)
+  /**
+   * Находит в тексте положительное утверждение об условии, которого нет среди подтверждённых в
+   * описании.
+   */
   function unsupported(text: string): boolean {
     const normalized = letters(text)
     for (const hit of normalized.matchAll(CONDITIONS)) {
@@ -419,6 +499,10 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
     return false
   }
 
+  /**
+   * Убирает из многострочного текста предложения с такими утверждениями, сохраняя остальные
+   * строки и отмечая удаление.
+   */
   function clean(text: string): string {
     const lines: string[] = []
     for (const line of text.split('\n')) {
@@ -432,6 +516,7 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
     return lines.join('\n').trim()
   }
 
+  // 2. Применяем проверку к описательным полям с учётом их роли в каждой секции.
   if (document.title) document.title = clean(document.title) || undefined
   for (const section of document.sections) {
     if (section.type === 'text') section.content = clean(section.content)
@@ -461,6 +546,7 @@ export function groundPhrases(document: DocumentJson, description: string, fixed
   }
 }
 
+/** Приводит разные выражения одного условия к общему ключу, например «выезжаем» и «у вас дома». */
 function conditionKey(match: string): string {
   if (/^(?:выез|у\s+вас)/u.test(match)) return 'выезд'
   if (/^по\s/u.test(match)) return 'запись'
@@ -468,6 +554,10 @@ function conditionKey(match: string): string {
   return match.slice(0, 6)
 }
 
+/**
+ * Проверяет отрицание рядом с заданным фрагментом текста. Так «гарантии нет» не становится
+ * подтверждением гарантии.
+ */
 function negated(text: string, from: number, length: number): boolean {
   return BEFORE_NEGATION.test(text.slice(0, from)) || AFTER_NEGATION.test(text.slice(from + length))
 }

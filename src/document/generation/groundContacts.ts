@@ -1,16 +1,26 @@
+/** Сверка контактов и географических названий с описанием бизнеса при очистке сайта. Декодер также использует проверку валюты. */
+
 import { MAX_LINK, USERNAME_CONTACTS, usernameFromLink } from '../domain/contactLinks.ts'
 import { parseRussianPhone } from '../domain/phone.ts'
 import type { DocumentJson } from '../schema/document.ts'
 import { CONTACT_NAMES, type ContactName } from '../schema/header.ts'
 
+/** Приводит текст к одному регистру и уравнивает «е» и «ё» для поиска совпадений в описании. */
 export const letters = (text: string) => text.toLowerCase().replace(/ё/g, 'е')
 
 /** Основа слова: без окончания — «садовая» и «садовой» дают одну основу. */
 export const stem = (word: string) => (word.length > 5 ? word.slice(0, -2) : word.length > 3 ? word.slice(0, -1) : word)
 
+/**
+ * Выделяет слова для сравнения адресов и названий. Дефис остаётся частью слова, например в
+ * «Ростов-на-Дону».
+ */
 export const wordsOf = (text: string) => letters(text).match(/[a-zа-я]+(?:-[a-zа-я]+)*/g) ?? []
 
-/** Есть ли в тексте слово с той же основой. */
+/**
+ * Строит по описанию функцию поиска слов с близкой основой. Учитывает части составных названий,
+ * чтобы склонение улицы не мешало сверке.
+ */
 function stemMatcher(text: string): (word: string) => boolean {
   const words = wordsOf(text).flatMap((w) => [w, ...w.split('-')])
   return (word) => {
@@ -37,10 +47,18 @@ const CURRENCY_WORDS: Record<string, RegExp> = {
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/**
+ * Ищет заданное слово целиком с учётом границ букв Unicode. Короткое название города иначе могло
+ * бы совпасть с частью другого слова.
+ */
 function mentionsWord(text: string, word: string): boolean {
   return new RegExp(`(?<!\\p{L})${escape(word)}(?!\\p{L})`, 'u').test(text)
 }
 
+/**
+ * Приводит URL к форме для сопоставления с описанием, убирая протокол, www и конечную косую
+ * черту.
+ */
 const bareUrl = (url: string) => url.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '')
 
 // Контекст перед номером различает звонки и мессенджеры.
@@ -69,10 +87,18 @@ const LATIN = [
   'a', 'b', 'v', 'g', 'd', 'e', 'zh', 'z', 'i', 'y', 'k', 'l', 'm', 'n', 'o', 'p',
   'r', 's', 't', 'u', 'f', 'kh', 'ts', 'ch', 'sh', 'shch', '', 'y', '', 'e', 'yu', 'ya',
 ]
+/**
+ * Переводит кириллическое название улицы в латиницу для сравнения с адресом, записанным
+ * пользователем латинскими буквами.
+ */
 const transliterate = (word: string) => letters(word).replace(/[а-я]/g, (char) => LATIN[char.charCodeAt(0) - 1072])
 
 const numbersOf = (text: string) => text.match(/\d+/g) ?? []
 
+/**
+ * Возвращает единый ключ номера для сравнения. Использует международный формат распознанного
+ * телефона, в остальных случаях оставляет только цифры.
+ */
 function phoneKey(value: string): string {
   return parseRussianPhone(value)?.e164 ?? value.replace(/\D/g, '')
 }
@@ -81,6 +107,10 @@ const CONTACT_LITERAL = /https?:\/\/[^\s)\]>"'«»,;]+|[\w.+-]+@[\w.-]+\.\w+|(?<
 const CONTACT_NOUN = /телефон|номер|почт[ауеы]|e-?mail|ссылк|контакт|whatsapp|telegram|телеграм/iu
 const PRIVATE_NOTE = /не\s+(?:публик|указ|раскрыв|размещ|показ|для сайта)|между нами|оставьте? (?:у себя|себе)|вне сайта|(?<!\p{L})личн|конфиденц|для вас|только для переписки/iu
 
+/**
+ * Возвращает часть описания, пригодную для сверки контактов. Указание «его не публиковать» может
+ * относиться к номеру из предыдущего предложения.
+ */
 function publicContactSource(description: string): string {
   const clauses = description.split(/(?<=[.!?;])\s+|\n/u)
   const hidden = new Set<number>()
@@ -98,8 +128,13 @@ function publicContactSource(description: string): string {
   return clauses.filter((_, index) => !hidden.has(index)).join('\n')
 }
 
-/** Убираем контакты и адреса, которые не подтверждаются описанием. */
+/**
+ * Сверяет контактные поля и текст документа с разрешёнными фрагментами описания. Меняет документ
+ * на месте, записывает коды правок и при разрешении может вернуть явно публичный телефон.
+ */
 export function groundContacts(document: DocumentJson, description: string, fixed: string[], restorePhone = true): void {
+  // 1. Исключаем закрытые контакты из источника и определяем, какие номера даны для звонков и
+  // мессенджеров.
   const publicSource = publicContactSource(description)
   const mayRestore = !POSSIBLE_PRIVACY_RESTRICTION.test(description)
   description = publicSource
@@ -138,9 +173,12 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     else if (callNumbers.size === 1) messengerNumbers.add([...callNumbers][0])
   }
 
+  // 2. Готовим отдельные проверки для адресов, городов, ссылок и профилей с учётом способов их
+  // записи.
   const descNumbers = new Set(numbersOf(description))
   const hasStem = stemMatcher(description)
   const latinWords = new Set(wordsOf(description).filter((word) => /^[a-z-]{4,}$/.test(word)))
+  /** Ищет слово адреса в исходном описании, допуская склонение и латинское написание. */
   const hasStreet = (word: string) => {
     if (hasStem(word)) return true
     if (!/^[а-я-]+$/u.test(word)) return false
@@ -148,13 +186,21 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     // «ул. Баумана» в русском адресе может быть «Bauman st.» в описании.
     return latinWords.has(latin) || (word.endsWith('а') && latinWords.has(latin.slice(0, -1)))
   }
-  // Имя «olga.nails» не должно совпадать с «olga.nails.ekb».
+  /**
+   * Ищет почту или имя профиля целиком. Например, olga.nails и olga.nails.ekb могут принадлежать
+   * разным людям.
+   */
   const hasWord = (word: string) => new RegExp(`(?<![\\w.])${escape(word.toLowerCase())}(?![\\w]|\\.\\w)`, 'u').test(lower)
+  /**
+   * Сверяет значимые слова адреса и все его числа с описанием. Сокращения вроде «ул.» при
+   * сравнении пропускаются.
+   */
   function hasAddress(value: string): boolean {
     const words = wordsOf(value).filter((word) => word.length >= 3 && !ADDRESS_STOP_WORDS.has(word))
     return words.every(hasStreet) && numbersOf(value).every((number) => descNumbers.has(number))
   }
 
+  /** Проверяет предложенный моделью город по вариантам названия или основам слов из описания. */
   function hasCity(value: string): boolean {
     const name = letters(value).trim()
     const aliases = CITY_ALIASES[name]
@@ -165,6 +211,10 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     return words.length > 0 && words.every(hasStem)
   }
 
+  /**
+   * Ищет ссылку в описании и распознаёт ссылки мессенджеров по указанному имени профиля или
+   * номеру WhatsApp.
+   */
   function hasUrl(value: string): boolean {
     const url = bareUrl(value)
     if (url && urls.includes(url)) return true
@@ -179,6 +229,10 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     return Boolean(wa && phones.has(parseRussianPhone(wa[1])?.e164 ?? ''))
   }
 
+  /**
+   * Выбирает способ сверки по типу контакта. Для WhatsApp нужен номер, допустимый для
+   * мессенджера, для почты — полное совпадение адреса.
+   */
   function hasContact(key: ContactName, value: string): boolean {
     const text = value.trim()
     if (key === 'whatsapp') return messengerNumbers.has(phoneKey(value))
@@ -188,6 +242,8 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     return name.length > 0 && hasWord(name)
   }
 
+  // 3. Убираем неподтверждённые поля шапки и секций. Пропущенный телефон возвращаем только при
+  // однозначном публичном назначении.
   if (document.phone && !callNumbers.has(phoneKey(document.phone))) {
     delete document.phone
     fixed.push(UNGROUNDED)
@@ -239,7 +295,10 @@ export function groundContacts(document: DocumentJson, description: string, fixe
     }
   }
 
-  // Контакт может находиться в тексте, ячейке таблицы или подписи.
+  /**
+   * Рекурсивно проверяет строки документа, включая ячейки таблиц и подписи. Если распознанный
+   * контакт не подтверждён, удаляет всю содержащую его строку.
+   */
   function scrubText(node: object): void {
     for (const [key, value] of Object.entries(node)) {
       if (value && typeof value === 'object') {
@@ -259,6 +318,7 @@ export function groundContacts(document: DocumentJson, description: string, fixe
       }
     }
   }
+  // 4. Проверяем свободный текст после обработки полей связи, чтобы охватить и копии контактов.
   scrubText(document)
 
 }
@@ -270,6 +330,10 @@ const COMMON_CODES = new Set(['KZT', 'USD', 'EUR', 'BYN', 'UAH', 'GBP', 'CNY', '
 const TENGE_AMOUNT = /\d\s*тг(?![\p{L}\d]|\s*[@a-z0-9_])/iu
 const FOREIGN_PRICE_LABEL = /(?:цены|цен[аы]|стоимость)\s+в\s+(?:тенге|доллар|евро|гривн|белорусск|фунт|юан|дирхам|kzt|usd|eur|byn|uah|gbp|cny|aed)/iu
 
+/**
+ * Определяет по суммам и обозначениям из описания, указана ли иностранная валюта. Необязательный
+ * код из ответа помогает различить валюту пользователя и догадку модели.
+ */
 export function namesForeignCurrency(description: string, currency?: string): boolean {
   if (FOREIGN_AMOUNT.test(description) || FOREIGN_PRICE_LABEL.test(description) || TENGE_AMOUNT.test(description)) return true
   for (const match of description.matchAll(/\d\s*([a-z]{3})\b/gi)) {
@@ -320,6 +384,10 @@ const FULL_NAMES: Record<string, RegExp> = {
 
 const ENDINGS = ['а', 'я', 'ы', 'и', 'е', 'у', 'ю', 'ь', 'ой', 'ей', 'ою', 'ею', 'ом', 'ем', 'ье', 'ья', 'ью']
 
+/**
+ * Строит варианты написания известного города с частыми падежными окончаниями для поиска в
+ * описании.
+ */
 function cityForms(name: string): string[] {
   const base = name.replace(/[аяьй]$/, '')
   const forms = ENDINGS.map((ending) => base + ending).filter((word) => word.length >= 4)
@@ -328,18 +396,29 @@ function cityForms(name: string): string[] {
 
 const CITY_FORMS = CITIES.map((city) => ({ city, forms: cityForms(letters(city)) }))
 
+/**
+ * Распознаёт короткое название по предлогу и окончанию, например «из Уфы». Само короткое
+ * сочетание букв было бы слишком неоднозначным.
+ */
 function hasShortCityForm(text: string, name: string): boolean {
   if (!/^[а-я]{2}а$/u.test(name)) return false
   const base = name.slice(0, -1)
   return new RegExp(`(?<!\\p{L})(?:в\\s+${base}[еу]|из\\s+${base}ы|по\\s+${base}е)(?!\\p{L})`, 'u').test(text)
 }
 
-/** Возвращаем город, только если описание указывает на один. */
+/**
+ * Возвращает единственный распознанный город описания либо null, чтобы при автозаполнении не
+ * выбирать между несколькими местами.
+ */
 export function findCity(description: string): string | null {
   const found = findCities(description)
   return found.length === 1 ? found[0] : null
 }
 
+/**
+ * Собирает известные города из описания по формам слов и однозначным сокращениям. Возвращает
+ * названия для сайта без повторов.
+ */
 export function findCities(description: string): string[] {
   const words = new Set(wordsOf(description).flatMap((word) => [word, ...word.split('-')]))
   const found = new Set<string>()

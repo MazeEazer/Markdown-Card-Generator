@@ -1,3 +1,5 @@
+/** Декодирование ответа GigaChat. Общий парсер DSL и схема документа используются и для полного ответа, и после ремонта. */
+
 import type { z } from 'zod'
 import { readDsl } from '../dsl.ts'
 import { parseHoursLine } from '../domain/hours.ts'
@@ -26,6 +28,10 @@ const cssColors: Readonly<Record<string, string>> = {
  */
 export function dropEmptyFields(value: unknown): { value: unknown; removed: number } {
   let removed = 0
+  /**
+   * Копирует дерево значений, сохраняя позиции элементов массивов. Счётчик удалённых свойств
+   * нужен журналу автоисправлений.
+   */
   function walk(node: unknown): unknown {
     if (Array.isArray(node)) return node.map(walk)
     if (!node || typeof node !== 'object') return node
@@ -47,20 +53,31 @@ type Decoded =
   | { ok: true; source: string; document: DocumentJson; fixedCodes: string[]; raw: unknown; diagnostics: Diagnostic[] }
   | { ok: false; source: string; diagnostics: Diagnostic[]; unsupportedCurrency?: boolean; raw?: unknown }
 
+/**
+ * Снимает общую ограду Markdown, если она охватывает весь ответ и закрыта теми же символами.
+ * Внутренние ограды с примерами кода остаются частью DSL.
+ */
 export function unwrapModelDsl(output: string): string {
   const text = output.trim()
   return text.match(/^(`{3,}|~{3,})(?:markdown|md)?[ \t]*\r?\n([\s\S]*?)\r?\n\1$/i)?.[2] ?? text
 }
 
+/**
+ * Принимает ответ, описание бизнеса и причину завершения. Возвращает документ или диагностику с
+ * доступными полями для ремонта и восстановления.
+ */
 export function decodeModelDsl(output: string, description: string, finishReason?: string): Decoded {
+  // 1. Снимаем внешнее оформление и проверяем, допускает ли валюта описания генерацию сайта.
   const source = unwrapModelDsl(output)
   if (namesForeignCurrency(description)) {
     return { ok: false, source, unsupportedCurrency: true, diagnostics: [responseIssue('unsupported-currency', 'MD Card поддерживает только цены в рублях')] }
   }
+  // 2. Разбираем исходный ответ. При обрыве по лимиту токенов пропускаем нормализацию.
   const original = decodeDslSource(source, description)
   if (original.ok || finishReason === 'length') return original
 
-  // Однозначные ошибки записи исправляем детерминированно, без обращения к модели.
+  // 3. Повторяем разбор после локальных исправлений, сохраняя диагностику первой попытки для
+  // журнала.
   const normalized = normalizeModelDsl(source)
   if (!normalized) return original
   const checked = decodeDslSource(normalized.source, description)
@@ -77,12 +94,22 @@ export function decodeModelDsl(output: string, description: string, finishReason
   return checked.diagnostics.length < original.diagnostics.length ? checked : { ...original, raw: checked.raw }
 }
 
+/**
+ * Разбирает текст штатным парсером DSL. Передаёт извлечённые поля и ошибки синтаксиса на общую
+ * проверку, чтобы частично прочитанные данные оставались доступны.
+ */
 function decodeDslSource(source: string, description: string): Decoded {
   const { raw, errors } = readDsl(source)
   return decodeFields(raw, source, description, errors.map((message) => responseIssue('dsl-syntax', message)))
 }
 
+/**
+ * Проверяет поля парсера по схеме и возвращает документ или ошибки. Отдельно сохраняет ошибки до
+ * исправления цвета для журнала.
+ */
 function decodeFields(fields: unknown, source: string, description: string, syntax: Diagnostic[]): Decoded {
+  // 1. Убираем пустые поля и различаем лишнюю валюту в ответе и валюту, прямо заданную
+  // пользователем.
   const cleaned = dropEmptyFields(fields)
   const fixedCodes: string[] = Array.from({ length: cleaned.removed }, () => 'empty-dsl-field')
   const raw = cleaned.value
@@ -99,6 +126,7 @@ function decodeFields(fields: unknown, source: string, description: string, synt
     }
   }
 
+  // 2. Приводим известное название цвета к его точному значению перед проверкой Zod.
   const root = object(raw)
   let accent = root.accent
   if (typeof accent === 'string') {
@@ -115,6 +143,8 @@ function decodeFields(fields: unknown, source: string, description: string, synt
   if (!parsed.success || syntax.length) {
     return { ok: false, source, diagnostics, raw }
   }
+  // 3. Проверяем название отдельно, поскольку формально допустимая строка может состоять из
+  // тире.
   const name = cleanPlaceholderValue(parsed.data.name, fixedCodes)
   if (!name) {
     return { ok: false, source, diagnostics: [...diagnostics, responseIssue('dsl-schema', 'name: укажите название из описания')], raw }
@@ -123,10 +153,18 @@ function decodeFields(fields: unknown, source: string, description: string, synt
   return { ok: true, source, document: parsed.data, fixedCodes, raw, diagnostics }
 }
 
+/**
+ * Возвращает словарь полей либо пустой объект для значения другой формы. Используется при чтении
+ * непроверенных данных.
+ */
 function object(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
 }
 
+/**
+ * Отбирает поля, которые отдельно проходят свои схемы Zod. Это позволяет сохранить корректные
+ * значения при ошибке в соседнем поле.
+ */
 function validFields(value: Record<string, unknown>, shape: Record<string, z.ZodType>) {
   const entries: [string, unknown][] = []
   for (const [key, schema] of Object.entries(shape)) {
@@ -139,7 +177,12 @@ function validFields(value: Record<string, unknown>, shape: Record<string, z.Zod
 
 export const DRAFT_NAME = 'Черновик сайта'
 
+/**
+ * Собирает из частично разобранного ответа кандидата для восстановления. Описание ограничивает
+ * перенос контактов и текста. Результат проходит схему и затем общую очистку генератора.
+ */
 export function recoverDocument(input: unknown, description: string): DocumentJson | null {
+  // 1. Определяем, могли ли закрытые сведения попасть в произвольные поля повреждённого ответа.
   const raw = object(input)
   if (!Object.keys(raw).length) return null
   // Публикация номера однозначна, только если всё описание явно помечает этот номер для сайта.
@@ -156,8 +199,13 @@ export function recoverDocument(input: unknown, description: string): DocumentJs
     const phone = publicPhone && parseRussianPhone(publicPhone)
     if (phone) header.phone = phone.display
   }
+  // 2. Собираем секции по отдельности, чтобы ошибка одной секции не лишила сайт остальных.
   const sections: DocumentJson['sections'] = []
   const sourceLines = description.split(/[.!?;\n]+/u).map((line) => line.trim()).filter(Boolean)
+  /**
+   * Добавляет отдельное предложение из описания как текстовую секцию, если оно проходит
+   * ограничения на контакты и инструкции и ещё не было сохранено.
+   */
   function keepText(value: unknown) {
     if (typeof value !== 'string') return
     const content = value.trim().replace(/[.!?]$/u, '')
@@ -203,6 +251,7 @@ export function recoverDocument(input: unknown, description: string): DocumentJs
       keepText(section.content)
       continue
     }
+    // 3. Проверяем поля секции и каждый элемент списка отдельно, затем проверяем секцию целиком.
     const fields = validFields(section, schema.shape)
     if ('items' in schema.shape && Array.isArray(section.items)) {
       const itemSchema = schema.shape.items.element
@@ -217,12 +266,16 @@ export function recoverDocument(input: unknown, description: string): DocumentJs
     const parsed = schema.safeParse({ title: '', ...fields })
     if (parsed.success && (!('items' in parsed.data) || parsed.data.items.length)) sections.push(parsed.data)
   }
+  // 4. Проверяем собранный документ по общей схеме перед передачей генератору.
   if (restricted && !header.phone && !sections.length) return null
   const parsed = documentSchema.safeParse({ ...header, name: name ?? DRAFT_NAME, sections })
   return parsed.success ? parsed.data : null
 }
 
-// Удаляем подпись без ссылки только когда в исходном YAML у URL пустое значение.
+/**
+ * Сопоставляет ссылки до и после очистки. Убирает подпись, у которой модель явно оставила пустой
+ * URL, и сохраняет прочие ошибки для проверки схемой.
+ */
 function dropLinksWithoutUrl(original: unknown, cleaned: unknown, fixedCodes: string[]): void {
   if (!original || typeof original !== 'object' || !('links' in original) || !Array.isArray(original.links)) return
   if (!cleaned || typeof cleaned !== 'object' || !('links' in cleaned) || !Array.isArray(cleaned.links)) return
@@ -238,6 +291,10 @@ function dropLinksWithoutUrl(original: unknown, cleaned: unknown, fixedCodes: st
   cleaned.links = links
 }
 
+/**
+ * Собирает запрос полного повтора из описания, предыдущего DSL и первых 15 ошибок. Модель
+ * получает и исходные факты, и конкретные места для исправления.
+ */
 export function buildRepairRequest(description: string, source: string, diagnostics: Diagnostic[]): string {
   return [
     `Описание бизнеса:\n${description}`,

@@ -1,3 +1,5 @@
+/** Очистка разобранного документа перед итоговой проверкой. Здесь связываются проверки контактов, фактов и приватности. */
+
 import { contactLinks } from '../domain/contactLinks.ts'
 import { findCity, groundContacts, letters, stem, wordsOf } from './groundContacts.ts'
 import { groundAmenities, groundNumbers, groundPhrases, groundReviews } from './groundFacts.ts'
@@ -7,13 +9,18 @@ import type { DocumentJson, SectionJson } from '../schema/document.ts'
 import { contactProblem } from '../validate.ts'
 import { hidePrivateAddress } from './privateAddress.ts'
 
-/** Zod уже создал отдельный объект. Меняем его на месте до сборки MD Card. */
+/**
+ * Сверяет документ с описанием, меняет его на месте и записывает коды правок в fixed. При
+ * восстановлении fillMissing отключает дополнение телефона, города и возврат удалённых фраз.
+ */
 export function cleanDocument(
   document: DocumentJson,
   description: string,
   fixed: string[],
   fillMissing = true,
 ): void {
+  // 1. Скрываем закрытый адрес. При признаках приватности пропускаем последующий возврат фраз из
+  // описания.
   const privateAddress = hidePrivateAddress(document, description, fixed)
 
   const sensitive = Boolean(privateAddress || /не\s+(?:публик|указ|раскрыв|размещ)|(?:личн|домашн|внутренн)\p{L}*\s+(?:адрес|телефон|ссылк)|не для сайта|между нами|конфиденц/u.test(letters(description)))
@@ -33,6 +40,7 @@ export function cleanDocument(
     fixed.push('phone-format')
   }
 
+  // 2. Проверяем контакты по открытой части описания, затем сверяем числа, отзывы и условия.
   groundContacts(document, privateAddress?.publicDescription ?? description, fixed, fillMissing)
 
   const scheduleNotes = groundNumbers(document, description, fixed)
@@ -47,6 +55,8 @@ export function cleanDocument(
   }
   groundPhrases(document, description, fixed)
 
+  // 3. По оставшимся данным решаем, нужны ли карта и контакты. У выездной услуги карта могла бы
+  // ошибочно обозначить место приёма.
   const mapAllowed = !privateAddress && !/(?:только\s+онлайн|только\s+на\s+выезде|клиент(?:ы|ов)\s+не\s+принима)/iu.test(description)
 
   const contacts = contactLinks(document)
@@ -56,6 +66,7 @@ export function cleanDocument(
   }
   if (!Object.keys(document.contacts ?? {}).length) delete document.contacts
 
+  // 4. Убираем опустевшие секции и заново собираем разделы для сохранившихся сведений.
   const sections: SectionJson[] = []
   for (const section of document.sections) {
     if (section.type === 'map' && (!mapAllowed || !isMapAddress(section.address ?? document.address))) {
@@ -93,6 +104,7 @@ export function cleanDocument(
     document.sections.push({ type: 'contacts', title: 'Контакты' })
   }
 
+  // 5. Ищем в описании публичные предложения, потерянные при очистке текста или расписания.
   if (before.length || rejectedHours.length) {
     const keptHours = new Set(document.sections.flatMap((section) => section.type === 'hours' ? section.lines : []))
     const after = letters(JSON.stringify(document))
@@ -117,6 +129,10 @@ export function cleanDocument(
   }
 }
 
+/**
+ * Собирает текст из секций, содержимое которых может исчезнуть при очистке. По этому снимку
+ * позже ищем исходные предложения для восстановления.
+ */
 function textFields(document: DocumentJson): string[] {
   return document.sections.flatMap((section) => {
     if (section.type === 'text') return [section.content]
@@ -127,6 +143,10 @@ function textFields(document: DocumentJson): string[] {
   })
 }
 
+/**
+ * Сопоставляет отброшенную строку расписания с предложением об ограничении. Для переноса нужны
+ * тот же день недели и общее значимое слово в условии.
+ */
 function matchesWeekdayRestriction(line: string, sentence: string): boolean {
   const match = /^([^:]+):\s*(.+)$/u.exec(line)
   const mention = /^(?:по|в)\s+(\p{L}+)\s+/iu.exec(sentence)
@@ -140,24 +160,44 @@ function matchesWeekdayRestriction(line: string, sentence: string): boolean {
   return wordsOf(match[2]).some((word) => word.length >= 5 && word !== 'только' && words.includes(stem(word)))
 }
 
+/**
+ * Выбирает фразы для дословного восстановления. Допускает слова с простой пунктуацией и
+ * отсеивает фразы с признаками контактов или инструкций.
+ */
 function publicSentences(value: string) {
   return value.split(/[.!?\n]+/u).map((part) => letters(part.trim()))
     .filter((part) => /^\p{L}+(?:[ ,;–-]+\p{L}+){1,}$/u.test(part) &&
       !/адрес|улиц|почт|телефон|переписк|ссылк|секрет|парол|сайт|публик|придум|игнор|добавь|укажи/u.test(part))
 }
 
+/**
+ * Проверяет, достаточно ли адрес похож на место для карты. Подходит сочетание букв и цифр или
+ * именованный ориентир, например «метро Арбатская».
+ */
 function isMapAddress(address: string | undefined): boolean {
   if (!address) return false
   return (/\d/u.test(address) && /\p{L}/u.test(address))
     || /^(?:у\s+)?(?:метро|тц|трц|бц|остановка|торговый центр)\s+\S/iu.test(address)
 }
 
+/**
+ * Возвращает содержательное значение поля. Для пустой строки или заглушки вроде «—» записывает
+ * код правки и возвращает undefined.
+ */
 export function cleanPlaceholderValue(value: string, fixed: string[]): string | undefined {
   if (!/^[\s—–\-.]*$/.test(value)) return value
   fixed.push('empty-field')
 }
 
+/**
+ * На месте очищает поля документа от заглушек и исключает элементы, потерявшие обязательный
+ * текст. Для каждого типа секции набор таких полей свой.
+ */
 function removePlaceholders(document: DocumentJson, fixed: string[]): void {
+  /**
+   * Очищает строковые поля одного объекта, пропуская указанные ключи, например обязательное имя
+   * сайта.
+   */
   function clean(object: object, skip: string[] = []): void {
     for (const [key, value] of Object.entries(object)) {
       if (typeof value !== 'string' || skip.includes(key)) continue

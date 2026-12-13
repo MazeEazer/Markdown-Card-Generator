@@ -1,3 +1,5 @@
+/** Управляет одним запуском генерации от первого запроса до возврата сайта, частичного результата или черновика. */
+
 import { buildBlockRepairRequest, downgradeInvalidSections, inspectDsl, mergeBlockRepairs, parseBlockRepairs } from './blocks.ts'
 import { cleanDocument } from './cleanDocument.ts'
 import { buildRepairRequest, decodeModelDsl, DRAFT_NAME, recoverDocument } from './decode.ts'
@@ -47,6 +49,10 @@ export type ChatModel = (
   model: GenerationModel, systemPrompt: string, request: string, timeoutMs: number,
 ) => Promise<ModelReply>
 
+/**
+ * Отличает сбой до обращения к модели от ошибки ответа. Причина busy позволяет сообщить о
+ * занятости, а журнал учитывает, дошёл ли запрос.
+ */
 export class ModelNotReachedError extends Error {
   readonly reason: 'busy' | 'unavailable'
   constructor(message: string, reason: 'busy' | 'unavailable') {
@@ -92,6 +98,10 @@ export interface GenerateOptions {
   now?: () => number
 }
 
+/**
+ * Подбирает сообщение по исходу запуска и причине сбоя. Для полноценного результата возвращает
+ * null, для частичного результата или черновика поясняет, что получил пользователь.
+ */
 export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason): string | null {
   switch (outcome) {
     case 'valid': return null
@@ -104,6 +114,10 @@ export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason):
   }
 }
 
+/**
+ * Очищает документ по описанию, проверяет его и возвращает значение с диагностикой и кодами
+ * правок. При восстановлении отбрасывает секции с ошибками перед общей проверкой.
+ */
 function prepareDocument(document: DocumentJson, description: string, fixedCodes: string[], recovering = false) {
   cleanDocument(document, description, fixedCodes, !recovering)
   if (recovering) {
@@ -127,10 +141,18 @@ function prepareDocument(document: DocumentJson, description: string, fixedCodes
 
 const draft = documentSchema.parse({ name: DRAFT_NAME, sections: [] })
 
+/**
+ * Определяет, блокирует ли диагностика возврат сайта. Предупреждения остаются в журнале и
+ * допускают выдачу документа.
+ */
 function hasErrors(diagnostics: Diagnostic[]): boolean {
   return diagnostics.some(({ severity }) => severity === 'error')
 }
 
+/**
+ * Оценивает объём сохранённых данных по имени, контактам и полям секций. Балл нужен только для
+ * выбора между уже проверенными кандидатами восстановления.
+ */
 function recoveryScore(document: DocumentJson): number {
   return Number(document.name !== DRAFT_NAME) + Number(Boolean(document.phone)) +
     Object.keys(document.contacts ?? {}).length + document.sections.reduce((total, section) => {
@@ -141,10 +163,16 @@ function recoveryScore(document: DocumentJson): number {
     }, 0)
 }
 
+/**
+ * Строит сайт по описанию с переданной функцией запроса и общим лимитом времени. Возвращает
+ * исход, историю попыток и доступный документ для редактора.
+ */
 export async function generateSite({
   description, business, model, askGigaChat, deadlineMs,
   requestTimeoutMs = deadlineMs, minAttemptMs = 0, now = Date.now,
 }: GenerateOptions): Promise<GenerationResult> {
+  // 1. Устанавливаем срок для всего запуска. Обе полные попытки используют общий счётчик
+  // точечных запросов и общий запасной результат.
   const systemPrompt = buildSystemPrompt({ business })
   const deadline = now() + deadlineMs
   const attempts: Attempt[] = []
@@ -154,9 +182,17 @@ export async function generateSite({
   let bestScore = 0
   let blockRepairs = 0
 
+  /**
+   * Собирает результат с общей историей запросов, чтобы каждый исход можно было записать в
+   * журнал.
+   */
   const result = (outcome: Outcome, document: DocumentJson | null = null): GenerationResult =>
     ({ outcome, systemPrompt, attempts, document })
 
+  /**
+   * Выбирает лучший сохранённый документ или пустой редактируемый шаблон. При неподдерживаемой
+   * валюте выдаёт шаблон, чтобы не перенести цену как рублёвую.
+   */
   function fallback(failureReason: FailureReason): GenerationResult {
     const recovery = failureReason === 'unsupported-currency' ? undefined : best
     return {
@@ -165,12 +201,20 @@ export async function generateSite({
     }
   }
 
+  /**
+   * Вычисляет допустимый тайм-аут следующего запроса. Ноль означает, что времени недостаточно
+   * даже для начала попытки.
+   */
   function timeForRequest() {
     const remaining = deadline - now()
     return remaining > 0 && (!attempts.length || remaining >= minAttemptMs)
       ? Math.min(requestTimeoutMs, remaining) : 0
   }
 
+  /**
+   * Выполняет один запрос с заданным тайм-аутом. Возвращает запись попытки с ответом или ошибкой
+   * и измеряет задержку также при сбое.
+   */
   async function ask(request: string, timeoutMs: number) {
     const started = now()
     const attempt: Attempt = { request, reachedModel: true, latencyMs: 0 }
@@ -187,6 +231,10 @@ export async function generateSite({
     }
   }
 
+  /**
+   * Готовит кандидата к выдаче. В полном документе восполняет пропуски контактами из прошлых
+   * попыток и повторно проверяет их при очистке.
+   */
   function prepare(document: DocumentJson, codes: string[], recovering: boolean) {
     if (business) document.business = business
     if (!recovering) {
@@ -207,6 +255,10 @@ export async function generateSite({
     return prepared
   }
 
+  /**
+   * Запоминает документ без ошибок и номер попытки, если он сохранил больше данных. При равном
+   * балле остаётся более ранний результат.
+   */
   function remember(document: Attempt['document'], attempt: number) {
     if (!document || hasErrors(document.diagnostics)) return
     const score = recoveryScore(document.value)
@@ -215,6 +267,10 @@ export async function generateSite({
     best = { document, attempt }
   }
 
+  /**
+   * Проверяет полный или собранный после ремонта DSL. При неудаче пробует извлечь запасной
+   * документ из полей парсера и возвращает актуальные ошибки для повтора.
+   */
   function evaluate(
     attempt: Attempt, source: string, finishReason?: string, codes: string[] = [],
   ) {
@@ -236,6 +292,8 @@ export async function generateSite({
   }
 
   let request = `Описание бизнеса:\n${description}`
+  // 2. Запрашиваем полный DSL. Для занятости, отказа модели и исчерпания времени предусмотрены
+  // отдельные исходы.
   for (let full = 0; full < MAX_ATTEMPTS; full++) {
     const timeout = timeForRequest()
     if (!timeout) return fallback('deadline')
@@ -245,6 +303,7 @@ export async function generateSite({
     if (!reply) return fallback(now() >= deadline ? 'deadline' : 'model-error')
     if (reply.finishReason === 'blacklist') return result('blacklist')
 
+    // 3. Проверяем ответ. При ошибке evaluate пробует сохранить пригодные данные для восстановления.
     const first = evaluate(attempt, reply.text, reply.finishReason)
     const fullAttempt = attempts.length
     if (first.document) return result('valid', first.document.value)
@@ -252,6 +311,8 @@ export async function generateSite({
     if (first.decoded.ok && reply.finishReason === 'length') return fallback('length')
 
     const source = first.decoded.source
+    // 4. Для целого ответа с известными границами секций пробуем ремонт. Лимит общий для обеих
+    // полных попыток.
     if (reply.finishReason !== 'length') {
       const repairable = inspectDsl(source)
       if (repairable) {
@@ -280,6 +341,8 @@ export async function generateSite({
           }
         }
 
+        // 5. После неудачного ремонта сохраняем читаемое содержимое повреждённых секций как
+        // текст и проверяем весь сайт.
         const downgraded = downgradeInvalidSections(source, invalid, description)
         if (downgraded) {
           const decoded = decodeModelDsl(downgraded.source, description)
@@ -292,6 +355,8 @@ export async function generateSite({
       }
     }
 
+    // 6. Если осталась полная попытка, передаём модели ошибки. Иначе выбираем сохранённый
+    // результат.
     if (full + 1 === MAX_ATTEMPTS) return fallback(first.reason)
     request = buildRepairRequest(description, source, first.diagnostics)
   }

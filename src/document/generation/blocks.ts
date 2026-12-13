@@ -1,3 +1,5 @@
+/** Точечный ремонт DSL между полными попытками генерации. Исправные секции остаются в исходном тексте. */
+
 import { markdown, readDsl, serializeSection } from '../dsl.ts'
 import { amenityDisplay } from '../schema/amenities.ts'
 import { BLOCKS } from '../schema/blocks.ts'
@@ -22,6 +24,10 @@ interface BlockIssue {
   issues: Diagnostic[]
 }
 
+/**
+ * Выделяет верхнеуровневые директивы вместе со смещениями. Значение null отмечает посторонний
+ * узел Markdown, из-за которого границы ремонта нельзя считать надёжными.
+ */
 function splitDsl(source: string): (DslBlock | null)[] {
   return markdown.parse(source).children.map((node) => {
     if (node.type !== 'containerDirective') return null
@@ -31,7 +37,10 @@ function splitDsl(source: string): (DslBlock | null)[] {
   })
 }
 
-/** Точечная замена возможна при корректной шапке и однозначных границах секций. */
+/**
+ * Возвращает шапку и список ошибочных секций для ремонта. Если шапка повреждена, границы
+ * неоднозначны или ошибок секций нет, возвращает null.
+ */
 export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIssue[] } | null {
   const [header, ...sections] = splitDsl(source)
   if (header?.name !== 'header' || !decodeModelDsl(header.source, '').ok ||
@@ -43,6 +52,10 @@ export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIs
   return invalid.length ? { header, invalid } : null
 }
 
+/**
+ * Собирает запрос из описания бизнеса, шапки и ошибочных блоков с их диагностикой. Шапка нужна
+ * модели как контекст, а порядок блоков задаёт порядок замен.
+ */
 export function buildBlockRepairRequest(
   description: string,
   header: DslBlock,
@@ -67,7 +80,10 @@ export function buildBlockRepairRequest(
   return lines.join('\n\n')
 }
 
-/** Принимаем ровно запрошенные секции в исходном порядке. */
+/**
+ * Проверяет ответ на точечный запрос и возвращает блоки для подстановки либо null. Каждая замена
+ * должна подойти к своей позиции и пройти разбор и схему секции.
+ */
 export function parseBlockRepairs(output: string, expected: readonly BlockIssue[], header: DslBlock, description: string): DslBlock[] | null {
   const blocks = splitDsl(unwrapModelDsl(output))
   // Иногда модель повторяет предоставленную шапку. Принимаем только точную копию.
@@ -76,6 +92,8 @@ export function parseBlockRepairs(output: string, expected: readonly BlockIssue[
   const result: DslBlock[] = []
   for (const [index, block] of blocks.entries()) {
     const original = expected[index].block
+    // Текстовая замена допустима при потере структуры, поэтому её числа отдельно сверяем с
+    // описанием.
     if (!block || (block.name !== original.name && block.name !== 'text') ||
         !preservesBlockFacts(original.source, block.source) ||
         (block.name === 'text' && !recoveryNumbersGrounded(description, block.source))) return null
@@ -86,6 +104,10 @@ export function parseBlockRepairs(output: string, expected: readonly BlockIssue[
   return result
 }
 
+/**
+ * Ищет в замене группы из двух и более цифр, ссылки, почту и имена профилей исходного блока. Так
+ * проверяется сохранность этих фрагментов при смене разметки.
+ */
 function preservesBlockFacts(original: string, replacement: string): boolean {
   const compact = replacement.replace(/[\s\-–—()]/g, '')
   const lower = replacement.toLowerCase()
@@ -94,6 +116,10 @@ function preservesBlockFacts(original: string, replacement: string): boolean {
     (original.match(links) ?? []).every((value) => lower.includes(value.toLowerCase()))
 }
 
+/**
+ * Собирает DSL с заменами справа налево по исходным смещениям. При несовпадении текста или
+ * пересечении диапазонов возвращает null, чтобы сохранить соседние блоки.
+ */
 export function mergeBlockRepairs(
   source: string,
   invalid: readonly BlockIssue[],
@@ -111,6 +137,10 @@ export function mergeBlockRepairs(
   return source.slice(0, end) + result
 }
 
+/**
+ * Пробует сохранить повреждённые секции как текст без запроса к модели. Возвращает изменённый
+ * DSL и признак полноты, по которому генератор решает, нужен ли полный повтор.
+ */
 export function downgradeInvalidSections(source: string, invalid: readonly BlockIssue[], description: string) {
   const replacements = invalid.map(({ block }) => blockToText(block, description))
   if (!replacements.some(Boolean)) return null
@@ -118,6 +148,10 @@ export function downgradeInvalidSections(source: string, invalid: readonly Block
   return merged === null ? null : { source: merged, complete: replacements.every(Boolean) }
 }
 
+/**
+ * Разбирает один блок с технической шапкой и возвращает ошибки синтаксиса, схемы или
+ * содержимого. Исходный индекс нужен для сообщения о разделе.
+ */
 function blockIssues(block: DslBlock, index: number): Diagnostic[] {
   const parsed = readDsl(`${SYNTHETIC_HEADER}\n\n${block.source}`)
   if (parsed.errors.length) return parsed.errors.map((message) => responseIssue('dsl-syntax', message))
@@ -131,7 +165,12 @@ const FIELD_LABELS: Record<string, string> = {
   author: 'Автор', date: 'Дата', rating: 'Оценка', tags: 'Метки',
 }
 
+/**
+ * Превращает известные поля повреждённого блока в читаемую секцию text. Возвращает её DSL либо
+ * null, если не удалось извлечь содержимое с подтверждёнными числами.
+ */
 function blockToText(block: DslBlock, description: string): string | null {
+  // 1. Отделяем тело директивы от ограды и извлекаем поля YAML и заголовок.
   const lines = block.source.split(/\r?\n/)
   const opening = lines.shift() ?? ''
   if (/^:{3,}[ \t]*$/.test(lines.at(-1) ?? '')) lines.pop()
@@ -142,6 +181,8 @@ function blockToText(block: DslBlock, description: string): string | null {
   const title = scalar(fields.title) || /\[([^\]]*)\]/.exec(opening)?.[1] ||
     BLOCKS[block.name as keyof typeof BLOCKS]?.label || 'Дополнительно'
   let content = ''
+  // 2. Сохраняем структуру, которую удалось распознать, например строки таблицы или пункты
+  // списка.
   if (Array.isArray(fields.headers) && Array.isArray(fields.rows)) {
     const row = (cells: unknown[]) => `| ${cells.map((cell) => scalar(cell).replace(/\|/g, '\\|')).join(' | ')} |`
     const rows = fields.rows.filter((cells) => recoveryNumbersGrounded(description, row(Array.isArray(cells) ? cells : [cells])))
@@ -157,15 +198,21 @@ function blockToText(block: DslBlock, description: string): string | null {
     content = fields.lines.map(scalar).filter((line) => line && description.includes(line)).map((line) => `- ${line}`).join('\n')
   } else if (typeof fields.code === 'string') {
     if (!description.includes(fields.code)) return null
+    // Ограда примера должна быть длиннее любой строки с тильдами внутри самого кода.
     const fence = '~'.repeat(Math.max(3, ...[...fields.code.matchAll(/^ {0,3}(~{3,})/gm)].map((match) => match[1].length + 1)))
     content = `${fence}\n${fields.code}\n${fence}`
   } else {
     content = scalar(fields.content ?? fields.text ?? fields.description)
   }
+  // 3. Проверяем числа также в заголовке, прежде чем сериализовать резервную секцию.
   if (!content.trim() || !recoveryNumbersGrounded(description, content + '\n' + title)) return null
   return serializeSection({ type: 'text', title, content })
 }
 
+/**
+ * Собирает одну строку резервного списка из полей элемента. Для удобств берёт подпись из
+ * справочника, а у услуг и отзывов подписывает цену, автора и другие детали.
+ */
 function itemText(value: unknown): string {
   if (typeof value === 'string') return value
   if (!value || typeof value !== 'object' || Array.isArray(value)) return ''
@@ -183,6 +230,10 @@ function itemText(value: unknown): string {
   ].filter(Boolean).join(' — ')
 }
 
+/**
+ * Возвращает текст простого значения YAML. Для коллекций оставляет пустую строку, чтобы в раздел
+ * не попало служебное представление объекта.
+ */
 function scalar(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : ''
 }

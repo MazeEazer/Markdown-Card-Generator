@@ -1,8 +1,13 @@
+/** Подготовка системного промпта перед запросом к GigaChat. Описание допустимых полей берётся из схемы документа. */
+
 import { z } from 'zod'
 import { documentSchema } from '../schema/document.ts'
 import { BUSINESSES, type BusinessName } from '../schema/header.ts'
 
-// Примеры остаются в подсказках редактора. Промпт получает схему без examples.
+/**
+ * Получает JSON Schema из схемы Zod без примеров редактора. Она нужна для перечня полей в
+ * подсказке модели, которая возвращает Markdown DSL.
+ */
 export function getJsonSchema(): Record<string, unknown> {
   return z.toJSONSchema(documentSchema, {
     override: ({ jsonSchema }) => { delete jsonSchema.examples },
@@ -20,6 +25,10 @@ type Field = {
   oneOf?: Field[]
 }
 
+/**
+ * Превращает описание поля схемы в компактную подсказку. Вложенные поля раскрываются рекурсивно,
+ * а знак вопроса отмечает необязательные.
+ */
 function fieldDescription(field: Field): string {
   if (field.enum) return field.enum.join('|')
   if (field.items) return `[${fieldDescription(field.items)}]`
@@ -28,6 +37,10 @@ function fieldDescription(field: Field): string {
   return field.format ?? 'строка'
 }
 
+/**
+ * Собирает из схемы перечень полей шапки и каждого типа секции, чтобы подсказка модели
+ * соответствовала проверке документа.
+ */
 function dslFields() {
   const schema = getJsonSchema() as Field
   const sections = schema.properties?.sections.items?.oneOf ?? []
@@ -135,6 +148,10 @@ const dslSyntax = `Синтаксис Markdown DSL:
 - Пример формата. Используй только подтверждённые в описании секции и факты:
 
 ${DSL_EXAMPLE}`
+/**
+ * Возвращает системный промпт с правилами DSL, примером и перечнем полей. При выбранном виде
+ * бизнеса добавляет его название в инструкцию.
+ */
 export function buildSystemPrompt({ business }: { business?: BusinessName } = {}): string {
   const niche = business ? ` Выбранный вид бизнеса: ${BUSINESSES[business]} (business: ${business}).` : ''
 
