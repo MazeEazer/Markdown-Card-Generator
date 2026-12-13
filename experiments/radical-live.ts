@@ -1,7 +1,7 @@
 // @ts-nocheck
 // deno run --allow-read --allow-write --allow-env --allow-net \
 //   --config supabase/functions/generate-site/deno.json --env-file=... \
-//   experiments/radical-live.ts <current|improved|baseline> <cases.json> <out-dir> <max-calls> [baselineDir]
+//   experiments/radical-live.ts <current|baseline> <cases.json> <out-dir> <max-calls> [baselineDir]
 // Запускает реальную генерацию с выбранным системным промптом и сохраняет каждый ответ модели.
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -11,7 +11,7 @@ import { buildSystemPrompt } from '../src/document/generation/prompt.ts'
 import { serializeDsl } from '../src/document/dsl.ts'
 
 type Case = { id: string; title: string; description: string; group?: string }
-type Variant = 'current' | 'improved' | 'baseline'
+type Variant = 'current' | 'baseline'
 
 const [variantArg, casesPath, outDir, limitArg, baselineArg] = Deno.args
 if (!variantArg || !casesPath || !outDir || !limitArg) throw new Error('Нужны variant, cases, out, max-calls')
@@ -26,9 +26,7 @@ if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
 }
 
 const base = buildSystemPrompt()
-const systemPrompt = variant === 'improved'
-  ? (await import('./radical-prompts.ts')).improvedPrompt
-  : base
+const systemPrompt = base
 const module = variant === 'baseline'
   ? await import(pathToFileURL(resolve(baselineArg ?? '', 'src/document/generation/generate.ts')).href)
   : { generateSite, ModelNotReachedError }
