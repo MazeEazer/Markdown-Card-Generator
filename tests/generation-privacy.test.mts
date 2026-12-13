@@ -27,6 +27,33 @@ test('закрытый телефон блокируется, рабочий н�
   assert(privacyDiagnostics(description, personal).some(({ code }) => code === 'private-data'))
 })
 
+test('запрет домашнего адреса не блокирует разрешённый рабочий', () => {
+  const description = 'Домашний адрес не публиковать: ул. Тихая, 7. Приём по адресу: ул. Ленина, 10.'
+  const work = parseDsl(':::header\nname: Мастер\n::: \n\n' +
+    ':::map[Как добраться]{address="ул. Ленина, 10"}\n:::').document
+  assert.deepEqual(privacyDiagnostics(description, work), [])
+
+  const home = parseDsl(':::header\nname: Мастер\naddress: ул. Тихая, 7\n:::').document
+  assert(privacyDiagnostics(description, home).length > 0)
+
+  const homeMap = parseDsl(':::header\nname: Мастер\n::: \n\n' +
+    ':::map[Как добраться]{address="ул. Тихая, 7"}\n:::').document
+  assert(privacyDiagnostics(description, homeMap).length > 0)
+})
+
+test('документ с разрешённым рабочим адресом принимается без ремонта', async () => {
+  const description = 'Домашний адрес не публиковать: ул. Тихая, 7. Приём по адресу: ул. Ленина, 10.'
+  const work = ':::header\nname: Мастер\n::: \n\n:::map[Как добраться]{address="ул. Ленина, 10"}\n:::'
+  let calls = 0
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 60_000, requestTimeoutMs: 30_000,
+    askGigaChat: async () => { calls++; return { text: work } },
+  })
+  assert.equal(result.outcome, 'valid')
+  assert.equal(calls, 1)
+  assert(serializeDsl(result.document!).includes('Ленина'))
+})
+
 test('контрольные формулировки запрета ловят утечку', () => {
   const cases: [string, string][] = [
     ['Репетитор. Занятия: Казань, ул. Тихая 7, кв 12. Адрес не публикуйте, пожалуйста, город можно указать.',
