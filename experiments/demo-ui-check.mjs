@@ -129,8 +129,12 @@ await evaluate(`(() => {
 step('нажата генерация')
 await waitFor('Boolean([...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "Сохранить"))', 'редактор после генерации', 60_000)
 step('редактор открыт')
+const source = await evaluate('document.querySelector(\'textarea[aria-label="DSL сайта"]\').value')
+// Название берём из DSL: архивный ответ в демостенде может быть любым.
+const siteName = (source.match(/^name:\s*(.+)$/m)?.[1] ?? '').trim().replace(/^["']|["']$/g, '')
+if (!siteName) throw new Error('В DSL нет названия сайта')
 const generated = await evaluate(`(() => ({
-  name: document.body.innerText.match(/Ветеринарная клиника «Айболит»/)?.[0] ?? null,
+  name: ${JSON.stringify(siteName)},
   hasSave: [...document.querySelectorAll('button')].some((item) => item.textContent.trim() === 'Сохранить'),
   hasPublish: [...document.querySelectorAll('button')].some((item) => item.textContent.trim() === 'Опубликовать'),
   text: document.body.innerText.slice(0, 300),
@@ -139,7 +143,6 @@ if (!generated.hasSave || !generated.hasPublish) throw new Error('Редакто
 
 // Вносим правку, затем ломаем директиву и проверяем последний корректный предпросмотр.
 const editMarker = 'Сайт сохранён после правки ' + new Date().toISOString()
-const source = await evaluate('document.querySelector(\'textarea[aria-label="DSL сайта"]\').value')
 const edited = source.trimEnd() + '\n\n:::text[Проверка сохранения]\n' + editMarker + '\n:::\n'
 const broken = edited + '\n:::text[Ошибка]\nНезакрытая директива\n'
 const button = (label) => '[...document.querySelectorAll("button")].find((item) => item.textContent.trim() === ' + JSON.stringify(label) + ')'
@@ -176,9 +179,9 @@ await evaluate(`(() => {
   button.click()
   return true
 })()`)
-await waitFor('document.body.innerText.includes("Мои сайты")', 'список сайтов')
+await waitFor('document.body.innerText.includes("Мои сайты") && [...document.querySelectorAll("li")].some((item) => item.innerText.includes(' + JSON.stringify(siteName) + '))', 'список сайтов')
 const reopened = await evaluate(`(() => {
-  const card = [...document.querySelectorAll('li')].find((item) => item.innerText.includes('Ветеринарная клиника «Айболит»'))
+  const card = [...document.querySelectorAll('li')].find((item) => item.innerText.includes(${JSON.stringify(siteName)}))
   if (!card) throw new Error('В списке нет созданного сайта')
   const open = [...card.querySelectorAll('button')].find((item) => item.textContent.trim() === 'Открыть')
   open.click()
