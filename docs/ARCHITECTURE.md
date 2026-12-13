@@ -14,7 +14,7 @@ Supabase sites.dsl (TEXT) ← Markdown DSL ← сериализация резу
 
 ## Генерация
 
-Ниже описана утверждённая production-схема. В экспериментальной ветке `vkr-generation-radical` шаги 2–3 упрощены: `prepareDocument`, очистка, сверка фактов и восстановление удалены, остаются разбор, Zod, технические проверки и точечный ремонт. Сравнение вариантов и ограничения приведены в [отчёте](../experiments/RADICAL_GENERATION_2026-12-13.md), текущая схема ветки — в [GENERATION.md](GENERATION.md). Перенос в production выполняется после отдельного решения.
+Ниже описана утверждённая production-схема. В экспериментальной ветке `vkr-generation-radical` шаги 2–3 упрощены: `prepareDocument`, очистка, сверка фактов и восстановление удалены, остаются разбор, Zod, технические проверки, узкая проверка приватности и точечный ремонт. Сравнение вариантов и ограничения приведены в [отчёте](../experiments/RADICAL_GENERATION_2026-12-13.md), текущая схема ветки — в [GENERATION.md](GENERATION.md). Перенос в production выполняется после отдельного решения.
 
 1. `GenerateSiteDialog.tsx` и `PlaygroundPage.tsx` отправляют описание через `useGeneration.ts` и `tatnetFunctions.ts`. Серверный `handleGenerate` проверяет JWT, владельца и суточную квоту.
 2. `generateSite` запрашивает Markdown DSL у GigaChat. Полный ответ и результат точечного ремонта проходят общий путь `evaluate` → `decodeModelDsl` → `prepareDocument`. Декодер вызывает `readDsl` и проверяет Zod. Очистка сверяет документ с описанием перед итоговой проверкой.
