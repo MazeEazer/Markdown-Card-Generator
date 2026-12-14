@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict'
+import { generateSite, DEFAULT_MODEL, GENERATION_PARAMS, ModelNotReachedError, type ChatModel } from '../src/document/generation/generate.ts'
+import { buildSystemPrompt } from '../src/document/generation/prompt.ts'
+import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
+import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
+
+const limit = 60
+const technicalLimit = 4
+const sharedLimit = 3
+const output = 'experiments/short-prompts-records-2026-12-14.json'
+const input = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
+const cases = JSON.parse(input) as { id: string; description: string; facts: unknown[] }[]
+const variants = ['A', 'B', 'C'] as const
+type Variant = (typeof variants)[number]
+const plan = cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % 3] })))
+const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
+
+const A = buildSystemPrompt()
+const technical = A.slice(A.indexOf('Синтаксис Markdown DSL:'))
+const bridge = `Телефон для звонков — поле phone прямо в header наравне с name. Внутри contacts поля phone нет. primary должен ссылаться на заполненный контакт, links могут содержать только полные URL из описания.
+Верни один документ Markdown DSL без общей ограды и пояснений. Необязательные поля заполняй только по соответствующим исходным сведениям. Опускай null, заглушки и пустые блоки, кроме предусмотренного пустого тела map и contacts.`
+const B = `Преобразуй описание бизнеса в русскоязычный сайт на Markdown DSL.
+
+Сохрани все предназначенные для сайта факты. Пригодные формулировки сохраняй дословно. Меняй текст только для ясности, грамматики или структуры. Указанную специализацию покажи в видимом тексте. Исключи явно запрещённые к публикации и служебные сведения.
+
+Сохраняй уточнения, отрицания, приблизительность и условия применимости. Привязывай каждую цену, длительность и условие к указанной услуге или товару. Единицу расчёта пиши вместе с суммой в price. В duration указывай только явно заданную продолжительность. Связывай часы работы с той точкой или услугой, к которой они относятся.
+
+Используй специализированный блок, когда он передаёт факт точно. Иначе сохрани его в text. Если ключ удобства меняет смысл, передай уточнение словами. Подбирай заголовки по содержанию и избегай повторов.
+
+Перед ответом сверь покрытие в обе стороны. Каждый исходный публичный факт должен быть виден на сайте, а каждое утверждение сайта должно подтверждаться описанием.`
+const C = `Преобразуй описание бизнеса в русскоязычный сайт на Markdown DSL.
+
+Структурируй исходную информацию. Используй её как единственный источник содержания.
+
+Сохрани все предназначенные для сайта сведения и их исходные формулировки, где это возможно. Не сокращай, не обобщай и не додумывай факты. Исключи сведения, явно запрещённые к публикации.
+
+Сохраняй связи между услугами, ценами, длительностями, расписанием и условиями обслуживания.
+
+Используй специализированные секции только тогда, когда они позволяют точно представить исходную информацию. В остальных случаях используй text.
+
+Полнота и точность содержания важнее выбора специализированной секции.
+
+Верни валидный документ Markdown DSL.`
+const prompts = { A, B: [B, bridge, technical].join('\n\n'), C: [C, bridge, technical].join('\n\n') }
+async function hash(value: string) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))),
+    (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+const fingerprints = { planSha256: await hash(input), promptsSha256: await hash(JSON.stringify(prompts)) }
+const sourceCommit = Deno.args.find((arg) => arg.startsWith('--commit='))?.slice(9)
+type Stage = 'initial' | 'block' | 'repeat'
+type Exchange = { stage: Stage; timeout: number; elapsedMs: number; reply?: Awaited<ReturnType<ChatModel>>;
+  error?: string; reason?: ModelNotReachedError['reason'] }
+
+async function run(item: (typeof cases)[number], variant: Variant,
+  call: (stage: Stage, ...args: Parameters<ChatModel>) => Promise<Exchange>) {
+  const calls: Exchange[] = []
+  let elapsed = 0
+  const result = await generateSite({
+    description: item.description, model: DEFAULT_MODEL, systemPrompt: prompts[variant], ...timing, now: () => elapsed,
+    askGigaChat: async (model, system, request, timeout) => {
+      const stage = calls.length === 0 ? 'initial'
+        : request.includes('Исправь только перечисленные блоки Markdown DSL.') ? 'block' : 'repeat'
+      const row = await call(stage, model, system, request, timeout)
+      calls.push(row)
+      elapsed += row.elapsedMs
+      if (row.reply) return row.reply
+      if (row.reason) throw new ModelNotReachedError(row.error ?? '', row.reason)
+      throw Error(row.error)
+    },
+  })
+  return { id: item.id, variant, elapsed, calls, dsl: result.document ? serializeDsl(result.document) : null, result }
+}
+
+type Request = { type: 'oauth' | 'completion'; pool: 'shared' | 'initial' | 'technical'; id: string; variant: Variant; stage: Stage; status?: number }
+const state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
+  budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
+assert.equal(plan.length + variants.length * technicalLimit + sharedLimit, limit)
+assert.deepEqual(variants.map((v) => prompts[v].length), [7769, 5348, 5020])
+
+if (Deno.args.includes('--plan')) {
+  console.log(fingerprints, 'Запусков:', plan.length, 'Групп фактов:', cases.reduce((sum, item) => sum + item.facts.length, 0))
+  Deno.exit(0)
+}
+if (Deno.args.includes('--replay')) {
+  const saved = JSON.parse(Deno.readTextFileSync(output)) as typeof state
+  assert.equal(saved.planSha256, fingerprints.planSha256)
+  assert.equal(saved.promptsSha256, fingerprints.promptsSha256)
+  assert.equal(saved.runs.length, plan.length)
+  for (const [index, { item, variant }] of plan.entries()) {
+    const old = saved.runs[index]
+    let cursor = 0
+    const replay = await run(item, variant, async (stage, model, system, request, timeout) => {
+      const row = old.calls[cursor]
+      assert.equal(model, DEFAULT_MODEL)
+      assert.equal(system, saved.prompts[variant])
+      assert.equal(request, old.result.attempts[cursor++].request)
+      assert.equal(stage, row.stage)
+      assert.equal(timeout, row.timeout)
+      return row
+    })
+    assert.deepEqual(JSON.parse(JSON.stringify(replay)), old)
+    assert.equal(cursor, old.calls.length)
+    if (replay.dsl) assert.equal(serializeDsl(parseDsl(replay.dsl).document), replay.dsl)
+  }
+  console.log('Воспроизведено без сети:', saved.runs.length)
+  Deno.exit(0)
+}
+if (!Deno.args.includes('--live') || !sourceCommit || !/^[a-f0-9]{40}$/u.test(sourceCommit) || !Deno.env.get('GIGACHAT_AUTH_KEY')) {
+  throw Error('Для живого прогона нужны --live, --commit и GIGACHAT_AUTH_KEY')
+}
+if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
+  Deno.env.set('GIGACHAT_CA_CERT_B64', btoa(String.fromCharCode(...Deno.readFileSync('certs/russian_trusted_ca_bundle.pem'))))
+}
+Deno.openSync(output, { createNew: true, write: true, mode: 0o600 }).close()
+const save = () => Deno.writeTextFileSync(output, JSON.stringify(state, null, 2) + '\n')
+save()
+
+let active: { id: string; variant: Variant; stage: Stage; sentCompletion: boolean }
+const liveFetch = globalThis.fetch
+globalThis.fetch = async (input, init) => {
+  const url = new URL(input instanceof globalThis.Request ? input.url : input)
+  const type = url.hostname === 'ngw.devices.sberbank.ru' && url.pathname === '/api/v2/oauth' ? 'oauth'
+    : url.hostname === 'api.giga.chat' && url.pathname === '/v1/chat/completions' ? 'completion' : undefined
+  if (url.protocol !== 'https:' || !type) throw Error('Неожиданный сетевой адрес')
+  const { id, variant, stage, sentCompletion } = active
+  const pool = type === 'oauth' || sentCompletion ? 'shared' : stage === 'initial' ? 'initial' : 'technical'
+  if (state.requests.length >= limit ||
+      (pool === 'technical' && state.requests.filter((row) => row.pool === pool && row.variant === variant).length >= technicalLimit) ||
+      (pool === 'shared' && state.requests.filter((row) => row.pool === pool).length >= sharedLimit)) {
+    throw Error(`Лимит HTTP: ${pool}/${variant}`)
+  }
+  init?.signal?.throwIfAborted()
+  const row: Request = { id, variant, stage, type, pool }
+  if (type === 'completion') active.sentCompletion = true
+  state.requests.push(row)
+  save()
+  const response = await liveFetch(input, { ...init, redirect: 'error' })
+  row.status = response.status
+  save()
+  return response
+}
+
+for (const { item, variant } of plan) {
+  const result = await run(item, variant, async (stage, model, system, request, timeout) => {
+    active = { id: item.id, variant, stage, sentCompletion: false }
+    const start = Date.now()
+    const base = { stage, timeout }
+    try {
+      const reply = await askGigaChat(model, system, request, timeout)
+      return { ...base, reply, elapsedMs: Date.now() - start }
+    } catch (error) {
+      return { ...base, error: String(error instanceof Error ? error.message : error),
+        reason: error instanceof ModelNotReachedError ? error.reason : undefined, elapsedMs: Date.now() - start }
+    }
+  })
+  state.runs.push(result)
+  save()
+  console.log(item.id, variant, result.result.outcome, result.calls.length, state.requests.length)
+}
