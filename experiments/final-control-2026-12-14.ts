@@ -3,9 +3,17 @@ import { buildSystemPrompt } from '../src/document/generation/prompt.ts'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 
-const limit = 24
-const planPath = 'experiments/final-control-cases-2026-12-14.json'
-const output = 'experiments/final-control-records-2026-12-14.json'
+const wordingControl = Deno.args.includes('--wording')
+const limit = wordingControl ? 20 : 24
+const prefix = wordingControl ? 'wording-control' : 'final-control'
+const planPath = `experiments/${prefix}-cases-2026-12-14.json`
+const output = `experiments/${prefix}-records-2026-12-14.json`
+const sourceCommit = wordingControl
+  ? Deno.args.find((arg) => arg.startsWith('--commit='))?.slice('--commit='.length)
+  : '22577978630a5522abc1552b9e3edf8924bd934c'
+if (!Deno.args.includes('--replay') && !/^[a-f0-9]{40}$/.test(sourceCommit ?? '')) {
+  throw new Error('Для живого прогона нужен полный хеш --commit')
+}
 const plan = Deno.readTextFileSync(planPath)
 const cases = JSON.parse(plan) as { id: string; group: string; description: string; facts: string[] }[]
 const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
@@ -15,7 +23,7 @@ async function sha256(value: string) {
 }
 const systemPrompt = buildSystemPrompt()
 const state = {
-  sourceCommit: '22577978630a5522abc1552b9e3edf8924bd934c',
+  sourceCommit,
   planSha256: await sha256(plan),
   promptSha256: await sha256(systemPrompt),
   model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing, systemPrompt, limit,
