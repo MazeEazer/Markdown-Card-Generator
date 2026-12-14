@@ -123,6 +123,9 @@ export function PlaygroundPage({ createSite, onSiteCreated, onBack }: Playground
             placeholder="Вставьте описание — оно сохраняется в браузере между перезагрузками"
             className={`${field} mb-4 disabled:opacity-60`}
           />
+          <p className="-mt-2 mb-4 text-xs text-zinc-500">
+            Не указывайте конфиденциальные данные и сведения, которые не должны появиться на сайте.
+          </p>
           <div className="grid gap-3 sm:grid-cols-2 mb-4 text-sm">
             <label className="block">
               <span className="block mb-1 text-zinc-600 dark:text-zinc-400">Модель</span>

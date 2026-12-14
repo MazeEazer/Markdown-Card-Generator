@@ -97,6 +97,9 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
         autoFocus
         className="ui-field mb-4"
       />
+      <p className="-mt-2 mb-4 text-xs text-ink-muted">
+        Не указывайте конфиденциальные данные и сведения, которые не должны появиться на сайте.
+      </p>
 
       {status && (
         <p className="text-sm text-ink-muted mb-4" role="status" aria-live="polite">

@@ -47,7 +47,7 @@ test('произвольное удобство сохраняется без с
   })
 })
 
-test('публичный город виден в HTML, а закрытый адрес запускает ремонт', async (t) => {
+test('публичный город виден в HTML, адрес из ответа модели не фильтруется', async (t) => {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
   t.after(() => vite.close())
   const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
@@ -56,19 +56,17 @@ test('публичный город виден в HTML, а закрытый ад
     'Почта для сайта bureau@example.org.'
   const leak = ':::header\nname: Онлайн-бюро\ncity: Киров\naddress: ул. Скрытая, 91\ncontacts:\n  email: bureau@example.org\n:::\n\n' +
     ':::text[Формат]\nРаботаем онлайн.\n:::\n\n:::contacts[Контакты]\n:::'
-  const clean = leak.replace('address: ул. Скрытая, 91\n', '')
-  const replies = [leak, clean]
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
-    askGigaChat: async () => ({ text: replies.shift()! }),
+    askGigaChat: async () => ({ text: leak }),
   })
   assert.equal(result.outcome, 'valid')
-  assert.equal(result.attempts.length, 2)
+  assert.equal(result.attempts.length, 1)
   assert.equal(result.document?.city, 'Киров')
-  assert.equal(result.document?.address, undefined)
+  assert.equal(result.document?.address, 'ул. Скрытая, 91')
   const { html } = exportHtml(result.document!, resolveTheme(result.document!))
   assert.match(html.split('<body')[1], /Киров/)
-  assert.doesNotMatch(html, /Скрытая/)
+  assert.match(html, /Скрытая/)
 })
 
 test('HTML показывает город и тариф, но не выводит выдуманных действий или неполных числовых цен', async (t) => {

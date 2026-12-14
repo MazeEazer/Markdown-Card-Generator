@@ -3,8 +3,7 @@
 import { markdown, readDsl } from '../dsl.ts'
 import { sectionSchema } from '../schema/document.ts'
 import { validateSection, type Diagnostic } from '../validate.ts'
-import { decodeModelDsl, unwrapModelDsl } from './decode.ts'
-import { responseIssue, schemaDiagnostics } from './diagnostics.ts'
+import { decodeModelDsl, responseIssue, schemaDiagnostics, unwrapModelDsl } from './decode.ts'
 
 const SYNTHETIC_HEADER = ':::header\nname: Проверка\n:::'
 

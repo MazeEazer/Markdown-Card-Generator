@@ -1,7 +1,6 @@
-/** Разбор ответа GigaChat штатным парсером DSL и проверка схемы документа. Смысловые правила задаёт промпт. */
+/** Разбор ответа GigaChat штатным парсером DSL, проверка схемы документа и общие диагностики. */
 
 import { readDsl } from '../dsl.ts'
-import { responseIssue, schemaDiagnostics } from './diagnostics.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
 import type { Diagnostic } from '../validate.ts'
 
@@ -10,6 +9,35 @@ export const DRAFT_NAME = 'Черновик сайта'
 export type Decoded =
   | { ok: true; source: string; document: DocumentJson; diagnostics: Diagnostic[] }
   | { ok: false; source: string; diagnostics: Diagnostic[]; raw?: unknown }
+
+/** Превращает код и пояснение в ошибку ответа, когда конкретное поле или раздел ещё неизвестны. */
+export function responseIssue(code: string, message: string): Diagnostic {
+  return { severity: 'error', code, message }
+}
+
+/**
+ * Форматирует путь Zod для сообщения об ошибке, например sections[0].title. Числа обозначают
+ * индексы, строки — имена полей.
+ */
+export function zodPath(path: readonly PropertyKey[]): string {
+  let result = ''
+  for (const key of path) {
+    if (typeof key === 'number') result += `[${key}]`
+    else result += (result ? '.' : '') + String(key)
+  }
+  return result
+}
+
+/**
+ * Преобразует замечания Zod в диагностику генератора с переданным кодом. Путь показывает модели,
+ * какое поле исправить при повторе.
+ */
+export function schemaDiagnostics(
+  issues: readonly { path: readonly PropertyKey[]; message: string }[],
+  code: string,
+): Diagnostic[] {
+  return issues.map((issue) => responseIssue(code, `${zodPath(issue.path) || 'документ'}: ${issue.message}`))
+}
 
 /**
  * Снимает общую ограду Markdown, если она охватывает весь ответ и закрыта теми же символами.
@@ -46,6 +74,7 @@ export function buildRepairRequest(description: string, source: string, diagnost
     `Твой ответ:\n${source}`,
     `Исправь ошибки Markdown DSL:\n${diagnostics.slice(0, 15).map(({ message, section }) =>
       `- ${section !== undefined ? `Раздел №${section + 1}: ` : ''}${message}`).join('\n')}`,
-    'Верни только документ Markdown DSL целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты.',
+    'Верни только документ Markdown DSL целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. ' +
+    'Не добавляй сведения, которые просили не публиковать.',
   ].join('\n\n')
 }

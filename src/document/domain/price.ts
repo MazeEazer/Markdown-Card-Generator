@@ -53,3 +53,14 @@ export function formatPrice(value: string, currency = 'RUB'): string {
   const amount = price.to !== undefined ? `${number(price.from)}–${number(price.to)}` : number(price.from)
   return `${price.atLeast ? 'от ' : ''}${amount} ${sign}`
 }
+
+const FOREIGN_CURRENCY =
+  /(?:₸|(?<!\p{L})тенге(?!\p{L})|\bkzt\b|\$|(?<!\p{L})доллар\p{L}*|\busd\b|€|(?<!\p{L})евро(?!\p{L})|\beur\b|₴|(?<!\p{L})гривн\p{L}*|\buah\b|(?<!\p{L})белорусск\p{L}*\s+руб\p{L}*|(?<!\p{L})бел\.?\s*руб\p{L}*|\bbyn\b)/iu
+
+/**
+ * Называет ли описание иностранную валюту. Сайт поддерживает только рубли, поэтому проверка
+ * выполняется до запроса к модели. «тг» намеренно не считается тенге: так часто сокращают Telegram.
+ */
+export function namesForeignCurrency(description: string): boolean {
+  return FOREIGN_CURRENCY.test(description)
+}

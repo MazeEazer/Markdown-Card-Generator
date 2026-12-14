@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { handleGenerate, type GenerateServices } from '../supabase/functions/generate-site/handler.ts'
-import { namesForeignCurrency } from '../src/document/generation/currency.ts'
+import { namesForeignCurrency } from '../src/document/domain/price.ts'
 import { DEFAULT_MODEL, generateSite, ModelNotReachedError } from '../src/document/generation/generate.ts'
 import { generationRun } from '../src/document/generation/journal.ts'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
@@ -243,21 +243,17 @@ test('точечный ремонт заменяет повреждённую т
   assert(result.attempts.at(-1)?.document?.fixedCodes.includes('section-downgraded'))
 })
 
-test('закрытый адрес останавливает документ до ремонта', async () => {
+test('закрытый адрес не фильтруется после ответа модели', async () => {
   const leak = ':::header\nname: Мастер\ncity: Казань\naddress: ул. Тихая, 7\n:::\n\n' +
     ':::services\ntitle: Услуги\nitems:\n  - title: Стрижка\n    price: "1500"\n:::'
   let calls = 0
-  const logs: Parameters<GenerateServices['insertLogs']>[0] = []
   const response = await post({ description: 'Мастер. Домашний адрес: ул. Тихая, 7. Адрес не публиковать. Стрижка 1500 руб.' }, 'local-test', {
     askGigaChat: async () => { calls++; return { text: leak } },
-    insertLogs: async (rows) => { logs.push(...rows) },
   })
   const result = await response.json()
-  assert.equal(calls, 2)
-  assert.equal(result.outcome, 'draft')
-  assert.equal(result.failureReason, 'invalid-document')
-  assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
-  assert.equal(logs.find(({ is_final }) => is_final)?.params.failure_reason, 'invalid-document')
+  assert.equal(calls, 1)
+  assert.equal(result.outcome, 'valid')
+  assert.match(result.dsl, /ул\. Тихая, 7/)
 })
 
 test('публичный телефон в правильном формате проходит без нормализации', async () => {

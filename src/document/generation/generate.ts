@@ -1,10 +1,9 @@
 /** Управляет одним запуском генерации: запрос, проверка, точечный ремонт и полный повтор. */
 
 import { buildBlockRepairRequest, inspectDsl, mergeBlockRepairs, parseBlockRepairs } from './blocks.ts'
-import { namesForeignCurrency } from './currency.ts'
 import { buildRepairRequest, decodeModelDsl, DRAFT_NAME } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
-import { privacyDiagnostics } from './privacy.ts'
+import { namesForeignCurrency } from '../domain/price.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
 import type { BusinessName } from '../schema/header.ts'
 import { validateDocument, validateGeneratedStructure, type Diagnostic } from '../validate.ts'
@@ -218,11 +217,6 @@ export async function generateSite({
       return { decoded, diagnostics: decoded.diagnostics, reason: 'invalid-dsl' as const }
     }
     attempt.document = check(decoded.document)
-    const privacy = privacyDiagnostics(description, attempt.document.value)
-    if (privacy.length) {
-      attempt.document.diagnostics.push(...privacy)
-      return { decoded, diagnostics: privacy, reason: 'invalid-document' as const }
-    }
     if (hasErrors(attempt.document.diagnostics)) {
       return {
         decoded, diagnostics: attempt.document.diagnostics.filter(({ severity }) => severity === 'error'),

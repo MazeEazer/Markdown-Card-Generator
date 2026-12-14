@@ -4,9 +4,9 @@ import { serializeDsl } from '../dsl.ts'
 import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
-// Версию повышаем при изменении обработки ответа модели. v6 добавила проверку рублей
-// и уточнённый барьер приватности к упрощённому конвейеру v5.
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-v6'
+// Версию повышаем при изменении обработки ответа модели. v7 убрала отдельный барьер приватности:
+// смысловые ограничения и запрет приватных сведений остаются в системном промпте.
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v7'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера

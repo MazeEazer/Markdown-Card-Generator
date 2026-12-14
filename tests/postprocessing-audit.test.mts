@@ -34,18 +34,15 @@ test('генерация не переписывает валидный доку
   assert.match(dsl, /Парковки нет/)
 })
 
-test('закрытый адрес запускает ремонт, а не вырезается из документа молча', async () => {
+test('закрытый адрес не переписывается после ответа модели', async () => {
   const description = 'Музей. Домашний адрес: Казань, ул. Тихая, 72. Адрес не публиковать. Парковки нет.'
   const leak = raw.replace('name: Музей', 'name: Музей\ncity: Казань\naddress: ул. Тихая, 72')
-  const clean = raw.replace('name: Музей', 'name: Музей\ncity: Казань')
-  const replies = [leak, clean]
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 60_000,
-    askGigaChat: async () => ({ text: replies.shift()! }),
+    askGigaChat: async () => ({ text: leak }),
   })
   assert.equal(result.outcome, 'valid')
-  assert.equal(result.attempts.length, 2)
-  assert.equal(result.document?.address, undefined)
+  assert.equal(result.attempts.length, 1)
+  assert.equal(result.document?.address, 'ул. Тихая, 72')
   assert.equal(result.document?.city, 'Казань')
-  assert.doesNotMatch(serializeDsl(result.document!), /Тихая|72/u)
 })

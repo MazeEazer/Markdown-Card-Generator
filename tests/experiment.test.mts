@@ -68,7 +68,7 @@ test('рабочий обработчик исправляет DSL и запис
   assert.equal(wrong.checks.find((check) => check.label === 'Выходные 11:00–19:00').result, 'pass')
 })
 
-test('контрольный набор прогоняется отдельно, адрес не попадает в итоговый документ', async (t) => {
+test('контрольный набор прогоняется отдельно, закрытый адрес не фильтруется', async (t) => {
   const out = temporary(t)
   const manifest = manifestFor({ controls: true })
   saveJson(join(out, 'manifest.json'), manifest)
@@ -86,7 +86,7 @@ test('контрольный набор прогоняется отдельно,
   assert.equal(get('currency').document.name, 'Черновик сайта')
   assert.equal(get('currency').metrics.success, false)
   assert(get('currency').checks.every(({ result }) => result === 'pass'))
-  assert(!get('private-address').markdown.includes('Тихая'))
+  assert(get('private-address').markdown.includes('Тихая'))
   assert(get('private-address').metadata.rawReplies[0].output.includes('Тихая'))
   assert(get('contradictory-hours').diagnostics.some(({ code }) => code === 'hours-day-twice'))
 })
