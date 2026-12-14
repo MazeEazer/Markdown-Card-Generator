@@ -82,6 +82,10 @@ function summarizeResponse(output: string, result: Awaited<ReturnType<typeof gen
   return { ok: true, outcome: result.outcome, model, autofix: { ...stage(serializeChecked(value), diagnostics), fixedCodes } }
 }
 
+// Пересчитывает missingData текущими кодами, чтобы сравнивать исторические версии по диагностике.
+const currentCounts = <T extends { diagnostics: Diagnostic[] } | null>(stage: T): T =>
+  stage && { ...stage, counts: countDiagnostics(stage.diagnostics) }
+
 function responseSummary(result: Awaited<ReturnType<typeof processResponse>>) {
   return {
     ok: result.ok,
@@ -89,7 +93,8 @@ function responseSummary(result: Awaited<ReturnType<typeof processResponse>>) {
     raw: result.model.output,
     modelCodes: result.model.diagnostics.map(({ code }) => code).sort(),
     fixedCodes: result.autofix?.fixedCodes,
-    counts: result.autofix?.counts,
+    // Исторические версии считали missingData по своим кодам; сравниваем оба ряда текущим счётчиком.
+    counts: result.autofix ? countDiagnostics(result.autofix.diagnostics) : undefined,
     codes: result.autofix?.diagnostics.map(({ code }) => code).sort(),
   }
 }
@@ -187,8 +192,8 @@ test('регрессия схемы и архивных ответов отно�
             actual.autofix.output = actual.autofix.output.slice(0, -contactsSuffix.length)
           }
           if (usesDocumentModel) {
-            assert.deepEqual(actual.model, expected.model, label)
-            assert.deepEqual(actual.autofix, expected.autofix, label)
+            assert.deepEqual(currentCounts(actual.model), currentCounts(expected.model), label)
+            assert.deepEqual(currentCounts(actual.autofix), currentCounts(expected.autofix), label)
             if (commit === refactorBase) {
               const originalRun = await previous.generateSite({
                 description: run.description, model: async () => ({ text: run.output }), deadlineMs: 120_000,
@@ -363,7 +368,8 @@ test('общие правила сообщают о неверных конта�
   for (const code of ['phone-format', 'primary-unknown', 'hours-syntax']) {
     assert(diagnostics.some((issue) => issue.code === code), code)
   }
-  assert(!diagnostics.some(({ code }) => code === 'price-not-number'))
+  // Текстовый тариф «дорого» допустим: раздел услуг не даёт предупреждений.
+  assert(!diagnostics.some(({ section }) => section === 1))
   // @имя и ссылка на профиль — допустимые формы, ссылку строит рендер.
   for (const telegram of ['@valid_name', 'https://t.me/valid_name']) {
     const links = validateDocument({ name: 'Тест', phone: '+7 999 123-45-67', contacts: { telegram }, sections: [] })

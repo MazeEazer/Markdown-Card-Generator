@@ -6,7 +6,7 @@ import { buildSystemPrompt } from './prompt.ts'
 import { namesForeignCurrency } from '../domain/price.ts'
 import { documentSchema, type DocumentJson } from '../schema/document.ts'
 import type { BusinessName } from '../schema/header.ts'
-import { validateDocument, validateGeneratedStructure, type Diagnostic } from '../validate.ts'
+import { validateDocument, type Diagnostic } from '../validate.ts'
 
 export const GENERATION_PARAMS = {
   // Низкая температура уменьшает разброс между повторами.
@@ -140,7 +140,7 @@ function check(document: DocumentJson, fixedCodes: string[] = []): CheckedDocume
   document.name = document.name.trim()
   return {
     value: document,
-    diagnostics: [...validateGeneratedStructure(document), ...validateDocument(document)],
+    diagnostics: validateDocument(document),
     fixedCodes,
   }
 }

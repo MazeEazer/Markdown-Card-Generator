@@ -1,4 +1,3 @@
-import { isValidPrice } from './domain/price.ts'
 import { contrast, MIN_TEXT_CONTRAST, parseAccent, readableAccent } from './domain/color.ts'
 import { contactLinks, MAX_LINK, telegramUsernameProblem, usernameFromLink } from './domain/contactLinks.ts'
 import { parseHoursLine } from './domain/hours.ts'
@@ -6,7 +5,7 @@ import { mapQuery } from './domain/mapLinks.ts'
 import { parseRussianPhone } from './domain/phone.ts'
 import { parseRating } from './domain/rating.ts'
 import { canonicalAmenityKey } from './schema/amenities.ts'
-import { documentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
+import type { DocumentJson, SectionJson } from './schema/document.ts'
 import { CONTACT_NAMES } from './schema/header.ts'
 export interface Diagnostic {
   severity: 'error' | 'warning'
@@ -62,7 +61,7 @@ export function validateHeader(header: Omit<DocumentJson, 'sections'>): Diagnost
   return diagnostics
 }
 
-export function validateSection(section: SectionJson, index?: number, serviceTitles = new Set<string>(), legacyPrices = false): Diagnostic[] {
+export function validateSection(section: SectionJson, index?: number, serviceTitles = new Set<string>()): Diagnostic[] {
   const diagnostics: Diagnostic[] = []
   const report = (code: string, message: string, field: string, severity: Diagnostic['severity'] = 'warning') =>
     diagnostics.push({ severity, code, message, field, section: index })
@@ -71,12 +70,11 @@ export function validateSection(section: SectionJson, index?: number, serviceTit
     report('table-width', 'Проверьте количество ячеек в строках таблицы.', 'rows', 'error')
   }
   if (section.type === 'services') {
-    for (const { title, price } of section.items) {
+    for (const { title } of section.items) {
       const key = title.trim().toLowerCase()
       if (!key) report('missing-item-field', 'Укажите название услуги.', 'title')
       else if (serviceTitles.has(key)) report('duplicate-service', `Услуга «${title}» уже есть на сайте.`, 'title')
       serviceTitles.add(key)
-      if (legacyPrices && price && !isValidPrice(price)) report('price-not-number', 'Проверьте сумму услуги.', 'price')
     }
   }
   if (section.type === 'reviews') {
@@ -123,12 +121,12 @@ export function validateSection(section: SectionJson, index?: number, serviceTit
   return diagnostics
 }
 
-export function validateDocument(document: DocumentJson, legacyPrices = false): Diagnostic[] {
+export function validateDocument(document: DocumentJson): Diagnostic[] {
   const { sections, ...header } = document
   const diagnostics = validateHeader(header)
   const titles = new Set<string>()
   for (const [index, section] of sections.entries()) {
-    diagnostics.push(...validateSection(section, index, titles, legacyPrices))
+    diagnostics.push(...validateSection(section, index, titles))
     if (section.type === 'contacts' && !contactLinks(header).length && !header.address) {
       diagnostics.push({ severity: 'warning', code: 'contacts-block-empty', message: 'Добавьте контакты или адрес в шапку.', section: index })
     }
@@ -137,17 +135,4 @@ export function validateDocument(document: DocumentJson, legacyPrices = false): 
     }
   }
   return diagnostics
-}
-
-/** Очистка меняет поля ответа модели. Перед сериализацией проверяем итоговые значения. */
-export function validateGeneratedStructure(document: DocumentJson): Diagnostic[] {
-  const result = documentSchema.safeParse(document)
-  if (result.success) return []
-  return result.error.issues.map(({ path }) => {
-    const [root, index, ...fields] = path
-    if (root === 'sections' && typeof index === 'number') {
-      return { severity: 'error', code: 'invalid-value', message: 'Проверьте поле раздела.', section: index, field: fields.join('.') }
-    }
-    return { severity: 'error', code: 'invalid-value', message: 'Проверьте значение поля шапки.', field: path.join('.') }
-  })
 }

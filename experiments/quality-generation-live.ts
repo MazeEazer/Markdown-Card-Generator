@@ -1,3 +1,6 @@
+// Исторический скрипт старой архитектуры: использует удалённые cleanDocument,
+// recoverDocument и validateGeneratedStructure. В текущей ветке не запускается;
+// воспроизводится из отдельного checkout коммита a64a2fa.
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 import { limitLiveFetch, preflightLive } from './live-guard.mjs'
 import { buildSystemPrompt } from '../src/document/generation/prompt.ts'

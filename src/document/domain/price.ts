@@ -9,9 +9,6 @@ export interface Price {
   atLeast: boolean
 }
 
-/** Цены словами, которые тоже допустимы. */
-const WORDS = /^(бесплатно|по договор[её]нности|договорная)$/i
-
 const CANONICAL = /^(от\s+)?(\d+)(?:\s*[–-]\s*(\d+))?$/i
 
 /** Цена в правильной записи → число(а); слово («бесплатно») или неправильная запись → null. */
@@ -21,11 +18,6 @@ export function parsePrice(value: string): Price | null {
   const from = Number(match[2])
   const to = match[3] ? Number(match[3]) : undefined
   return { from, to, atLeast: Boolean(match[1]) }
-}
-
-/** Цена записана правильно: числом, «от N», «N–M» или словом. */
-export function isValidPrice(value: string): boolean {
-  return parsePrice(value) !== null || WORDS.test(value.trim())
 }
 
 /**
