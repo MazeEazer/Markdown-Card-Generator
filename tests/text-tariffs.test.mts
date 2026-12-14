@@ -6,7 +6,7 @@ import { generateSite } from '../src/document/generation/generate.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { createServer } from 'vite'
 
-const fares = ['1500', '500 ₽', '1500–2000', 'от 400', '500 ₽/час', '800 ₽ с человека', 'бесплатно по средам']
+const fares = ['1500', '500 ₽', '1500–2000', 'от 400', '500 ₽/час', '550 ₽ за сутки', '1600 ₽/кг', '800 ₽ с человека', 'бесплатно по средам']
 const input = {
   name: 'Мастерская', sections: [{
     type: 'services' as const, title: 'Услуги',
@@ -32,7 +32,7 @@ test('текстовые тарифы обратимы, видимы досло�
 test('первичный DSL сохраняет тариф дословно и не склеивает ставку с услугой', async () => {
   const source = {
     name: 'Прокат', sections: [{ type: 'services' as const, title: 'Тарифы', items: [
-      { title: 'Лодка', price: '500', duration: 'час' },
+      { title: 'Лодка', price: '500 ₽ за час' },
       { title: 'Каяк', price: '800 ₽ с человека', duration: '45 минут' },
       { title: 'Вход', price: 'бесплатно по средам' },
     ] }],

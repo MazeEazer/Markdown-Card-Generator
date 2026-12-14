@@ -1,6 +1,7 @@
 import './render.css'
 import type { ResolvedTheme } from '../lib/themeEngine'
 import type { DocumentJson } from '../document/schema/document'
+import { BUSINESSES } from '../document/schema/header'
 import { THEME_FONTS } from './fonts'
 import { GlassTheme } from './Glass'
 import { MinimalTheme } from './Minimal'
@@ -17,9 +18,12 @@ const themes = { glass: GlassTheme, minimal: MinimalTheme, noir: NoirTheme, verc
  */
 export function Site({ data, resolved }: { data: DocumentJson; resolved: ResolvedTheme }) {
   const Theme = themes[resolved.theme]
+  const category = data.business && data.business !== 'other' ? BUSINESSES[data.business].split(', ')[0] : ''
+  const showCategory = category && ![data.name, data.title].some((value) => value?.trim().toLowerCase() === category)
+  const displayData = showCategory ? { ...data, title: [data.title, category].filter(Boolean).join(' · ') } : data
   return (
     <div className="md-site">
-      <Theme data={data} colors={resolved.colors} />
+      <Theme data={displayData} colors={resolved.colors} />
       <ContactBar card={data} colors={resolved.colors} font={THEME_FONTS[resolved.theme]} />
     </div>
   )

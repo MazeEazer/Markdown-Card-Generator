@@ -60,7 +60,7 @@ function PriceInput({ value, change }: { value: string; change: (value: string) 
       <option value="range">Диапазон</option><option value="text">Текст тарифа</option><option value="free">Бесплатно</option><option value="negotiable">По договорённости</option>
     </select>
     {mode === 'text' && <input aria-label="Текст тарифа" className={input} value={value}
-      placeholder="500 ₽/час или бесплатно по средам" onChange={(e) => {
+      placeholder="500 ₽/час, 550 ₽ за сутки или 1600 ₽/кг" onChange={(e) => {
         selectText(e.target.value)
         change(e.target.value)
       }} />}
@@ -83,7 +83,7 @@ function SchemaFields({ schema, values, change, validate }: { schema: z.ZodObjec
     const error = value.trim() && (validate?.(key, value.trim()) ??
       (!field.safeParse(value.trim()).success ? `Проверьте значение. Пример: ${String(example ?? label)}` : null))
     return <div key={key} className="text-sm">
-      {key === 'price' ? <><div>Цена</div><PriceInput value={value} change={set} /></> : <label>
+      {key === 'price' ? <><div>Цена или тариф</div><PriceInput value={value} change={set} /></> : <label>
         <span className="block font-medium">{label}</span>
         {options ? <select {...props}><option value="">—</option>{options.map((option) => <option key={option}>{option}</option>)}</select>
           : ['description', 'content', 'text'].includes(key) ? <textarea {...props} rows={2} />

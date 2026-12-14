@@ -1,89 +1,52 @@
-// Ключ, подпись на сайте, подсказки редактора и явное упоминание в описании бизнеса.
+// Подписи удобств для сайта и редактора.
 interface AmenityDefinition {
   label: string
-  mention: RegExp
   promptLabel?: string
 }
 
 export const AMENITIES = {
-  parking: {
-    label: 'Парковка',
-    mention: /(?<![\p{L}])(?:парковк|автостоянк)/u,
-  },
-  wifi: {
-    label: 'Wi-Fi',
-    mention: /(?<![\p{L}])(?:wi[\s-]?fi|вай[\s-]?фа(?:й|я|ем|ю|е)|бесплатн\S*\s+интернет)/u,
-  },
-  card: {
-    label: 'Оплата картой',
-    mention: /(?<![\p{L}])(?:оплат\S*\s+карт|принима\S*\s+карт|карт\S*\s+(?:принима|не\s+принима)|безнал|терминал)/u,
-  },
-  accessible: {
-    label: 'Доступная среда',
-    mention: /(?<![\p{L}])(?:пандус|доступн\S*\s+сред|без\s+ступен)/u,
-  },
-  kids: {
-    label: 'Можно с детьми',
-    mention: /(?<![\p{L}])(?:детск\S*\s+(?:уголок|зон|комнат|площадк)|(?:можно|приходите)\s+с\s+(?:детьми|ребенком))/u,
-  },
-  pets: {
-    label: 'Можно с животными',
-    mention: /(?<![\p{L}])(?:с\s+(?:животн|собак|питомц|кошк)|pet[\s-]?friendly)/u,
-  },
+  parking: { label: 'Парковка' },
+  wifi: { label: 'Wi-Fi' },
+  card: { label: 'Оплата картой' },
+  accessible: { label: 'Доступная среда' },
+  kids: { label: 'Можно с детьми' },
+  pets: { label: 'Можно с животными' },
   coffee: {
     label: 'Напитки для гостей',
     // Оставляем прежнюю подсказку в JSON Schema. Один ключ покрывает и кофе, и чай.
     promptLabel: 'Кофе и чай для гостей',
-    mention: /(?<![\p{L}])(?:(?:кофе|чай)(?:\s+и\s+(?:кофе|чай))?\s+для\s+(?:гостей|клиентов)|угоща\S*\s+(?:кофе|чаем)|бесплатн\S*\s+(?:кофе|чай)|зон\p{L}*\s+ожидани\p{L}*\s+с\s+кофе(?!\p{L}))/u,
   },
-  waiting: {
-    label: 'Зона ожидания',
-    mention: /(?<![\p{L}])(?:(?:зон|комнат|зал)\S*\s+ожидани)/u,
-  },
-  delivery: {
-    label: 'Доставка',
-    mention: /(?<![\p{L}])(?:доставк|доставля|курьер)/u,
-  },
-  ac: {
-    label: 'Кондиционер',
-    mention: /(?<![\p{L}])(?:кондиционер|климат[\s-]?контрол)/u,
-  },
-  wardrobe: {
-    label: 'Гардероб',
-    mention: /(?<![\p{L}])(?:гардероб|раздевалк)/u,
-  },
-  online: {
-    label: 'Онлайн-формат',
-    mention: /(?<![\p{L}])(?:онлайн|online|дистанцион|zoom|google\s+meet)/u,
-  },
-  visit: {
-    label: 'Выезд к клиенту',
-    mention: /(?<![\p{L}])(?:выезд\S*\s+к\s+(?:клиент|вам)|выезжа|приед\S*\s+к\s+вам|на\s+дом\s+к\s+клиент)/u,
-  },
-  certificate: {
-    label: 'Подарочные сертификаты',
-    mention: /(?<![\p{L}])(?:подарочн\S*\s+сертификат|сертификат\S*\s+в\s+подарок)/u,
-  },
+  waiting: { label: 'Зона ожидания' },
+  delivery: { label: 'Доставка' },
+  ac: { label: 'Кондиционер' },
+  wardrobe: { label: 'Гардероб' },
+  online: { label: 'Онлайн-формат' },
+  visit: { label: 'Выезд к клиенту' },
+  certificate: { label: 'Подарочные сертификаты' },
 } as const satisfies Record<string, AmenityDefinition>
 
 export type AmenityKey = keyof typeof AMENITIES
 
 export const AMENITY_KEYS = Object.keys(AMENITIES) as [AmenityKey, ...AmenityKey[]]
 
-/**
- * Частые удобства без готовой иконки. Модель иногда называет их машинным
- * ключом (`sockets`, `terrace`, `shower`), поэтому для проверки по описанию
- * нужен русский образец. На сайте они получают общую иконку.
- */
+// Распространённые машинные ключи из сохранённых документов.
 const AMENITY_ALIASES = {
-  sockets: { label: 'Розетки', mention: /(?<![\p{L}])(?:розетк|электрическ\S*\s+точк)/u },
-  outlets: { label: 'Розетки', mention: /(?<![\p{L}])(?:розетк|электрическ\S*\s+точк)/u },
-  terrace: { label: 'Веранда', mention: /(?<![\p{L}])веранд/u },
-  veranda: { label: 'Веранда', mention: /(?<![\p{L}])веранд/u },
-  shower: { label: 'Душ', mention: /(?<![\p{L}])душ(?:а|ем|е|у)?(?![\p{L}])/u },
-} satisfies Record<string, Omit<AmenityDefinition, 'promptLabel'>>
-
-export type AmenityAliasKey = keyof typeof AMENITY_ALIASES
+  sockets: { label: 'Розетки' },
+  outlets: { label: 'Розетки' },
+  terrace: { label: 'Веранда' },
+  veranda: { label: 'Веранда' },
+  shower: { label: 'Душ' },
+  highchair: { label: 'Детские стульчики' },
+  high_chairs: { label: 'Детские стульчики' },
+  locker_room: { label: 'Раздевалка' },
+  waiting_area: AMENITIES.waiting,
+  'waiting-area': AMENITIES.waiting,
+  card_payment: AMENITIES.card,
+  'card-payment': AMENITIES.card,
+  kitchen: { label: 'Кухня' },
+  takeaway: { label: 'Навынос' },
+  helmet: { label: 'Шлем' },
+} satisfies Record<string, AmenityDefinition>
 
 const amenity = (key: string): AmenityDefinition | undefined =>
   (AMENITIES as Record<string, AmenityDefinition>)[key] ??
@@ -114,11 +77,6 @@ export function canonicalAmenityKey(value: string): string {
     if (normalize(alias.label) === label) return name
   }
   return key
-}
-
-/** Русское название и образец упоминания для известного удобства или частого псевдонима. */
-export function amenityDefinition(key: string): AmenityDefinition | undefined {
-  return amenity(key) ?? amenity(canonicalAmenityKey(key))
 }
 
 export interface AmenityDisplay {

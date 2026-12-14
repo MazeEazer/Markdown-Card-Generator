@@ -82,12 +82,41 @@ test('уточнения удобств сохраняют смысл и сов�
     { key: 'pets', text: 'Можно с собакой' },
     { key: 'kids', text: 'Для детей от 6 лет' },
     { key: 'parking', text: 'Только по выходным' },
+    { key: 'highchair' }, { key: 'high_chairs', text: 'Два' },
+    { key: 'locker_room' }, { key: 'waiting_area' }, { key: 'card_payment' },
+    { key: 'helmet', text: 'Бесплатно вместе с велосипедом' },
   ] }] }
   const { html } = exportHtml(document, resolveTheme(document))
   assert(!html.includes('Можно с животными'))
   assert(!html.includes('Можно с детьми'))
   const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
-  assert.deepEqual(json.amenityFeature.map(({ name }: { name: string }) => name), [
+  const names = [
     'Посещение с животными — Можно с собакой', 'Посещение с детьми — Для детей от 6 лет', 'Парковка — Только по выходным',
-  ])
+    'Детские стульчики', 'Детские стульчики — Два', 'Раздевалка', 'Зона ожидания', 'Оплата картой',
+    'Шлем — Бесплатно вместе с велосипедом',
+  ]
+  assert.deepEqual(json.amenityFeature.map(({ name }: { name: string }) => name), names)
+  const body = html.split('<body class="md-export">')[1].replace(/<[^>]+>/g, '')
+  for (const name of names) assert(body.includes(name), name)
+})
+
+
+test('категория видна в шапке каждой темы и согласуется с JSON-LD', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  for (const theme of themes) {
+    const render = (data: Parameters<typeof resolveTheme>[0]) => exportHtml(data, resolveTheme(data, theme)).html
+    const header = (html: string) => html.match(/<header\b[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
+    const structured = (html: string) => JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
+    const photo = render({ ...themeData, title: 'Семейные портреты', business: 'photographer' })
+    assert.match(header(photo), /Семейные портреты · фотограф/)
+    assert.deepEqual(structured(photo).knowsAbout, ['Фотосъёмка'])
+    const barber = render({ ...themeData, business: 'barbershop' })
+    assert.match(header(barber), />барбершоп</)
+    assert.equal(structured(barber)['@type'], 'HairSalon')
+    assert.equal(header(render({ ...themeData, name: 'Фотограф', business: 'photographer' })).match(/фотограф/gi)?.length, 1)
+    assert.equal(header(render({ ...themeData, title: 'Фотограф', business: 'photographer' })).match(/фотограф/gi)?.length, 1)
+    assert.doesNotMatch(header(render({ ...themeData, title: 'Семейные портреты', business: 'other' })), /другое/i)
+  }
 })

@@ -1,4 +1,4 @@
-// Цены услуг: «1500», «от 1500», «1500–2000». Валюта — в шапке (currency), в цене её не пишут.
+// К простой сумме добавляется валюта из шапки. Текст тарифа может содержать сумму, единицу и условия.
 
 export interface Price {
   /** Нижняя граница или точная цена */
@@ -11,7 +11,7 @@ export interface Price {
 
 const CANONICAL = /^(от\s+)?(\d+)(?:\s*[–-]\s*(\d+))?$/i
 
-/** Цена в правильной записи → число(а); слово («бесплатно») или неправильная запись → null. */
+/** Разбирает сумму, нижнюю границу или диапазон. Текстовый тариф возвращает null. */
 export function parsePrice(value: string): Price | null {
   const match = value.trim().match(CANONICAL)
   if (!match) return null
@@ -35,7 +35,7 @@ export function normalizePrice(value: string): string | null {
   return parsePrice(text) ? text : null
 }
 
-/** «1500» → «1 500 ₽», «от 1500» → «от 1 500 ₽», «1500–2000» → «1 500–2 000 ₽»; слова — как есть. */
+/** «1500» → «1 500 ₽», «от 1500» → «от 1 500 ₽», «1500–2000» → «1 500–2 000 ₽»; текст тарифа — без изменения, кроме крайних пробелов. */
 export function formatPrice(value: string, currency = 'RUB'): string {
   const price = parsePrice(value)
   if (!price) return value.trim()
