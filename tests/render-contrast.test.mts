@@ -35,11 +35,14 @@ test('экспорт сохраняет тарифы, Markdown-ссылки, з�
     const document = { ...themeData, title: 'Публичный заголовок', accent, sections: [
       { type: 'text', title: 'Условия', content: '[Правила](https://example.org)\n\nТолько с крышкой.' },
       { type: 'services', title: 'Услуги', items: [{ title: 'Прокат', price: '550 ₽ за сутки', description: 'На двоих' }] },
-      { type: 'hours', title: 'Часы', lines: ['пн: 09:00–18:00', 'вс: выходной'] },
+      { type: 'hours', title: 'Часы', lines: ['пн: 09:00–18:00', 'вс: выходной', 'В другие дни приёма нет.'] },
     ] }
     const resolved = resolveTheme({ ...themeData, accent }, theme)
     const { html } = exportHtml(document, resolved)
-    for (const word of ['Публичный заголовок','550 ₽ за сутки','На двоих', 'https://example.org','Только с крышкой.']) assert(html.includes(word))
+    for (const word of ['Публичный заголовок','550 ₽ за сутки','На двоих', 'https://example.org','Только с крышкой.', 'В другие дни приёма нет.']) assert(html.includes(word))
+    const machineHours = html.match(/data-md-hours="([^"]+)"/)?.[1]
+    assert(machineHours?.includes('18:00'))
+    assert(!machineHours.includes('В другие дни приёма нет.'))
     assert(html.includes(`data-open-color="${resolved.colors.accentText}"`))
     assert(html.includes(`data-closed-color="${resolved.colors.textMuted}"`))
     assert(html.includes(`--md-content-accent:${resolved.colors.accentText}`))

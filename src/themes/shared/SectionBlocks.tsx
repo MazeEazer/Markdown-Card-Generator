@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import type { ThemeColors } from '../../lib/themeEngine'
 import type { HoursRow } from '../../document/domain/hours'
 import { contactLinks, type ContactLink } from '../../document/domain/contactLinks'
-import { formatDays, formatHoursTime, hoursStatus, parseHoursLines } from '../../document/domain/hours'
+import { formatDays, formatHoursTime, hoursStatus, parseHoursLine } from '../../document/domain/hours'
 import type { DocumentJson, SectionJson } from '../../document/schema/document'
 import { parseRating } from '../../document/domain/rating'
 import { mapLinks, mapQuery } from '../../document/domain/mapLinks'
@@ -652,8 +652,19 @@ export function SectionBody({ section, card, colors }: { section: SectionJson; c
       return <CardGridBlock cards={section.items} colors={colors} />
     case 'contacts':
       return <ContactsBlock card={card} colors={colors} />
-    case 'hours':
-      return <HoursBlock hours={parseHoursLines(section.lines)} colors={colors} />
+    case 'hours': {
+      const hours: HoursRow[] = []
+      const notes: string[] = []
+      for (const line of section.lines) {
+        const parsed = parseHoursLine(line)
+        if (parsed.ok) hours.push(parsed.row)
+        else if (line.trim()) notes.push(line)
+      }
+      return <>
+        <HoursBlock hours={hours} colors={colors} />
+        {notes.map((line, index) => <p key={index} style={{ color: colors.textMuted }}>{line}</p>)}
+      </>
+    }
     case 'reviews':
       return <ReviewsBlock reviews={section.items.map((item) => ({ ...item, author: item.author ?? '', rating: parseRating(item.rating ?? '') ?? undefined }))} colors={colors} />
     case 'amenities':
