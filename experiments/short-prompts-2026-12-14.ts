@@ -19,7 +19,9 @@ const variants: Variant[] = coverage ? ['A', 'B'] : ['A', 'B', 'C']
 const plan = cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % variants.length] })))
 const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
 
-const A = buildSystemPrompt()
+const A = Deno.args.includes('--replay')
+  ? (JSON.parse(Deno.readTextFileSync(output)) as { prompts: { A: string } }).prompts.A
+  : buildSystemPrompt()
 const technical = A.slice(A.indexOf('Синтаксис Markdown DSL:'))
 const bridge = `Телефон для звонков — поле phone прямо в header наравне с name. Внутри contacts поля phone нет. primary должен ссылаться на заполненный контакт, links могут содержать только полные URL из описания.
 Верни один документ Markdown DSL без общей ограды и пояснений. Необязательные поля заполняй только по соответствующим исходным сведениям. Опускай null, заглушки и пустые блоки, кроме предусмотренного пустого тела map и contacts.`
