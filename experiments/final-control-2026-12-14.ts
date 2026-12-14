@@ -4,18 +4,19 @@ import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 
 const wordingControl = Deno.args.includes('--wording')
-const limit = wordingControl ? 20 : 24
-const prefix = wordingControl ? 'wording-control' : 'final-control'
+const smallBusiness = Deno.args.includes('--small-business')
+const limit = smallBusiness ? 30 : wordingControl ? 20 : 24
+const prefix = smallBusiness ? 'small-business' : wordingControl ? 'wording-control' : 'final-control'
 const planPath = `experiments/${prefix}-cases-2026-12-14.json`
 const output = `experiments/${prefix}-records-2026-12-14.json`
-const sourceCommit = wordingControl
+const sourceCommit = smallBusiness ? 'ab32f25a97d9f43d35903e1b46634fc721582eab' : wordingControl
   ? Deno.args.find((arg) => arg.startsWith('--commit='))?.slice('--commit='.length)
   : '22577978630a5522abc1552b9e3edf8924bd934c'
 if (!Deno.args.includes('--replay') && !/^[a-f0-9]{40}$/.test(sourceCommit ?? '')) {
   throw new Error('Для живого прогона нужен полный хеш --commit')
 }
 const plan = Deno.readTextFileSync(planPath)
-const cases = JSON.parse(plan) as { id: string; group: string; description: string; facts: string[] }[]
+const cases = JSON.parse(plan) as { id: string; group: string; description: string }[]
 const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
 async function sha256(value: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))),
