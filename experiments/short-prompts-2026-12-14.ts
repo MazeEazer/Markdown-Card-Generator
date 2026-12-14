@@ -4,15 +4,19 @@ import { buildSystemPrompt } from '../src/document/generation/prompt.ts'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 
-const limit = 60
+const coverage = Deno.args.includes('--fact-coverage')
+const limit = coverage ? 52 : 60
 const technicalLimit = 4
-const sharedLimit = 3
-const output = 'experiments/short-prompts-records-2026-12-14.json'
-const input = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
+const sharedLimit = coverage ? 4 : 3
+const output = coverage ? 'experiments/fact-coverage-records-2026-12-15.json' : 'experiments/short-prompts-records-2026-12-14.json'
+const archive = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
+const input = coverage ? JSON.stringify([
+  ...JSON.parse(archive), ...JSON.parse(Deno.readTextFileSync('experiments/fact-coverage-new-cases-2026-12-15.json')),
+]) : archive
 const cases = JSON.parse(input) as { id: string; description: string; facts: unknown[] }[]
-const variants = ['A', 'B', 'C'] as const
-type Variant = (typeof variants)[number]
-const plan = cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % 3] })))
+type Variant = 'A' | 'B' | 'C'
+const variants: Variant[] = coverage ? ['A', 'B'] : ['A', 'B', 'C']
+const plan = cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % variants.length] })))
 const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
 
 const A = buildSystemPrompt()
@@ -41,7 +45,29 @@ const C = `Преобразуй описание бизнеса в русско�
 Полнота и точность содержания важнее выбора специализированной секции.
 
 Верни валидный документ Markdown DSL.`
-const prompts = { A, B: [B, bridge, technical].join('\n\n'), C: [C, bridge, technical].join('\n\n') }
+const replacements = [
+  ['Помогаем ухаживать за садом.', 'Вопросы о работах — на garden@example.org.'],
+  ['  - title: Обрезка\n    price: "900"\n    duration: 45 мин',
+    '  - title: Уход за садом\n    price: "от 1200 ₽/час"\n  - title: Обрезка\n    price: "900"\n    duration: 45 мин'],
+  ['- Публичные каналы связи запиши в header, включая email в contacts.email.\n Если есть публичный контакт, добавь contacts. Сохраняй назначение каждого контакта, указанное пользователем.\n Если назначение не отражено в других разделах, укажи его в text.',
+    '- Публичные контакты запиши в header (почту — в contacts.email) и добавь contacts. Назначение каждого канала сохрани в видимом тексте. Общее назначение укажи в text, назначение для услуги — рядом с ней.'],
+  ['Указанную специализацию бизнеса назови в видимом тексте, даже если заполнено поле business.',
+    'Сохрани указанный вид бизнеса и специализацию. Если business передаёт их неполно, используй name, title или text.'],
+  ['Не добавляй неподтверждённые сведения и рекламные оценки.',
+    'Не добавляй неподтверждённые сведения, в том числе домыслы о специализации, и рекламные оценки.'],
+  ['amenities — подтверждённые удобства: известное запиши готовым ключом, а без готового ключа — коротким русским названием в поле key;',
+    'amenities — подтверждённые удобства. Уточнения сохраняй в items.text. Если готовый ключ меняет смысл, используй исходное русское название в key или секцию text;'],
+  ['Прочие условия обслуживания запиши в description. График и цену отдельной точки, ограничения и отрицания вынеси в text: назови услугу или точку прямо в тексте. Не подбирай приблизительный ключ amenities и не добавляй общий график из отдельных событий.',
+    'Условия конкретной услуги оставь в её description, общие — в text. Сохраняй ограничения и отрицания. Не добавляй общий график из отдельных событий.'],
+  ['все практически значимые публичные сведения должны сохраниться', 'все явно указанные публичные сведения должны сохраниться'],
+]
+const prompts: Partial<Record<Variant, string>> = coverage ? {
+  A,
+  B: replacements.reduce((prompt, [old, revised]) => {
+    assert.equal(prompt.split(old).length, 2, old)
+    return prompt.replace(old, revised)
+  }, A),
+} : { A, B: [B, bridge, technical].join('\n\n'), C: [C, bridge, technical].join('\n\n') }
 async function hash(value: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))),
     (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -54,10 +80,12 @@ type Exchange = { stage: Stage; timeout: number; elapsedMs: number; reply?: Awai
 
 async function run(item: (typeof cases)[number], variant: Variant,
   call: (stage: Stage, ...args: Parameters<ChatModel>) => Promise<Exchange>) {
+  const systemPrompt = prompts[variant]
+  assert.ok(systemPrompt)
   const calls: Exchange[] = []
   let elapsed = 0
   const result = await generateSite({
-    description: item.description, model: DEFAULT_MODEL, systemPrompt: prompts[variant], ...timing, now: () => elapsed,
+    description: item.description, model: DEFAULT_MODEL, systemPrompt, ...timing, now: () => elapsed,
     askGigaChat: async (model, system, request, timeout) => {
       const stage = calls.length === 0 ? 'initial'
         : request.includes('Исправь только перечисленные блоки Markdown DSL.') ? 'block' : 'repeat'
@@ -76,7 +104,7 @@ type Request = { type: 'oauth' | 'completion'; pool: 'shared' | 'initial' | 'tec
 const state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
   budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
 assert.equal(plan.length + variants.length * technicalLimit + sharedLimit, limit)
-assert.deepEqual(variants.map((v) => prompts[v].length), [7769, 5348, 5020])
+assert.deepEqual(variants.map((v) => prompts[v]?.length), coverage ? [7769, 7767] : [7769, 5348, 5020])
 
 if (Deno.args.includes('--plan')) {
   console.log(fingerprints, 'Запусков:', plan.length, 'Групп фактов:', cases.reduce((sum, item) => sum + item.facts.length, 0))
