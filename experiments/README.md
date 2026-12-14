@@ -21,6 +21,8 @@ npm run experiment:report -- --out experiments/results/offline-main
 
 Для оценки частичного восстановления и сравнения промптов A/B/C см. [отчёт эксперимента](RECOVERY_AND_GROUNDING_2026-12-14.md).
 
+Сравнение штатной генерации с извлечением фактов в одном и двух запросах описано в [отчёте Fact-first](FACT_FIRST_2026-12-14.md).
+
 Текущая обработка Markdown DSL и статусы описаны в [документации генерации](../docs/GENERATION.md).
 
 ## Архивный конвейер JSON
