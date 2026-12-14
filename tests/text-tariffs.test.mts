@@ -29,7 +29,7 @@ test('текстовые тарифы обратимы, видимы досло�
   for (const fare of fares.slice(4)) assert.equal(formatPrice(fare), fare)
 })
 
-test('первичный DSL сохраняет текст цены; перенос старой ставки требует связи с услугой', async () => {
+test('первичный DSL сохраняет тариф дословно и не склеивает ставку с услугой', async () => {
   const source = {
     name: 'Прокат', sections: [{ type: 'services' as const, title: 'Тарифы', items: [
       { title: 'Лодка', price: '500', duration: 'час' },
@@ -43,7 +43,5 @@ test('первичный DSL сохраняет текст цены; перен�
     askGigaChat: async () => ({ text: serializeDsl(source), finishReason: 'stop' }),
   })
   assert.equal(result.outcome, 'valid')
-  assert.deepEqual(result.document?.sections[0], { ...source.sections[0], items: [
-    { title: 'Лодка', price: '500 ₽ за час' }, source.sections[0].items[1], source.sections[0].items[2],
-  ] })
+  assert.deepEqual(result.document?.sections[0], source.sections[0])
 })

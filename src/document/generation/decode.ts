@@ -37,33 +37,6 @@ export function decodeModelDsl(output: string): Decoded {
 }
 
 /**
- * Убирает поля со значением null и пустой строкой. Нужно песочнице, которая читает архивные
- * документы, и не применяется при генерации.
- */
-export function dropEmptyFields(value: unknown): { value: unknown; removed: number } {
-  let removed = 0
-  /**
-   * Копирует дерево значений, сохраняя позиции элементов массивов. Счётчик удалённых свойств
-   * нужен вызывающему коду.
-   */
-  function walk(node: unknown): unknown {
-    if (Array.isArray(node)) return node.map(walk)
-    if (!node || typeof node !== 'object') return node
-
-    const entries: [string, unknown][] = []
-    for (const [key, value] of Object.entries(node)) {
-      if (value === null || (typeof value === 'string' && !value.trim())) {
-        removed++
-      } else {
-        entries.push([key, walk(value)])
-      }
-    }
-    return Object.fromEntries(entries)
-  }
-  return { value: walk(value), removed }
-}
-
-/**
  * Собирает запрос полного повтора из описания, предыдущего DSL и ошибок. Модель получает и
  * исходные факты, и конкретные места для исправления.
  */

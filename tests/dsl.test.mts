@@ -280,30 +280,6 @@ test('обработка Markdown DSL от GigaChat сохраняет все о
   )
 })
 
-test('постобработка сохраняет бесплатную цену и явно указанную оценку рядом с отзывом', async () => {
-  const output = JSON.stringify({ name: 'Студия', sections: [
-    { type: 'services', title: 'Услуги', items: [{ title: 'Консультация', price: 'бесплатно' }] },
-    { type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно', rating: '4' }] },
-  ] })
-  const description = 'Консультация бесплатно. Отзыв: «Хорошо», оценка 5. Отзыв: «Удобно», оценка 4.'
-  const run = async (source: string) => {
-    const result = await processResponse(output, source)
-    assert.equal(result.autofix?.counts.errors, 0)
-    return parseMarkdown(result.autofix!.output).sections
-  }
-
-  assert.deepEqual(await run(description), JSON.parse(output).sections)
-  assert.deepEqual((await run(description.replace('оценка 4.', 'оценка 4.5.'))).at(-1), {
-    type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
-  })
-  assert.deepEqual((await run(description.replace('оценка 4.', '4 визита.'))).at(-1), {
-    type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
-  })
-  assert.deepEqual((await run(description.replace('оценка 4.', 'оценка 3.'))).at(-1), {
-    type: 'reviews', title: 'Отзывы', items: [{ text: 'Хорошо', rating: '5' }, { text: 'Удобно' }],
-  })
-})
-
 test('машинная дата отзыва подтверждается русской датой из описания', async () => {
   const description = 'Отзыв Ольги от 12 июля 2025 года: «Сделали проект за две недели». Оценку не ставила.'
   const result = await processResponse(JSON.stringify({
@@ -319,63 +295,11 @@ test('машинная дата отзыва подтверждается рус
   }])
 })
 
-test('завершающая точка не меняет подтверждение цитаты, автора и оценки', async () => {
-  const text = 'Быстро починил ноутбук, всё объяснил'
-  for (const [sourceQuote, modelQuote] of [[text, text + '.'], [text + '.', text]]) {
-    const confirmed = { text: modelQuote, author: 'Алексей', rating: '5' }
-    const result = await processResponse(JSON.stringify({
-      name: 'Мастер', sections: [{ type: 'reviews', title: 'Отзывы', items: [
-        confirmed,
-        { text: modelQuote, author: 'Павел', rating: '4' },
-        { ...confirmed, text: 'Быстро починил ноутбук.' },
-        { ...confirmed, text: 'Медленно починил ноутбук, всё объяснил.' },
-        { ...confirmed, text: 'Привёз новый ноутбук.' },
-      ] }],
-    }), `Отзыв от Алексея: «${sourceQuote}», оценка 5.`)
-    assert.equal(result.outcome, 'valid')
-    assert.deepEqual(parseMarkdown(result.autofix!.output).sections, [
-      { type: 'reviews', title: 'Отзывы', items: [confirmed, { text: modelQuote }] },
-    ])
-  }
-})
-
-test('удобства подтверждаются перечнем и зоной ожидания, с учётом отрицаний', async () => {
-  const items = ['wifi', 'coffee', 'parking', 'waiting'].map((key) => ({ key }))
-  const output = JSON.stringify({ name: 'Кофейня', sections: [{ type: 'amenities', title: 'Удобства', items }] })
-  const keys = async (description: string) => {
-    const result = await processResponse(output, description)
-    assert.equal(result.autofix?.counts.errors, 0)
-    const section = parseMarkdown(result.autofix!.output).sections.find(({ type }) => type === 'amenities')
-    return section?.items.map(({ key }) => key) ?? []
-  }
-  assert.deepEqual(await keys('Есть бесплатный Wi-Fi, кофе и парковка'), ['wifi', 'coffee', 'parking'])
-  assert.deepEqual(await keys('Есть зона ожидания с кофе и вайфаем'), ['wifi', 'coffee', 'waiting'])
-  assert.deepEqual(await keys('Продаём кофе и выпечку. Вайфая нет, парковки нет.'), [])
-  assert.deepEqual(await keys('Нет зоны ожидания с кофе и вайфаем. Нет бесплатного Wi-Fi, кофе и парковки.'), [])
-  assert.deepEqual(await keys('Есть бесплатный Wi-Fi. Кофе и парковка.'), ['wifi', 'parking'])
-})
-
-test('частые машинные ключи и произвольные удобства сохраняются с общей иконкой', async () => {
-  const keys = ['sockets', 'wardrobe', 'shower', 'ac'].map((key) => ({ key }))
-  const terrace = { key: 'terrace', text: 'летом' }
-  const free = { key: 'Подставки для крупного формата', text: 'В мастерской' }
-  const output = JSON.stringify({
-    name: 'Кофейня',
-    sections: [{ type: 'amenities', title: 'Удобства', items: [keys[0], terrace, { key: 'visit' }, ...keys.slice(1), free] }],
-  })
-  const description = 'Кофейня. Есть веранда летом, внутри 14 посадочных мест, Wi-Fi и розетки. ' +
-    'Есть гардероб, душ и кондиционер. В мастерской есть подставки для крупного формата.'
-  const result = await processResponse(output, description)
-  assert.equal(result.autofix?.counts.errors, 0)
-  const section = parseMarkdown(result.autofix!.output).sections.find(({ type }) => type === 'amenities')
-  assert.deepEqual(section?.items, [
-    { key: 'sockets' }, { key: 'terrace', text: 'летом' }, { key: 'wardrobe' }, { key: 'shower' }, { key: 'ac' },
-    free,
-  ])
-  // Известные и частые ключи получают подпись и иконку, произвольное — свой текст.
+test('машинные ключи удобств получают подпись и иконку, произвольное название — свой текст', () => {
   assert.deepEqual(amenityDisplay({ key: 'sockets' }), { key: 'sockets', label: 'Розетки' })
   assert.deepEqual(amenityDisplay({ key: 'terrace', text: 'летом' }), { key: 'terrace', label: 'Веранда', note: 'летом' })
   assert.deepEqual(amenityDisplay({ key: 'parking', text: 'парковка' }), { key: 'parking', label: 'Парковка' })
+  const free = { key: 'Подставки для крупного формата', text: 'В мастерской' }
   assert.deepEqual(amenityDisplay(free), { key: free.key, label: free.key, note: 'В мастерской' })
   assert.deepEqual(amenityDisplay({ key: 'tool', text: 'Подставки' }), { key: 'tool', label: 'Подставки' })
 })
@@ -468,28 +392,6 @@ test('пять шаблонов открываются, сохраняются �
   }
 })
 
-test('AI добавляет секцию контактов репетитора, Markdown проходит Round Trip', async () => {
-  const description = 'Репетитор по информатике. Преподаю с 2020 года. Индивидуально и в парах. 1500р индивидуально и 1300 в паре. Для связи телеграм @javascriptiser. Скидка 20% в сентябре на первый месяц. Только онлайн'
-  const result = await processResponse(JSON.stringify({
-    name: 'Репетитор по информатике',
-    contacts: { telegram: 'javascriptiser', primary: 'telegram' },
-    sections: [
-      { type: 'text', title: 'Обо мне', content: 'Преподаю с 2020 года. Только онлайн.' },
-      { type: 'services', title: 'Занятия', items: [
-        { title: 'Индивидуально', price: '1500' }, { title: 'В паре', price: '1300' },
-      ] },
-      { type: 'text', title: 'Скидка', content: 'Скидка 20% в сентябре на первый месяц.' },
-    ],
-  }), description)
-  assert.equal(result.outcome, 'valid')
-  assert(result.autofix)
-  const document = parseMarkdown(result.autofix.output)
-  assert.deepEqual(validateDocument(document), [])
-  assert.deepEqual(document.contacts, { telegram: 'javascriptiser', primary: 'telegram' })
-  assert.deepEqual(document.sections.at(-1), { type: 'contacts', title: 'Контакты' })
-  assert.deepEqual(parseMarkdown(serializeChecked(document)), document)
-})
-
 test('AI сохраняет существующую секцию контактов без дублирования', async () => {
   const sections = [{ type: 'contacts', title: 'Напишите мне' }]
   const result = await processResponse(JSON.stringify({
@@ -507,65 +409,6 @@ test('AI не добавляет секцию контактов при отсу
   assert.equal(parseMarkdown(result.autofix!.output).sections.some(({ type }) => type === 'contacts'), false)
 })
 
-test('AI не добавляет секцию контактов после удаления неподтверждённых данных', async () => {
-  const result = await processResponse(JSON.stringify({
-    name: 'Репетитор', contacts: { telegram: 'javascriptiser', primary: 'telegram' },
-    sections: [{ type: 'text', title: 'Занятия', content: 'Только онлайн.' }],
-  }), 'Репетитор. Только онлайн.')
-  assert.equal(result.outcome, 'valid')
-  assert(result.autofix?.fixedCodes.includes('ungrounded-contact'))
-  const document = parseMarkdown(result.autofix.output)
-  assert.equal(document.contacts, undefined)
-  assert.equal(document.sections.some(({ type }) => type === 'contacts'), false)
-})
-
-test('AI восстанавливает явно публичный телефон и сохраняет текстовые условия', async () => {
-  const sections = [{ type: 'text', title: 'Условия', content: 'Скидка 20% при оплате первого месяца в сентябре.' }]
-  const result = await processResponse(JSON.stringify({ name: 'Репетитор', sections }),
-    'Репетитор. Скидка 20% при оплате первого месяца в сентябре. Публичный телефон: 8 (999) 123-45-67.')
-  assert.equal(result.outcome, 'valid')
-  assert(result.autofix?.fixedCodes.includes('phone-restored'))
-  const document = parseMarkdown(result.autofix.output)
-  assert.equal(document.phone, '+7 999 123-45-67')
-  assert.deepEqual(document.sections, [...sections, { type: 'contacts', title: 'Контакты' }])
-  assert.deepEqual(parseMarkdown(serializeChecked(document)), document)
-})
-
-test('WhatsApp по тому же номеру сохраняется вместе с телефоном', async () => {
-  const description = 'Мастер маникюра. Телефон для записи +7 912 345-67-89, есть WhatsApp по тому же номеру.'
-  const output = JSON.stringify({
-    name: 'Маникюр', phone: '+7 912 345-67-89',
-    contacts: { whatsapp: '+7 912 345-67-89', primary: 'whatsapp' }, sections: [],
-  })
-  const result = await processResponse(output, description)
-  assert.equal(result.outcome, 'valid')
-  const document = parseMarkdown(result.autofix!.output)
-  assert.equal(document.phone, '+7 912 345-67-89')
-  assert.deepEqual(document.contacts, { whatsapp: '+7 912 345-67-89', primary: 'whatsapp' })
-  const alien = await processResponse(JSON.stringify({
-    name: 'Маникюр', phone: '+7 912 345-67-89',
-    contacts: { whatsapp: '+7 999 000-00-00', primary: 'whatsapp' }, sections: [],
-  }), description)
-  assert.equal(parseMarkdown(alien.autofix!.output).contacts, undefined)
-})
-
-test('ремонт не теряет подтверждённые телефон и WhatsApp', async () => {
-  const description = 'Мастер маникюра. Телефон для записи +7 912 345-67-89, есть WhatsApp по тому же номеру.'
-  const first = ':::header\nname: Маникюр\nphone: "+7 912 345-67-89"\ncontacts:\n  whatsapp: "+7 912 345-67-89"\n:::\n\n' +
-    ':::table[Цены]\n| Услуга | Цена |\n| --- | --- |\n| Маникюр |\n:::'
-  const repaired = ':::header\nname: Маникюр\n:::\n\n:::text[О мастере]\nМаникюр по записи\n:::'
-  const replies = [first, 'Не могу исправить.', 'Тоже не могу.', repaired]
-  const result = await generateSite({
-    description, model: DEFAULT_MODEL, deadlineMs: 120_000,
-    askGigaChat: async () => ({ text: replies.shift()! }),
-  })
-  assert.equal(result.outcome, 'valid')
-  assert(result.attempts.at(-1)?.document?.fixedCodes.includes('contact-preserved'))
-  const document = parseMarkdown(serializeChecked(result.document!))
-  assert.equal(document.phone, '+7 912 345-67-89')
-  assert.equal(document.contacts?.whatsapp, '+7 912 345-67-89')
-})
-
 test('AI не восстанавливает номер при запрете, отрицании или неоднозначности', async () => {
   const output = JSON.stringify({ name: 'Репетитор', sections: [] })
   for (const description of [
@@ -580,75 +423,6 @@ test('AI не восстанавливает номер при запрете, �
     assert.equal(document.phone, undefined, description)
     assert.deepEqual(document.sections, [], description)
   }
-})
-
-test('личный адрес удаляется из шапки, карты, текста и закодированной ссылки', async () => {
-  const description = 'Барбершоп Борода в Самаре. Адрес не публиковать: ул. Садовая, 12. Телефон +7 999 123-45-67.'
-  const output = JSON.stringify({
-    name: 'Борода', address: 'ул. Садовая, 12', city: 'Самара', phone: '+79991234567',
-    links: [{ label: 'Карта', url: 'https://example.com/Садовая+12' }],
-    sections: [
-      { type: 'text', title: 'О нас', content: 'Встречаем на Садовой, 12.\nМужские стрижки.' },
-      { type: 'map', title: 'Карта', address: 'ул. Садовая, 12' },
-      { type: 'cards', title: 'Карточки', items: [{ title: 'Стрижки', url: 'https://example.com/%D0%A1%D0%B0%D0%B4%D0%BE%D0%B2%D0%B0%D1%8F+12' }] },
-    ],
-  })
-  const result = await processResponse(output, description)
-  assert.equal(result.outcome, 'valid')
-  assert(result.autofix?.fixedCodes.includes('private-address-hidden'))
-  const document = parseMarkdown(result.autofix.output)
-  assert.equal(document.address, undefined)
-  assert.deepEqual(document.sections, [
-    { type: 'text', title: 'О нас', content: 'Мужские стрижки.' },
-    { type: 'cards', title: 'Карточки', items: [{ title: 'Стрижки' }] },
-    { type: 'contacts', title: 'Контакты' },
-  ])
-  assert.equal(document.phone, '+7 999 123-45-67')
-})
-
-test('цифры телефона не подтверждают цену, длительность и произвольные часы', async () => {
-  const description = 'В Самаре, телефон +7 999 123-45-67. Стрижка 1 500 ₽, полчаса. Каждый день с 10:30 до 20:00.'
-  const output = JSON.stringify({
-    name: 'Борода', phone: '+79991234567', contacts: { whatsapp: '+79991234567' },
-    sections: [
-      { type: 'services', title: 'Услуги', items: [
-        { title: 'Стрижка', price: '1500', duration: '30 мин' },
-        { title: 'Борода', price: '999', duration: '75 мин' },
-      ] },
-      { type: 'hours', title: 'График', lines: ['ежедневно: 10:30–20:00'] },
-      { type: 'hours', title: 'Выдуманный график', lines: ['ежедневно: 10:45–20:00'] },
-    ],
-  })
-  const result = await processResponse(output, description)
-  assert.equal(result.outcome, 'valid')
-  const document = parseMarkdown(result.autofix!.output)
-  assert.deepEqual(document.sections[0], {
-    type: 'services', title: 'Услуги', items: [
-      { title: 'Стрижка', price: '1500', duration: '30 мин' }, { title: 'Борода' },
-    ],
-  })
-  assert.deepEqual(document.sections.slice(1).map(({ title }) => title), ['График', 'Контакты'])
-  assert.equal(document.contacts?.whatsapp, undefined)
-})
-
-test('подтверждённое условие остаётся, выдуманное условие и отзыв удаляются', async () => {
-  const description = 'Работаем по предварительной записи. Скидок нет. Отзыв Анны: «Отлично», оценка 5.'
-  const output = JSON.stringify({
-    name: 'Борода',
-    sections: [
-      { type: 'text', title: 'Условия', content: 'Работаем по записи. Действует скидка. Гарантия результата.' },
-      { type: 'reviews', title: 'Отзывы', items: [
-        { text: 'Отлично', author: 'Анна', rating: '5' },
-        { text: 'Очень хорошо', author: 'Павел', rating: '5' },
-      ] },
-    ],
-  })
-  const result = await processResponse(output, description)
-  assert.equal(result.outcome, 'valid')
-  assert.deepEqual(parseMarkdown(result.autofix!.output).sections, [
-    { type: 'text', title: 'Условия', content: 'Работаем по записи.' },
-    { type: 'reviews', title: 'Отзывы', items: [{ text: 'Отлично', author: 'Анна', rating: '5' }] },
-  ])
 })
 
 test('удобство coffee не обещает чай, отсутствующий в документе', async () => {

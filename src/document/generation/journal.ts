@@ -4,8 +4,9 @@ import { serializeDsl } from '../dsl.ts'
 import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
-// Версию повышаем при изменении обработки ответа модели.
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-v5'
+// Версию повышаем при изменении обработки ответа модели. v6 добавила проверку рублей
+// и уточнённый барьер приватности к упрощённому конвейеру v5.
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v6'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера

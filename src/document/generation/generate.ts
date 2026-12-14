@@ -1,6 +1,7 @@
 /** Управляет одним запуском генерации: запрос, проверка, точечный ремонт и полный повтор. */
 
 import { buildBlockRepairRequest, inspectDsl, mergeBlockRepairs, parseBlockRepairs } from './blocks.ts'
+import { namesForeignCurrency } from './currency.ts'
 import { buildRepairRequest, decodeModelDsl, DRAFT_NAME } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { privacyDiagnostics } from './privacy.ts'
@@ -77,7 +78,14 @@ interface Attempt {
 }
 
 export type Outcome = 'valid' | 'blacklist' | 'busy' | 'draft' | 'recovered'
-type FailureReason = 'invalid-dsl' | 'invalid-document' | 'deadline' | 'length' | 'model-error' | 'busy'
+type FailureReason =
+  | 'invalid-dsl'
+  | 'invalid-document'
+  | 'deadline'
+  | 'length'
+  | 'model-error'
+  | 'busy'
+  | 'unsupported-currency'
 
 export interface GenerationResult {
   outcome: Outcome
@@ -112,9 +120,12 @@ export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason):
   switch (outcome) {
     case 'valid': return null
     case 'recovered': return 'Сайт восстановлен частично. Проверьте разделы и дополните их в редакторе.'
-    case 'draft': return failureReason === 'length'
-      ? 'Ответ нейросети обрезан. Создан пустой черновик для заполнения в редакторе.'
-      : 'Не удалось подготовить сайт целиком. Создан пустой черновик для заполнения в редакторе.'
+    case 'draft':
+      if (failureReason === 'length') return 'Ответ нейросети обрезан. Создан пустой черновик для заполнения в редакторе.'
+      if (failureReason === 'unsupported-currency') {
+        return 'MD Card поддерживает только цены в рублях. Создан пустой черновик — опишите цены в рублях.'
+      }
+      return 'Не удалось подготовить сайт целиком. Создан пустой черновик для заполнения в редакторе.'
     case 'blacklist': return 'Нейросеть отказалась составлять сайт по этому описанию. Попробуйте описать бизнес другими словами'
     case 'busy': return 'Нейросеть сейчас занята другим запросом. Попробуйте ещё раз через минуту'
   }
@@ -161,6 +172,10 @@ export async function generateSite({
    */
   const fallback = (failureReason: FailureReason): GenerationResult =>
     ({ ...result('draft', { ...draft, sections: [] }), failureReason })
+
+  // Иностранная валюта — ограничение продукта, а не ошибка модели. Проверяем описание
+  // до первого запроса, чтобы не тратить обращение к модели.
+  if (namesForeignCurrency(description)) return fallback('unsupported-currency')
 
   /**
    * Вычисляет допустимый тайм-аут следующего запроса. Ноль означает, что времени недостаточно

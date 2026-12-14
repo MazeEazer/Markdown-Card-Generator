@@ -1,7 +1,6 @@
 // Песочница генерации (/playground): доступ, черновик описания и разбор журнала запуска.
 // Без React и Supabase — чтобы проверялось тестами. Запрос к generation_runs делает компонент.
 import { parseDsl, serializeDsl } from '../document/dsl'
-import { dropEmptyFields } from '../document/generation/decode'
 import { documentSchema } from '../document/schema/document'
 import { documentToMarkdown } from './documentMarkdown'
 
@@ -114,6 +113,29 @@ function countFixedCodes(codes: readonly string[]): FixedCode[] {
   const counts = new Map<string, number>()
   for (const code of codes) counts.set(code, (counts.get(code) ?? 0) + 1)
   return [...counts].map(([code, count]) => ({ code, count, label: CODE_LABELS[code] ?? code }))
+}
+
+/**
+ * Убирает поля архивного JSON со значением null или пустой строкой. Это нужно только песочнице:
+ * в генерации такие поля отсекает схема Zod, поэтому функция живёт вне production-модулей.
+ */
+function dropEmptyFields(value: unknown): { value: unknown; removed: number } {
+  let removed = 0
+  function walk(node: unknown): unknown {
+    if (Array.isArray(node)) return node.map(walk)
+    if (!node || typeof node !== 'object') return node
+
+    const entries: [string, unknown][] = []
+    for (const [key, item] of Object.entries(node)) {
+      if (item === null || (typeof item === 'string' && !item.trim())) {
+        removed++
+      } else {
+        entries.push([key, walk(item)])
+      }
+    }
+    return Object.fromEntries(entries)
+  }
+  return { value: walk(value), removed }
 }
 
 /** Ответ без обёртки: убирает ```…``` вокруг и пояснения до документа. */
