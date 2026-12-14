@@ -4,14 +4,16 @@ import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 
 const wordingControl = Deno.args.includes('--wording')
-const smallBusiness = Deno.args.includes('--small-business')
-const limit = smallBusiness ? 30 : wordingControl ? 20 : 24
-const prefix = smallBusiness ? 'small-business' : wordingControl ? 'wording-control' : 'final-control'
-const planPath = `experiments/${prefix}-cases-2026-12-14.json`
+const smallBusinessFollowup = Deno.args.includes('--small-business-followup')
+const smallBusiness = smallBusinessFollowup || Deno.args.includes('--small-business')
+const limit = smallBusinessFollowup ? 25 : smallBusiness ? 30 : wordingControl ? 20 : 24
+const prefix = smallBusinessFollowup ? 'small-business-followup'
+  : smallBusiness ? 'small-business' : wordingControl ? 'wording-control' : 'final-control'
+const planPath = `experiments/${smallBusiness ? 'small-business' : prefix}-cases-2026-12-14.json`
 const output = `experiments/${prefix}-records-2026-12-14.json`
-const sourceCommit = smallBusiness ? 'ab32f25a97d9f43d35903e1b46634fc721582eab' : wordingControl
+const sourceCommit = smallBusinessFollowup || wordingControl
   ? Deno.args.find((arg) => arg.startsWith('--commit='))?.slice('--commit='.length)
-  : '22577978630a5522abc1552b9e3edf8924bd934c'
+  : smallBusiness ? 'ab32f25a97d9f43d35903e1b46634fc721582eab' : '22577978630a5522abc1552b9e3edf8924bd934c'
 if (!Deno.args.includes('--replay') && !/^[a-f0-9]{40}$/.test(sourceCommit ?? '')) {
   throw new Error('Для живого прогона нужен полный хеш --commit')
 }
