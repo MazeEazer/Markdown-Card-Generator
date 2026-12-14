@@ -141,5 +141,7 @@ export function amenityDisplay(item: { key: string; text?: string }): AmenityDis
   // Второй строкой оставляем только то, что действительно добавляет смысл.
   const note = item.text?.trim() || undefined
   const duplicate = note !== undefined && [label, key].some((value) => normalize(value) === normalize(note))
-  return { key, label, ...(note && !duplicate ? { note } : {}) }
+  if (!note || duplicate) return { key, label }
+  // При уточнении подпись обозначает тему, а разрешение формулирует сам текст.
+  return { key, label: known ? label.replace(/^Можно /, 'Посещение ') : label, note }
 }

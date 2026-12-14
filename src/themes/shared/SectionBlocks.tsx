@@ -3,7 +3,7 @@ import { fencedCode } from '../../lib/documentMarkdown'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { ThemeColors } from '../../lib/themeEngine'
 import type { HoursRow } from '../../document/domain/hours'
-import { contactLinks, type ContactLink } from '../../document/domain/contactLinks'
+import type { ContactLink } from '../../document/domain/contactLinks'
 import { formatDays, formatHoursTime, hoursStatus, parseHoursLine } from '../../document/domain/hours'
 import type { DocumentJson, SectionJson } from '../../document/schema/document'
 import { parseRating } from '../../document/domain/rating'
@@ -328,11 +328,9 @@ function ContactAnchor({ link, style, children }: { link: ContactLink; style: CS
 }
 
 /** Секция — телефон, адрес и мессенджеры из шапки. */
-function ContactsBlock({ card, colors }: { card: DocumentJson; colors: ThemeColors }) {
-  const links = contactLinks(card)
+export function ContactsBlock({ links, address, colors }: { links: ContactLink[]; address?: string; colors: ThemeColors }) {
   const phone = links.find((link) => link.kind === 'phone')
   const others = links.filter((link) => link.kind !== 'phone')
-  const address = [card.city, card.address].filter(Boolean).join(', ')
   if (!links.length && !address) return null
 
   const box: CSSProperties = {
@@ -372,7 +370,7 @@ function ContactsBlock({ card, colors }: { card: DocumentJson; colors: ThemeColo
               <Icon icon={link.icon} color={colors.accent} size={20} />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '0.9rem', fontWeight: 600, lineHeight: 1.3, color: colors.text }}>{link.label}</div>
-                <div style={{ ...muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{link.display}</div>
+                <div style={muted}>{link.display}</div>
               </div>
             </ContactAnchor>
           ))}
@@ -585,9 +583,8 @@ function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; color
             <span style={{ display: 'flex', flexShrink: 0 }}>
               <AmenityIcon amenity={key} color={colors.accent} />
             </span>
-            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: colors.text }}>{label}</span>
-              {note && <span style={{ fontSize: '0.8rem', color: colors.textMuted }}>{note}</span>}
+            <span style={{ minWidth: 0, fontSize: '0.9rem', fontWeight: 600, color: colors.text }}>
+              {label}{note && <span style={{ fontWeight: 400, color: colors.textMuted }}> — {note}</span>}
             </span>
           </li>
         )
@@ -635,8 +632,8 @@ function MapBlock({ address, card, colors }: { address?: string; card: DocumentJ
   )
 }
 
-/** Рендерит тело секции в зависимости от её типа. Данные сайта (card) нужны блокам, которые показывают контакты. */
-export function SectionBody({ section, card, colors }: { section: SectionJson; card: DocumentJson; colors: ThemeColors }) {
+/** Рендерит тело секции в зависимости от её типа. Шапка сайта задаёт валюту услуг и адрес карты. */
+export function SectionBody({ section, card, colors }: { section: Exclude<SectionJson, { type: 'contacts' }>; card: DocumentJson; colors: ThemeColors }) {
   switch (section.type) {
     case 'table':
       return <TableBlock data={section} colors={colors} />
@@ -650,8 +647,6 @@ export function SectionBody({ section, card, colors }: { section: SectionJson; c
       }}>{fencedCode(section.code, section.lang)}</ReactMarkdown>
     case 'cards':
       return <CardGridBlock cards={section.items} colors={colors} />
-    case 'contacts':
-      return <ContactsBlock card={card} colors={colors} />
     case 'hours': {
       const hours: HoursRow[] = []
       const notes: string[] = []

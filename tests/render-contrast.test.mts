@@ -48,3 +48,46 @@ test('экспорт сохраняет тарифы, Markdown-ссылки, з�
     assert(html.includes(`--md-content-accent:${resolved.colors.accentText}`))
   }
 })
+
+test('контакты видны во всех темах, а совпадающие адреса и ссылки в содержимом показаны один раз', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  for (const theme of themes) {
+    const card = { ...themeData, city: 'Ижевск', address: 'ул. Примерная, 17', contacts: { email: 'site@example.org' } }
+    const render = (data: Parameters<typeof resolveTheme>[0]) => exportHtml(data, resolveTheme(data, theme)).html
+    const fallback = render({ ...card, sections: [{ type: 'services', title: 'Услуги', items: [{ title: 'Лепка' }] }] })
+    assert(fallback.includes('Ижевск, ул. Примерная, 17'))
+    assert(fallback.includes('href="mailto:site@example.org"'))
+    const explicit = render({ ...card, sections: [
+      { type: 'map', title: 'Адрес' },
+      { type: 'text', title: 'Связь', content: 'Пишите на site@example.org.' },
+      { type: 'contacts', title: 'Контакты' },
+    ] })
+    const body = explicit.split('<body class="md-export">')[1]
+    assert.equal(body.match(/Ижевск, ул\. Примерная, 17(?=<)/g)?.length, 1)
+    assert.equal(body.match(/href="mailto:site@example.org"/g)?.length, 1)
+    assert(!body.includes('>Контакты</h2>'))
+    const cityOnly = render({ ...card, address: undefined, sections: [{ type: 'map', title: 'Карта' }] })
+    assert(cityOnly.includes('>Ижевск</div>'))
+    assert(render({ ...card, city: 'Омск', address: 'ул. Томская, 2' }).includes('Омск, ул. Томская, 2'))
+  }
+})
+
+test('уточнения удобств сохраняют смысл и совпадают в видимом HTML и JSON-LD', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const document = { ...themeData, sections: [{ type: 'amenities' as const, title: 'Удобства', items: [
+    { key: 'pets', text: 'Можно с собакой' },
+    { key: 'kids', text: 'Для детей от 6 лет' },
+    { key: 'parking', text: 'Только по выходным' },
+  ] }] }
+  const { html } = exportHtml(document, resolveTheme(document))
+  assert(!html.includes('Можно с животными'))
+  assert(!html.includes('Можно с детьми'))
+  const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
+  assert.deepEqual(json.amenityFeature.map(({ name }: { name: string }) => name), [
+    'Посещение с животными — Можно с собакой', 'Посещение с детьми — Для детей от 6 лет', 'Парковка — Только по выходным',
+  ])
+})

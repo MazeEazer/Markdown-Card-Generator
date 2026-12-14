@@ -62,12 +62,10 @@ function offerCatalog(card: DocumentJson, currency: string): object | undefined 
 function amenityFeatures(card: DocumentJson): Record<string, unknown> {
   const features = card.sections.filter((section) => section.type === 'amenities')
     .flatMap((section) => section.items)
-    .map((amenity) => ({
-      '@type': 'LocationFeatureSpecification',
-      name: amenityDisplay(amenity).label,
-      value: true,
-      ...(amenity.text ? { description: amenity.text } : {}),
-    }))
+    .map((amenity) => {
+      const { label, note } = amenityDisplay(amenity)
+      return { '@type': 'LocationFeatureSpecification', name: note ? `${label} — ${note}` : label, value: true }
+    })
   return features.length ? { amenityFeature: features } : {}
 }
 
@@ -109,7 +107,7 @@ function localBusiness(card: DocumentJson): Record<string, unknown> | null {
   const links = contactLinks(card).filter((link) => link.href)
   const phone = links.find((link) => link.kind === 'phone')
   const email = links.find((link) => link.kind === 'email')
-  const sameAs = links.filter((link) => PROFILE_KINDS.includes(link.kind)).map((link) => link.href)
+  const sameAs = [...new Set(links.filter((link) => PROFILE_KINDS.includes(link.kind)).map((link) => link.href))]
   const hours = openingHours(card)
   const catalog = offerCatalog(card, card.currency ?? 'RUB')
   const description = siteDescription(card)
