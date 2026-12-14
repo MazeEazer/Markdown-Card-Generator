@@ -163,6 +163,8 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
       runId,
       outcome: result.outcome,
       dsl: result.document ? serializeDsl(result.document) : null,
+      ...(result.partial ? { partial: result.partial } : {}),
+      ...(result.diagnostics ? { diagnostics: result.diagnostics } : {}),
       message: outcomeMessage(result.outcome, result.failureReason),
       ...(result.failureReason ? { failureReason: result.failureReason } : {}),
       attempts: result.attempts.length,

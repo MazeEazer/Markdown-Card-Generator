@@ -1,10 +1,9 @@
 /** Разбор ответа GigaChat штатным парсером DSL, проверка схемы документа и общие диагностики. */
 
-import { readDsl } from '../dsl.ts'
-import { documentSchema, type DocumentJson } from '../schema/document.ts'
-import type { Diagnostic } from '../validate.ts'
-
-export const DRAFT_NAME = 'Черновик сайта'
+import { z } from 'zod'
+import { readDsl, serializeDsl } from '../dsl.ts'
+import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
+import { validateDocument, validateSection, type Diagnostic } from '../validate.ts'
 
 export type Decoded =
   | { ok: true; source: string; document: DocumentJson; diagnostics: Diagnostic[] }
@@ -77,4 +76,105 @@ export function buildRepairRequest(description: string, source: string, diagnost
     'Верни только документ Markdown DSL целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. ' +
     'Не добавляй сведения, которые просили не публиковать.',
   ].join('\n\n')
+}
+
+const recoverableHeader = documentSchema.omit({ sections: true }).partial({ name: true })
+export const partialDocumentSchema = recoverableHeader.extend({ sections: z.array(sectionSchema) })
+export type PartialDocument = z.infer<typeof partialDocumentSchema>
+
+/** Отбрасывает повреждённые поля и элементы по структуре исходной схемы. */
+function retain(schema: z.core.$ZodType, value: unknown, path: PropertyKey[], losses: Diagnostic[]): unknown {
+  const parsed = z.safeParse(schema, value)
+  if (parsed.success) return parsed.data
+  const shape = schema instanceof z.ZodOptional ? schema.unwrap() : schema
+  const local: Diagnostic[] = []
+  let candidate: unknown
+  if (shape instanceof z.ZodObject && value && typeof value === 'object' && !Array.isArray(value)) {
+    candidate = Object.fromEntries(Object.entries(value).flatMap(([key, field]) => {
+      const fieldSchema = Object.hasOwn(shape.shape, key) ? shape.shape[key] : undefined
+      if (!fieldSchema) {
+        local.push(loss([...path, key]))
+        return []
+      }
+      const kept = retain(fieldSchema, field, [...path, key], local)
+      return kept === undefined ? [] : [[key, kept]]
+    }))
+  } else if (shape instanceof z.ZodArray && Array.isArray(value) &&
+    // Не сдвигать отдельные ячейки между столбцами таблицы.
+    !(path.at(-2) === 'rows' || path.at(-1) === 'headers')) {
+    candidate = value.flatMap((item, index) => {
+      const kept = retain(shape.element, item, [...path, index], local)
+      return kept === undefined ? [] : [kept]
+    })
+  }
+  const recovered = z.safeParse(schema, candidate)
+  if (candidate !== undefined && recovered.success) {
+    losses.push(...local)
+    return recovered.data
+  }
+  losses.push(loss(path))
+}
+
+function loss(path: PropertyKey[]): Diagnostic {
+  const field = zodPath(path)
+  return { severity: 'warning', code: 'recovery-loss', field, message: `Не восстановлено поле или элемент: ${field}.` }
+}
+
+export function recoverModelDsl(source: string) {
+  const { raw: { sections, ...header }, errors } = readDsl(source, true)
+  // Явную неподдерживаемую валюту нельзя удалить и тем самым превратить цены в рубли.
+  if ('currency' in header && header.currency != null && header.currency !== 'RUB') return
+  const diagnostics: Diagnostic[] = errors.map((message) => ({ severity: 'warning', code: 'recovery-syntax', message }))
+  const kept = retain(recoverableHeader, header, ['header'], diagnostics)
+  const recoveredSections = sections.flatMap((value, index) => {
+    const path = ['sections', index]
+    const schema = sectionSchema.options.find(({ shape }) => shape.type.value === (value as { type?: string })?.type)
+    if (!schema) {
+      diagnostics.push(loss(path))
+      return []
+    }
+    const candidate = sectionSchema.safeParse(retain(schema, value, path, diagnostics))
+    if (!candidate.success) return []
+    const section = candidate.data
+    // Связь ширины строки с шапкой таблицы проверяет доменный валидатор.
+    if (section.type === 'table') section.rows = section.rows.filter((row, i) => {
+      if (row.length === section.headers.length) return true
+      diagnostics.push(loss([...path, 'rows', i]))
+      return false
+    })
+    if ('items' in section) for (let index = section.items.length - 1; index >= 0; index--) {
+      const probe = { ...section, items: [section.items[index]] } as typeof section
+      if (!validateSection(probe).some(({ code }) => code === 'missing-item-field')) continue
+      section.items.splice(index, 1)
+      diagnostics.push(loss([...path, 'items', index]))
+    }
+    if (section.type === 'code' && section.lang && validateSection(section).some(({ severity }) => severity === 'error') && section.code.trim()) {
+      delete section.lang
+      diagnostics.push(loss([...path, 'lang']))
+    }
+    if (validateSection(section).some(({ severity, code }) => severity === 'error' || code === 'missing-item-field' &&
+      (('items' in section && !section.items.length) || section.type === 'text')) || section.type === 'table' && !section.rows.length) {
+      diagnostics.push(loss(path))
+      return []
+    }
+    return [section]
+  })
+  const partial = partialDocumentSchema.safeParse({ ...(kept as Record<string, unknown> | undefined), sections: recoveredSections })
+  if (!partial.success) return
+  const value = partial.data
+  if (!value.name?.trim()) delete value.name
+  const content = recoveredSections.filter(({ type }) => type !== 'contacts').length ||
+    value.title?.trim() || value.phone?.trim() || value.address?.trim() || value.city?.trim() ||
+    value.links?.length || value.contacts && Object.keys(value.contacts).some((key) => key !== 'primary')
+  if (!value.name && !content) return
+  const named = documentSchema.safeParse(value)
+  if (!named.success) {
+    diagnostics.push(loss(['header', 'name']))
+    return { partial: value, diagnostics }
+  }
+  const parsed = readDsl(serializeDsl(named.data))
+  if (parsed.errors.length || !documentSchema.safeParse(parsed.raw).success) return
+  const domain = validateDocument(named.data)
+  if (domain.some(({ severity }) => severity === 'error')) return
+  return { document: named.data, diagnostics: [...diagnostics, ...domain] }
 }

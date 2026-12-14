@@ -1,10 +1,10 @@
 /** Управляет одним запуском генерации: запрос, проверка, точечный ремонт и полный повтор. */
 
 import { buildBlockRepairRequest, inspectDsl, mergeBlockRepairs, parseBlockRepairs } from './blocks.ts'
-import { buildRepairRequest, decodeModelDsl, DRAFT_NAME } from './decode.ts'
+import { buildRepairRequest, decodeModelDsl, recoverModelDsl, type PartialDocument } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { namesForeignCurrency } from '../domain/price.ts'
-import { documentSchema, type DocumentJson } from '../schema/document.ts'
+import type { DocumentJson } from '../schema/document.ts'
 import type { BusinessName } from '../schema/header.ts'
 import { validateDocument, type Diagnostic } from '../validate.ts'
 
@@ -76,7 +76,7 @@ interface Attempt {
   document?: CheckedDocument
 }
 
-export type Outcome = 'valid' | 'blacklist' | 'busy' | 'draft' | 'recovered'
+export type Outcome = 'valid' | 'blacklist' | 'busy' | 'draft' | 'recovered' | 'error'
 type FailureReason =
   | 'invalid-dsl'
   | 'invalid-document'
@@ -91,6 +91,8 @@ export interface GenerationResult {
   systemPrompt: string
   attempts: Attempt[]
   document: DocumentJson | null
+  partial?: PartialDocument
+  diagnostics?: Diagnostic[]
   failureReason?: FailureReason
 }
 
@@ -120,17 +122,15 @@ export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason):
     case 'valid': return null
     case 'recovered': return 'Сайт восстановлен частично. Проверьте разделы и дополните их в редакторе.'
     case 'draft':
-      if (failureReason === 'length') return 'Ответ нейросети обрезан. Создан пустой черновик для заполнения в редакторе.'
-      if (failureReason === 'unsupported-currency') {
-        return 'MD Card поддерживает только цены в рублях. Создан пустой черновик — опишите цены в рублях.'
-      }
-      return 'Не удалось подготовить сайт целиком. Создан пустой черновик для заполнения в редакторе.'
+    case 'error':
+      if (failureReason === 'unsupported-currency') return 'MD Card поддерживает только цены в рублях. Опишите цены в рублях.'
+      if (failureReason === 'length') return 'Ответ нейросети обрезан. Подготовить сайт не удалось.'
+      if (failureReason === 'model-error' || failureReason === 'deadline') return 'Не удалось получить ответ нейросети. Попробуйте ещё раз.'
+      return 'Нейросеть не вернула пригодного содержимого. Попробуйте уточнить описание.'
     case 'blacklist': return 'Нейросеть отказалась составлять сайт по этому описанию. Попробуйте описать бизнес другими словами'
     case 'busy': return 'Нейросеть сейчас занята другим запросом. Попробуйте ещё раз через минуту'
   }
 }
-
-const draft = documentSchema.parse({ name: DRAFT_NAME, sections: [] })
 
 /**
  * Проверяет структуру и технические связи документа. Предупреждения остаются в журнале и
@@ -149,6 +149,14 @@ function hasErrors(diagnostics: Diagnostic[]): boolean {
   return diagnostics.some(({ severity }) => severity === 'error')
 }
 
+function contentSize(value: unknown): number {
+  if (typeof value === 'string') return Number(Boolean(value.trim()))
+  if (Array.isArray(value)) return value.reduce((size, item) => size + contentSize(item), 0)
+  if (value && typeof value === 'object') return Object.entries(value)
+    .reduce((size, [key, item]) => size + (key === 'type' ? 0 : contentSize(item)), 0)
+  return 0
+}
+
 /**
  * Строит сайт по описанию с переданной функцией запроса и общим лимитом времени. Возвращает
  * исход, историю попыток и доступный документ для редактора.
@@ -165,15 +173,21 @@ export async function generateSite({
   const result = (outcome: Outcome, document: DocumentJson | null = null): GenerationResult =>
     ({ outcome, systemPrompt, attempts, document })
 
-  /**
-   * Возвращает пустой редактируемый черновик с причиной сбоя. Пользователь может заполнить сайт
-   * вручную.
-   */
-  const fallback = (failureReason: FailureReason): GenerationResult =>
-    ({ ...result('draft', { ...draft, sections: [] }), failureReason })
+  let best: { attempt: Attempt; recovered: NonNullable<ReturnType<typeof recoverModelDsl>>; size: number } | undefined
+  function fallback(failureReason: FailureReason): GenerationResult {
+    if (!best) return { ...result('error'), failureReason }
+    const { attempt, recovered } = best
+    if (recovered.document) {
+      attempt.document = {
+        value: recovered.document, diagnostics: recovered.diagnostics, fixedCodes: ['partial-recovery'],
+      }
+    }
+    return {
+      ...result('recovered', recovered.document), failureReason,
+      partial: recovered.partial, diagnostics: recovered.diagnostics,
+    }
+  }
 
-  // Иностранная валюта — ограничение продукта, а не ошибка модели. Проверяем описание
-  // до первого запроса, чтобы не тратить обращение к модели.
   if (namesForeignCurrency(description)) return fallback('unsupported-currency')
 
   /**
@@ -213,17 +227,21 @@ export async function generateSite({
   function evaluate(attempt: Attempt, source: string, finishReason?: string) {
     const decoded = decodeModelDsl(source)
     if (decoded.diagnostics.length) attempt.decodeDiagnostics = decoded.diagnostics
-    if (!decoded.ok || finishReason === 'length') {
-      return { decoded, diagnostics: decoded.diagnostics, reason: 'invalid-dsl' as const }
+    const checked = decoded.ok && finishReason !== 'length' ? check(decoded.document) : undefined
+    attempt.document = checked
+    if (checked && !hasErrors(checked.diagnostics)) {
+      return { decoded, document: checked, diagnostics: [], reason: 'invalid-document' as const }
     }
-    attempt.document = check(decoded.document)
-    if (hasErrors(attempt.document.diagnostics)) {
-      return {
-        decoded, diagnostics: attempt.document.diagnostics.filter(({ severity }) => severity === 'error'),
-        reason: 'invalid-document' as const,
-      }
+    const recovered = recoverModelDsl(decoded.source)
+    if (recovered) {
+      const size = contentSize(recovered.document ?? recovered.partial)
+      if (!best || size > best.size) best = { attempt, recovered, size }
     }
-    return { decoded, document: attempt.document, diagnostics: [], reason: 'invalid-document' as const }
+    return {
+      decoded, diagnostics: checked?.diagnostics.filter(({ severity }) => severity === 'error') ?? decoded.diagnostics,
+      reason: checked ? 'invalid-document' as const : 'invalid-dsl' as const,
+    }
+
   }
 
   let request = `Описание бизнеса:\n${description}`
@@ -232,14 +250,17 @@ export async function generateSite({
     const timeout = timeForRequest()
     if (!timeout) return fallback('deadline')
     const { attempt, busy } = await ask(request, timeout)
-    if (busy) return result('busy')
+    if (busy) return best ? fallback('busy') : result('busy')
     const reply = attempt.reply
     if (!reply) return fallback(now() >= deadline ? 'deadline' : 'model-error')
     if (reply.finishReason === 'blacklist') return result('blacklist')
 
     // 3. Полный документ без ошибок возвращаем сразу, обрезанный ответ повтору не подлежит.
     const first = evaluate(attempt, reply.text, reply.finishReason)
-    if (first.document) return result('valid', first.document.value)
+    if (first.document) {
+      if (best && contentSize(first.document.value) < best.size) return fallback('invalid-document')
+      return result('valid', first.document.value)
+    }
     if (reply.finishReason === 'length') return fallback('length')
 
     // 4. При целом ответе с известными границами секций ремонтируем только ошибочные блоки.
@@ -252,7 +273,7 @@ export async function generateSite({
         if (!repairTimeout) break
         blockRepairs++
         const repair = await ask(buildBlockRepairRequest(description, header, invalid), repairTimeout)
-        if (repair.busy) return result('busy')
+        if (repair.busy) return best ? fallback('busy') : result('busy')
         const response = repair.attempt.reply
         if (!response) break
         if (response.finishReason === 'blacklist') return result('blacklist')
@@ -263,6 +284,7 @@ export async function generateSite({
         if (!merged) continue
         const checked = evaluate(repair.attempt, merged, 'stop')
         if (!checked.document) continue
+        if (best && contentSize(checked.document.value) < best.size) continue
         checked.document.fixedCodes.push('block-repaired')
         // Замена специализированной секции на text сохраняет содержание, но теряет структуру.
         if (replacements.some((block, index) => block.name === 'text' && invalid[index].block.name !== 'text')) {

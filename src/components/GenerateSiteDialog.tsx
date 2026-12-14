@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { serializeDsl } from '../document/dsl'
+import type { PartialDocument } from '../document/generation/decode'
 import { DEFAULT_MODEL, DESCRIPTION_LIMITS } from '../document/generation/generate'
 import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
@@ -19,6 +21,9 @@ const PLACEHOLDER =
 export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDescription = '' }: GenerateSiteDialogProps) {
   const [description, setDescription] = useState(initialDescription)
   const { generateSite, status, elapsed, cancel } = useGeneration()
+  const [partial, setPartial] = useState<PartialDocument | null>(null)
+  const [name, setName] = useState('')
+  const [losses, setLosses] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Сайт создан, но есть что сказать (ответ обрезан, остались ошибки) — показываем перед переходом
@@ -32,16 +37,26 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     const run = await generateSite({ description: description.trim(), model: DEFAULT_MODEL })
     if (!run) return
     const result = run.response
+    setLosses(result?.diagnostics?.map(({ message }) => message) ?? [])
+    if (result?.partial) {
+      setPartial(result.partial)
+      return
+    }
     if (!result?.dsl) {
       setError(run.error ?? result?.message ?? 'Не получилось составить сайт по описанию. Попробуйте описать бизнес подробнее')
       return
     }
 
+    await saveGenerated(result.dsl, result.message)
+  }
+
+  async function saveGenerated(dsl: string, message: string | null) {
+    setError(null)
     setSaving(true)
     const saveError = 'Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз'
     let data: Site | null
     try {
-      const saved = await createSite(result.dsl)
+      const saved = await createSite(dsl)
       if (saved.error || !saved.data) {
         setError(saveError)
         return
@@ -53,7 +68,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     } finally {
       setSaving(false)
     }
-    if (result.message) setNotice({ site: data, message: result.message })
+    if (message) setNotice({ site: data, message })
     else onCreated(data)
   }
 
@@ -62,11 +77,26 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     else if (!saving) onClose()
   }
 
+  if (partial && !notice) return (
+    <form className="ui-panel p-5 space-y-3" onSubmit={(event) => {
+      event.preventDefault()
+      if (name.trim()) void saveGenerated(serializeDsl({ ...partial, name: name.trim() }), 'Сайт восстановлен частично.')
+    }}>
+      <label className="block">Введите название восстановленного сайта
+        <input className="ui-field" value={name} onChange={(event) => setName(event.target.value)} required />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <button className="ui-btn-primary" disabled={saving || !name.trim()}>Открыть в редакторе</button>
+      <button type="button" className="ui-btn-secondary" onClick={() => setPartial(null)}>Вернуться к описанию</button>
+    </form>
+  )
+
   if (notice) {
     return (
       <div className="ui-panel p-5 sm:p-6">
         <h2 className="text-lg font-semibold tracking-tight mb-2">Сайт составлен</h2>
         <p className="text-sm text-amber-800 mb-4" role="status">{notice.message}</p>
+        {losses.length > 0 && <ul className="mb-4 list-disc pl-5">{losses.map((loss, index) => <li key={index}>{loss}</li>)}</ul>}
         <button
           onClick={() => onCreated(notice.site)}
           className="ui-btn-primary"
@@ -82,7 +112,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
       <h2 className="text-lg font-semibold tracking-tight mb-1">Сайт с ИИ</h2>
       <p className="text-sm text-ink-muted mb-5">
         Расскажите своими словами: чем занимаетесь, цены, адрес, часы работы и как с вами связаться.
-        Нейросеть не придумывает то, чего нет в описании, — недостающее редактор подскажет добавить.
+        Проверьте факты на готовой странице перед публикацией.
       </p>
 
       <label htmlFor="generate-description" className="block text-sm font-medium mb-2">Описание</label>

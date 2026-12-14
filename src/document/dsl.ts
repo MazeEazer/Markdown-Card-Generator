@@ -71,12 +71,12 @@ function plain(children: readonly { type: string }[]) {
   }).join('')
 }
 
-function headerFields(source: string, node: Directive) {
+function headerFields(source: string, node: Directive, recoverFields: boolean) {
   const { body, label, nodes, attributes } = block(source, node)
   const [name, ...bodyNodes] = nodes
   if (label) throw new Error('Название сайта задаётся внутри header.')
   for (const key of Object.keys(attributes)) {
-    if (!Object.hasOwn(headerAttributes, key)) throw new Error(`Неизвестный атрибут шапки ${key}.`)
+    if (!recoverFields && !Object.hasOwn(headerAttributes, key)) throw new Error(`Неизвестный атрибут шапки ${key}.`)
   }
   if (name?.type === 'heading' && name.depth === 1) {
     const title = bodyNodes[0]?.type === 'paragraph' ? bodyNodes[0] : undefined
@@ -110,7 +110,7 @@ function tableRows(source: string, node: Extract<Node, { type: 'table' }>) {
 
 const serviceColumns = { Название: 'title', Цена: 'price', Длительность: 'duration', Описание: 'description' } as const
 
-function sectionFields(source: string, node: Directive) {
+function sectionFields(source: string, node: Directive, recoverRow?: (index: number) => void) {
   const { body, label, nodes, attributes } = block(source, node)
   const type = node.name
   if (label && !sectionTypes.has(type)) throw new Error(`Неизвестный тип секции ${type}.`)
@@ -137,10 +137,16 @@ function sectionFields(source: string, node: Directive) {
       if (type === 'table') return { ...fields, type, headers, rows }
       const keys = headers.map((header) => Object.hasOwn(serviceColumns, header) ? serviceColumns[header as keyof typeof serviceColumns] : undefined)
       if (keys.includes(undefined) || !keys.includes('title') || new Set(keys).size !== keys.length ||
-        rows.some((row) => row.length !== keys.length || !row[keys.indexOf('title')])) {
+        (!recoverRow && rows.some((row) => row.length !== keys.length || !row[keys.indexOf('title')]))) {
         throw new Error('Проверьте столбцы и ширину таблицы услуг. Название обязательно.')
       }
-      const items = rows.map((row) => Object.fromEntries(row.flatMap((value, index) => value ? [[keys[index], value]] : [])))
+      const items = rows.flatMap((row, index) => {
+        if (row.length !== keys.length || !row[keys.indexOf('title')]) {
+          recoverRow?.(index)
+          return []
+        }
+        return [Object.fromEntries(row.flatMap((value, index) => value ? [[keys[index], value]] : []))]
+      })
       return { ...fields, type, items }
     }
     if (type === 'hours' && !extra && child?.type === 'list' && !child.ordered) {
@@ -163,7 +169,7 @@ function sectionFields(source: string, node: Directive) {
   return { ...fields, type }
 }
 
-export function readDsl(source: string) {
+export function readDsl(source: string, recovering = false) {
   const nodes = markdown.parse(source).children
   const first = nodes[0]
   const errors: string[] = []
@@ -174,7 +180,7 @@ export function readDsl(source: string) {
   if (hasHeader) {
     parts.push(sourceOf(source, first))
     try {
-      header = headerFields(source, first)
+      header = headerFields(source, first, recovering)
     } catch (error) {
       errors.push(`Шапка: ${(error as Error).message}`)
     }
@@ -182,7 +188,9 @@ export function readDsl(source: string) {
   for (const node of hasHeader ? nodes.slice(1) : nodes) {
     try {
       if (node.type !== 'containerDirective' || node.name === 'header') throw new Error('Ожидается секция, начинающаяся с :::тип.')
-      sections.push(sectionFields(source, node))
+      sections.push(sectionFields(source, node, recovering ? (index) => {
+        errors.push(`Строка ${node.position?.start.line ?? 1}: не восстановлена строка услуг №${index + 1}.`)
+      } : undefined))
       parts.push(sourceOf(source, node))
     } catch (error) {
       errors.push(`Строка ${node.position?.start.line ?? 1}: ${(error as Error).message}`)

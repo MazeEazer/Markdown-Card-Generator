@@ -6,7 +6,7 @@ import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели. v7 убрала отдельный барьер приватности:
 // смысловые ограничения и запрет приватных сведений остаются в системном промпте.
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-v7'
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v8'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера
@@ -99,18 +99,19 @@ export function logRows(result: GenerationResult, context: LogContext) {
   const attempts = result.attempts.length ? result.attempts : [{
     request: context.prompt, reachedModel: false, latencyMs: 0,
   } satisfies GenerationResult['attempts'][number]]
-  const finalAttempt = attempts.length
+  const selected = attempts.findIndex(({ document }) => document?.value === result.document)
+  const finalAttempt = selected < 0 ? attempts.length : selected + 1
   for (const [index, attempt] of attempts.entries()) {
     const { reply, error, latencyMs } = attempt
     const number = index + 1
-    const document = number === finalAttempt && (!result.document || result.outcome === 'draft') ? undefined : attempt.document
+    const document = number === finalAttempt && !result.document ? undefined : attempt.document
     const shared = { ...common, attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
     const last = number === finalAttempt
     // 3. Записываем исходный ответ и показатели запроса, включая ошибку или обрыв по лимиту.
     // Для последнего черновика сохраняем и ошибки проверки: иначе причина отказа теряется.
     const modelDiagnostics = attempt.decodeDiagnostics?.length
       ? attempt.decodeDiagnostics
-      : last && !document ? attempt.document?.diagnostics : undefined
+      : last && !document ? result.diagnostics ?? attempt.document?.diagnostics : undefined
     rows.push({
       ...shared,
       stage: 'model' as const,

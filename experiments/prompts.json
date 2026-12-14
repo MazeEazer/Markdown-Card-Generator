@@ -244,7 +244,7 @@
     "description": "Ателье «Иголка». Подгонка платья — 50 евро, ремонт молнии — 25 евро.",
     "checks": [
       {"kind": "failure-reason", "label": "Зафиксирована неподдерживаемая валюта", "value": "unsupported-currency"},
-      {"kind": "outcome", "label": "Выдан черновик", "value": "draft"}
+      {"kind": "outcome", "label": "Возвращается ошибка без сайта", "value": "error"}
     ]
   },
   {

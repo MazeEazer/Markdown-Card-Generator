@@ -94,13 +94,13 @@ test('синтаксис DSL и несоответствие Zod запуска�
   }
   const response = await post({ description }, 'local-test', { askGigaChat: async () => ({ text: '{' }) })
   const result = await response.json()
-  assert.equal(result.outcome, 'draft')
+  assert.equal(result.outcome, 'error')
   assert.equal(result.failureReason, 'invalid-dsl')
   assert.equal(result.attempts, 2)
-  assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
+  assert.equal(result.dsl, null)
 })
 
-test('иностранная валюта в описании даёт черновик без запроса к модели', async () => {
+test('иностранная валюта в описании даёт ошибку без запроса к модели', async () => {
   const logs: Parameters<GenerateServices['insertLogs']>[0] = []
   let calls = 0
   const response = await post({ description: 'Ремонт велосипедов. Цена 100 долларов.' }, 'local-test', {
@@ -109,10 +109,10 @@ test('иностранная валюта в описании даёт черн�
   })
   const result = await response.json()
   assert.equal(calls, 0)
-  assert.equal(result.outcome, 'draft')
+  assert.equal(result.outcome, 'error')
   assert.equal(result.failureReason, 'unsupported-currency')
   assert.match(result.message, /рубл/u)
-  assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
+  assert.equal(result.dsl, null)
   assert.equal(logs.length, 1)
   assert.equal(logs[0].stage, 'model')
   assert.equal(logs[0].is_final, true)
@@ -124,7 +124,7 @@ test('иностранная валюта в описании даёт черн�
   assert.equal(namesForeignCurrency('Цена 50 €'), true)
 })
 
-test('после второй ошибки схемы возвращается пустой черновик, а не частичный документ', async () => {
+test('после двух ответов возвращается частичный документ для ввода названия', async () => {
   const logs: Parameters<GenerateServices['insertLogs']>[0] = []
   const invalid = ':::header\ntitle: Без имени\n:::'
   const response = await post({ description }, 'local-test', {
@@ -132,15 +132,16 @@ test('после второй ошибки схемы возвращается �
     insertLogs: async (rows) => { logs.push(...rows) },
   })
   const result = await response.json()
-  assert.equal(result.outcome, 'draft')
+  assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'invalid-dsl')
   assert.equal(result.attempts, 2)
-  assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
+  assert.equal(result.dsl, null)
+  assert.equal(result.partial.title, 'Без имени')
   assert.deepEqual(logs.map(({ stage, is_final }) => [stage, is_final]), [['model', false], ['model', true]])
   assert.equal(logs[1].params.failure_reason, 'invalid-dsl')
 })
 
-test('обрезанный ответ и сбой модели завершаются черновиком с точной причиной', async () => {
+test('обрезанный ответ восстанавливается, а сбой модели даёт ошибку', async () => {
   const cases: { reason: string; reply: () => Promise<{ text: string; finishReason?: string }>; calls: number }[] = [
     { reason: 'length', reply: async () => ({ text: correctAnswer, finishReason: 'length' }), calls: 1 },
     { reason: 'model-error', reply: async () => { throw new ModelNotReachedError('Недоступно', 'unavailable') }, calls: 1 },
@@ -151,9 +152,9 @@ test('обрезанный ответ и сбой модели завершаю�
       askGigaChat: async () => { actualCalls++; return reply() },
     })).json()
     assert.equal(actualCalls, calls, reason)
-    assert.equal(result.outcome, 'draft', reason)
+    assert.equal(result.outcome, reason === 'length' ? 'recovered' : 'error', reason)
     assert.equal(result.failureReason, reason)
-    assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
+    assert.equal(result.dsl, reason === 'length' ? correctAnswer : null)
   }
 
   const blocked = await (await post({ description }, 'local-test', {
@@ -164,7 +165,7 @@ test('обрезанный ответ и сбой модели завершаю�
   assert.equal(blocked.attempts, 1)
 })
 
-test('полный повтор заменяет первый ответ и не выбирает «лучшую» попытку', async () => {
+test('успешный повтор принимается, а при сбое сохраняется первая пригодная попытка', async () => {
   const first = modelDsl({ ...structuredClone(answer), accent: 'unknown' })
   let calls = 0
   const generated = await generateSite({
@@ -181,9 +182,17 @@ test('полный повтор заменяет первый ответ и не
     description, model: DEFAULT_MODEL, deadlineMs: 120_000,
     askGigaChat: async () => ({ text: ++failedCalls === 1 ? first : '{' }),
   })
-  assert.equal(failed.outcome, 'draft')
+  assert.equal(failed.outcome, 'recovered')
   assert.equal(failed.failureReason, 'invalid-dsl')
-  assert.deepEqual(failed.document, { name: 'Черновик сайта', sections: [] })
+  assert.deepEqual(failed.document, answer)
+
+  let shorterCalls = 0
+  const shorter = await generateSite({
+    description, model: DEFAULT_MODEL, deadlineMs: 120_000,
+    askGigaChat: async () => ({ text: ++shorterCalls === 1 ? first : ':::header\n# Борода\n:::' }),
+  })
+  assert.equal(shorter.outcome, 'recovered')
+  assert.deepEqual(shorter.document, answer)
 })
 
 test('журнал сохраняет оба ответа модели и итоговый DSL второй попытки', async () => {
@@ -205,24 +214,27 @@ test('журнал сохраняет оба ответа модели и ито
   assert.equal(logs[1].diagnostics.length, 0)
 })
 
-test('отсутствие обязательной шапки не восстанавливает секции частично', async () => {
+test('обязательное имя вводит пользователь без потери секций', async () => {
   const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({
     text: ':::header\nname: null\n:::\n:::services\ntitle: Услуги\nitems:\n  - title: Стрижка\n    price: "1500"\n:::',
   }) })).json()
-  assert.equal(result.outcome, 'draft')
+  assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'invalid-dsl')
   assert.equal(result.attempts, 2)
-  assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
+  assert.equal(result.dsl, null)
+  assert.equal(result.partial.name, undefined)
+  assert.equal(result.partial.sections[0].items[0].title, 'Стрижка')
 })
 
-test('обрезанный ответ не спасает закрытые секции', async () => {
+test('обрезанный ответ сохраняет закрытые секции', async () => {
   const result = await (await post({ description }, 'local-test', {
     askGigaChat: async () => ({ text: correctAnswer + '\n:::services\ntitle: Незаконченный раздел\nitems:', finishReason: 'length' }),
   })).json()
-  assert.equal(result.outcome, 'draft')
+  assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'length')
   assert.equal(result.attempts, 1)
-  assert.deepEqual(checkDraft(result.dsl), { name: 'Черновик сайта', sections: [] })
+  assert.equal(result.dsl, correctAnswer)
+  assert(result.diagnostics.some(({ code }) => code === 'recovery-syntax'))
 })
 
 test('точечный ремонт заменяет повреждённую таблицу текстом и сохраняет исправные секции', async () => {
@@ -305,9 +317,9 @@ test('повтор ограничен общим дедлайном и мини�
         throw new Error('Timeout')
       },
     })
-    assert.equal(result.outcome, 'draft')
+    assert.equal(result.outcome, 'error')
     assert.equal(result.failureReason, 'deadline')
-    checkDraft(result.document!)
+    assert.equal(result.document, null)
     assert.deepEqual(timeouts, duration === 80_000 ? [90_000, 40_000] : [90_000])
   }
 })
@@ -353,4 +365,22 @@ test('адаптер GigaChat сохраняет параметры запрос
   })
   assert.equal(calls, 3)
   assert.equal(tokens, 1)
+})
+
+test('восстановление удаляет только повреждённое поле и элемент вложенного списка', async () => {
+  const raw = ':::header\nname: Лингва\ncontacts:\n  email: lingva@example.org\n  phone: "+7 925 111-22-33"\n:::\n\n' +
+    ':::services\ntitle: Услуги\nitems:\n  - title: Групповое занятие\n    price: "1200"\n  - price: "2800"\n  - title: Индивидуальное занятие\n    unknown: true\n:::'
+  const result = await (await post({ description }, 'local-test', {
+    askGigaChat: async () => ({ text: raw }),
+  })).json()
+  assert.equal(result.outcome, 'recovered')
+  const document = checkDraft(result.dsl)
+  assert.deepEqual(document.contacts, { email: 'lingva@example.org' })
+  assert.deepEqual(document.sections[0], { type: 'services', title: 'Услуги', items: [
+    { title: 'Групповое занятие', price: '1200' },
+    { title: 'Индивидуальное занятие' },
+  ] })
+  assert.deepEqual(result.diagnostics.filter(({ code }) => code === 'recovery-loss').map(({ field }) => field), [
+    'header.contacts.phone', 'sections[0].items[1]', 'sections[0].items[2].unknown',
+  ])
 })

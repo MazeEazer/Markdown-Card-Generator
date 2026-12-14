@@ -108,7 +108,7 @@ test('неудачный точечный запрос расходует общ
     },
   })
 
-  assert.equal(result.outcome, 'draft')
+  assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'deadline')
   assert.deepEqual(timeouts, [10_000, 3_000])
   assert.equal(result.attempts.filter(({ error }) => error).length, 1)
@@ -123,7 +123,7 @@ test('запуск не превышает два полных и два точ�
     askGigaChat: async () => { calls++; return { text: raw } },
   })
 
-  assert.equal(result.outcome, 'draft')
+  assert.equal(result.outcome, 'recovered')
   assert.equal(calls, MAX_ATTEMPTS + MAX_BLOCK_REPAIRS)
   assert.equal(result.attempts.length, calls)
 })

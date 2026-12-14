@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { serializeDsl } from '../document/dsl'
 import { DEFAULT_MODEL, DESCRIPTION_LIMITS, GENERATION_MODELS, type GenerationModel } from '../document/generation/generate'
 import { BUSINESS_NAMES, BUSINESSES, type BusinessName } from '../document/schema/header'
 import type { CreateSite, Site } from '../hooks/useSites'
@@ -209,8 +210,12 @@ function VariantView({
   onSiteCreated: (site: Site) => void
 }) {
   const { response, error, request } = variant
-  const document = response?.document ?? null
-  const markdown = response?.dsl ?? null
+  const [name, setName] = useState('')
+  const partial = response?.partial
+  const document = useMemo(() =>
+    response?.document ?? (partial && name.trim() ? { ...partial, name: name.trim() } : null),
+  [response?.document, partial, name])
+  const markdown = response?.dsl ?? (document && serializeDsl(document))
   const [copied, setCopied] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
@@ -254,6 +259,12 @@ function VariantView({
       </div>
       {createError && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{createError}</p>}
 
+      {partial && <label className="block">Название восстановленного сайта
+        <input className="ui-field" value={name} onChange={(event) => setName(event.target.value)} />
+      </label>}
+      {response?.diagnostics?.length ? <ul className="list-disc pl-5">
+        {response.diagnostics.map(({ message }, index) => <li key={index}>{message}</li>)}
+      </ul> : null}
       <SummaryCard variant={variant} />
 
       {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
