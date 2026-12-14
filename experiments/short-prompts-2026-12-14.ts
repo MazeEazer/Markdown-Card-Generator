@@ -6,24 +6,27 @@ import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 
 const coverage = Deno.args.includes('--fact-coverage')
 const textFallback = Deno.args.includes('--text-fallback')
-assert(!(coverage && textFallback))
+const businessFinal = Deno.args.includes('--business-final')
+assert([coverage, textFallback, businessFinal].filter(Boolean).length <= 1)
 const paired = coverage || textFallback
-const limit = paired ? 52 : 60
+const limit = businessFinal ? 25 : paired ? 52 : 60
 const technicalLimit = 4
 const sharedLimit = paired ? 4 : 3
-const output = textFallback ? 'experiments/text-fallback-records-2026-12-15.json'
+const output = businessFinal ? 'experiments/business-final-records-2026-12-15.json'
+  : textFallback ? 'experiments/text-fallback-records-2026-12-15.json'
   : coverage ? 'experiments/fact-coverage-records-2026-12-15.json' : 'experiments/short-prompts-records-2026-12-14.json'
 const archive = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
-const input = paired ? JSON.stringify([
+const input = businessFinal ? Deno.readTextFileSync('experiments/business-final-cases-2026-12-15.json')
+  : paired ? JSON.stringify([
   ...JSON.parse(archive), ...JSON.parse(Deno.readTextFileSync('experiments/fact-coverage-new-cases-2026-12-15.json')),
 ]) : archive
 const cases = JSON.parse(input) as { id: string; description: string; facts: unknown[] }[]
 type Variant = 'A' | 'B' | 'C'
-const variants: Variant[] = paired ? ['A', 'B'] : ['A', 'B', 'C']
+const variants: Variant[] = businessFinal ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C']
 const plan = cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % variants.length] })))
 const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
 
-const A = Deno.args.includes('--replay')
+const A = Deno.args.includes('--replay') && !businessFinal
   ? (JSON.parse(Deno.readTextFileSync(output)) as { prompts: { A: string } }).prompts.A
   : buildSystemPrompt()
 const technical = A.slice(A.indexOf('Синтаксис Markdown DSL:'))
@@ -70,7 +73,8 @@ const replacements = [
 const oldFallback = 'Факт без точного представления в специализированной секции запиши в text, по возможности дословно.'
 const newFallback = 'В `text` сохрани каждую публичную деталь, которую не удалось точно передать в специализированном поле или секции. Если часть утверждения уже сохранена, добавь только недостающее, по возможности дословно, сохраняя его связь с остальным утверждением.'
 if (textFallback) assert.equal(A.split(oldFallback).length, 2)
-const prompts: Partial<Record<Variant, string>> = textFallback ? { A, B: A.replace(oldFallback, newFallback) } : coverage ? {
+const prompts: Partial<Record<Variant, string>> = businessFinal ? { A }
+  : textFallback ? { A, B: A.replace(oldFallback, newFallback) } : coverage ? {
   A,
   B: replacements.reduce((prompt, [old, revised]) => {
     assert.equal(prompt.split(old).length, 2, old)
@@ -112,8 +116,9 @@ async function run(item: (typeof cases)[number], variant: Variant,
 type Request = { type: 'oauth' | 'completion'; pool: 'shared' | 'initial' | 'technical'; id: string; variant: Variant; stage: Stage; status?: number }
 const state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
   budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
-assert.equal(plan.length + variants.length * technicalLimit + sharedLimit, limit)
-assert.deepEqual(variants.map((v) => prompts[v]?.length), textFallback
+if (businessFinal) assert.equal(plan.length, 15)
+else assert.equal(plan.length + variants.length * technicalLimit + sharedLimit, limit)
+assert.deepEqual(variants.map((v) => prompts[v]?.length), businessFinal ? [7767] : textFallback
   ? [7767, 7767 - oldFallback.length + newFallback.length] : coverage ? [7769, 7767] : [7769, 5348, 5020])
 
 if (Deno.args.includes('--plan')) {
@@ -163,9 +168,11 @@ globalThis.fetch = async (input, init) => {
   if (url.protocol !== 'https:' || !type) throw Error('Неожиданный сетевой адрес')
   const { id, variant, stage, sentCompletion } = active
   const pool = type === 'oauth' || sentCompletion ? 'shared' : stage === 'initial' ? 'initial' : 'technical'
-  if (state.requests.length >= limit ||
-      (pool === 'technical' && state.requests.filter((row) => row.pool === pool && row.variant === variant).length >= technicalLimit) ||
-      (pool === 'shared' && state.requests.filter((row) => row.pool === pool).length >= sharedLimit)) {
+  const reservationReached = businessFinal
+    ? pool !== 'initial' && state.requests.filter((row) => row.pool !== 'initial').length >= limit - plan.length
+    : (pool === 'technical' && state.requests.filter((row) => row.pool === pool && row.variant === variant).length >= technicalLimit) ||
+      (pool === 'shared' && state.requests.filter((row) => row.pool === pool).length >= sharedLimit)
+  if (state.requests.length >= limit || reservationReached) {
     throw Error(`Лимит HTTP: ${pool}/${variant}`)
   }
   init?.signal?.throwIfAborted()
