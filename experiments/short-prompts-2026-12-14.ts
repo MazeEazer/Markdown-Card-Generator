@@ -15,13 +15,17 @@ const designSeparation = Deno.args.includes('--design-separation')
 const independentC = Deno.args.includes('--independent-c')
 const designD = Deno.args.includes('--design-d')
 const designE = Deno.args.includes('--design-e')
-assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation, independentC, designD, designE].filter(Boolean).length <= 1)
-const single = businessFinal || sparseBusiness || qualityAudit || qualityAcceptance || independentC || designE
+const designF = Deno.args.includes('--design-f')
+const holdout = Deno.args.includes('--holdout')
+assert(!holdout || designF)
+assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation, independentC, designD, designE, designF].filter(Boolean).length <= 1)
+const single = businessFinal || sparseBusiness || qualityAudit || qualityAcceptance || independentC || designE || designF
 const paired = coverage || textFallback || integrityPair || designD
-const limit = designE ? 25 : designD ? 42 : independentC ? 35 : designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
-const technicalLimit = designE ? 8 : designD ? 5 : designSeparation ? 3 : independentC ? 9 : 4
-const sharedLimit = designE ? 1 : designD ? 2 : independentC ? 10 : designSeparation ? 5 : integrityPair ? 3 : paired ? 4 : 3
-const output = designE ? 'experiments/design-e-records-2026-12-15.json'
+const limit = designF ? 30 : designE ? 25 : designD ? 42 : independentC ? 35 : designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
+const technicalLimit = designF ? 9 : designE ? 8 : designD ? 5 : designSeparation ? 3 : independentC ? 9 : 4
+const sharedLimit = designF || designE ? 1 : designD ? 2 : independentC ? 10 : designSeparation ? 5 : integrityPair ? 3 : paired ? 4 : 3
+const output = designF ? 'experiments/design-f-records-2026-12-15.json'
+  : designE ? 'experiments/design-e-records-2026-12-15.json'
   : designD ? 'experiments/design-d-records-2026-12-15.json'
   : independentC ? 'experiments/independent-c-records-2026-12-15.json'
   : designSeparation ? 'experiments/design-separation-records-2026-12-15.json'
@@ -33,7 +37,8 @@ const output = designE ? 'experiments/design-e-records-2026-12-15.json'
   : textFallback ? 'experiments/text-fallback-records-2026-12-15.json'
   : coverage ? 'experiments/fact-coverage-records-2026-12-15.json' : 'experiments/short-prompts-records-2026-12-14.json'
 const archive = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
-const input = designE ? Deno.readTextFileSync('experiments/design-e-cases-2026-12-15.json')
+const input = designF ? Deno.readTextFileSync('experiments/design-f-cases-2026-12-15.json')
+  : designE ? Deno.readTextFileSync('experiments/design-e-cases-2026-12-15.json')
   : designD ? Deno.readTextFileSync('experiments/design-d-cases-2026-12-15.json')
   : independentC ? Deno.readTextFileSync('experiments/independent-c-cases-2026-12-15.json')
   : designSeparation ? Deno.readTextFileSync('experiments/design-separation-cases-2026-12-15.json')
@@ -46,8 +51,8 @@ const input = designE ? Deno.readTextFileSync('experiments/design-e-cases-2026-1
   ...JSON.parse(archive), ...JSON.parse(Deno.readTextFileSync('experiments/fact-coverage-new-cases-2026-12-15.json')),
 ]) : archive
 const cases = JSON.parse(input) as { id: string; description: string; facts: unknown[] }[]
-type Variant = 'A' | 'B' | 'C' | 'D' | 'E'
-const variants: Variant[] = designE ? ['E'] : designD ? ['C', 'D'] : independentC ? ['C'] : single ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C']
+type Variant = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
+const variants: Variant[] = designF ? ['F'] : designE ? ['E'] : designD ? ['C', 'D'] : independentC ? ['C'] : single ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C']
 const plan = designD
   ? cases.flatMap((item, index) => (index % 2 ? ['D', 'C'] : ['C', 'D']).map((variant) => ({ item, variant: variant as Variant })))
   : cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % variants.length] })))
@@ -56,7 +61,9 @@ const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20
 const savedPrompts = Deno.args.includes('--replay')
   ? (JSON.parse(Deno.readTextFileSync(output)) as { prompts: Partial<Record<Variant, string>> }).prompts
   : undefined
-const frozenPrompts = designE
+const frozenPrompts = designF
+  ? JSON.parse(Deno.readTextFileSync('experiments/design-f-prompts-2026-12-15.json')) as Record<Variant, string>
+  : designE
   ? JSON.parse(Deno.readTextFileSync('experiments/design-e-prompts-2026-12-15.json')) as Record<Variant, string>
   : designD
   ? JSON.parse(Deno.readTextFileSync('experiments/design-d-prompts-2026-12-15.json')) as Record<Variant, string>
@@ -123,7 +130,8 @@ const replacements = [
 const oldFallback = 'Факт без точного представления в специализированной секции запиши в text, по возможности дословно.'
 const newFallback = 'В `text` сохрани каждую публичную деталь, которую не удалось точно передать в специализированном поле или секции. Если часть утверждения уже сохранена, добавь только недостающее, по возможности дословно, сохраняя его связь с остальным утверждением.'
 if (textFallback) assert.equal(A.split(oldFallback).length, 2)
-const prompts: Partial<Record<Variant, string>> = designE ? { E: frozenPrompts!.E }
+const prompts: Partial<Record<Variant, string>> = designF ? { F: frozenPrompts!.F }
+  : designE ? { E: frozenPrompts!.E }
   : designD ? { C: frozenPrompts!.C, D: frozenPrompts!.D }
   : independentC ? { C: frozenPrompts!.C }
   : designSeparation ? frozenPrompts!
@@ -160,6 +168,10 @@ if (independentC) {
   assert.equal(await hash(input), '4837c5df976776f39f0540e0d06e880119908f95d8a61fdc9e9aca456697f3cd')
   assert.equal(await hash(frozenPrompts!.C), '40f645192b26d8ff77f69e365589d8ad7d7a596bc7a778735d9722d53662b4bb')
 }
+if (designF) {
+  assert.equal(await hash(input), 'e5268dc6bf069af228037b6243c2c9e700c60f3216888d51a14b3716db3c1077')
+  assert.equal(await hash(frozenPrompts!.F), '71199eee61ef406f4381630e81b894b6bca11f5b89cb331eca9e1f06e6fbaf60')
+}
 const fingerprints = { planSha256: await hash(input), promptsSha256: await hash(JSON.stringify(prompts)) }
 const sourceCommit = Deno.args.find((arg) => arg.startsWith('--commit='))?.slice(9)
 type Stage = 'initial' | 'block' | 'repeat'
@@ -189,9 +201,13 @@ async function run(item: (typeof cases)[number], variant: Variant,
 }
 
 type Request = { type: 'oauth' | 'completion'; pool: 'shared' | 'initial' | 'technical'; id: string; variant: Variant; stage: Stage; status?: number }
-const state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
+let state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
   budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
-if (designE) {
+const diagnosticCount = 8
+if (designF) {
+  assert.equal(plan.length, 20)
+  assert.equal(plan.length + technicalLimit + sharedLimit, limit)
+} else if (designE) {
   assert.equal(plan.length, 16)
   assert.equal(plan.length + 1 + technicalLimit, limit)
 } else if (single) assert.equal(plan.length, independentC ? 25 : qualityAcceptance ? 20 : qualityAudit ? 30 : 15)
@@ -200,7 +216,8 @@ if (designD) assert.equal(plan.length, 30)
 if (designSeparation) assert.equal(plan.length, 36)
 if (independentC) assert.equal(plan.length, 25)
 if (integrityPair) assert.equal(plan.length, 24)
-if (designE) {
+if (designF) assert.ok(prompts.F)
+else if (designE) {
   assert.ok(prompts.E)
   assert.equal((await hash(prompts.E!)).slice(0, 12), '55531316765f')
 } else if (designD) {
@@ -232,8 +249,8 @@ if (Deno.args.includes('--replay')) {
   const saved = JSON.parse(Deno.readTextFileSync(output)) as typeof state
   assert.equal(saved.planSha256, fingerprints.planSha256)
   assert.equal(saved.promptsSha256, fingerprints.promptsSha256)
-  assert.equal(saved.runs.length, plan.length)
-  for (const [index, { item, variant }] of plan.entries()) {
+  assert.ok(saved.runs.length === plan.length || (designF && saved.runs.length === diagnosticCount))
+  for (const [index, { item, variant }] of plan.slice(0, saved.runs.length).entries()) {
     const old = saved.runs[index]
     let cursor = 0
     const replay = await run(item, variant, async (stage, model, system, request, timeout) => {
@@ -260,7 +277,19 @@ if (qualityAudit) assert.equal(sourceCommit, 'ac0f479a723876e9560c71a6fe958a41d4
 if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
   Deno.env.set('GIGACHAT_CA_CERT_B64', btoa(String.fromCharCode(...Deno.readFileSync('certs/russian_trusted_ca_bundle.pem'))))
 }
-Deno.openSync(output, { createNew: true, write: true, mode: 0o600 }).close()
+if (holdout) {
+  const saved = JSON.parse(Deno.readTextFileSync(output)) as typeof state & { manualAudit?: { gate: { passed: boolean } } }
+  assert.equal(saved.manualAudit?.gate.passed, true)
+  assert.equal(saved.sourceCommit, sourceCommit)
+  assert.equal(saved.planSha256, fingerprints.planSha256)
+  assert.equal(saved.promptsSha256, fingerprints.promptsSha256)
+  assert.equal(saved.runs.length, diagnosticCount)
+  assert.deepEqual(saved.runs.map((row) => row.id), cases.slice(0, diagnosticCount).map((item) => item.id))
+  assert.ok(saved.requests.every((row) => saved.runs.some((run) => run.id === row.id)))
+  state = saved
+} else {
+  Deno.openSync(output, { createNew: true, write: true, mode: 0o600 }).close()
+}
 const save = () => Deno.writeTextFileSync(output, JSON.stringify(state, null, 2) + '\n')
 save()
 
@@ -291,7 +320,8 @@ globalThis.fetch = async (input, init) => {
   return response
 }
 
-for (const { item, variant } of plan) {
+const livePlan = designF ? (holdout ? plan.slice(diagnosticCount) : plan.slice(0, diagnosticCount)) : plan
+for (const { item, variant } of livePlan) {
   const result = await run(item, variant, async (stage, model, system, request, timeout) => {
     active = { id: item.id, variant, stage, sentCompletion: false }
     const start = Date.now()
