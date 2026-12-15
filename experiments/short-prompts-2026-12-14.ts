@@ -8,18 +8,21 @@ const coverage = Deno.args.includes('--fact-coverage')
 const textFallback = Deno.args.includes('--text-fallback')
 const businessFinal = Deno.args.includes('--business-final')
 const sparseBusiness = Deno.args.includes('--sparse-business')
-assert([coverage, textFallback, businessFinal, sparseBusiness].filter(Boolean).length <= 1)
-const single = businessFinal || sparseBusiness
+const qualityAudit = Deno.args.includes('--quality-audit')
+assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit].filter(Boolean).length <= 1)
+const single = businessFinal || sparseBusiness || qualityAudit
 const paired = coverage || textFallback
-const limit = single ? 25 : paired ? 52 : 60
+const limit = qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
 const technicalLimit = 4
 const sharedLimit = paired ? 4 : 3
-const output = sparseBusiness ? 'experiments/sparse-business-records-2026-12-15.json'
+const output = qualityAudit ? 'experiments/quality-audit-records-2026-12-15.json'
+  : sparseBusiness ? 'experiments/sparse-business-records-2026-12-15.json'
   : businessFinal ? 'experiments/business-final-records-2026-12-15.json'
   : textFallback ? 'experiments/text-fallback-records-2026-12-15.json'
   : coverage ? 'experiments/fact-coverage-records-2026-12-15.json' : 'experiments/short-prompts-records-2026-12-14.json'
 const archive = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
-const input = sparseBusiness ? Deno.readTextFileSync('experiments/sparse-business-cases-2026-12-15.json')
+const input = qualityAudit ? Deno.readTextFileSync('experiments/quality-audit-cases-2026-12-15.json')
+  : sparseBusiness ? Deno.readTextFileSync('experiments/sparse-business-cases-2026-12-15.json')
   : businessFinal ? Deno.readTextFileSync('experiments/business-final-cases-2026-12-15.json')
   : paired ? JSON.stringify([
   ...JSON.parse(archive), ...JSON.parse(Deno.readTextFileSync('experiments/fact-coverage-new-cases-2026-12-15.json')),
@@ -120,9 +123,9 @@ async function run(item: (typeof cases)[number], variant: Variant,
 type Request = { type: 'oauth' | 'completion'; pool: 'shared' | 'initial' | 'technical'; id: string; variant: Variant; stage: Stage; status?: number }
 const state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
   budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
-if (single) assert.equal(plan.length, 15)
+if (single) assert.equal(plan.length, qualityAudit ? 30 : 15)
 else assert.equal(plan.length + variants.length * technicalLimit + sharedLimit, limit)
-if (sparseBusiness) assert.equal((await hash(A)).slice(0, 12), '26379cf55e68')
+if (sparseBusiness || qualityAudit) assert.equal((await hash(A)).slice(0, 12), '26379cf55e68')
 else assert.deepEqual(variants.map((v) => prompts[v]?.length), businessFinal ? [7767] : textFallback
   ? [7767, 7767 - oldFallback.length + newFallback.length] : coverage ? [7769, 7767] : [7769, 5348, 5020])
 
@@ -158,6 +161,7 @@ if (!Deno.args.includes('--live') || !sourceCommit || !/^[a-f0-9]{40}$/u.test(so
   throw Error('Для живого прогона нужны --live, --commit и GIGACHAT_AUTH_KEY')
 }
 if (sparseBusiness) assert.equal(sourceCommit, '68e80743a49e1825ba7a00bc4d280d0f70f30fc4')
+if (qualityAudit) assert.equal(sourceCommit, 'ac0f479a723876e9560c71a6fe958a41d443b896')
 if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
   Deno.env.set('GIGACHAT_CA_CERT_B64', btoa(String.fromCharCode(...Deno.readFileSync('certs/russian_trusted_ca_bundle.pem'))))
 }
