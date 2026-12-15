@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { compositeColor, contrast } from '../src/document/domain/color.ts'
 import { resolveTheme } from '../src/lib/themeEngine.ts'
@@ -71,6 +73,45 @@ test('контакты видны во всех темах, а совпадаю�
     const cityOnly = render({ ...card, address: undefined, sections: [{ type: 'map', title: 'Карта' }] })
     assert(cityOnly.includes('>Ижевск</div>'))
     assert(render({ ...card, city: 'Омск', address: 'ул. Томская, 2' }).includes('Омск, ул. Томская, 2'))
+  }
+})
+
+test('предпросмотр и экспорт всех тем скрывают пустые карты и сохраняют вид аватаров и отзывов', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { PreviewPane } = await vite.ssrLoadModule('/src/components/PreviewPane.tsx')
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  type Document = NonNullable<Parameters<typeof resolveTheme>[0]>
+  const document: Document = {
+    name: 'Сыроварня «Роса»',
+    city: 'Киров',
+    sections: [
+      { type: 'map', title: 'Пустая карта' },
+      { type: 'map', title: 'Как добраться', address: 'ул. Садовая, 7' },
+      { type: 'map', title: 'Повтор карты', address: 'ул. Садовая, 7' },
+      { type: 'reviews', title: 'Отзывы', items: [{ text: '"Очень вкусно"' }, { text: '«Вернусь»' }, { text: 'Спасибо!' }] },
+    ],
+  }
+  for (const theme of themes) {
+    const resolved = resolveTheme(document, theme)
+    const preview = (data: Document) => renderToStaticMarkup(createElement(PreviewPane, { data, resolved }))
+    const exported = (data: Document) => exportHtml(data, resolved).html
+    for (const render of [preview, exported]) {
+      const html = render(document)
+      assert.doesNotMatch(html, /(?:Пустая карта|Повтор карты)<\/h2>/, theme)
+      assert.match(html, /Как добраться<\/h2>/, theme)
+      assert.equal(html.match(/<iframe\b/g)?.length, 1, theme)
+      assert.match(html, /class="flex shrink-0 items-center justify-center font-bold"[^>]*>СР</, theme)
+      assert.match(html, /<blockquote[^>]*>&quot;Очень вкусно&quot;<\/blockquote>/, theme)
+      assert.match(html, /<blockquote[^>]*>«Вернусь»<\/blockquote>/, theme)
+      assert.match(html, /<blockquote[^>]*>Спасибо!<\/blockquote>/, theme)
+
+      const withPhoto = render({ ...document, avatar: 'https://example.org/avatar.png' })
+      assert.match(withPhoto, /<img[^>]*class="shrink-0 object-cover"/, theme)
+      const addressOnly = render({ ...document, address: 'ул. Садовая, 7', sections: [] })
+      assert.doesNotMatch(addressOnly, /<iframe\b/, theme)
+      assert.match(addressOnly, /Киров, ул\. Садовая, 7/, theme)
+    }
   }
 })
 

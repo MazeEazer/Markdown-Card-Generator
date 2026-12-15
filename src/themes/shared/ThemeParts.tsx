@@ -117,22 +117,23 @@ export function Avatar({
         crossOrigin="anonymous" // ← критично для экспорта PDF
         width={size}
         height={size}
-        className="object-cover"
+        className="shrink-0 object-cover"
         style={{ width: size, height: size, borderRadius }}
       />
     )
   }
 
   const initials = name
-    .split(' ')
-    .map((w) => w[0])
+    .split(/\s+/u)
+    .map((word) => word.match(/[\p{L}\p{N}]/u)?.[0])
+    .filter(Boolean)
     .slice(0, 2)
     .join('')
     .toUpperCase()
 
   return (
     <div
-      className="flex items-center justify-center font-bold"
+      className="flex shrink-0 items-center justify-center font-bold"
       style={{
         width: size,
         height: size,

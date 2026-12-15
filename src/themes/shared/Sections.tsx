@@ -52,7 +52,7 @@ export function Sections({
     ? [...data.sections, { type: 'contacts' as const, title: 'Контакты' }] : data.sections
   return sections.map((section, index) => {
     if (section.type === 'contacts' && ((!contactAddress && !links.length) || (contactIndex >= 0 && contactIndex !== index))) return null
-    if (maps[index] && maps.indexOf(maps[index]) !== index) return null
+    if (section.type === 'map' && (!maps[index] || maps.indexOf(maps[index]) !== index)) return null
     return (
       <section key={index} className={`animate-fade-in ${className}`.trimEnd()}
         style={{ ...style, animationDelay: `${(index + 1) * 100}ms` }}>
