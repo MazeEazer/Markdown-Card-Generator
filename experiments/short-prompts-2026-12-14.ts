@@ -11,13 +11,15 @@ const sparseBusiness = Deno.args.includes('--sparse-business')
 const qualityAudit = Deno.args.includes('--quality-audit')
 const qualityAcceptance = Deno.args.includes('--quality-acceptance')
 const integrityPair = Deno.args.includes('--integrity-pair')
-assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair].filter(Boolean).length <= 1)
+const designSeparation = Deno.args.includes('--design-separation')
+assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation].filter(Boolean).length <= 1)
 const single = businessFinal || sparseBusiness || qualityAudit || qualityAcceptance
 const paired = coverage || textFallback || integrityPair
-const limit = integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
-const technicalLimit = 4
-const sharedLimit = integrityPair ? 3 : paired ? 4 : 3
-const output = integrityPair ? 'experiments/integrity-pair-records-2026-12-15.json'
+const limit = designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
+const technicalLimit = designSeparation ? 3 : 4
+const sharedLimit = designSeparation ? 5 : integrityPair ? 3 : paired ? 4 : 3
+const output = designSeparation ? 'experiments/design-separation-records-2026-12-15.json'
+  : integrityPair ? 'experiments/integrity-pair-records-2026-12-15.json'
   : qualityAcceptance ? 'experiments/quality-acceptance-records-2026-12-15.json'
   : qualityAudit ? 'experiments/quality-audit-records-2026-12-15.json'
   : sparseBusiness ? 'experiments/sparse-business-records-2026-12-15.json'
@@ -25,7 +27,8 @@ const output = integrityPair ? 'experiments/integrity-pair-records-2026-12-15.js
   : textFallback ? 'experiments/text-fallback-records-2026-12-15.json'
   : coverage ? 'experiments/fact-coverage-records-2026-12-15.json' : 'experiments/short-prompts-records-2026-12-14.json'
 const archive = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
-const input = integrityPair ? Deno.readTextFileSync('experiments/integrity-pair-cases-2026-12-15.json')
+const input = designSeparation ? Deno.readTextFileSync('experiments/design-separation-cases-2026-12-15.json')
+  : integrityPair ? Deno.readTextFileSync('experiments/integrity-pair-cases-2026-12-15.json')
   : qualityAcceptance ? Deno.readTextFileSync('experiments/quality-acceptance-cases-2026-12-15.json')
   : qualityAudit ? Deno.readTextFileSync('experiments/quality-audit-cases-2026-12-15.json')
   : sparseBusiness ? Deno.readTextFileSync('experiments/sparse-business-cases-2026-12-15.json')
@@ -39,9 +42,13 @@ const variants: Variant[] = single ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C
 const plan = cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % variants.length] })))
 const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
 
-const A = Deno.args.includes('--replay')
-  ? (JSON.parse(Deno.readTextFileSync(output)) as { prompts: { A: string } }).prompts.A
-  : buildSystemPrompt()
+const savedPrompts = Deno.args.includes('--replay')
+  ? (JSON.parse(Deno.readTextFileSync(output)) as { prompts: Partial<Record<Variant, string>> }).prompts
+  : undefined
+const frozenPrompts = designSeparation
+  ? JSON.parse(Deno.readTextFileSync('experiments/design-separation-prompts-2026-12-15.json')) as Record<Variant, string>
+  : undefined
+const A = savedPrompts?.A ?? frozenPrompts?.A ?? buildSystemPrompt()
 const technical = A.slice(A.indexOf('Синтаксис Markdown DSL:'))
 const bridge = `Телефон для звонков — поле phone прямо в header наравне с name. Внутри contacts поля phone нет. primary должен ссылаться на заполненный контакт, links могут содержать только полные URL из описания.
 Верни один документ Markdown DSL без общей ограды и пояснений. Необязательные поля заполняй только по соответствующим исходным сведениям. Опускай null, заглушки и пустые блоки, кроме предусмотренного пустого тела map и contacts.`
@@ -101,7 +108,8 @@ const replacements = [
 const oldFallback = 'Факт без точного представления в специализированной секции запиши в text, по возможности дословно.'
 const newFallback = 'В `text` сохрани каждую публичную деталь, которую не удалось точно передать в специализированном поле или секции. Если часть утверждения уже сохранена, добавь только недостающее, по возможности дословно, сохраняя его связь с остальным утверждением.'
 if (textFallback) assert.equal(A.split(oldFallback).length, 2)
-const prompts: Partial<Record<Variant, string>> = single ? { A }
+const prompts: Partial<Record<Variant, string>> = designSeparation ? frozenPrompts
+  : single ? { A }
   : integrityPair ? { A, B: [integrityB, technical].join('\n\n') }
   : textFallback ? { A, B: A.replace(oldFallback, newFallback) } : coverage ? {
   A,
@@ -113,6 +121,11 @@ const prompts: Partial<Record<Variant, string>> = single ? { A }
 async function hash(value: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))),
     (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+if (designSeparation) {
+  assert.equal(await hash(input), '11e8b76579a9c98ee24284aa401e0a64fd49060226bc41253aa4a8e9b1401e1b')
+  assert.equal(await hash(JSON.stringify(frozenPrompts)), '2e4b755bff3ca2bc277cbf5be8cfe4f3e55e043af10f6bed1c5946cd0abc484a')
+  assert.equal(await hash(frozenPrompts!.A), 'acc134ca1acc10bda4296cd859d5583eac08dc82da319e1797ba6ea6ae329afa')
 }
 const fingerprints = { planSha256: await hash(input), promptsSha256: await hash(JSON.stringify(prompts)) }
 const sourceCommit = Deno.args.find((arg) => arg.startsWith('--commit='))?.slice(9)
@@ -147,11 +160,18 @@ const state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, pa
   budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
 if (single) assert.equal(plan.length, qualityAcceptance ? 20 : qualityAudit ? 30 : 15)
 else assert.equal(plan.length + variants.length * technicalLimit + sharedLimit, limit)
+if (designSeparation) assert.equal(plan.length, 36)
 if (integrityPair) assert.equal(plan.length, 24)
 if (qualityAcceptance) assert.equal((await hash(A)).slice(0, 12), 'acc134ca1acc')
 else if (sparseBusiness || qualityAudit) assert.equal((await hash(A)).slice(0, 12), '26379cf55e68')
 else if (integrityPair) assert.ok(prompts.A && prompts.B && prompts.B !== prompts.A)
-else assert.deepEqual(variants.map((v) => prompts[v]?.length), businessFinal ? [7767] : textFallback
+else if (designSeparation) {
+  assert.ok(prompts.A && prompts.B && prompts.C)
+  assert.equal((await hash(A)).slice(0, 12), 'acc134ca1acc')
+  assert.notEqual(prompts.B, prompts.A)
+  assert.notEqual(prompts.C, prompts.A)
+  assert.notEqual(prompts.B, prompts.C)
+} else assert.deepEqual(variants.map((v) => prompts[v]?.length), businessFinal ? [7767] : textFallback
   ? [7767, 7767 - oldFallback.length + newFallback.length] : coverage ? [7769, 7767] : [7769, 5348, 5020])
 
 if (Deno.args.includes('--plan')) {
