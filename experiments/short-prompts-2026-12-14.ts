@@ -14,13 +14,15 @@ const integrityPair = Deno.args.includes('--integrity-pair')
 const designSeparation = Deno.args.includes('--design-separation')
 const independentC = Deno.args.includes('--independent-c')
 const designD = Deno.args.includes('--design-d')
-assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation, independentC, designD].filter(Boolean).length <= 1)
-const single = businessFinal || sparseBusiness || qualityAudit || qualityAcceptance || independentC
+const designE = Deno.args.includes('--design-e')
+assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation, independentC, designD, designE].filter(Boolean).length <= 1)
+const single = businessFinal || sparseBusiness || qualityAudit || qualityAcceptance || independentC || designE
 const paired = coverage || textFallback || integrityPair || designD
-const limit = designD ? 42 : independentC ? 35 : designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
-const technicalLimit = designD ? 5 : designSeparation ? 3 : independentC ? 9 : 4
-const sharedLimit = designD ? 2 : independentC ? 10 : designSeparation ? 5 : integrityPair ? 3 : paired ? 4 : 3
-const output = designD ? 'experiments/design-d-records-2026-12-15.json'
+const limit = designE ? 25 : designD ? 42 : independentC ? 35 : designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
+const technicalLimit = designE ? 8 : designD ? 5 : designSeparation ? 3 : independentC ? 9 : 4
+const sharedLimit = designE ? 1 : designD ? 2 : independentC ? 10 : designSeparation ? 5 : integrityPair ? 3 : paired ? 4 : 3
+const output = designE ? 'experiments/design-e-records-2026-12-15.json'
+  : designD ? 'experiments/design-d-records-2026-12-15.json'
   : independentC ? 'experiments/independent-c-records-2026-12-15.json'
   : designSeparation ? 'experiments/design-separation-records-2026-12-15.json'
   : integrityPair ? 'experiments/integrity-pair-records-2026-12-15.json'
@@ -31,7 +33,8 @@ const output = designD ? 'experiments/design-d-records-2026-12-15.json'
   : textFallback ? 'experiments/text-fallback-records-2026-12-15.json'
   : coverage ? 'experiments/fact-coverage-records-2026-12-15.json' : 'experiments/short-prompts-records-2026-12-14.json'
 const archive = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
-const input = designD ? Deno.readTextFileSync('experiments/design-d-cases-2026-12-15.json')
+const input = designE ? Deno.readTextFileSync('experiments/design-e-cases-2026-12-15.json')
+  : designD ? Deno.readTextFileSync('experiments/design-d-cases-2026-12-15.json')
   : independentC ? Deno.readTextFileSync('experiments/independent-c-cases-2026-12-15.json')
   : designSeparation ? Deno.readTextFileSync('experiments/design-separation-cases-2026-12-15.json')
   : integrityPair ? Deno.readTextFileSync('experiments/integrity-pair-cases-2026-12-15.json')
@@ -43,8 +46,8 @@ const input = designD ? Deno.readTextFileSync('experiments/design-d-cases-2026-1
   ...JSON.parse(archive), ...JSON.parse(Deno.readTextFileSync('experiments/fact-coverage-new-cases-2026-12-15.json')),
 ]) : archive
 const cases = JSON.parse(input) as { id: string; description: string; facts: unknown[] }[]
-type Variant = 'A' | 'B' | 'C' | 'D'
-const variants: Variant[] = designD ? ['C', 'D'] : independentC ? ['C'] : single ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C']
+type Variant = 'A' | 'B' | 'C' | 'D' | 'E'
+const variants: Variant[] = designE ? ['E'] : designD ? ['C', 'D'] : independentC ? ['C'] : single ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C']
 const plan = designD
   ? cases.flatMap((item, index) => (index % 2 ? ['D', 'C'] : ['C', 'D']).map((variant) => ({ item, variant: variant as Variant })))
   : cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % variants.length] })))
@@ -53,7 +56,9 @@ const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20
 const savedPrompts = Deno.args.includes('--replay')
   ? (JSON.parse(Deno.readTextFileSync(output)) as { prompts: Partial<Record<Variant, string>> }).prompts
   : undefined
-const frozenPrompts = designD
+const frozenPrompts = designE
+  ? JSON.parse(Deno.readTextFileSync('experiments/design-e-prompts-2026-12-15.json')) as Record<Variant, string>
+  : designD
   ? JSON.parse(Deno.readTextFileSync('experiments/design-d-prompts-2026-12-15.json')) as Record<Variant, string>
   : designSeparation || independentC
   ? JSON.parse(Deno.readTextFileSync('experiments/design-separation-prompts-2026-12-15.json')) as Record<Variant, string>
@@ -118,7 +123,8 @@ const replacements = [
 const oldFallback = 'Факт без точного представления в специализированной секции запиши в text, по возможности дословно.'
 const newFallback = 'В `text` сохрани каждую публичную деталь, которую не удалось точно передать в специализированном поле или секции. Если часть утверждения уже сохранена, добавь только недостающее, по возможности дословно, сохраняя его связь с остальным утверждением.'
 if (textFallback) assert.equal(A.split(oldFallback).length, 2)
-const prompts: Partial<Record<Variant, string>> = designD ? { C: frozenPrompts!.C, D: frozenPrompts!.D }
+const prompts: Partial<Record<Variant, string>> = designE ? { E: frozenPrompts!.E }
+  : designD ? { C: frozenPrompts!.C, D: frozenPrompts!.D }
   : independentC ? { C: frozenPrompts!.C }
   : designSeparation ? frozenPrompts!
   : single ? { A }
@@ -138,6 +144,11 @@ if (designSeparation) {
   assert.equal(await hash(input), '11e8b76579a9c98ee24284aa401e0a64fd49060226bc41253aa4a8e9b1401e1b')
   assert.equal(await hash(JSON.stringify(frozenPrompts)), '2e4b755bff3ca2bc277cbf5be8cfe4f3e55e043af10f6bed1c5946cd0abc484a')
   assert.equal(await hash(frozenPrompts!.A), 'acc134ca1acc10bda4296cd859d5583eac08dc82da319e1797ba6ea6ae329afa')
+}
+if (designE) {
+  assert.equal(await hash(input), '9fbb3e2d99a90d5456f92ec10bb679d14e98a8957a5c0567c07b1e8787011ef4')
+  assert.equal(await hash(JSON.stringify(frozenPrompts)), 'ae5c9cd1a2159919a23946b953ac7faf0727b09ee78a6c77432eee87eb86b0a7')
+  assert.equal(await hash(frozenPrompts!.E), '55531316765fdd581a1dad9ff2efccedaee6043ea059ede2bba745605f1df6f8')
 }
 if (designD) {
   assert.equal(await hash(input), 'c3432fa07d7d967d803a8cf81b54c7ae66a0043d5a20be649bb89e1c31523e92')
@@ -180,13 +191,19 @@ async function run(item: (typeof cases)[number], variant: Variant,
 type Request = { type: 'oauth' | 'completion'; pool: 'shared' | 'initial' | 'technical'; id: string; variant: Variant; stage: Stage; status?: number }
 const state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
   budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
-if (single) assert.equal(plan.length, independentC ? 25 : qualityAcceptance ? 20 : qualityAudit ? 30 : 15)
+if (designE) {
+  assert.equal(plan.length, 16)
+  assert.equal(plan.length + 1 + technicalLimit, limit)
+} else if (single) assert.equal(plan.length, independentC ? 25 : qualityAcceptance ? 20 : qualityAudit ? 30 : 15)
 else assert.equal(plan.length + variants.length * technicalLimit + sharedLimit, limit)
 if (designD) assert.equal(plan.length, 30)
 if (designSeparation) assert.equal(plan.length, 36)
 if (independentC) assert.equal(plan.length, 25)
 if (integrityPair) assert.equal(plan.length, 24)
-if (designD) {
+if (designE) {
+  assert.ok(prompts.E)
+  assert.equal((await hash(prompts.E!)).slice(0, 12), '55531316765f')
+} else if (designD) {
   assert.ok(prompts.C && prompts.D)
   assert.equal((await hash(prompts.C!)).slice(0, 12), '40f645192b26')
   assert.equal((await hash(prompts.D!)).slice(0, 12), '3c5d00a057d9')
