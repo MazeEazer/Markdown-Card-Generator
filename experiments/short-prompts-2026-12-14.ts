@@ -12,13 +12,15 @@ const qualityAudit = Deno.args.includes('--quality-audit')
 const qualityAcceptance = Deno.args.includes('--quality-acceptance')
 const integrityPair = Deno.args.includes('--integrity-pair')
 const designSeparation = Deno.args.includes('--design-separation')
-assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation].filter(Boolean).length <= 1)
-const single = businessFinal || sparseBusiness || qualityAudit || qualityAcceptance
+const independentC = Deno.args.includes('--independent-c')
+assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation, independentC].filter(Boolean).length <= 1)
+const single = businessFinal || sparseBusiness || qualityAudit || qualityAcceptance || independentC
 const paired = coverage || textFallback || integrityPair
-const limit = designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
-const technicalLimit = designSeparation ? 3 : 4
-const sharedLimit = designSeparation ? 5 : integrityPair ? 3 : paired ? 4 : 3
-const output = designSeparation ? 'experiments/design-separation-records-2026-12-15.json'
+const limit = independentC ? 35 : designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
+const technicalLimit = designSeparation ? 3 : independentC ? 9 : 4
+const sharedLimit = independentC ? 10 : designSeparation ? 5 : integrityPair ? 3 : paired ? 4 : 3
+const output = independentC ? 'experiments/independent-c-records-2026-12-15.json'
+  : designSeparation ? 'experiments/design-separation-records-2026-12-15.json'
   : integrityPair ? 'experiments/integrity-pair-records-2026-12-15.json'
   : qualityAcceptance ? 'experiments/quality-acceptance-records-2026-12-15.json'
   : qualityAudit ? 'experiments/quality-audit-records-2026-12-15.json'
@@ -27,7 +29,8 @@ const output = designSeparation ? 'experiments/design-separation-records-2026-12
   : textFallback ? 'experiments/text-fallback-records-2026-12-15.json'
   : coverage ? 'experiments/fact-coverage-records-2026-12-15.json' : 'experiments/short-prompts-records-2026-12-14.json'
 const archive = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
-const input = designSeparation ? Deno.readTextFileSync('experiments/design-separation-cases-2026-12-15.json')
+const input = independentC ? Deno.readTextFileSync('experiments/independent-c-cases-2026-12-15.json')
+  : designSeparation ? Deno.readTextFileSync('experiments/design-separation-cases-2026-12-15.json')
   : integrityPair ? Deno.readTextFileSync('experiments/integrity-pair-cases-2026-12-15.json')
   : qualityAcceptance ? Deno.readTextFileSync('experiments/quality-acceptance-cases-2026-12-15.json')
   : qualityAudit ? Deno.readTextFileSync('experiments/quality-audit-cases-2026-12-15.json')
@@ -38,14 +41,14 @@ const input = designSeparation ? Deno.readTextFileSync('experiments/design-separ
 ]) : archive
 const cases = JSON.parse(input) as { id: string; description: string; facts: unknown[] }[]
 type Variant = 'A' | 'B' | 'C'
-const variants: Variant[] = single ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C']
+const variants: Variant[] = independentC ? ['C'] : single ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C']
 const plan = cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % variants.length] })))
 const timing = { deadlineMs: 120_000, requestTimeoutMs: 90_000, minAttemptMs: 20_000 }
 
 const savedPrompts = Deno.args.includes('--replay')
   ? (JSON.parse(Deno.readTextFileSync(output)) as { prompts: Partial<Record<Variant, string>> }).prompts
   : undefined
-const frozenPrompts = designSeparation
+const frozenPrompts = designSeparation || independentC
   ? JSON.parse(Deno.readTextFileSync('experiments/design-separation-prompts-2026-12-15.json')) as Record<Variant, string>
   : undefined
 const A = savedPrompts?.A ?? frozenPrompts?.A ?? buildSystemPrompt()
@@ -108,7 +111,8 @@ const replacements = [
 const oldFallback = 'Факт без точного представления в специализированной секции запиши в text, по возможности дословно.'
 const newFallback = 'В `text` сохрани каждую публичную деталь, которую не удалось точно передать в специализированном поле или секции. Если часть утверждения уже сохранена, добавь только недостающее, по возможности дословно, сохраняя его связь с остальным утверждением.'
 if (textFallback) assert.equal(A.split(oldFallback).length, 2)
-const prompts: Partial<Record<Variant, string>> = designSeparation ? frozenPrompts
+const prompts: Partial<Record<Variant, string>> = independentC ? { C: frozenPrompts!.C }
+  : designSeparation ? frozenPrompts!
   : single ? { A }
   : integrityPair ? { A, B: [integrityB, technical].join('\n\n') }
   : textFallback ? { A, B: A.replace(oldFallback, newFallback) } : coverage ? {
@@ -126,6 +130,10 @@ if (designSeparation) {
   assert.equal(await hash(input), '11e8b76579a9c98ee24284aa401e0a64fd49060226bc41253aa4a8e9b1401e1b')
   assert.equal(await hash(JSON.stringify(frozenPrompts)), '2e4b755bff3ca2bc277cbf5be8cfe4f3e55e043af10f6bed1c5946cd0abc484a')
   assert.equal(await hash(frozenPrompts!.A), 'acc134ca1acc10bda4296cd859d5583eac08dc82da319e1797ba6ea6ae329afa')
+}
+if (independentC) {
+  assert.equal(await hash(input), '4837c5df976776f39f0540e0d06e880119908f95d8a61fdc9e9aca456697f3cd')
+  assert.equal(await hash(frozenPrompts!.C), '40f645192b26d8ff77f69e365589d8ad7d7a596bc7a778735d9722d53662b4bb')
 }
 const fingerprints = { planSha256: await hash(input), promptsSha256: await hash(JSON.stringify(prompts)) }
 const sourceCommit = Deno.args.find((arg) => arg.startsWith('--commit='))?.slice(9)
@@ -158,11 +166,16 @@ async function run(item: (typeof cases)[number], variant: Variant,
 type Request = { type: 'oauth' | 'completion'; pool: 'shared' | 'initial' | 'technical'; id: string; variant: Variant; stage: Stage; status?: number }
 const state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
   budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
-if (single) assert.equal(plan.length, qualityAcceptance ? 20 : qualityAudit ? 30 : 15)
+if (single) assert.equal(plan.length, independentC ? 25 : qualityAcceptance ? 20 : qualityAudit ? 30 : 15)
 else assert.equal(plan.length + variants.length * technicalLimit + sharedLimit, limit)
 if (designSeparation) assert.equal(plan.length, 36)
+if (independentC) assert.equal(plan.length, 25)
 if (integrityPair) assert.equal(plan.length, 24)
-if (qualityAcceptance) assert.equal((await hash(A)).slice(0, 12), 'acc134ca1acc')
+if (independentC) {
+  assert.equal((await hash(prompts.C!)).slice(0, 12), '40f645192b26')
+  assert.equal(prompts.A, undefined)
+  assert.equal(prompts.B, undefined)
+} else if (qualityAcceptance) assert.equal((await hash(A)).slice(0, 12), 'acc134ca1acc')
 else if (sparseBusiness || qualityAudit) assert.equal((await hash(A)).slice(0, 12), '26379cf55e68')
 else if (integrityPair) assert.ok(prompts.A && prompts.B && prompts.B !== prompts.A)
 else if (designSeparation) {
