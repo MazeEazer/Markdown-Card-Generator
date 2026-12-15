@@ -23,6 +23,8 @@ Supabase хранит исходный Markdown DSL в `sites.dsl` (TEXT). Па�
 
 [Грамматика DSL](docs/DSL.md) · [Архитектура](docs/ARCHITECTURE.md) · [Алгоритм генерации](docs/GENERATION.md) · [Маршрут по исходникам](docs/CODE_WALKTHROUGH.md) · [Миграция](docs/DATA_MIGRATION.md).
 
+[Итоговый отчёт об экспериментах генерации](experiments/GENERATION_RESEARCH_SUMMARY_2026-12-15.md).
+
 `npm test` выполняет офлайн-регрессию по сохранённым ответам и тестирует экспорт и публикацию с подменой внешних вызовов. Нужен полный клон с коммитами `75f4b7a`, `f6c5d4d`, `cba3ec3`, `846090f`, `26fe510`, `3177b4d` и `267f8aa415051dd0f78911d43e99030cc15587dd` (архив ответов).
 
 ## Структура
