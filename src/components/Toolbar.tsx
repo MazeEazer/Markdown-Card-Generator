@@ -129,13 +129,14 @@ export function Toolbar({
 
             <select
               value={themeOverride}
+              title="Выбранная вручную тема важнее темы сайта. Vercel — монохромная тема без пользовательского акцента."
               onChange={(e) => onThemeChange(e.target.value as ThemeName | 'auto')}
               className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200"
             >
               <option value="auto">Тема: авто</option>
               {(Object.entries(THEME_LABELS) as [ThemeName, string][]).map(([key, label]) => (
                 <option key={key} value={key}>
-                  {label}
+                  {key === 'vercel' ? `${label} (монохром)` : label}
                 </option>
               ))}
             </select>

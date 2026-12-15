@@ -73,8 +73,8 @@ const pad = (hours: number, minutes: number) => `${String(hours).padStart(2, '0'
 
 /** «10:00–20:00», «10-20», «с 9 до 21», «выходной», «круглосуточно»; null — не понятно. */
 export function parseTime(text: string): ParsedTime | null {
-  const normalized = text.toLowerCase().replace(/[–—]/g, '-').replace(/\.$/, '').trim()
-  if (/^(выходной|выходн|закрыто|не работаем|нерабочий)/.test(normalized)) return 'closed'
+  const normalized = text.toLowerCase().replace(/[–—]/g, '-').trim().replace(/\.$/, '')
+  if (/^(выходной(?: день)?|выходн|закрыто|не работаем|нерабочий(?: день)?)$/.test(normalized)) return 'closed'
   if (/^(круглосуточно|24\/7|24 часа)$/.test(normalized)) return 'allDay'
 
   const match = normalized.match(/^(?:с\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|до)\s*(\d{1,2})(?:[:.](\d{2}))?$/)

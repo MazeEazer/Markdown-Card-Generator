@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { compositeColor, contrast } from '../src/document/domain/color.ts'
+import { parseHoursLine, parseTime } from '../src/document/domain/hours.ts'
 import { resolveTheme } from '../src/lib/themeEngine.ts'
 import type { ThemeName } from '../src/document/schema/header.ts'
 
@@ -49,6 +50,22 @@ test('экспорт сохраняет тарифы, Markdown-ссылки, з�
     assert(html.includes(`data-closed-color="${resolved.colors.textMuted}"`))
     assert(html.includes(`--md-content-accent:${resolved.colors.accentText}`))
   }
+})
+
+test('составная строка расписания из design-long выводится целиком и не попадает в структурированные часы', async (t) => {
+  const compound = 'Пн: закрыто. Вс: только занятия по записи'
+  assert.equal(parseHoursLine(compound).ok, false)
+  for (const status of ['выходной', 'выходной день', 'выходн.', 'закрыто.', 'не работаем', 'нерабочий день']) {
+    assert.equal(parseTime(status), 'closed', status)
+  }
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const document = { ...themeData, sections: [{ type: 'hours' as const, title: 'График', lines: [compound, 'сб: 10–18'] }] }
+  const { html } = exportHtml(document, resolveTheme(document))
+  assert(html.includes(compound))
+  const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
+  assert.deepEqual(json.openingHoursSpecification.map(({ dayOfWeek }: { dayOfWeek: string[] }) => dayOfWeek), [['https://schema.org/Saturday']])
 })
 
 test('контакты видны во всех темах, а совпадающие адреса и ссылки в содержимом показаны один раз', async (t) => {
@@ -126,6 +143,8 @@ test('уточнения удобств сохраняют смысл и сов�
     { key: 'highchair' }, { key: 'high_chairs', text: 'Два' },
     { key: 'locker_room' }, { key: 'waiting_area' }, { key: 'card_payment' },
     { key: 'helmet', text: 'Бесплатно вместе с велосипедом' },
+    { key: 'cloakroom' }, { key: 'power_outlets' }, { key: 'online_lessons' },
+    { key: 'installment', text: 'На курсы' }, { key: 'dog-friendly', text: 'Только по договорённости' },
   ] }] }
   const { html } = exportHtml(document, resolveTheme(document))
   assert(!html.includes('Можно с животными'))
@@ -135,6 +154,7 @@ test('уточнения удобств сохраняют смысл и сов�
     'Посещение с животными — Можно с собакой', 'Посещение с детьми — Для детей от 6 лет', 'Парковка — Только по выходным',
     'Детские стульчики', 'Детские стульчики — Два', 'Раздевалка', 'Зона ожидания', 'Оплата картой',
     'Шлем — Бесплатно вместе с велосипедом',
+    'Гардероб', 'Розетки', 'Онлайн-занятия', 'Рассрочка — На курсы', 'Посещение с собакой — Только по договорённости',
   ]
   assert.deepEqual(json.amenityFeature.map(({ name }: { name: string }) => name), names)
   const body = html.split('<body class="md-export">')[1].replace(/<[^>]+>/g, '')

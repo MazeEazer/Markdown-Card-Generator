@@ -33,6 +33,11 @@ export const AMENITY_KEYS = Object.keys(AMENITIES) as [AmenityKey, ...AmenityKey
 const AMENITY_ALIASES = {
   sockets: { label: 'Розетки' },
   outlets: { label: 'Розетки' },
+  power_outlets: { label: 'Розетки' },
+  cloakroom: AMENITIES.wardrobe,
+  online_lessons: { label: 'Онлайн-занятия' },
+  installment: { label: 'Рассрочка' },
+  'dog-friendly': { label: 'Можно с собакой' },
   terrace: { label: 'Веранда' },
   veranda: { label: 'Веранда' },
   shower: { label: 'Душ' },

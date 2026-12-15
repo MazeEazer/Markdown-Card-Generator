@@ -74,7 +74,7 @@ export function buildRepairRequest(description: string, source: string, diagnost
     `Исправь ошибки Markdown DSL:\n${diagnostics.slice(0, 15).map(({ message, section }) =>
       `- ${section !== undefined ? `Раздел №${section + 1}: ` : ''}${message}`).join('\n')}`,
     'Верни только документ Markdown DSL целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. ' +
-    'Не добавляй сведения, которые просили не публиковать.',
+    'Исключи закрытые значения даже из пояснений. Строки YAML с двоеточием, # или скобками заключай в кавычки.',
   ].join('\n\n')
 }
 
