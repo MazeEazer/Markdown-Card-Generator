@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { generateSite, DEFAULT_MODEL, GENERATION_PARAMS, ModelNotReachedError, type ChatModel } from '../src/document/generation/generate.ts'
+import { generateSite, DEFAULT_MODEL, GENERATION_MODELS, GENERATION_PARAMS, type GenerationModel, ModelNotReachedError, type ChatModel } from '../src/document/generation/generate.ts'
 import { buildSystemPrompt } from '../src/document/generation/prompt.ts'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
@@ -16,15 +16,25 @@ const independentC = Deno.args.includes('--independent-c')
 const designD = Deno.args.includes('--design-d')
 const designE = Deno.args.includes('--design-e')
 const designF = Deno.args.includes('--design-f')
+const modelComparison = Deno.args.includes('--model-comparison')
+const access = modelComparison ? JSON.parse(Deno.readTextFileSync('experiments/model-comparison-access-2026-12-15.json')) as {
+  requests: { type: string; status: number }[]; selected: GenerationModel[]
+} : undefined
+if (access) {
+  assert.deepEqual(access.requests, [{ type: 'oauth', status: 200 }, { type: 'models', status: 200 }])
+  assert.deepEqual(access.selected, [DEFAULT_MODEL, 'GigaChat-3-Pro', 'GigaChat-2-Max'])
+  assert.ok(access.selected.every((model) => GENERATION_MODELS.includes(model)))
+}
 const holdout = Deno.args.includes('--holdout')
 assert(!holdout || designF)
-assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation, independentC, designD, designE, designF].filter(Boolean).length <= 1)
+assert([coverage, textFallback, businessFinal, sparseBusiness, qualityAudit, qualityAcceptance, integrityPair, designSeparation, independentC, designD, designE, designF, modelComparison].filter(Boolean).length <= 1)
 const single = businessFinal || sparseBusiness || qualityAudit || qualityAcceptance || independentC || designE || designF
 const paired = coverage || textFallback || integrityPair || designD
-const limit = designF ? 30 : designE ? 25 : designD ? 42 : independentC ? 35 : designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
-const technicalLimit = designF ? 9 : designE ? 8 : designD ? 5 : designSeparation ? 3 : independentC ? 9 : 4
+const limit = modelComparison ? 50 : designF ? 30 : designE ? 25 : designD ? 42 : independentC ? 35 : designSeparation ? 50 : integrityPair ? 35 : qualityAcceptance ? 30 : qualityAudit ? 45 : single ? 25 : paired ? 52 : 60
+const technicalLimit = modelComparison ? 3 : designF ? 9 : designE ? 8 : designD ? 5 : designSeparation ? 3 : independentC ? 9 : 4
 const sharedLimit = designF || designE ? 1 : designD ? 2 : independentC ? 10 : designSeparation ? 5 : integrityPair ? 3 : paired ? 4 : 3
-const output = designF ? 'experiments/design-f-records-2026-12-15.json'
+const output = modelComparison ? 'experiments/model-comparison-records-2026-12-15.json'
+  : designF ? 'experiments/design-f-records-2026-12-15.json'
   : designE ? 'experiments/design-e-records-2026-12-15.json'
   : designD ? 'experiments/design-d-records-2026-12-15.json'
   : independentC ? 'experiments/independent-c-records-2026-12-15.json'
@@ -37,7 +47,8 @@ const output = designF ? 'experiments/design-f-records-2026-12-15.json'
   : textFallback ? 'experiments/text-fallback-records-2026-12-15.json'
   : coverage ? 'experiments/fact-coverage-records-2026-12-15.json' : 'experiments/short-prompts-records-2026-12-14.json'
 const archive = Deno.readTextFileSync('experiments/small-business-cases-2026-12-14.json')
-const input = designF ? Deno.readTextFileSync('experiments/design-f-cases-2026-12-15.json')
+const input = modelComparison ? Deno.readTextFileSync('experiments/model-comparison-cases-2026-12-15.json')
+  : designF ? Deno.readTextFileSync('experiments/design-f-cases-2026-12-15.json')
   : designE ? Deno.readTextFileSync('experiments/design-e-cases-2026-12-15.json')
   : designD ? Deno.readTextFileSync('experiments/design-d-cases-2026-12-15.json')
   : independentC ? Deno.readTextFileSync('experiments/independent-c-cases-2026-12-15.json')
@@ -53,6 +64,7 @@ const input = designF ? Deno.readTextFileSync('experiments/design-f-cases-2026-1
 const cases = JSON.parse(input) as { id: string; description: string; facts: unknown[] }[]
 type Variant = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
 const variants: Variant[] = designF ? ['F'] : designE ? ['E'] : designD ? ['C', 'D'] : independentC ? ['C'] : single ? ['A'] : paired ? ['A', 'B'] : ['A', 'B', 'C']
+const modelFor = (variant: Variant) => access?.selected[variants.indexOf(variant)] ?? DEFAULT_MODEL
 const plan = designD
   ? cases.flatMap((item, index) => (index % 2 ? ['D', 'C'] : ['C', 'D']).map((variant) => ({ item, variant: variant as Variant })))
   : cases.flatMap((item, index) => variants.map((_, offset) => ({ item, variant: variants[(index + offset) % variants.length] })))
@@ -67,7 +79,7 @@ const frozenPrompts = designF
   ? JSON.parse(Deno.readTextFileSync('experiments/design-e-prompts-2026-12-15.json')) as Record<Variant, string>
   : designD
   ? JSON.parse(Deno.readTextFileSync('experiments/design-d-prompts-2026-12-15.json')) as Record<Variant, string>
-  : designSeparation || independentC
+  : designSeparation || independentC || modelComparison
   ? JSON.parse(Deno.readTextFileSync('experiments/design-separation-prompts-2026-12-15.json')) as Record<Variant, string>
   : undefined
 const A = savedPrompts?.A ?? frozenPrompts?.A ?? buildSystemPrompt()
@@ -130,7 +142,8 @@ const replacements = [
 const oldFallback = 'Факт без точного представления в специализированной секции запиши в text, по возможности дословно.'
 const newFallback = 'В `text` сохрани каждую публичную деталь, которую не удалось точно передать в специализированном поле или секции. Если часть утверждения уже сохранена, добавь только недостающее, по возможности дословно, сохраняя его связь с остальным утверждением.'
 if (textFallback) assert.equal(A.split(oldFallback).length, 2)
-const prompts: Partial<Record<Variant, string>> = designF ? { F: frozenPrompts!.F }
+const prompts: Partial<Record<Variant, string>> = modelComparison ? { A: frozenPrompts!.C, B: frozenPrompts!.C, C: frozenPrompts!.C }
+  : designF ? { F: frozenPrompts!.F }
   : designE ? { E: frozenPrompts!.E }
   : designD ? { C: frozenPrompts!.C, D: frozenPrompts!.D }
   : independentC ? { C: frozenPrompts!.C }
@@ -172,6 +185,10 @@ if (designF) {
   assert.equal(await hash(input), 'e5268dc6bf069af228037b6243c2c9e700c60f3216888d51a14b3716db3c1077')
   assert.equal(await hash(frozenPrompts!.F), '71199eee61ef406f4381630e81b894b6bca11f5b89cb331eca9e1f06e6fbaf60')
 }
+if (modelComparison) {
+  assert.equal(await hash(input), '10e4fee61badaee0941775f0c199bc957ae52ba62d474ff75544d3dc5483e749')
+  assert.equal(await hash(frozenPrompts!.C), '40f645192b26d8ff77f69e365589d8ad7d7a596bc7a778735d9722d53662b4bb')
+}
 const fingerprints = { planSha256: await hash(input), promptsSha256: await hash(JSON.stringify(prompts)) }
 const sourceCommit = Deno.args.find((arg) => arg.startsWith('--commit='))?.slice(9)
 type Stage = 'initial' | 'block' | 'repeat'
@@ -185,7 +202,7 @@ async function run(item: (typeof cases)[number], variant: Variant,
   const calls: Exchange[] = []
   let elapsed = 0
   const result = await generateSite({
-    description: item.description, model: DEFAULT_MODEL, systemPrompt, ...timing, now: () => elapsed,
+    description: item.description, model: modelFor(variant), systemPrompt, ...timing, now: () => elapsed,
     askGigaChat: async (model, system, request, timeout) => {
       const stage = calls.length === 0 ? 'initial'
         : request.includes('Исправь только перечисленные блоки Markdown DSL.') ? 'block' : 'repeat'
@@ -197,14 +214,18 @@ async function run(item: (typeof cases)[number], variant: Variant,
       throw Error(row.error)
     },
   })
-  return { id: item.id, variant, elapsed, calls, dsl: result.document ? serializeDsl(result.document) : null, result }
+  return { id: item.id, variant, ...(modelComparison ? { model: modelFor(variant) } : {}), elapsed, calls, dsl: result.document ? serializeDsl(result.document) : null, result }
 }
 
 type Request = { type: 'oauth' | 'completion'; pool: 'shared' | 'initial' | 'technical'; id: string; variant: Variant; stage: Stage; status?: number }
 let state = { sourceCommit, ...fingerprints, prompts, model: DEFAULT_MODEL, params: GENERATION_PARAMS, timing,
-  budget: { limit, technicalLimit, sharedLimit }, requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
+  budget: { limit, technicalLimit, sharedLimit },
+  ...(access ? { access, localStops: [] as Omit<Request, 'status'>[] } : {}), requests: [] as Request[], runs: [] as Awaited<ReturnType<typeof run>>[] }
 const diagnosticCount = 8
-if (designF) {
+if (access) {
+  assert.equal(plan.length, 36)
+  assert.equal(plan.length + variants.length * technicalLimit + sharedLimit + access.requests.length, limit)
+} else if (designF) {
   assert.equal(plan.length, 20)
   assert.equal(plan.length + technicalLimit + sharedLimit, limit)
 } else if (designE) {
@@ -216,7 +237,8 @@ if (designD) assert.equal(plan.length, 30)
 if (designSeparation) assert.equal(plan.length, 36)
 if (independentC) assert.equal(plan.length, 25)
 if (integrityPair) assert.equal(plan.length, 24)
-if (designF) assert.ok(prompts.F)
+if (modelComparison) assert.ok(prompts.A && prompts.A === prompts.B && prompts.A === prompts.C)
+else if (designF) assert.ok(prompts.F)
 else if (designE) {
   assert.ok(prompts.E)
   assert.equal((await hash(prompts.E!)).slice(0, 12), '55531316765f')
@@ -249,13 +271,14 @@ if (Deno.args.includes('--replay')) {
   const saved = JSON.parse(Deno.readTextFileSync(output)) as typeof state
   assert.equal(saved.planSha256, fingerprints.planSha256)
   assert.equal(saved.promptsSha256, fingerprints.promptsSha256)
+  if (access) assert.deepEqual(saved.access, access)
   assert.ok(saved.runs.length === plan.length || (designF && saved.runs.length === diagnosticCount))
   for (const [index, { item, variant }] of plan.slice(0, saved.runs.length).entries()) {
     const old = saved.runs[index]
     let cursor = 0
     const replay = await run(item, variant, async (stage, model, system, request, timeout) => {
       const row = old.calls[cursor]
-      assert.equal(model, DEFAULT_MODEL)
+      assert.equal(model, modelFor(variant))
       assert.equal(system, saved.prompts[variant])
       assert.equal(request, old.result.attempts[cursor++].request)
       assert.equal(stage, row.stage)
@@ -301,16 +324,19 @@ globalThis.fetch = async (input, init) => {
     : url.hostname === 'api.giga.chat' && url.pathname === '/v1/chat/completions' ? 'completion' : undefined
   if (url.protocol !== 'https:' || !type) throw Error('Неожиданный сетевой адрес')
   const { id, variant, stage, sentCompletion } = active
-  const pool = type === 'oauth' || sentCompletion ? 'shared' : stage === 'initial' ? 'initial' : 'technical'
+  const pool = type === 'oauth' || (!access && sentCompletion) ? 'shared'
+    : stage === 'initial' && !sentCompletion ? 'initial' : 'technical'
   const reservationReached = single
     ? pool !== 'initial' && state.requests.filter((row) => row.pool !== 'initial').length >= limit - plan.length
     : (pool === 'technical' && state.requests.filter((row) => row.pool === pool && row.variant === variant).length >= technicalLimit) ||
       (pool === 'shared' && state.requests.filter((row) => row.pool === pool).length >= sharedLimit)
-  if (state.requests.length >= limit || reservationReached) {
+  const row: Request = { id, variant, stage, type, pool }
+  if (state.requests.length + (access?.requests.length ?? 0) >= limit || reservationReached || init?.signal?.aborted) {
+    state.localStops?.push(row)
+    if (access) save()
+    init?.signal?.throwIfAborted()
     throw Error(`Лимит HTTP: ${pool}/${variant}`)
   }
-  init?.signal?.throwIfAborted()
-  const row: Request = { id, variant, stage, type, pool }
   if (type === 'completion') active.sentCompletion = true
   state.requests.push(row)
   save()
@@ -326,11 +352,19 @@ for (const { item, variant } of livePlan) {
     active = { id: item.id, variant, stage, sentCompletion: false }
     const start = Date.now()
     const base = { stage, timeout }
+    const requestCount = state.requests.length
     try {
       const reply = await askGigaChat(model, system, request, timeout)
       return { ...base, reply, elapsedMs: Date.now() - start }
     } catch (error) {
-      return { ...base, error: String(error instanceof Error ? error.message : error),
+      const sent = state.requests.slice(requestCount)
+      const local = state.localStops?.at(-1)
+      const message = access
+        ? (local?.id === item.id && local.variant === variant && local.stage === stage
+          ? `Локальная остановка: ${local.pool}/${variant}`
+          : `GigaChat: ${sent.map((row) => row.status ?? 'нет ответа').join(', ') || 'HTTP не отправлен'}`)
+        : String(error instanceof Error ? error.message : error)
+      return { ...base, error: message,
         reason: error instanceof ModelNotReachedError ? error.reason : undefined, elapsedMs: Date.now() - start }
     }
   })

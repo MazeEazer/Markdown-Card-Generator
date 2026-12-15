@@ -1,0 +1,25 @@
+{
+  "requests": [
+    {
+      "type": "oauth",
+      "status": 200
+    },
+    {
+      "type": "models",
+      "status": 200
+    }
+  ],
+  "supported": [
+    "GigaChat-3-Ultra",
+    "GigaChat-3-Pro",
+    "GigaChat-2-Max",
+    "GigaChat-2-Pro",
+    "GigaChat-3-Lightning",
+    "GigaChat-2"
+  ],
+  "selected": [
+    "GigaChat-3-Ultra",
+    "GigaChat-3-Pro",
+    "GigaChat-2-Max"
+  ]
+}
