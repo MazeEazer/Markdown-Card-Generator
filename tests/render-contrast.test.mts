@@ -162,6 +162,30 @@ test('уточнения удобств сохраняют смысл и сов�
 })
 
 
+test('JSON-LD сохраняет текстовое уточнение удобства, а видимый HTML не меняется', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const document = { ...themeData, sections: [{ type: 'amenities' as const, title: 'Удобства', items: [
+    { key: 'parking' },
+    { key: 'wifi', text: 'нет' },
+    { key: 'terrace', text: 'только летом' },
+    { key: 'locker_room', text: '   ' },
+  ] }] }
+  const { html } = exportHtml(document, resolveTheme(document))
+  const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
+  const features = [
+    { name: 'Парковка', value: true },
+    { name: 'Wi-Fi — нет', value: 'нет' },
+    { name: 'Веранда — только летом', value: 'только летом' },
+    { name: 'Раздевалка', value: true },
+  ]
+  assert.deepEqual(json.amenityFeature.map(({ name, value }: { name: string; value: unknown }) => ({ name, value })), features)
+  const body = html.split('<body class="md-export">')[1].replace(/<[^>]+>/g, '')
+  for (const { name } of features) assert(body.includes(name), name)
+  assert(!body.includes('Раздевалка —'))
+})
+
 test('категория видна в шапке каждой темы и согласуется с JSON-LD', async (t) => {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
   t.after(() => vite.close())

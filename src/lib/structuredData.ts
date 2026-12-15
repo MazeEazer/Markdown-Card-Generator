@@ -58,13 +58,13 @@ function offerCatalog(card: DocumentJson, currency: string): object | undefined 
     : undefined
 }
 
-/** Удобства → amenityFeature (LocationFeatureSpecification): название, value: true и уточнение как description. */
+/** Удобства → amenityFeature (LocationFeatureSpecification): название и value: текст уточнения или true без уточнения. */
 function amenityFeatures(card: DocumentJson): Record<string, unknown> {
   const features = card.sections.filter((section) => section.type === 'amenities')
     .flatMap((section) => section.items)
     .map((amenity) => {
       const { label, note } = amenityDisplay(amenity)
-      return { '@type': 'LocationFeatureSpecification', name: note ? `${label} — ${note}` : label, value: true }
+      return { '@type': 'LocationFeatureSpecification', name: note ? `${label} — ${note}` : label, value: amenity.text?.trim() || true }
     })
   return features.length ? { amenityFeature: features } : {}
 }
