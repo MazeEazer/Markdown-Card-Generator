@@ -4,17 +4,20 @@ import { storedDocumentSchema } from '../../src/document/schema/document.ts'
 import { parseMarkdown } from './parser.ts'
 import { parseDsl as parseYamlDsl } from './yamlDsl.ts'
 
-export function convertStoredDsl({ dsl, document, markdown }: {
+export function convertStoredDsl({ dsl, document, markdown, sourceFormat }: {
   dsl: string | null
   document: unknown
   markdown: string | null
+  sourceFormat?: 'yaml-dsl'
 }): string | null {
   if (dsl !== null) {
-    try {
-      parseDsl(dsl)
-      return dsl
-    } catch {
-      // In saved copies preceding this migration the same outer directives may contain YAML.
+    if (sourceFormat !== 'yaml-dsl') {
+      try {
+        parseDsl(dsl)
+        return dsl
+      } catch {
+        // Исторические копии могут содержать YAML внутри тех же директив.
+      }
     }
     const legacy = dsl.replace(/^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?=\r?\n|$)/, (_, body: string) => {
       let size = 3

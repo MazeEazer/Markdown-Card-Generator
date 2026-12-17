@@ -187,3 +187,12 @@ test('буквальные контакты и ссылки остаются с�
   const empty = { name: 'Профиль', title: '', links: [], contacts: {}, sections: [] }
   assert.deepEqual(parseDsl(serializeDsl(empty)).document, empty)
 })
+
+test('миграция читает старые GFM-ячейки прежним парсером даже при допустимой новой грамматике', () => {
+  const dsl = header + ':::table[Цены]\n| Тариф |\n| --- |\n| 500 &amp; выше |\n:::'
+  const converted = convertStoredDsl({ dsl, document: null, markdown: null, sourceFormat: 'yaml-dsl' })
+  assert.deepEqual(parseDsl(converted!).document.sections, [
+    { type: 'table', title: 'Цены', headers: ['Тариф'], rows: [['500 &amp; выше']] },
+  ])
+  assert.equal(convertStoredDsl({ dsl: converted, document: null, markdown: null }), converted)
+})

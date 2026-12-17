@@ -100,7 +100,7 @@ test('архивные сайты сохраняют модель, HTML и JSON-
     for (const { id, dsl } of runs) {
       if (!dsl) continue
       const old = parseYamlDsl(dsl).document
-      const migrated = parseDsl(convertStoredDsl({ dsl, document: null, markdown: null })!).document
+      const migrated = parseDsl(convertStoredDsl({ dsl, document: null, markdown: null, sourceFormat: 'yaml-dsl' })!).document
       assert.deepEqual(migrated, old, id)
       assert.equal(exportHtml(migrated, resolveTheme(migrated)).html, exportHtml(old, resolveTheme(old)).html, id)
       count++

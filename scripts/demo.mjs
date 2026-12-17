@@ -36,7 +36,7 @@ const hasArchive = !live && existsSync(archived + 'input.txt') && existsSync(arc
 const description = live ? '' : hasArchive ? readFileSync(archived + 'input.txt', 'utf8').trim() :
   readFileSync(root + 'docs/DEMO_PROMPTS.md', 'utf8').split('~~~text\n').at(-1).split('\n~~~')[0]
 const raw = live ? '' : hasArchive ?
-  convertStoredDsl({ dsl: readFileSync(archived + 'gigachat-1.md', 'utf8'), document: null, markdown: null }) : tea
+  convertStoredDsl({ dsl: readFileSync(archived + 'gigachat-1.md', 'utf8'), document: null, markdown: null, sourceFormat: 'yaml-dsl' }) : tea
 function askLive(...args) {
   return new Promise((resolve, reject) => {
     const child = spawn('deno', ['run', '--quiet', '--env-file=.env.tatnet.local',

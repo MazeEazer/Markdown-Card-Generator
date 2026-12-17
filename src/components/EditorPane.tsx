@@ -141,6 +141,7 @@ export function EditorPane({ source, document, parts, error, fragment, onChange,
       </div>
       {mode === 'form' ? form : <textarea
         aria-label={index === 0 ? 'DSL шапки' : 'DSL раздела'}
+        placeholder={index === 0 ? ':::header\n# Название сайта\n:::' : ':::тип[Заголовок]\nСодержимое раздела\n:::'}
         className={input + ' font-mono'} rows={8} spellCheck={false}
         value={fragment?.index === index ? fragment.text : parts[index]}
         onChange={(event) => {
@@ -166,6 +167,7 @@ export function EditorPane({ source, document, parts, error, fragment, onChange,
     <details>
       <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Исходный DSL сайта</summary>
       <textarea aria-label="DSL сайта" className={input + ' mt-2 font-mono'} rows={12} spellCheck={false}
+        placeholder={':::header\n# Название сайта\n:::\n\n:::text[О сайте]\nОписание в Markdown.\n:::'}
         value={source} readOnly={formDirty} onChange={(event) => {
           select(null)
           onChange(event.currentTarget.value)

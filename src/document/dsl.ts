@@ -117,7 +117,7 @@ function headerFields(source: string, node: Directive, recovering: boolean) {
 function tableRows(source: string, node: Extract<Node, { type: 'table' }>, services: boolean) {
   return node.children.map((row) => {
     const cells = row.children.map((cell) => {
-      const raw = sourceOf(source, cell).trim().replace(/^\|/, '').replace(/\|$/, '').trim()
+      const raw = sourceOf(source, cell).trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').trim()
       if (services && raw === '""') return ''
       if (!cell.children.length) return services ? undefined : ''
       return cell.children.every((child) => literalValue(child) !== undefined) ?

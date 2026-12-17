@@ -12,7 +12,7 @@ const migrated = rows.map((row, index) => {
     const { id, dsl } = row
     if (typeof id !== 'string' || !id || ids.has(id) || typeof dsl !== 'string') throw new Error()
     ids.add(id)
-    return { id, old_dsl: dsl, dsl: convertStoredDsl({ dsl, document: null, markdown: null }) }
+    return { id, old_dsl: dsl, dsl: convertStoredDsl({ dsl, document: null, markdown: null, sourceFormat: 'yaml-dsl' }) }
   } catch {
     throw new Error('Не удалось проверить документ в строке ' + (index + 1) + '.')
   }
