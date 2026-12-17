@@ -166,6 +166,59 @@ test('после неудачных ремонтов закрытая повре
     type: 'text', title: 'Как записаться', content: 'Для записи напишите на указанную почту.',
   })
 })
+test('выбор восстановленного ответа предпочитает меньше ошибок и более позднюю попытку', async () => {
+  const first = ':::header{accent="unknown" phone="+7 999 123-45-67"}\n# Борода\n:::'
+  const second = ':::header{accent="unknown"}\n# Борода\n:::'
+  const replies = [first, second]
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async () => ({ text: replies.shift()! }),
+  })
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.attempts.length, 2)
+  assert.equal(result.document?.phone, undefined)
+})
+
+test('лишняя закрывающая строка после reviews ремонтируется точечно', async () => {
+  const broken = ':::reviews[Отзывы]\n::review{author="Анна"}\n> Всё хорошо.\n:::\n:::'
+  const fixed = ':::reviews[Отзывы]\n::review{author="Анна"}\n> Всё хорошо.\n:::'
+  const raw = [header, broken, ':::map[Адрес]{address="ул. Садовая, 8"}\n:::'].join('\n\n')
+  const requests: string[] = []
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async (_model, _prompt, request) => {
+      requests.push(request)
+      return { text: requests.length === 1 ? raw : fixed }
+    },
+  })
+  assert.equal(result.outcome, 'valid')
+  assert.equal(requests.length, 2)
+  assert.match(requests[1], /:::\n:::/)
+  assert.match(requests[1], /лишняя вторая ::: после последнего отзыва — ошибка/)
+  assert.equal(result.document?.sections[0]?.type, 'reviews')
+  assert.equal(result.document?.sections[1]?.type, 'map')
+})
+
+test('неправильная внешняя ограда accordion ремонтируется с подсказкой о четырёх двоеточиях', async () => {
+  const broken = ':::accordion[Вопросы]\n:::question[Запись?]\nДа.\n:::\n::::'
+  const fixed = '::::accordion[Вопросы]\n:::question[Запись?]\nДа.\n:::\n::::'
+  const raw = [header, broken].join('\n\n')
+  const requests: string[] = []
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async (_model, _prompt, request) => {
+      requests.push(request)
+      return { text: requests.length === 1 ? raw : fixed }
+    },
+  })
+  assert.equal(result.outcome, 'valid')
+  assert.equal(requests.length, 2)
+  assert.match(requests[1], /В cards и accordion внешняя ограда — четыре двоеточия/)
+  assert.deepEqual(result.document?.sections, [
+    { type: 'accordion', title: 'Вопросы', items: [{ title: 'Запись?', content: 'Да.' }] },
+  ])
+})
+
 test('повреждённый отзыв исправляется точечным запросом с новой формой цитаты', async () => {
   const damaged = ':::reviews[Отзывы]\n::review{author="Анна"}\nСогласовали макет.\n:::'
   const repaired = ':::reviews[Отзывы]\n::review{author="Анна"}\n> Согласовали макет.\n>\n> Передали файл вовремя.\n:::'

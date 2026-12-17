@@ -173,7 +173,7 @@ export async function generateSite({
   const result = (outcome: Outcome, document: DocumentJson | null = null): GenerationResult =>
     ({ outcome, systemPrompt, attempts, document })
 
-  let best: { attempt: Attempt; recovered: NonNullable<ReturnType<typeof recoverModelDsl>>; size: number } | undefined
+  let best: { attempt: Attempt; recovered: NonNullable<ReturnType<typeof recoverModelDsl>>; size: number; errors: number } | undefined
   function fallback(failureReason: FailureReason): GenerationResult {
     if (!best) return { ...result('error'), failureReason }
     const { attempt, recovered } = best
@@ -232,13 +232,15 @@ export async function generateSite({
     if (checked && !hasErrors(checked.diagnostics)) {
       return { decoded, document: checked, diagnostics: [], reason: 'invalid-document' as const }
     }
+    const diagnostics = checked?.diagnostics.filter(({ severity }) => severity === 'error') ?? decoded.diagnostics
     const recovered = recoverModelDsl(decoded.source)
     if (recovered) {
       const size = contentSize(recovered.document ?? recovered.partial)
-      if (!best || size > best.size) best = { attempt, recovered, size }
+      // Меньше ошибок важнее объёма, при равенстве сохраняем более позднюю попытку.
+      if (!best || diagnostics.length <= best.errors) best = { attempt, recovered, size, errors: diagnostics.length }
     }
     return {
-      decoded, diagnostics: checked?.diagnostics.filter(({ severity }) => severity === 'error') ?? decoded.diagnostics,
+      decoded, diagnostics,
       reason: checked ? 'invalid-document' as const : 'invalid-dsl' as const,
     }
 

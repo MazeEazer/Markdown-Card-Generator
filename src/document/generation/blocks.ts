@@ -37,7 +37,25 @@ function splitDsl(source: string): (DslBlock | null)[] {
  * неоднозначны или ошибок секций нет, возвращает null.
  */
 export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIssue[] } | null {
-  const [header, ...sections] = splitDsl(source)
+  const nodes = markdown.parse(source).children
+  const blocks: (DslBlock | null)[] = []
+  for (let index = 0; index < nodes.length; index++) {
+    const node = nodes[index]
+    if (node.type !== 'containerDirective') { blocks.push(null); continue }
+    const start = node.position!.start.offset!
+    let end = node.position!.end.offset!
+    // Лишняя закрывающая строка из двоеточий после секции тоже относится к её ремонту.
+    if (node.name !== 'header') while (true) {
+      const next = nodes[index + 1]
+      if (next?.type !== 'paragraph') break
+      const nextEnd = next.position!.end.offset!
+      if (!/^:{2,}$/.test(source.slice(next.position!.start.offset!, nextEnd).trim())) break
+      index++
+      end = nextEnd
+    }
+    blocks.push({ name: node.name, source: source.slice(start, end), start, end })
+  }
+  const [header, ...sections] = blocks
   if (header?.name !== 'header' || !decodeModelDsl(header.source).ok ||
       sections.some((block) => !block || block.name === 'header')) return null
   const invalid = sections.flatMap((block, index) => {
@@ -68,7 +86,8 @@ export function buildBlockRepairRequest(
   }
   lines.push(
     'Верни по одной секции на каждый указанный блок в том же порядке. Закрой только открытые директивы, без общей ограды. ' +
-    'В секции reviews у ::review нет закрывающей строки: ::: ставь один раз после последнего отзыва, не вставляй ::: между отзывами. ' +
+    'В секции reviews у ::review нет закрывающей строки: ::: ставь один раз после последнего отзыва, не вставляй ::: между отзывами; лишняя вторая ::: после последнего отзыва — ошибка. ' +
+    'В cards и accordion внешняя ограда — четыре двоеточия (::::), каждый элемент — три (:::); закрывай внешний блок строкой ::::. ' +
     'Сохрани все публичные факты и связи между ними. Новых сведений не добавляй. Закрытые значения не упоминай даже в пояснениях. Используй синтаксис Markdown DSL из системного промпта, без YAML и JSON. ' +
     'Если в теле contacts есть публичный текст, замени весь блок одним :::text[Заголовок]. Сохрани назначение каждого канала и условия. Не возвращай отдельный contacts: реквизиты остаются в шапке. ' +
     'Для остальных блоков сохрани исходный тип, если он позволяет передать все факты. Иначе верни один :::text[Заголовок] с обычным Markdown, без YAML и сырых полей.',

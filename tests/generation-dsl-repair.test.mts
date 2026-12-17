@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseDsl } from '../src/document/dsl.ts'
-import { decodeModelDsl } from '../src/document/generation/decode.ts'
+import { decodeModelDsl, recoverModelDsl } from '../src/document/generation/decode.ts'
 import { buildSystemPrompt, DSL_EXAMPLE } from '../src/document/generation/prompt.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { sectionSchema } from '../src/document/schema/document.ts'
@@ -61,6 +61,13 @@ test('системный промпт отделяет оформление от
   assert.match(prompt, /Отсутствие удобства укажи в text без положительного ключа/)
   assert.match(prompt, /Используй business только при точном соответствии категории описанию/)
   assert.match(prompt, /Избегай бессмысленного дублирования, но не удаляй исходные сведения и необходимые смысловые связи ради устранения повторов/)
+  assert.doesNotMatch(prompt, /\+7 999 123-45-67/)
+  assert.match(prompt, /Все реквизиты, адреса, цены, телефоны и имена в примерах — только синтаксис/)
+  assert.match(prompt, /текст в кавычках после URL — только код иконки строчными латинскими буквами/)
+  assert.match(prompt, /Неверно писать в кавычках заголовок или название сервиса/)
+  assert.match(prompt, /Если в описании несколько названных проектов с описанием или ссылкой/)
+  assert.match(prompt, /назначение почты и телефона сохраняй дословно/)
+  assert.match(prompt, /Не приписывай цену или ставку другой услуге/)
 })
 
 test('запросы ремонта напоминают про отсутствие закрывающей строки у ::review', async () => {
@@ -77,7 +84,23 @@ test('запросы ремонта напоминают про отсутств
   assert.equal(result.outcome, 'recovered')
   assert.equal(requests.length, 2)
   assert.match(requests[1], /В секции reviews у ::review нет закрывающей строки/)
+  assert.match(requests[1], /лишняя вторая ::: после последнего отзыва — ошибка/)
+  assert.match(requests[1], /В cards и accordion внешняя ограда — четыре двоеточия/)
   assert.match(requests[1], /Перепиши ошибочные места заново/)
+})
+
+test('восстановление сообщает о потерянной секции с типом и заголовком', () => {
+  const source = header + [
+    ':::text[О нас]\nТекст.\n:::',
+    ':::accordion[Вопросы]\n:::question[Запись?]\nДа.\n:::\n::::',
+  ].join('\n\n')
+  const recovered = recoverModelDsl(source)
+  assert(recovered?.document)
+  assert.deepEqual(recovered.document.sections.map(({ type }) => type), ['text'])
+  const loss = recovered.diagnostics.find(({ code, field }) => code === 'recovery-loss' && field === 'sections[1]')
+  assert(loss)
+  assert.match(loss.message, /«Вопросы»/)
+  assert.match(loss.message, /accordion/)
 })
 
 test('декодер отклоняет незакрытую директиву и не дописывает её сам', () => {

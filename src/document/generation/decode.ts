@@ -1,7 +1,7 @@
 /** Разбор ответа GigaChat штатным парсером DSL, проверка схемы документа и общие диагностики. */
 
 import { z } from 'zod'
-import { readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
+import { markdown, readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
 import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
 import { validateDocument, validateSection, type Diagnostic } from '../validate.ts'
 
@@ -75,7 +75,8 @@ export function buildRepairRequest(description: string, source: string, diagnost
       `- ${section !== undefined ? `Раздел №${section + 1}: ` : ''}${message}`).join('\n')}`,
     'Верни только документ Markdown DSL целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. ' +
     'Исключи закрытые значения даже из пояснений. Используй синтаксис из системного промпта, без YAML и JSON. Закрывай только открытые директивы. После закрытия последней секции закончи документ без общей ограды. ' +
-    'В секции reviews у ::review нет закрывающей строки: ::: ставь один раз после последнего отзыва, не вставляй ::: между отзывами. Перепиши ошибочные места заново, не копируй их из прошлого ответа.',
+    'В секции reviews у ::review нет закрывающей строки: ::: ставь один раз после последнего отзыва, не вставляй ::: между отзывами; лишняя вторая ::: после последнего отзыва — ошибка. ' +
+    'В cards и accordion внешняя ограда — четыре двоеточия (::::), каждый элемент — три (:::); закрывай внешний блок строкой ::::. Перепиши ошибочные места заново, не копируй их из прошлого ответа.',
   ].join('\n\n')
 }
 
@@ -121,11 +122,30 @@ function loss(path: PropertyKey[]): Diagnostic {
   return { severity: 'warning', code: 'recovery-loss', field, message: `Не восстановлено поле или элемент: ${field}.` }
 }
 
+/** Отмечает секции, которые разбор с восстановлением пропустил целиком. */
+function droppedSections(source: string, parts: readonly string[], keptCount: number): Diagnostic[] {
+  const nodes = markdown.parse(source).children.flatMap((node) =>
+    node.type === 'containerDirective' && node.name !== 'header' ? [node] : [])
+  const lost: Diagnostic[] = []
+  let part = parts.length - keptCount
+  for (const [index, node] of nodes.entries()) {
+    const raw = source.slice(node.position?.start.offset ?? 0, node.position?.end.offset ?? source.length)
+    if (parts[part] === raw) { part++; continue }
+    const title = /^:{3,}[\w-]*\s*\[([^\]]*)\]/.exec(raw)?.[1]
+    lost.push({
+      severity: 'warning', code: 'recovery-loss', field: `sections[${index}]`,
+      message: `Не восстановлена секция${title ? ` «${title}»` : ''} (${node.name}).`,
+    })
+  }
+  return lost
+}
+
 export function recoverModelDsl(source: string) {
   const { raw: { sections, ...header }, errors, parts } = readDsl(source, true)
   // Явную неподдерживаемую валюту нельзя удалить и тем самым превратить цены в рубли.
   if ('currency' in header && header.currency != null && header.currency !== 'RUB') return
   const diagnostics: Diagnostic[] = errors.map((message) => ({ severity: 'warning', code: 'recovery-syntax', message }))
+  diagnostics.push(...droppedSections(source, parts, sections.length))
   const kept = retain(recoverableHeader, header, ['header'], diagnostics)
   const recoveredSections = sections.flatMap((value, index) => {
     const path = ['sections', index]

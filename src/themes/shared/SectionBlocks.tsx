@@ -544,7 +544,11 @@ function ReviewsBlock({ reviews, colors }: { reviews: ReviewItem[]; colors: Them
             }}
           >
             {review.rating && <Stars rating={review.rating} colors={colors} />}
-            <blockquote style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: colors.text }}>{review.text}</blockquote>
+            <blockquote style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: colors.text }}>
+              {review.text.split(/\n{2,}/).map((paragraph, index) => (
+                <p key={index} style={{ margin: index ? '0.6em 0 0' : 0, whiteSpace: 'pre-line' }}>{paragraph}</p>
+              ))}
+            </blockquote>
             <figcaption style={{ fontSize: '0.8rem', color: colors.textMuted }}>
               {review.author && <span style={{ fontWeight: 600 }}>{review.author}</span>}
               {review.date && <span>{review.author ? ' · ' : ''}{review.date}</span>}

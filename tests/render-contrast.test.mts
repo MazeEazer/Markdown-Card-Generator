@@ -106,7 +106,7 @@ test('предпросмотр и экспорт всех тем скрываю�
       { type: 'map', title: 'Пустая карта' },
       { type: 'map', title: 'Как добраться', address: 'ул. Садовая, 7' },
       { type: 'map', title: 'Повтор карты', address: 'ул. Садовая, 7' },
-      { type: 'reviews', title: 'Отзывы', items: [{ text: '"Очень вкусно"' }, { text: '«Вернусь»' }, { text: 'Спасибо!' }] },
+      { type: 'reviews', title: 'Отзывы', items: [{ text: '"Очень вкусно"' }, { text: '«Вернусь»' }, { text: 'Спасибо!\n\nПриду ещё.' }] },
     ],
   }
   for (const theme of themes) {
@@ -119,9 +119,9 @@ test('предпросмотр и экспорт всех тем скрываю�
       assert.match(html, /Как добраться<\/h2>/, theme)
       assert.equal(html.match(/<iframe\b/g)?.length, 1, theme)
       assert.match(html, /class="flex shrink-0 items-center justify-center font-bold"[^>]*>СР</, theme)
-      assert.match(html, /<blockquote[^>]*>&quot;Очень вкусно&quot;<\/blockquote>/, theme)
-      assert.match(html, /<blockquote[^>]*>«Вернусь»<\/blockquote>/, theme)
-      assert.match(html, /<blockquote[^>]*>Спасибо!<\/blockquote>/, theme)
+      assert.match(html, /<blockquote[^>]*><p[^>]*>&quot;Очень вкусно&quot;<\/p><\/blockquote>/, theme)
+      assert.match(html, /<blockquote[^>]*><p[^>]*>«Вернусь»<\/p><\/blockquote>/, theme)
+      assert.match(html, /<blockquote[^>]*><p[^>]*>Спасибо!<\/p><p[^>]*>Приду ещё\.<\/p><\/blockquote>/, theme)
 
       const withPhoto = render({ ...document, avatar: 'https://example.org/avatar.png' })
       assert.match(withPhoto, /<img[^>]*class="shrink-0 object-cover"/, theme)
