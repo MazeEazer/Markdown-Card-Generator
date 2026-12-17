@@ -22,6 +22,26 @@ test('пример системного промпта разбирается и
   assert.doesNotMatch(prompt, /header \{name:/)
 })
 
+test('примеры контактов и завершения используют штатную грамматику', () => {
+  const prompt = buildSystemPrompt()
+  const [phone, telegram] = ['Телефон', 'Telegram'].map((label) =>
+    prompt.match(new RegExp(label + ':\\n(:::header[\\s\\S]*?\\n:::)'))![1])
+  for (const [source, channel] of [[phone, 'phone'], [telegram, 'telegram']] as const) {
+    const { document } = parseDsl(source)
+    assert.equal(document.contacts?.primary, channel)
+    assert.ok(channel === 'phone' ? document.phone : document.contacts?.telegram)
+    assert.deepEqual(validateDocument(document), [])
+  }
+  const end = prompt.match(/Верный конец:\n([\s\S]*?)\nНеверный конец \(лишняя последняя строка\):\n([\s\S]*?)\n\n/)!
+  assert.deepEqual(validateDocument(parseDsl(phone + '\n\n' + end[1]).document), [])
+  assert.throws(() => parseDsl(phone + '\n\n' + end[2]))
+  const reviews = parseDsl(DSL_EXAMPLE).document.sections.find((section) => section.type === 'reviews')!
+  assert.equal(reviews.items.length, 2)
+  assert.ok(reviews.items[0].rating && reviews.items[0].date)
+  assert.equal(reviews.items[1].rating, undefined)
+  assert.ok(reviews.items[1].date && reviews.items[1].text.includes('\n\n'))
+})
+
 test('системный промпт отделяет оформление от фактов и заполняет только предоставленные контакты', () => {
   const prompt = buildSystemPrompt()
   assert.match(prompt, /Сохраняй все предоставленные публичные контакты и ссылки без искажений\. Отсутствующие поля опускай\. При наличии публичных контактных реквизитов добавь секцию contacts/)
