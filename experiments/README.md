@@ -43,7 +43,7 @@ npm run experiment:report -- --out experiments/results/offline-main
 
 [Парное сравнение моделей на промпте C](MODEL_COMPARISON_2026-12-15.md) включает 36 запусков, пофактовую разметку и HTML каждого сайта.
 
-Текущая обработка Markdown DSL и статусы описаны в [документации генерации](../docs/GENERATION.md).
+Текущая обработка Markdown DSL и статусы описаны в [документации генерации](../docs/GENERATION.md). Парные сравнения Markdown DSL с исходным YAML: [финальный прогон](MARKDOWN_DSL_FINAL_PAIR_RESULTS.md) и [прогон после уточнения промпта и ремонта](MARKDOWN_DSL_PROMPT_FIX_RESULTS.md).
 
 ## Архивный конвейер JSON
 
