@@ -23,7 +23,13 @@ if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
 
 const http = { oauth: 0, first: 0, technical: 0 }
 const limits = { oauth: 2, first: 12, technical: 6 }
-const ledger = Deno.openSync(file('http.ndjson'), { write: true, createNew: true, mode: 0o600 })
+const resumeOAuth = Deno.args.includes('--resume-oauth')
+if (resumeOAuth) {
+  const prior: { phase: string }[] = (await Deno.readTextFile(file('http.ndjson'))).trim().split('\n').map((line) => JSON.parse(line))
+  if (prior.length !== 1 || prior[0].phase !== 'oauth') throw new Error('Продолжение допустимо только после одного OAuth без запроса к модели.')
+  http.oauth = prior.length
+}
+const ledger = Deno.openSync(file('http.ndjson'), { write: true, createNew: !resumeOAuth, append: resumeOAuth, mode: 0o600 })
 const encoder = new TextEncoder()
 const originalFetch = globalThis.fetch
 let first = false
