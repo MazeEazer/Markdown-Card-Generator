@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { parseDsl } from '../src/document/dsl.ts'
 import { decodeModelDsl } from '../src/document/generation/decode.ts'
 import { buildSystemPrompt, DSL_EXAMPLE } from '../src/document/generation/prompt.ts'
+import { validateDocument } from '../src/document/validate.ts'
 import { sectionSchema } from '../src/document/schema/document.ts'
 
 const header = ':::header\n# Учебная студия\n:::\n\n'
@@ -14,7 +15,11 @@ test('пример системного промпта разбирается и
   const prompt = buildSystemPrompt()
   assert(prompt.includes(DSL_EXAMPLE))
   assert(!prompt.includes('"$schema"'))
-  assert.match(prompt, /items: \[\{author\?: строка, text: строка/)
+  assert.deepEqual(validateDocument(document), [])
+  assert.equal(document.contacts?.primary, 'phone')
+  assert.equal(document.links?.[0]?.icon, 'link')
+  assert.match(prompt, /reviews: :::review с необязательными author, rating, date/)
+  assert.doesNotMatch(prompt, /header \{name:/)
 })
 
 test('системный промпт отделяет оформление от фактов и заполняет только предоставленные контакты', () => {
