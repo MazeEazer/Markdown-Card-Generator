@@ -1,0 +1,134 @@
+diff --git a/scripts/legacy/siteDsl.ts b/scripts/legacy/siteDsl.ts
+index a5bed48..2c4ba5a 100644
+--- a/scripts/legacy/siteDsl.ts
++++ b/scripts/legacy/siteDsl.ts
+@@ -2,2 +2,2 @@ import { isDeepStrictEqual } from 'node:util'
+-import { parseDsl, serializeDsl } from '../../src/document/dsl.ts'
+-import { storedDocumentSchema } from '../../src/document/schema/document.ts'
++import { block, markdown as markdownParser, parseDsl, serializeDsl, serializeSection } from '../../src/document/dsl.ts'
++import { sectionSchema, storedDocumentSchema } from '../../src/document/schema/document.ts'
+@@ -6,0 +7,25 @@ import { parseDsl as parseYamlDsl } from './yamlDsl.ts'
++function convertNestedReviews(source: string) {
++  const replacements = markdownParser.parse(source).children.flatMap((section) => {
++    if (section.type !== 'containerDirective' || section.name !== 'reviews') return []
++    const { nodes, title } = block(source, section, [])
++    if (!nodes.some((item) => item.type === 'containerDirective' && item.name === 'review')) return []
++    const items = nodes.map((item) => {
++      if (item.type !== 'containerDirective' || item.name !== 'review') throw new Error('В старой секции ожидаются блоки :::review.')
++      const entry = block(source, item, ['author', 'rating', 'date'])
++      if (entry.title !== undefined) throw new Error('У :::review не должно быть заголовка.')
++      return { ...entry.attributes, text: entry.body }
++    })
++    const model = sectionSchema.parse({ type: 'reviews', title, items })
++    const converted = serializeSection(model)
++    if (!isDeepStrictEqual(parseDsl(':::header\n# Проверка\n:::\n\n' + converted).document.sections[0], model)) {
++      throw new Error('Преобразование изменило данные отзывов.')
++    }
++    return [{ start: section.position!.start.offset!, end: section.position!.end.offset!, converted }]
++  })
++  if (!replacements.length) return
++  const converted = replacements.reverse().reduce((text, { start, end, converted }) =>
++    text.slice(0, start) + converted + text.slice(end), source)
++  parseDsl(converted)
++  return converted
++}
++
+@@ -19 +44 @@ export function convertStoredDsl({ dsl, document, markdown, sourceFormat }: {
+-        // Исторические копии могут содержать YAML внутри тех же директив.
++        // В исходниках предыдущей версии отзывы могли иметь отдельные ограды.
+@@ -20,0 +46,2 @@ export function convertStoredDsl({ dsl, document, markdown, sourceFormat }: {
++      const converted = convertNestedReviews(dsl)
++      if (converted !== undefined) return converted
+diff --git a/scripts/migrate-yaml-dsl.mts b/scripts/migrate-yaml-dsl.mts
+index fca1354..5699ce1 100644
+--- a/scripts/migrate-yaml-dsl.mts
++++ b/scripts/migrate-yaml-dsl.mts
+@@ -4,2 +4,2 @@ import { convertStoredDsl } from './legacy/siteDsl.ts'
+-const [input, output] = process.argv.slice(2)
+-if (!input || !output) throw new Error('node scripts/migrate-yaml-dsl.mts sites.json sites-markdown.json')
++const [input, output, mode] = process.argv.slice(2)
++if (!input || !output) throw new Error('node scripts/migrate-yaml-dsl.mts sites.json sites-markdown.json [--nested-reviews]')
+@@ -15 +15 @@ const migrated = rows.map((row, index) => {
+-    return { id, old_dsl: dsl, dsl: convertStoredDsl({ dsl, document: null, markdown: null, sourceFormat: 'yaml-dsl' }) }
++    return { id, old_dsl: dsl, dsl: convertStoredDsl({ dsl, document: null, markdown: null, sourceFormat: mode === '--nested-reviews' ? undefined : 'yaml-dsl' }) }
+diff --git a/src/document/dsl.ts b/src/document/dsl.ts
+index 929bcab..9d8f876 100644
+--- a/src/document/dsl.ts
++++ b/src/document/dsl.ts
+@@ -17,3 +17,2 @@ const itemDirectives = {
+-  cards: { name: 'card', label: 'title', body: 'description', attributes: ['url', 'icon', 'tags', 'description'] },
+-  reviews: { name: 'review', label: undefined, body: 'text', attributes: ['author', 'rating', 'date'] },
+-  accordion: { name: 'question', label: 'title', body: 'content', attributes: [] },
++  cards: { name: 'card', body: 'description', attributes: ['url', 'icon', 'tags', 'description'] },
++  accordion: { name: 'question', body: 'content', attributes: [] },
+@@ -42 +41 @@ function checkAttributes(opening: string, allowed?: readonly string[]) {
+-function block(source: string, node: Directive, allowed?: readonly string[]) {
++export function block(source: string, node: Directive, allowed?: readonly string[]) {
+@@ -183,0 +183,24 @@ function sectionFields(source: string, node: Directive, recover?: (message: stri
++  if (type === 'reviews') {
++    const items: unknown[] = []
++    for (let i = 0; i < nodes.length; i++) {
++      const metadata = nodes[i]
++      const quote = nodes[i + 1]
++      try {
++        if (metadata.type !== 'leafDirective' || metadata.name !== 'review' || metadata.children.length) {
++          throw new Error('Ожидается однострочная директива ::review.')
++        }
++        if (quote?.type !== 'blockquote') throw new Error('После ::review укажите текст цитатой Markdown.')
++        i++
++        const raw = sourceOf(source, quote)
++        if (raw.split(/\r\n|[\r\n]/).some((line) => !line.startsWith('>'))) {
++          throw new Error('Начните каждую строку текста отзыва со знака >.')
++        }
++        checkAttributes(sourceOf(source, metadata).slice('::review'.length), recover ? undefined : ['author', 'rating', 'date'])
++        items.push({ ...metadata.attributes, text: raw.replace(/(^|\r\n|[\r\n])> ?/g, '$1') })
++      } catch (error) {
++        if (!recover) throw error
++        recover((error as Error).message)
++      }
++    }
++    return { ...fields, items }
++  }
+@@ -190,2 +213,2 @@ function sectionFields(source: string, node: Directive, recover?: (message: stri
+-      if ((entry.title !== undefined) !== Boolean(item.label)) throw new Error('Проверьте заголовок вложенной директивы.')
+-      return [{ ...entry.attributes, ...(item.label ? { [item.label]: entry.title } : {}),
++      if (entry.title === undefined) throw new Error('Проверьте заголовок вложенной директивы.')
++      return [{ ...entry.attributes, title: entry.title,
+@@ -328 +351 @@ export function serializeSection(section: SectionJson): string {
+-      enclose(`review${attrs(fields)}`, text)).join('\n\n'))
++      `::review${attrs(fields)}\n> ${text.replace(/\r\n|[\r\n]/g, '$&> ')}`).join('\n\n'))
+diff --git a/src/document/generation/prompt.ts b/src/document/generation/prompt.ts
+index bb9f863..f67d7dd 100644
+--- a/src/document/generation/prompt.ts
++++ b/src/document/generation/prompt.ts
+@@ -61,7 +61,3 @@ console.log("Сад");
+-::::reviews[Отзывы]
+-:::review{author="Ирина" rating="5" date="15 мая 2026"}
+-Всё сделали вовремя.
+-:::
+-
+-:::review{author="Антон" date="20 мая 2026"}
+-Помогли выбрать инструмент.
++:::reviews[Отзывы]
++::review{author="Ирина" rating="5" date="15 мая 2026"}
++> Всё сделали вовремя.
+@@ -69 +65,4 @@ console.log("Сад");
+-Объяснили, как им пользоваться.
++::review{author="Антон" date="20 мая 2026"}
++> Помогли выбрать инструмент.
++>
++> Объяснили, как им пользоваться.
+@@ -71 +69,0 @@ console.log("Сад");
+-::::
+@@ -89 +87 @@ const dslSyntax = `Синтаксис Markdown DSL:
+-- theme и accent пиши только в первой строке header. Для оформления нет отдельных директив или CSS. Телефон для звонков пиши атрибутом phone в той же строке. Внутри шапки строка ::contacts{…} хранит остальные реквизиты и primary. У неё два двоеточия и нет своей закрывающей строки. Секция :::contacts[Контакты] идёт после шапки и имеет пустое тело. Обе формы показаны рядом в примере.
++- theme и accent пиши только в первой строке header. Для оформления нет отдельных директив или CSS. Публичный номер для звонков всегда запиши в phone в первой строке header, даже если упоминаешь его в тексте: из текста кнопка звонка не создаётся. Внутри шапки строка ::contacts{…} хранит остальные реквизиты и primary. У неё два двоеточия и нет своей закрывающей строки. Секция :::contacts[Контакты] идёт после шапки и имеет пустое тело. Обе формы показаны рядом в примере.
+@@ -92 +90 @@ const dslSyntax = `Синтаксис Markdown DSL:
+-- Для обычной секции используй :::тип[Заголовок] и отдельную строку :::. Для cards, reviews и accordion открывай внешний блок четырьмя двоеточиями и закрывай строкой ::::. Внутри открывай и закрывай каждый элемент тремя двоеточиями. При более глубокой вложенности делай внешнюю ограду длиннее внутренней. Закрывай только открытые блоки. После последней ограды сразу закончи документ.
++- Для обычной секции используй :::тип[Заголовок] и отдельную строку :::. Для cards и accordion открывай внешний блок четырьмя двоеточиями и закрывай строкой ::::. Внутри открывай и закрывай каждый элемент тремя двоеточиями. При более глубокой вложенности делай внешнюю ограду длиннее внутренней. Закрывай только открытые блоки. После последней ограды сразу закончи документ.
+@@ -103 +101 @@ const dslSyntax = `Синтаксис Markdown DSL:
+-- ::contacts: ${Object.keys(contactsSchema.shape).join(', ')}. Сначала запиши предоставленный реквизит в поле канала. Обычная Markdown-ссылка поле не заполняет. primary указывай только для заполненного поля (${contactsSchema.shape.primary.unwrap().options.join(', ')}). Если такого поля нет, опусти primary. Если подходящей иконки нет, опусти её. Допустимые иконки ссылок и карточек: ${iconSchema.options.join(', ')}.
++- ::contacts: ${Object.keys(contactsSchema.shape).join(', ')}. Сначала запиши предоставленный реквизит в поле канала, включая имя профиля из ссылки Telegram. Обычная Markdown-ссылка поле не заполняет. primary указывай только для заполненного поля (${contactsSchema.shape.primary.unwrap().options.join(', ')}). Если такого поля нет, опусти primary. Если подходящей иконки нет, опусти её. Допустимые иконки ссылок и карточек: ${iconSchema.options.join(', ')}.
+@@ -117 +115 @@ Telegram:
+-- cards: :::card[Название] с описанием в теле и необязательными url (URL), icon, tags. reviews: :::review с необязательными author, rating, date и дословным текстом в теле. accordion: :::question[Вопрос] с ответом в теле.
++- cards: :::card[Название], в теле отображается обычный текст. Ссылку карточки, включая фото, ставь в url, рядом можно указать icon и tags. Несколько самостоятельных ссылок дай в text как Markdown-ссылки. reviews: :::reviews[Отзывы] с одной внешней оградой. Каждый отзыв начинается с ::review с необязательными author, rating, date. Каждую строку текста начинай с >, пустую строку абзаца пиши как >. accordion: :::question[Вопрос] с ответом в теле.

@@ -1,0 +1,170 @@
+[
+  {
+    "id": "01-markdown",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "01-yaml",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "02-markdown",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "02-yaml",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "03-markdown",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "03-yaml",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "04-markdown",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "04-yaml",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "05-markdown",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "05-yaml",
+    "outcome": "valid",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "06-markdown",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "06-yaml",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "07-markdown",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "07-yaml",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "08-markdown",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "08-yaml",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "09-markdown",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "09-yaml",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "10-markdown",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "10-yaml",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "11-markdown",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "11-yaml",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "12-markdown",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  },
+  {
+    "id": "12-yaml",
+    "outcome": "valid",
+    "firstValid": true,
+    "hasDocument": true,
+    "attempts": 1
+  }
+]
