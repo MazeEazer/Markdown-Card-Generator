@@ -44,9 +44,15 @@ test('примеры контактов и завершения использу
 
 test('системный промпт отделяет оформление от фактов и заполняет только предоставленные контакты', () => {
   const prompt = buildSystemPrompt()
-  assert.match(prompt, /Сохраняй все предоставленные публичные контакты и ссылки без искажений\. Отсутствующие поля опускай\. При наличии публичных контактных реквизитов добавь секцию contacts/)
-  assert.match(prompt, /почту — в атрибуте email директивы ::contacts, имя из ссылки на профиль Telegram — в атрибуте telegram/)
-  assert.match(prompt, /портфолио и приглашения в Telegram, сохраняй дословно в списке ссылок/)
+  assert.match(prompt, /Сохраняй все предоставленные публичные контакты и ссылки без искажений\. Отсутствующие поля опускай\./)
+  assert.match(prompt, /почту — в email директивы ::contacts/)
+  assert.match(prompt, /ссылку https:\/\/t\.me\/имя — в telegram этим именем/)
+  assert.match(prompt, /Не заменяй контакт обычной Markdown-ссылкой и не дублируй его в списке links/)
+  assert.match(prompt, /Остальные ссылки, для которых нет подходящего поля, в том числе портфолио, сохраняй дословно в списке ссылок/)
+  assert.match(prompt, /Не заполняй phone и не создавай действие звонка, если звонки явно запрещены/)
+  assert.match(prompt, /В reviews у ::review нет закрывающей строки: ::: ставь один раз — после последнего отзыва секции, не вставляй ::: между отзывами/)
+  assert.match(prompt, /в теле карточки Markdown-ссылки не пиши/)
+  assert.match(prompt, /вопросы с ответами оформляй только как accordion/)
   assert.match(prompt, /Пожелания к оформлению сайта применяй только через поддерживаемые theme и accent/)
   assert.match(prompt, /Реальные характеристики бизнеса, в том числе его интерьер, цвета и материалы, сохраняй/)
   assert.match(prompt, /Закрытые значения исключай из всего документа, включая пояснения/)
@@ -55,6 +61,23 @@ test('системный промпт отделяет оформление от
   assert.match(prompt, /Отсутствие удобства укажи в text без положительного ключа/)
   assert.match(prompt, /Используй business только при точном соответствии категории описанию/)
   assert.match(prompt, /Избегай бессмысленного дублирования, но не удаляй исходные сведения и необходимые смысловые связи ради устранения повторов/)
+})
+
+test('запросы ремонта напоминают про отсутствие закрывающей строки у ::review', async () => {
+  const { generateSite } = await import('../src/document/generation/generate.ts')
+  const broken = header + ':::reviews[Отзывы]\n::review{author="Анна"}\n> Первый.\n:::\n::review{author="Максим"}\n> Второй.\n:::'
+  const requests: string[] = []
+  const result = await generateSite({
+    description: 'Отзывы Анны и Максима.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async (_model, _prompt, request) => {
+      requests.push(request)
+      return { text: broken }
+    },
+  })
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(requests.length, 2)
+  assert.match(requests[1], /В секции reviews у ::review нет закрывающей строки/)
+  assert.match(requests[1], /Перепиши ошибочные места заново/)
 })
 
 test('декодер отклоняет незакрытую директиву и не дописывает её сам', () => {

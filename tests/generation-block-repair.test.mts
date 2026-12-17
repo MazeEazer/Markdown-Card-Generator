@@ -176,6 +176,7 @@ test('повреждённый отзыв исправляется точечн�
   })
   assert.equal(result.outcome, 'valid')
   assert.equal(result.attempts.length, 2)
+  assert.match(result.attempts[1].request, /у ::review нет закрывающей строки/)
   assert.deepEqual(result.document?.sections.at(-1), {
     type: 'reviews', title: 'Отзывы', items: [{ author: 'Анна', text: 'Согласовали макет.\n\nПередали файл вовремя.' }],
   })
