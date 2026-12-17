@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseDsl } from '../src/document/dsl.ts'
+import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
+import { contactLinks } from '../src/document/domain/contactLinks.ts'
 import { decodeModelDsl, recoverModelDsl } from '../src/document/generation/decode.ts'
 import { buildSystemPrompt, DSL_EXAMPLE } from '../src/document/generation/prompt.ts'
 import { validateDocument } from '../src/document/validate.ts'
@@ -15,17 +16,20 @@ test('пример системного промпта разбирается и
   const prompt = buildSystemPrompt()
   assert(prompt.includes(DSL_EXAMPLE))
   assert(!prompt.includes('"$schema"'))
-  assert.deepEqual(validateDocument(document), [])
-  assert.equal(document.contacts?.primary, 'phone')
-  assert.equal(document.links?.[0]?.icon, 'link')
+  assert.deepEqual(validateDocument(document).filter(({ severity }) => severity === 'error'), [])
   assert.match(prompt, /Каждый отзыв начинается с ::review с необязательными author, rating, date/)
   assert.doesNotMatch(prompt, /header \{name:/)
 })
 
-test('примеры контактов и завершения используют штатную грамматику', () => {
+test('шаблоны контактов и завершения используют штатную грамматику', () => {
   const prompt = buildSystemPrompt()
-  const [phone, telegram] = ['Телефон', 'Telegram'].map((label) =>
-    prompt.match(new RegExp(label + ':\\n(:::header[\\s\\S]*?\\n:::)'))![1])
+  const [phone, telegram] = ['Телефон', 'Telegram'].map((label) => {
+    const template = prompt.match(new RegExp(label + ':\\n(:::header[\\s\\S]*?\\n:::)'))![1]
+    assert(contactLinks(parseDsl(template).document).every(({ href }) => href === null))
+    return template
+      .replace('НОМЕР_ИЗ_ОПИСАНИЯ', '+7 999 123-45-67')
+      .replace('ИМЯ_ИЗ_ОПИСАНИЯ', 'public_profile')
+  })
   for (const [source, channel] of [[phone, 'phone'], [telegram, 'telegram']] as const) {
     const { document } = parseDsl(source)
     assert.equal(document.contacts?.primary, channel)
@@ -62,8 +66,9 @@ test('системный промпт отделяет оформление от
   assert.match(prompt, /Используй business только при точном соответствии категории описанию/)
   assert.match(prompt, /Избегай бессмысленного дублирования, но не удаляй исходные сведения и необходимые смысловые связи ради устранения повторов/)
   assert.doesNotMatch(prompt, /\+7 999 123-45-67/)
+  assert.doesNotMatch(prompt, /\+7 000 000-00-00|garden_example|garden@example\.org|https:\/\/example\.org\/gardens/)
   assert.match(prompt, /Все реквизиты, адреса, цены, телефоны и имена в примерах — только синтаксис/)
-  assert.match(prompt, /текст в кавычках после URL — только код иконки строчными латинскими буквами/)
+  assert.match(prompt, /текст в кавычках после URL — только код иконки строчными латинскими буквами/i)
   assert.match(prompt, /Неверно писать в кавычках заголовок или название сервиса/)
   assert.match(prompt, /Если в описании несколько названных проектов с описанием или ссылкой/)
   assert.match(prompt, /назначение почты и телефона сохраняй дословно/)
@@ -87,6 +92,65 @@ test('запросы ремонта напоминают про отсутств
   assert.match(requests[1], /лишняя вторая ::: после последнего отзыва — ошибка/)
   assert.match(requests[1], /В cards и accordion внешняя ограда — четыре двоеточия/)
   assert.match(requests[1], /Перепиши ошибочные места заново/)
+  const reviews = result.document?.sections[0]
+  assert.equal(reviews?.type, 'reviews')
+  assert.deepEqual(reviews.items.map(({ author }) => author), ['Анна', 'Максим'])
+})
+
+test('восстановление возвращает соседний отзыв с метаданными, абзацами и двойной лишней оградой', () => {
+  const source = header + [
+    ':::reviews[Отзывы]\n::review{author="Вера" rating="5" date="2 мая 2026"}\n> Первый.\n:::\n::review{author="Максим" date="6 мая 2026"}\n> Второй.\n>\n> Новый абзац.\n:::\n:::',
+    ':::text[Условия]\nВход по записи.\n:::',
+  ].join('\n\n')
+  assert.equal(decodeModelDsl(source).ok, false)
+  const recovered = recoverModelDsl(source)
+  assert(recovered?.document)
+  assert.deepEqual(recovered.document.sections, [
+    { type: 'reviews', title: 'Отзывы', items: [
+      { author: 'Вера', rating: '5', date: '2 мая 2026', text: 'Первый.' },
+      { author: 'Максим', date: '6 мая 2026', text: 'Второй.\n\nНовый абзац.' },
+    ] },
+    { type: 'text', title: 'Условия', content: 'Вход по записи.' },
+  ])
+  assert.deepEqual(parseDsl(serializeDsl(recovered.document)).document, recovered.document)
+})
+
+test('неоднозначный и повреждённый отзывы отмечаются отдельно как утраченные', () => {
+  const source = header + [
+    ':::reviews[Отзывы]\n::review{author="Анна"}\n> Первый.\n\n::review{author="Борис"}\nТекст без цитаты.\n:::',
+    ':::text[Условия]\nВход по записи.\n:::',
+    '::review{author="Максим"}\n> Второй.\n:::',
+  ].join('\n\n')
+  const recovered = recoverModelDsl(source)
+  assert(recovered?.document)
+  const reviews = recovered.document.sections[0]
+  assert.equal(reviews.type, 'reviews')
+  assert.deepEqual(reviews.items.map(({ author }) => author), ['Анна'])
+  const losses = recovered.diagnostics.filter(({ code }) => code === 'recovery-loss')
+  assert.equal(losses.length, 2)
+  assert.match(losses[0].message, /Борис/)
+  assert.match(losses[1].message, /Максим/)
+})
+
+test('незаполненный primary отправляет шапку на полный повтор и удаляется при восстановлении', async () => {
+  const { generateSite } = await import('../src/document/generation/generate.ts')
+  const source = header.replace('\n:::', '\n\n- [Telegram](https://t.me/public_profile)\n\n::contacts{primary="telegram" email="desk@example.org"}\n:::')
+  const requests: string[] = []
+  const result = await generateSite({
+    description: 'Почта desk@example.org и Telegram.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async (_model, _prompt, request) => {
+      requests.push(request)
+      return { text: source }
+    },
+  })
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(requests.length, 2)
+  assert.match(requests[1], /Заполните контакт для главной кнопки/)
+  assert(result.document)
+  assert.deepEqual(result.document.contacts, { email: 'desk@example.org' })
+  assert.equal(contactLinks(result.document).some(({ href }) => href.startsWith('tel:')), false)
+  assert.equal(result.document.links?.[0]?.url, 'https://t.me/public_profile')
+  assert(result.diagnostics?.some(({ code, field }) => code === 'recovery-loss' && field === 'header.contacts.primary'))
 })
 
 test('восстановление сообщает о потерянной секции с типом и заголовком', () => {

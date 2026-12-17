@@ -140,7 +140,8 @@ function check(document: DocumentJson, fixedCodes: string[] = []): CheckedDocume
   document.name = document.name.trim()
   return {
     value: document,
-    diagnostics: validateDocument(document),
+    diagnostics: validateDocument(document).map((issue) =>
+      issue.code === 'primary-unknown' ? { ...issue, severity: 'error' } : issue),
     fixedCodes,
   }
 }
@@ -173,7 +174,8 @@ export async function generateSite({
   const result = (outcome: Outcome, document: DocumentJson | null = null): GenerationResult =>
     ({ outcome, systemPrompt, attempts, document })
 
-  let best: { attempt: Attempt; recovered: NonNullable<ReturnType<typeof recoverModelDsl>>; size: number; errors: number } | undefined
+  let best: { attempt: Attempt; recovered: NonNullable<ReturnType<typeof recoverModelDsl>>; size: number } | undefined
+  const losesContent = (document: DocumentJson) => best?.recovered.document && contentSize(document) < best.size
   function fallback(failureReason: FailureReason): GenerationResult {
     if (!best) return { ...result('error'), failureReason }
     const { attempt, recovered } = best
@@ -236,8 +238,10 @@ export async function generateSite({
     const recovered = recoverModelDsl(decoded.source)
     if (recovered) {
       const size = contentSize(recovered.document ?? recovered.partial)
-      // Меньше ошибок важнее объёма, при равенстве сохраняем более позднюю попытку.
-      if (!best || diagnostics.length <= best.errors) best = { attempt, recovered, size, errors: diagnostics.length }
+      const named = Boolean(recovered.document)
+      const bestNamed = Boolean(best?.recovered.document)
+      // Технический критерий сохранения данных. При равном объёме оставляем первый ответ.
+      if (!best || (named === bestNamed ? size > best.size : named)) best = { attempt, recovered, size }
     }
     return {
       decoded, diagnostics,
@@ -260,7 +264,7 @@ export async function generateSite({
     // 3. Полный документ без ошибок возвращаем сразу, обрезанный ответ повтору не подлежит.
     const first = evaluate(attempt, reply.text, reply.finishReason)
     if (first.document) {
-      if (best && contentSize(first.document.value) < best.size) return fallback('invalid-document')
+      if (losesContent(first.document.value)) return fallback('invalid-document')
       return result('valid', first.document.value)
     }
     if (reply.finishReason === 'length') return fallback('length')
@@ -286,7 +290,7 @@ export async function generateSite({
         if (!merged) continue
         const checked = evaluate(repair.attempt, merged, 'stop')
         if (!checked.document) continue
-        if (best && contentSize(checked.document.value) < best.size) continue
+        if (losesContent(checked.document.value)) continue
         checked.document.fixedCodes.push('block-repaired')
         // Замена специализированной секции на text сохраняет содержание, но теряет структуру.
         if (replacements.some((block, index) => block.name === 'text' && invalid[index].block.name !== 'text')) {

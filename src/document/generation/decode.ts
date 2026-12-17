@@ -1,9 +1,9 @@
 /** Разбор ответа GigaChat штатным парсером DSL, проверка схемы документа и общие диагностики. */
 
 import { z } from 'zod'
-import { markdown, readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
+import { readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
 import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
-import { validateDocument, validateSection, type Diagnostic } from '../validate.ts'
+import { hasMissingPrimary, validateDocument, validateSection, type Diagnostic } from '../validate.ts'
 
 export type Decoded =
   | { ok: true; source: string; document: DocumentJson; diagnostics: Diagnostic[] }
@@ -122,30 +122,12 @@ function loss(path: PropertyKey[]): Diagnostic {
   return { severity: 'warning', code: 'recovery-loss', field, message: `Не восстановлено поле или элемент: ${field}.` }
 }
 
-/** Отмечает секции, которые разбор с восстановлением пропустил целиком. */
-function droppedSections(source: string, parts: readonly string[], keptCount: number): Diagnostic[] {
-  const nodes = markdown.parse(source).children.flatMap((node) =>
-    node.type === 'containerDirective' && node.name !== 'header' ? [node] : [])
-  const lost: Diagnostic[] = []
-  let part = parts.length - keptCount
-  for (const [index, node] of nodes.entries()) {
-    const raw = source.slice(node.position?.start.offset ?? 0, node.position?.end.offset ?? source.length)
-    if (parts[part] === raw) { part++; continue }
-    const title = /^:{3,}[\w-]*\s*\[([^\]]*)\]/.exec(raw)?.[1]
-    lost.push({
-      severity: 'warning', code: 'recovery-loss', field: `sections[${index}]`,
-      message: `Не восстановлена секция${title ? ` «${title}»` : ''} (${node.name}).`,
-    })
-  }
-  return lost
-}
-
 export function recoverModelDsl(source: string) {
-  const { raw: { sections, ...header }, errors, parts } = readDsl(source, true)
+  const { raw: { sections, ...header }, errors, parts, losses } = readDsl(source, true)
   // Явную неподдерживаемую валюту нельзя удалить и тем самым превратить цены в рубли.
   if ('currency' in header && header.currency != null && header.currency !== 'RUB') return
   const diagnostics: Diagnostic[] = errors.map((message) => ({ severity: 'warning', code: 'recovery-syntax', message }))
-  diagnostics.push(...droppedSections(source, parts, sections.length))
+  diagnostics.push(...losses.map((item): Diagnostic => ({ severity: 'warning', code: 'recovery-loss', ...item })))
   const kept = retain(recoverableHeader, header, ['header'], diagnostics)
   const recoveredSections = sections.flatMap((value, index) => {
     const path = ['sections', index]
@@ -187,6 +169,10 @@ export function recoverModelDsl(source: string) {
   const partial = partialDocumentSchema.safeParse({ ...(kept as Record<string, unknown> | undefined), sections: recoveredSections })
   if (!partial.success) return
   const value = partial.data
+  if (value.contacts && hasMissingPrimary(value)) {
+    delete value.contacts.primary
+    diagnostics.push(loss(['header', 'contacts', 'primary']))
+  }
   if (!value.name?.trim()) delete value.name
   const content = recoveredSections.filter(({ type }) => type !== 'contacts').length ||
     value.title?.trim() || value.phone?.trim() || value.address?.trim() || value.city?.trim() ||

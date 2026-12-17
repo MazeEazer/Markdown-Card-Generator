@@ -30,6 +30,11 @@ export function contactProblem(key: string, value: string): Diagnostic | undefin
   }
 }
 
+export function hasMissingPrimary({ phone, contacts }: Pick<DocumentJson, 'phone' | 'contacts'>): boolean {
+  const primary = contacts?.primary
+  return Boolean(primary && !(primary === 'phone' ? phone : contacts[primary])?.trim())
+}
+
 export function validateHeader(header: Omit<DocumentJson, 'sections'>): Diagnostic[] {
   const diagnostics: Diagnostic[] = []
   const warning = (code: string, message: string, field: string) => diagnostics.push({ severity: 'warning', code, message, field })
@@ -43,8 +48,7 @@ export function validateHeader(header: Omit<DocumentJson, 'sections'>): Diagnost
       warning('phone-format', 'Проверьте формат записи телефона.', key)
     }
   }
-  const primary = header.contacts?.primary
-  if (primary && !(primary === 'phone' ? header.phone : header.contacts?.[primary])) {
+  if (hasMissingPrimary(header)) {
     warning('primary-unknown', 'Заполните контакт для главной кнопки.', 'contacts.primary')
   }
   if (!header.phone && !CONTACT_NAMES.some((key) => key !== 'website' && header.contacts?.[key]) &&

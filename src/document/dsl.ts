@@ -127,7 +127,19 @@ function tableRows(source: string, node: Extract<Node, { type: 'table' }>, servi
   })
 }
 
-function sectionFields(source: string, node: Directive, recover?: (message: string) => void) {
+function readReview(source: string, metadata: Node, raw: string, recovering: boolean) {
+  if (metadata.type !== 'leafDirective' || metadata.name !== 'review' || metadata.children.length) {
+    throw new Error('Ожидается однострочная директива ::review.')
+  }
+  if (!raw) throw new Error('После ::review укажите текст цитатой Markdown.')
+  if (raw.split(/\r\n|[\r\n]/).some((line) => !line.startsWith('>'))) {
+    throw new Error('Начните каждую строку текста отзыва со знака >.')
+  }
+  checkAttributes(sourceOf(source, metadata).slice('::review'.length), recovering ? undefined : ['author', 'rating', 'date'])
+  return { ...metadata.attributes, text: raw.replace(/(^|\r\n|[\r\n])> ?/g, '$1') }
+}
+
+function sectionFields(source: string, node: Directive, recover?: (message: string, item?: Node) => void) {
   const type = node.name
   if (!sectionTypes.has(type)) throw new Error(`Неизвестный тип секции ${type}.`)
   const allowed = type === 'map' ? ['address'] : type === 'code' ? ['lang'] : []
@@ -186,20 +198,12 @@ function sectionFields(source: string, node: Directive, recover?: (message: stri
       const metadata = nodes[i]
       const quote = nodes[i + 1]
       try {
-        if (metadata.type !== 'leafDirective' || metadata.name !== 'review' || metadata.children.length) {
-          throw new Error('Ожидается однострочная директива ::review.')
-        }
-        if (quote?.type !== 'blockquote') throw new Error('После ::review укажите текст цитатой Markdown.')
-        i++
-        const raw = sourceOf(source, quote)
-        if (raw.split(/\r\n|[\r\n]/).some((line) => !line.startsWith('>'))) {
-          throw new Error('Начните каждую строку текста отзыва со знака >.')
-        }
-        checkAttributes(sourceOf(source, metadata).slice('::review'.length), recover ? undefined : ['author', 'rating', 'date'])
-        items.push({ ...metadata.attributes, text: raw.replace(/(^|\r\n|[\r\n])> ?/g, '$1') })
+        const paired = metadata.type === 'leafDirective' && metadata.name === 'review' && quote?.type === 'blockquote'
+        if (paired) i++
+        items.push(readReview(source, metadata, paired ? sourceOf(source, quote) : '', Boolean(recover)))
       } catch (error) {
         if (!recover) throw error
-        recover((error as Error).message)
+        recover((error as Error).message, metadata)
       }
     }
     return { ...fields, items }
@@ -238,6 +242,12 @@ export function readDsl(source: string, recovering = false) {
   const errors: string[] = []
   const sections: unknown[] = []
   const parts: string[] = []
+  const losses: { message: string; field?: string }[] = []
+  function lostReview(node: Node) {
+    if (node.type !== 'leafDirective' || node.name !== 'review') return
+    const author = node.attributes?.author
+    losses.push({ message: `Не восстановлен отзыв${author ? ` «${author}»` : ''} (строка ${node.position?.start.line ?? 1}).` })
+  }
   let header: Record<string, unknown> = {}
   const hasHeader = first?.type === 'containerDirective' && first.name === 'header'
   if (hasHeader) {
@@ -248,12 +258,36 @@ export function readDsl(source: string, recovering = false) {
       errors.push(`Шапка: ${(error as Error).message}`)
     }
   } else errors.push('Начните сайт с директивы :::header.')
-  for (const node of hasHeader ? nodes.slice(1) : nodes) {
+  let sectionIndex = -1
+  for (let index = hasHeader ? 1 : 0; index < nodes.length; index++) {
+    const node = nodes[index]
+    if (node.type === 'containerDirective' && node.name !== 'header') sectionIndex++
     try {
       if (node.type !== 'containerDirective' || node.name === 'header') throw new Error('Ожидается секция, начинающаяся с :::тип.')
-      sections.push(sectionFields(source, node, recovering ? (message) => {
+      const section = sectionFields(source, node, recovering ? (message, item) => {
         errors.push(`Строка ${node.position?.start.line ?? 1}: ${message}`)
-      } : undefined))
+        if (item) lostReview(item)
+      } : undefined)
+      // remark может включить лишние строки ::: в ленивое продолжение цитаты.
+      // Присоединяем только соседнюю пару ::review + цитата с явной конечной оградой.
+      if (recovering && node.name === 'reviews' && 'items' in section && Array.isArray(section.items)) {
+        const [metadata, quote, closer] = nodes.slice(index + 1, index + 4)
+        if (metadata?.type === 'leafDirective' && metadata.name === 'review' && quote?.type === 'blockquote') {
+          const raw = sourceOf(source, quote)
+          const text = raw.replace(/(?:\r?\n:::[ \t]*)+$/, '')
+          const separate = closer?.type === 'paragraph' && /^:::[ \t]*(?:\r?\n:::[ \t]*)*$/.test(sourceOf(source, closer))
+          if (text !== raw || separate) {
+            try {
+              section.items.push(readReview(source, metadata, text, true))
+              errors.push(`Строка ${metadata.position?.start.line ?? 1}: отзыв восстановлен после преждевременной ограды.`)
+              index += separate ? 3 : 2
+            } catch {
+              // Следующий шаг обхода сообщит о потерянном отзыве.
+            }
+          }
+        }
+      }
+      sections.push(section)
       parts.push(sourceOf(source, node))
     } catch (error) {
       errors.push(`Строка ${node.position?.start.line ?? 1}: ${(error as Error).message}`)
@@ -261,10 +295,19 @@ export function readDsl(source: string, recovering = false) {
       if (text) {
         sections.push(text)
         parts.push(sourceOf(source, node))
+      } else if (recovering) {
+        lostReview(node)
+        if (node.type === 'containerDirective' && node.name !== 'header') {
+          const title = /^:{3,}[\w-]*\s*\[([^\]]*)\]/.exec(sourceOf(source, node))?.[1]
+          losses.push({
+            field: `sections[${sectionIndex}]`,
+            message: `Не восстановлена секция${title ? ` «${title}»` : ''} (${node.name}).`,
+          })
+        }
       }
     }
   }
-  return { raw: { ...header, sections }, parts, errors }
+  return { raw: { ...header, sections }, parts, errors, losses }
 }
 
 export function parseDsl(source: string) {

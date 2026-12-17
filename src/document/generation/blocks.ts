@@ -2,7 +2,7 @@
 
 import { markdown, readDsl } from '../dsl.ts'
 import { sectionSchema } from '../schema/document.ts'
-import { validateSection, type Diagnostic } from '../validate.ts'
+import { hasMissingPrimary, validateSection, type Diagnostic } from '../validate.ts'
 import { decodeModelDsl, responseIssue, schemaDiagnostics, unwrapModelDsl } from './decode.ts'
 
 const SYNTHETIC_HEADER = ':::header\n# Проверка\n:::'
@@ -23,20 +23,7 @@ export interface BlockIssue {
  * Выделяет верхнеуровневые директивы вместе со смещениями. Значение null отмечает посторонний
  * узел Markdown, из-за которого границы ремонта нельзя считать надёжными.
  */
-function splitDsl(source: string): (DslBlock | null)[] {
-  return markdown.parse(source).children.map((node) => {
-    if (node.type !== 'containerDirective') return null
-    const start = node.position!.start.offset!
-    const end = node.position!.end.offset!
-    return { name: node.name, source: source.slice(start, end), start, end }
-  })
-}
-
-/**
- * Возвращает шапку и список ошибочных секций для ремонта. Если шапка повреждена, границы
- * неоднозначны или ошибок секций нет, возвращает null.
- */
-export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIssue[] } | null {
+function splitDsl(source: string, includeStrayClosers = false): (DslBlock | null)[] {
   const nodes = markdown.parse(source).children
   const blocks: (DslBlock | null)[] = []
   for (let index = 0; index < nodes.length; index++) {
@@ -45,7 +32,7 @@ export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIs
     const start = node.position!.start.offset!
     let end = node.position!.end.offset!
     // Лишняя закрывающая строка из двоеточий после секции тоже относится к её ремонту.
-    if (node.name !== 'header') while (true) {
+    while (includeStrayClosers && node.name !== 'header') {
       const next = nodes[index + 1]
       if (next?.type !== 'paragraph') break
       const nextEnd = next.position!.end.offset!
@@ -55,8 +42,18 @@ export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIs
     }
     blocks.push({ name: node.name, source: source.slice(start, end), start, end })
   }
-  const [header, ...sections] = blocks
-  if (header?.name !== 'header' || !decodeModelDsl(header.source).ok ||
+  return blocks
+}
+
+/**
+ * Возвращает шапку и список ошибочных секций для ремонта. Если шапка повреждена, границы
+ * неоднозначны или ошибок секций нет, возвращает null.
+ */
+export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIssue[] } | null {
+  const [header, ...sections] = splitDsl(source, true)
+  if (header?.name !== 'header') return null
+  const decoded = decodeModelDsl(header.source)
+  if (!decoded.ok || hasMissingPrimary(decoded.document) ||
       sections.some((block) => !block || block.name === 'header')) return null
   const invalid = sections.flatMap((block, index) => {
     const issues = blockIssues(block!, index)

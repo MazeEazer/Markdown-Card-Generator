@@ -166,17 +166,52 @@ test('после неудачных ремонтов закрытая повре
     type: 'text', title: 'Как записаться', content: 'Для записи напишите на указанную почту.',
   })
 })
-test('выбор восстановленного ответа предпочитает меньше ошибок и более позднюю попытку', async () => {
-  const first = ':::header{accent="unknown" phone="+7 999 123-45-67"}\n# Борода\n:::'
-  const second = ':::header{accent="unknown"}\n# Борода\n:::'
-  const replies = [first, second]
+test('полный повтор с тем же или меньшим числом ошибок сохраняет более наполненный восстановленный документ', async () => {
+  const outside = '\n\nПояснение вне DSL.'
+  const full = [header, fixedServices, about].join('\n\n')
+  const short = [header, fixedServices].join('\n\n')
+  for (const [first, second] of [[full + outside, short + outside], [full + outside, short], [short + outside, full + outside]]) {
+    const replies = [first, second]
+    const result = await generateSite({
+      description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+      askGigaChat: async () => ({ text: replies.shift()! }),
+    })
+    assert.equal(result.outcome, 'recovered')
+    assert.equal(result.attempts.length, 2)
+    assert.deepEqual(result.document?.sections.map(({ type }) => type), ['services', 'text'])
+  }
+})
+
+test('полный документ имеет приоритет над более наполненным черновиком без названия', async () => {
+  const partial = [':::header\n:::', about, fixedServices].join('\n\n')
+  const damagedNamed = header + '\n\nПояснение вне DSL.'
+  for (const replies of [[damagedNamed, partial], [partial, damagedNamed], [partial, header]]) {
+    const result = await generateSite({
+      description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+      askGigaChat: async () => ({ text: replies.shift()! }),
+    })
+    assert.equal(result.document?.name, 'Борода')
+    assert.equal(result.document?.sections.length, 0)
+    assert.equal(result.partial, undefined)
+  }
+})
+
+test('валидный точечный ремонт не заменяет восстановление с двумя отзывами одним', async () => {
+  const firstReview = '::review{author="Анна"}\n> Первый.'
+  const secondReview = '::review{author="Максим"}\n> Второй.'
+  const repaired = `:::reviews[Отзывы]\n${firstReview}\n:::`
+  const raw = [header, `:::reviews[Отзывы]\n${firstReview}\n\n${secondReview}\n:::\n:::`, about].join('\n\n')
+  const replies = [raw, repaired, repaired, raw]
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
     askGigaChat: async () => ({ text: replies.shift()! }),
   })
   assert.equal(result.outcome, 'recovered')
-  assert.equal(result.attempts.length, 2)
-  assert.equal(result.document?.phone, undefined)
+  assert.equal(result.attempts.length, 4)
+  const reviews = result.document?.sections[0]
+  assert.equal(reviews?.type, 'reviews')
+  assert.equal(reviews.items.length, 2)
+  assert.equal(result.document?.sections[1]?.type, 'text')
 })
 
 test('лишняя закрывающая строка после reviews ремонтируется точечно', async () => {
