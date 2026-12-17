@@ -2,7 +2,7 @@ import { handleGenerate } from '../supabase/functions/generate-site/handler.ts'
 import { parseDsl } from '../src/document/dsl.ts'
 import { DSL_EXAMPLE } from '../src/document/generation/prompt.ts'
 
-Deno.test('серверная функция разбирает YAML и Markdown в окружении Deno', async () => {
+Deno.test('серверная функция разбирает Markdown DSL в окружении Deno', async () => {
   const expected = parseDsl(DSL_EXAMPLE).document
   if (expected.sections.length !== 11) throw new Error('В примере должны разбираться все секции')
   const response = await handleGenerate(new Request('http://127.0.0.1/generate-site', {
@@ -14,12 +14,12 @@ Deno.test('серверная функция разбирает YAML и Markdown
     siteBelongsToUser: async () => false,
     countRuns: async () => 0,
     insertLogs: async () => {},
-    askGigaChat: async () => ({ text: ':::header\nname: Садовая мастерская\ncontacts:\n  email: garden@example.org\n:::',
+    askGigaChat: async () => ({ text: ':::header\n# Садовая мастерская\n\n::contacts{email="garden@example.org"}\n:::',
       finishReason: 'stop' }),
     params: {}, dailyLimit: 20, unlimitedUsers: new Set(),
   })
   const { outcome, dsl } = await response.json()
   if (response.status !== 200 || outcome !== 'valid' || parseDsl(dsl).document.contacts?.email !== 'garden@example.org') {
-    throw new Error('Обработчик не вернул валидный документ с YAML-шапкой')
+    throw new Error('Обработчик не вернул валидный документ с контактами')
   }
 })

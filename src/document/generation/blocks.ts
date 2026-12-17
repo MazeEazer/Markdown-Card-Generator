@@ -5,7 +5,7 @@ import { sectionSchema } from '../schema/document.ts'
 import { validateSection, type Diagnostic } from '../validate.ts'
 import { decodeModelDsl, responseIssue, schemaDiagnostics, unwrapModelDsl } from './decode.ts'
 
-const SYNTHETIC_HEADER = ':::header\nname: Проверка\n:::'
+const SYNTHETIC_HEADER = ':::header\n# Проверка\n:::'
 
 interface DslBlock {
   name: string
@@ -68,7 +68,7 @@ export function buildBlockRepairRequest(
   }
   lines.push(
     'Верни ровно одну закрытую директиву на каждый указанный блок, в том же порядке. ' +
-    'Сохрани все публичные факты и связи между ними. Новых сведений не добавляй. Закрытые значения не упоминай даже в пояснениях. Строки YAML с двоеточием, # или скобками заключай в кавычки. ' +
+    'Сохрани все публичные факты и связи между ними. Новых сведений не добавляй. Закрытые значения не упоминай даже в пояснениях. Используй синтаксис Markdown DSL из системного промпта, без YAML и JSON. ' +
     'Если в теле contacts есть публичный текст, замени весь блок одним :::text[Заголовок]. Сохрани назначение каждого канала и условия. Не возвращай отдельный contacts: реквизиты остаются в шапке. ' +
     'Для остальных блоков сохрани исходный тип, если он позволяет передать все факты. Иначе верни один :::text[Заголовок] с обычным Markdown, без YAML и сырых полей.',
   )

@@ -3,7 +3,7 @@ import { iconSchema } from './icons.ts'
 
 export const textField = (description: string, example: string) => z.string().meta({ description, examples: [example] })
 
-// Поля шапки документа (YAML между строками ---). Описания идут в подсказки редактора и в промпт для нейросети.
+// Поля шапки документа. Описания идут в подсказки редактора и в промпт для нейросети.
 
 const THEMES = {
   glass: 'стекло: полупрозрачные карточки на цветном фоне',
@@ -110,4 +110,4 @@ export const headerSchema = z
       .optional(),
     contacts: contactsSchema.optional(),
   })
-  .meta({ description: 'Шапка документа между строками ---' })
+  .meta({ description: 'Шапка сайта' })

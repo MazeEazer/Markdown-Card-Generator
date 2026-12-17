@@ -1,7 +1,7 @@
 /** Разбор ответа GigaChat штатным парсером DSL, проверка схемы документа и общие диагностики. */
 
 import { z } from 'zod'
-import { readDsl, serializeDsl } from '../dsl.ts'
+import { readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
 import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
 import { validateDocument, validateSection, type Diagnostic } from '../validate.ts'
 
@@ -74,7 +74,7 @@ export function buildRepairRequest(description: string, source: string, diagnost
     `Исправь ошибки Markdown DSL:\n${diagnostics.slice(0, 15).map(({ message, section }) =>
       `- ${section !== undefined ? `Раздел №${section + 1}: ` : ''}${message}`).join('\n')}`,
     'Верни только документ Markdown DSL целиком. Сохрани цены, валюту и разрешённые к публикации адреса и контакты. ' +
-    'Исключи закрытые значения даже из пояснений. Строки YAML с двоеточием, # или скобками заключай в кавычки.',
+    'Исключи закрытые значения даже из пояснений. Используй синтаксис Markdown DSL из системного промпта, без YAML и JSON.',
   ].join('\n\n')
 }
 
@@ -121,7 +121,7 @@ function loss(path: PropertyKey[]): Diagnostic {
 }
 
 export function recoverModelDsl(source: string) {
-  const { raw: { sections, ...header }, errors } = readDsl(source, true)
+  const { raw: { sections, ...header }, errors, parts } = readDsl(source, true)
   // Явную неподдерживаемую валюту нельзя удалить и тем самым превратить цены в рубли.
   if ('currency' in header && header.currency != null && header.currency !== 'RUB') return
   const diagnostics: Diagnostic[] = errors.map((message) => ({ severity: 'warning', code: 'recovery-syntax', message }))
@@ -134,7 +134,11 @@ export function recoverModelDsl(source: string) {
       return []
     }
     const candidate = sectionSchema.safeParse(retain(schema, value, path, diagnostics))
-    if (!candidate.success) return []
+    const fallback = () => {
+      const text = recoverSectionText(parts[parts.length - sections.length + index])
+      return text ? [text] : []
+    }
+    if (!candidate.success) return fallback()
     const section = candidate.data
     // Связь ширины строки с шапкой таблицы проверяет доменный валидатор.
     if (section.type === 'table') section.rows = section.rows.filter((row, i) => {
@@ -155,7 +159,7 @@ export function recoverModelDsl(source: string) {
     if (validateSection(section).some(({ severity, code }) => severity === 'error' || code === 'missing-item-field' &&
       (('items' in section && !section.items.length) || section.type === 'text')) || section.type === 'table' && !section.rows.length) {
       diagnostics.push(loss(path))
-      return []
+      return fallback()
     }
     return [section]
   })

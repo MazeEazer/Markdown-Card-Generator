@@ -3,10 +3,10 @@ import { test } from 'node:test'
 import { contactLinks } from '../src/document/domain/contactLinks.ts'
 import { generateSite, MAX_ATTEMPTS, MAX_BLOCK_REPAIRS } from '../src/document/generation/generate.ts'
 
-const header = ':::header\nname: Борода\n:::'
+const header = ':::header\n# Борода\n:::'
 const about = ':::text[О нас]\nРаботаем с 2010 года.\n:::'
-const brokenServices = ':::services\ntitle: Услуги\nitems:\n  - price: "1500"\n:::'
-const fixedServices = ':::services\ntitle: Услуги\nitems:\n  - title: Стрижка\n    price: "1500"\n:::'
+const brokenServices = ':::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| | 1500 |\n:::'
+const fixedServices = ':::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::'
 const description = 'Барбершоп Борода. Работаем с 2010 года. Стрижка 1500 руб.'
 
 test('точечный ремонт отправляет только сломанную секцию и сохраняет остальные', async () => {
@@ -22,7 +22,7 @@ test('точечный ремонт отправляет только слома
 
   assert.equal(result.outcome, 'valid')
   assert.equal(requests.length, 2)
-  assert.match(requests[1], /price/u)
+  assert.match(requests[1], /Цена/u)
   assert.doesNotMatch(requests[1], /:::text\[О нас\]/u)
   assert.deepEqual(result.document?.sections, [
     { type: 'text', title: 'О нас', content: 'Работаем с 2010 года.' },
@@ -31,8 +31,8 @@ test('точечный ремонт отправляет только слома
 })
 
 test('несколько повреждённых секций ремонтируются одним запросом', async () => {
-  const brokenTable = ':::table\ntitle: Цены\nheaders: [Услуга, Цена]\nrows: [[Стрижка]]\n:::'
-  const fixedTable = ':::table\ntitle: Цены\nheaders: [Услуга, Цена]\nrows: [[Стрижка, "1500"]]\n:::'
+  const brokenTable = ':::table[Цены]\n| Услуга | Цена |\n| --- | --- |\n| Стрижка |\n:::'
+  const fixedTable = ':::table[Цены]\n| Услуга | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::'
   const raw = [header, about, brokenServices, brokenTable].join('\n\n')
   const requests: string[] = []
   const result = await generateSite({
@@ -68,7 +68,7 @@ test('ответ точечного ремонта свободным текст
 })
 
 test('замена непустого contacts сохраняет назначение и ссылки из шапки', async () => {
-  const contactHeader = ':::header\nname: Учебная студия\nphone: "+7 900 000-41-15"\ncontacts:\n  email: studio@example.org\n:::'
+  const contactHeader = ':::header{phone="+7 900 000-41-15"}\n# Учебная студия\n\n::contacts{email="studio@example.org"}\n:::'
   const content = 'Для записи звоните, а вопросы о занятиях присылайте на почту.'
   const broken = `:::contacts[Контакты]\n${content}\n:::`
   const replacement = `:::text[Запись и вопросы]\n${content}\n:::`
@@ -94,9 +94,9 @@ test('замена непустого contacts сохраняет назначе
 })
 
 test('после двух неудачных точечных ремонтов запускается полный повтор', async () => {
-  const brokenTable = ':::table\ntitle: Цены\nheaders: [Услуга]\nrows: [[Стрижка, "1500"]]\n:::'
+  const brokenTable = ':::table[Цены]\n| Услуга |\n| --- |\n| Стрижка | 1500 |\n:::'
   const raw = [header, about, brokenTable].join('\n\n')
-  const retry = [header, about, ':::table\ntitle: Цены\nheaders: [Услуга]\nrows: [[Стрижка]]\n:::'].join('\n\n')
+  const retry = [header, about, ':::table[Цены]\n| Услуга |\n| --- |\n| Стрижка |\n:::'].join('\n\n')
   const requests: string[] = []
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
@@ -118,7 +118,7 @@ test('после двух неудачных точечных ремонтов �
 })
 
 test('неудачный точечный запрос расходует общий дедлайн', async () => {
-  const brokenTable = ':::table\ntitle: Цены\nheaders: [Услуга]\nrows: [[Стрижка, "1500"]]\n:::'
+  const brokenTable = ':::table[Цены]\n| Услуга |\n| --- |\n| Стрижка | 1500 |\n:::'
   const raw = [header, brokenTable].join('\n\n')
   let now = 0
   const timeouts: number[] = []
@@ -142,7 +142,7 @@ test('неудачный точечный запрос расходует общ
 })
 
 test('запуск не превышает два полных и два точечных запроса', async () => {
-  const brokenTable = ':::table\ntitle: Цены\nheaders: [Услуга]\nrows: [[Стрижка, "1500"]]\n:::'
+  const brokenTable = ':::table[Цены]\n| Услуга |\n| --- |\n| Стрижка | 1500 |\n:::'
   const raw = [header, about, brokenTable].join('\n\n')
   let calls = 0
   const result = await generateSite({
@@ -153,4 +153,16 @@ test('запуск не превышает два полных и два точ�
   assert.equal(result.outcome, 'recovered')
   assert.equal(calls, MAX_ATTEMPTS + MAX_BLOCK_REPAIRS)
   assert.equal(result.attempts.length, calls)
+})
+
+test('после неудачных ремонтов закрытая повреждённая секция сохраняется как текст', async () => {
+  const block = ':::contacts[Как записаться]\nДля записи напишите на указанную почту.\n:::'
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 30_000,
+    askGigaChat: async () => ({ text: [header, about, block].join('\n\n') }),
+  })
+  assert.equal(result.outcome, 'recovered')
+  assert.deepEqual(result.document?.sections.at(-1), {
+    type: 'text', title: 'Как записаться', content: 'Для записи напишите на указанную почту.',
+  })
 })

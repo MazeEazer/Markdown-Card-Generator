@@ -4,16 +4,12 @@ import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { generateSite } from '../src/document/generation/generate.ts'
 
 const raw = `:::header
-name: Музей
+# Музей
 :::
 
-:::amenities
-title: Удобства
-items:
-  - key: storage
-    text: Ячейки для рюкзаков
-  - key: parking
-    text: Парковки нет
+:::amenities[Удобства]
+- :amenity[storage]{text="Ячейки для рюкзаков"}
+- :amenity[parking]{text="Парковки нет"}
 :::`
 
 async function run(description: string, text = raw) {
@@ -29,14 +25,14 @@ test('генерация не переписывает валидный доку
   const description = 'Музей. Для посетителей есть ячейки для рюкзаков. Парковки нет.'
   const dsl = await run(description)
   assert.equal(dsl, serializeDsl(parseDsl(raw).document))
-  assert.match(dsl, /key: "storage"/)
-  assert.match(dsl, /key: "parking"/)
+  assert.match(dsl, /:amenity\[storage\]/)
+  assert.match(dsl, /:amenity\[parking\]/)
   assert.match(dsl, /Парковки нет/)
 })
 
 test('закрытый адрес не переписывается после ответа модели', async () => {
   const description = 'Музей. Домашний адрес: Казань, ул. Тихая, 72. Адрес не публиковать. Парковки нет.'
-  const leak = raw.replace('name: Музей', 'name: Музей\ncity: Казань\naddress: ул. Тихая, 72')
+  const leak = raw.replace(':::header\n# Музей', ':::header{city="Казань" address="ул. Тихая, 72"}\n# Музей')
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 60_000,
     askGigaChat: async () => ({ text: leak }),

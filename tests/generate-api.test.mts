@@ -70,7 +70,7 @@ test('generate-site возвращает ответ для редактора и
 })
 
 test('синтаксис DSL и несоответствие Zod запускают ровно одну попытку исправления', async () => {
-  for (const [invalid, code] of [['{', 'dsl-syntax'], [':::header\ntitle: Без имени\n:::', 'dsl-schema']]) {
+  for (const [invalid, code] of [['{', 'dsl-syntax'], [':::header\nБез имени\n:::', 'dsl-schema']]) {
     const requests: string[] = []
     const logs: Parameters<GenerateServices['insertLogs']>[0] = []
     const response = await post({ description }, 'local-test', {
@@ -126,7 +126,7 @@ test('иностранная валюта в описании даёт ошиб�
 
 test('после двух ответов возвращается частичный документ для ввода названия', async () => {
   const logs: Parameters<GenerateServices['insertLogs']>[0] = []
-  const invalid = ':::header\ntitle: Без имени\n:::'
+  const invalid = ':::header\nБез имени\n:::'
   const response = await post({ description }, 'local-test', {
     askGigaChat: async () => ({ text: invalid }),
     insertLogs: async (rows) => { logs.push(...rows) },
@@ -216,7 +216,7 @@ test('журнал сохраняет оба ответа модели и ито
 
 test('обязательное имя вводит пользователь без потери секций', async () => {
   const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({
-    text: ':::header\nname: null\n:::\n:::services\ntitle: Услуги\nitems:\n  - title: Стрижка\n    price: "1500"\n:::',
+    text: ':::header\n:::\n:::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::',
   }) })).json()
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'invalid-dsl')
@@ -228,7 +228,7 @@ test('обязательное имя вводит пользователь бе
 
 test('обрезанный ответ сохраняет закрытые секции', async () => {
   const result = await (await post({ description }, 'local-test', {
-    askGigaChat: async () => ({ text: correctAnswer + '\n:::services\ntitle: Незаконченный раздел\nitems:', finishReason: 'length' }),
+    askGigaChat: async () => ({ text: correctAnswer + '\n:::services[Незаконченный раздел]\n| Название |', finishReason: 'length' }),
   })).json()
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'length')
@@ -238,9 +238,9 @@ test('обрезанный ответ сохраняет закрытые сек
 })
 
 test('точечный ремонт заменяет повреждённую таблицу текстом и сохраняет исправные секции', async () => {
-  const header = ':::header\nname: Борода\n:::'
+  const header = ':::header\n# Борода\n:::'
   const about = ':::text[О нас]\nРаботаем с 2010 года.\n:::'
-  const broken = ':::table\ntitle: Цены\nheaders: [Услуга, Цена]\nrows: [[Стрижка]]\n:::'
+  const broken = ':::table[Цены]\n| Услуга | Цена |\n| --- | --- |\n| Стрижка |\n:::'
   const replies = [[header, about, broken].join('\n\n'), ':::text[Цены]\nСтрижка — 1500 руб.\n:::']
   const result = await generateSite({
     description, model: DEFAULT_MODEL, deadlineMs: 120_000,
@@ -256,8 +256,8 @@ test('точечный ремонт заменяет повреждённую т
 })
 
 test('закрытый адрес не фильтруется после ответа модели', async () => {
-  const leak = ':::header\nname: Мастер\ncity: Казань\naddress: ул. Тихая, 7\n:::\n\n' +
-    ':::services\ntitle: Услуги\nitems:\n  - title: Стрижка\n    price: "1500"\n:::'
+  const leak = ':::header{city="Казань" address="ул. Тихая, 7"}\n# Мастер\n:::\n\n' +
+    ':::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::'
   let calls = 0
   const response = await post({ description: 'Мастер. Домашний адрес: ул. Тихая, 7. Адрес не публиковать. Стрижка 1500 руб.' }, 'local-test', {
     askGigaChat: async () => { calls++; return { text: leak } },
@@ -269,8 +269,8 @@ test('закрытый адрес не фильтруется после отв�
 })
 
 test('публичный телефон в правильном формате проходит без нормализации', async () => {
-  const text = ':::header\nname: Сайт\nphone: "+7 900 123-45-67"\n:::\n\n' +
-    ':::services\ntitle: Услуги\nitems:\n  - title: Стрижка\n    price: "1500"\n:::'
+  const text = ':::header{phone="+7 900 123-45-67"}\n# Сайт\n:::\n\n' +
+    ':::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::'
   let calls = 0
   const result = await generateSite({
     description: 'Публичный телефон: +7 900 123-45-67. Стрижка 1500 руб.', model: DEFAULT_MODEL, deadlineMs: 120_000,
@@ -368,19 +368,19 @@ test('адаптер GigaChat сохраняет параметры запрос
 })
 
 test('восстановление удаляет только повреждённое поле и элемент вложенного списка', async () => {
-  const raw = ':::header\nname: Лингва\ncontacts:\n  email: lingva@example.org\n  phone: "+7 925 111-22-33"\n:::\n\n' +
-    ':::services\ntitle: Услуги\nitems:\n  - title: Групповое занятие\n    price: "1200"\n  - price: "2800"\n  - title: Индивидуальное занятие\n    unknown: true\n:::'
+  const raw = ':::header\n# Лингва\n\n::contacts{email="lingva@example.org" phone="+7 925 111-22-33"}\n:::\n\n' +
+    '::::cards[Занятия]\n:::card[Групповое занятие]\n1200\n:::\n:::card[]\n2800\n:::\n:::card[Индивидуальное занятие]{unknown="true"}\n:::\n::::'
   const result = await (await post({ description }, 'local-test', {
     askGigaChat: async () => ({ text: raw }),
   })).json()
   assert.equal(result.outcome, 'recovered')
   const document = checkDraft(result.dsl)
   assert.deepEqual(document.contacts, { email: 'lingva@example.org' })
-  assert.deepEqual(document.sections[0], { type: 'services', title: 'Услуги', items: [
-    { title: 'Групповое занятие', price: '1200' },
+  assert.deepEqual(document.sections[0], { type: 'cards', title: 'Занятия', items: [
+    { title: 'Групповое занятие', description: '1200' },
     { title: 'Индивидуальное занятие' },
   ] })
   assert.deepEqual(result.diagnostics.filter(({ code }) => code === 'recovery-loss').map(({ field }) => field), [
-    'header.contacts.phone', 'sections[0].items[1]', 'sections[0].items[2].unknown',
+    'header.contacts.phone', 'sections[0].items[2].unknown', 'sections[0].items[1]',
   ])
 })

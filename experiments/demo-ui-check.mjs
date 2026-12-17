@@ -9,7 +9,7 @@ import { join } from 'node:path'
 const ORIGIN = 'http://127.0.0.1:' + (process.env.MD_CARD_DEMO_PORT ?? 4174)
 const demo = await fetch(ORIGIN + '/local/demo').then((r) => r.json())
 if (demo.mode !== 'replay') throw new Error('Для проверки нужен локальный стенд в режиме архива')
-const { description } = demo
+const { description, siteName } = demo
 // Вне проекта: Vite не должен перезагружать страницу из-за скачанного файла.
 const DOWNLOADS = mkdtempSync(join(tmpdir(), 'md-card-demo-downloads.'))
 
@@ -53,7 +53,7 @@ socket.onmessage = (event) => {
   if (message.method === 'Page.javascriptDialogOpening') {
     const { message: dialogText } = message.params
     void send('Page.handleJavaScriptDialog', {
-      accept: dialogText.startsWith('Опубликовать сайт') || dialogText.startsWith('Сайт опубликован!'),
+      accept: dialogText.startsWith('Опубликовать сайт') || dialogText.startsWith('Сайт опубликован!') || dialogText === 'Удалить раздел?',
     })
   }
   for (const callback of listeners.get(message.method) ?? []) callback(message.params)
@@ -130,7 +130,7 @@ step('нажата генерация')
 await waitFor('Boolean([...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "Сохранить"))', 'редактор после генерации', 60_000)
 step('редактор открыт')
 const generated = await evaluate(`(() => ({
-  name: document.body.innerText.match(/Ветеринарная клиника «Айболит»/)?.[0] ?? null,
+  name: document.body.innerText.includes(${JSON.stringify(siteName)}) ? ${JSON.stringify(siteName)} : null,
   hasSave: [...document.querySelectorAll('button')].some((item) => item.textContent.trim() === 'Сохранить'),
   hasPublish: [...document.querySelectorAll('button')].some((item) => item.textContent.trim() === 'Опубликовать'),
   text: document.body.innerText.slice(0, 300),
@@ -158,6 +158,43 @@ async function save() {
   await click('Сохранить')
   await waitFor('document.body.innerText.includes("сохранено") && !document.body.innerText.includes("не сохранено")', 'сохранение')
 }
+const setFormField = async (selector, value) => {
+  await evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    Object.getOwnPropertyDescriptor(el.constructor.prototype, "value").set.call(el, ${JSON.stringify(value)});
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`)
+}
+const editorSource = 'document.querySelector(\'textarea[aria-label="DSL сайта"]\').value'
+const titleInput = '#site-block-form input:not([type=file])'
+await evaluate('document.querySelector(\'[aria-expanded] span[aria-hidden]\') && [...document.querySelectorAll("button")].find(b => b.textContent.includes("Шапка сайта")).click()')
+await setFormField(titleInput, 'Проверка формы')
+await click('Markdown DSL')
+await waitFor(editorSource + '.includes("# Проверка формы") && ' + previewContains('Проверка формы'), 'форма шапки → DSL')
+await click('Форма')
+await waitFor('document.querySelector("#site-block-form input")?.value === "Проверка формы"', 'DSL → форма шапки')
+await click('Отмена')
+await evaluate('[...document.querySelectorAll("button")].find(b => b.textContent.includes("Добавить раздел")).click()')
+await setFormField(titleInput, 'Проверка раздела')
+await setFormField('#site-block-form textarea', 'Содержимое нового раздела.')
+await click('Применить')
+await waitFor(editorSource + '.includes(":::text[Проверка раздела]")', 'создание раздела из формы')
+await evaluate('[...document.querySelectorAll(\'[aria-label="Переместить вверх"]\')].at(-1).click()')
+await waitFor(editorSource + '.trimEnd().split("\\n\\n").at(-1).includes(":::contacts")', 'перемещение вверх')
+await evaluate(`(() => {
+  const handles = document.querySelectorAll('[title="Перетащить раздел"]');
+  const dataTransfer = new DataTransfer();
+  handles[handles.length - 2].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer }));
+})()`)
+await evaluate(`(() => {
+  const target = document.querySelector('[title="Перетащить раздел"]').parentElement.parentElement;
+  target.dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer: new DataTransfer() }));
+})()`)
+await waitFor(editorSource + '.match(/\\n:::\\n\\n(:::[^\\n]+)/)?.[1] === ":::text[Проверка раздела]"', 'перетаскивание')
+await evaluate('document.querySelector(\'[aria-label="Удалить раздел"]\').click()')
+await waitFor('!' + editorSource + '.includes(":::text[Проверка раздела]")', 'удаление раздела')
+step('Проверены формы, добавление, перетаскивание и удаление')
+
 await setSource(edited)
 await waitFor(previewContains(editMarker), 'обновление предпросмотра')
 await setSource(broken)
@@ -178,7 +215,7 @@ await evaluate(`(() => {
 })()`)
 await waitFor('document.body.innerText.includes("Мои сайты")', 'список сайтов')
 const reopened = await evaluate(`(() => {
-  const card = [...document.querySelectorAll('li')].find((item) => item.innerText.includes('Ветеринарная клиника «Айболит»'))
+  const card = [...document.querySelectorAll('li')].find((item) => item.innerText.includes(${JSON.stringify(siteName)}))
   if (!card) throw new Error('В списке нет созданного сайта')
   const open = [...card.querySelectorAll('button')].find((item) => item.textContent.trim() === 'Открыть')
   open.click()

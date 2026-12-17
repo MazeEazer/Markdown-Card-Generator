@@ -17,8 +17,10 @@ test('DSL сохраняет все 11 типов, порядок, опцион�
     city: 'Самара',
     address: 'ул. Мира, 10',
     phone: '+79991234567',
-    contacts: { primary: 'phone', email: 'site@example.org' },
-    links: [{ label: 'Ссылка', url: 'https://example.org' }],
+    business: 'other', currency: 'RUB', avatar: 'https://example.org/photo.png',
+    contacts: { primary: 'phone', email: 'site@example.org', telegram: 'repair', whatsapp: '+79991234567',
+      vk: 'repair', max: 'https://max.ru/u/repair', instagram: 'repair', website: 'https://example.org' },
+    links: [{ label: '[Ссылка] "Веб"', url: 'https://example.org/?x=1&y=2', icon: 'link' }],
     sections: [
       { type: 'text', title: 'Кавычки " и \\', content: '\n# Заголовок\n\n- [ссылка](https://example.org)\n\n> Цитата\n\n```md\n::::\n:::text\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |\n' },
       { type: 'table', title: 'Цены', headers: ['Работа | деталь', 'Цена'], rows: [['A \\ B', '1500'], ['', '']] },
@@ -44,35 +46,36 @@ test('DSL сохраняет все 11 типов, порядок, опцион�
   assert.deepEqual(parseDsl(nativeSource).document, nativeText)
 })
 
-test('секции читают GFM-таблицу, обычную ограду кода и многострочный YAML', () => {
+test('секции читают GFM-таблицу, обычную ограду кода и многострочный отзыв', () => {
   const source = header + [
-    ':::table\ntitle: Цены\n\n| Работа | Цена |\n| --- | --- |\n| А \\| Б | 500 |\n:::',
-    '::::code\ntitle: Пример\n\n````js\nconst s = "```";\n:::\n````\n::::',
-    ':::services\ntitle: Услуги\nitems:\n  - title: Настройка\n    price: "500"\n    description: |-\n      первая\n      вторая\n:::',
+    ':::table[Цены]\n| Работа | Цена |\n| --- | --- |\n| А \\| Б | 500 |\n:::',
+    '::::code[Пример]\n````js\nconst s = "```";\n:::\n````\n::::',
+    '::::reviews[Отзывы]\n:::review{author="Анна"}\nпервая\nвторая\n:::\n::::',
   ].join('\n\n')
   const { document } = parseDsl(source.replaceAll('\n', '\r\n'))
   assert.deepEqual(document.sections, [
     { type: 'table', title: 'Цены', headers: ['Работа', 'Цена'], rows: [['А | Б', '500']] },
     { type: 'code', title: 'Пример', lang: 'js', code: 'const s = "```";\r\n:::' },
-    { type: 'services', title: 'Услуги', items: [{ title: 'Настройка', price: '500', description: 'первая\nвторая' }] },
+    { type: 'reviews', title: 'Отзывы', items: [{ author: 'Анна', text: 'первая\r\nвторая' }] },
   ])
 })
 
 test('парсер сообщает о незакрытой шапке, секциях и коде, повторных полях и неизвестных типах', () => {
   for (const [source, error] of [
     [':::header\n# Мастерская', /закрывающую/],
-    [':::header\nname: А\nname: Б\n:::', /unique/],
-    [header + ':::contacts\ntitle: A', /закрывающую/],
-    [header + ':::text\ntitle: A\n\nАбзац\n\n:::contacts\ntitle: Б\n:::', /Закройте предыдущую/],
-    [header + ':::map\ntitle: A\ntitle: B\n:::', /unique/],
-    [header + ':::other\ntitle: A\n:::', /неизвестный тип/],
-    [header + ':::map\ntitle: A\ntype: contacts\n:::', /Тип секции/],
-    [header + ':::code\ntitle: A\n\n```js\nlet x = 1;\n:::', /Закройте ограду/],
-    [header + ':::table\ntitle: A\n\n| A | B |\n:::',
-      /тело секции table/],
+    [':::header{phone="A" phone="B"}\n# Мастерская\n:::', /Повторный атрибут/],
+    [header + ':::contacts[A]', /закрывающую/],
+    [header + ':::text[A]\nАбзац\n\n:::contacts[Б]\n:::', /Закройте предыдущую/],
+    [header + ':::map[A]{address="A" address="B"}\n:::', /Повторный атрибут/],
+    [header + ':::other[A]\n:::', /Неизвестный тип/],
+    [header + ':::map[A]{type="contacts"}\n:::', /Неизвестный атрибут/],
+    [header + ':::code[A]\n```js\nlet x = 1;\n:::', /Закройте ограду/],
+    [header + ':::table[A]\n| A | B |\n:::', /тело секции table/],
+    [header + '::::accordion[FAQ]\n:::review\nТекст\n:::\n::::', /Ожидается директива question/],
+    [header + ':::amenities[A]\n- :amenity[parking]{text="a" text="b"}\n:::', /Повторный атрибут/],
   ] as const) assert.throws(() => parseDsl(source), error, source)
 
-  const invalidTable = header + ':::table\ntitle: A\nheaders: [A, B]\nrows: [[C]]\n:::'
+  const invalidTable = header + ':::table[A]\n| A | B |\n| --- | --- |\n| C |\n:::'
   assert(validateDocument(parseDsl(invalidTable).document).some(({ code, severity }) =>
     code === 'table-width' && severity === 'error'))
 })
@@ -123,22 +126,22 @@ test('шапка, таблица услуг, список часов и атри
 test('атрибуты, столбцы и вложенность проверяются без пропуска данных', () => {
   for (const [source, error] of [
     [':::header{theme="glass" theme="noir"}\n# A\n:::', /Повторный атрибут/],
-    [':::header{wrong="noir"}\n# A\n:::', /Неизвестный атрибут шапки/],
+    [':::header{wrong="noir"}\n# A\n:::', /Неизвестный атрибут/],
     [header + ':::unknown[A]\n:::', /Неизвестный тип/],
     [header + ':::text[A]{foo="x"}\nB\n:::', /Неизвестный атрибут/],
     [header + ':::text[A]{foo="x}\nB\n:::', /секция/],
     [header + ':::text[A]\nB\n\n:::contacts[C]\n:::', /Закройте предыдущую/],
     [header + ':::services[A]\n| Название | Цена | Цена |\n|---|---|---|\n| A | 1 | 2 |\n:::', /столбцы/],
     [header + ':::contacts[A]\n[Telegram](https://t.me/x)\n:::', /тело секции/],
-    [header + ':::hours[A]\n- Утро\n  - вложение\n:::', /пунктом списка/],
+    [header + ':::hours[A]\n- Утро\n  - вложение\n:::', /один абзац на пункт/],
   ] as const) assert.throws(() => parseDsl(source), error, source)
 })
 
-test('конвертер меняет прежнюю шапку DSL и сохраняет исходник секции', () => {
+test('конвертер сохраняет модель документа с прежней шапкой и текст секции', () => {
   const section = ':::text\ntitle: История\n\nТекст.\n:::'
   const source = '---\nname: Мастерская\n---\n\n' + section
   const migrated = convertStoredDsl({ dsl: source, document: { name: 'Устаревший JSON', sections: [] }, markdown: null })
-  assert.equal(migrated, ':::header\nname: Мастерская\n:::\n\n' + section)
+  assert.equal(migrated, header + ':::text[История]\nТекст.\n:::\n')
   assert.equal(parseDsl(migrated!).document.name, 'Мастерская')
   assert.equal(convertStoredDsl({ dsl: migrated, document: null, markdown: null }), migrated)
   assert.throws(() => convertStoredDsl({ dsl: '---\nname: [\n---', document: null, markdown: null }))
@@ -159,17 +162,28 @@ test('сериализатор выбирает таблицы, список ч�
   assert.deepEqual(parseDsl(source).document.sections, sections)
 })
 
-test('сериализатор оставляет YAML для значений, которые Markdown меняет', () => {
+test('сериализатор сохраняет пробелы, переносы, кавычки и пустые значения', () => {
   const sections: DocumentJson['sections'] = [
     { type: 'services', title: 'Описание', items: [{ title: 'Ремонт', description: 'Первая\nвторая' }] },
     { type: 'services', title: 'Пустая цена', items: [{ title: 'Ремонт', price: '' }] },
     { type: 'table', title: 'Тарифы', headers: ['А', 'Б'], rows: [['  Услуга  ', '500']] },
     { type: 'hours', title: 'Точное расписание', lines: ['Пн: выходной\nСб: выходной'] },
     { type: 'code', title: 'Код', lang: '', code: 'let x = 1;\r' },
+    { type: 'cards', title: 'Два проекта', items: [{ title: 'Без описания' }, { title: 'Явно пустое', description: '' }] },
+    { type: 'table', title: '', headers: [], rows: [[], [''], [':empty[]'], ['www.example.org', '«x»']] },
+    { type: 'reviews', title: 'Пробелы', items: [{ text: '\n:::text[Т]\n\nx\r', author: '"Анна"\n' }] },
   ]
   for (const section of sections) {
     const source = serializeSection(section)
-    assert(source.startsWith(`:::${section.type}\n`), source)
+    assert.match(source, /^:{3,}[a-z]+\[/, source)
     assert.deepEqual(parseDsl(header + source).document.sections, [section])
   }
+})
+
+test('буквальные контакты и ссылки остаются строками при сериализации', () => {
+  const title = ' [#] «x»: :amenity[] www.example.org, a@b.ru &amp; \t\r\n'
+  const document = { name: title, title, links: [{ label: title, url: 'https://example.org/?a="x"&b=2' }], sections: [] }
+  assert.deepEqual(parseDsl(serializeDsl(document)).document, document)
+  const empty = { name: 'Профиль', title: '', links: [], contacts: {}, sections: [] }
+  assert.deepEqual(parseDsl(serializeDsl(empty)).document, empty)
 })

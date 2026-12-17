@@ -5,7 +5,7 @@ import { decodeModelDsl } from '../src/document/generation/decode.ts'
 import { buildSystemPrompt, DSL_EXAMPLE } from '../src/document/generation/prompt.ts'
 import { sectionSchema } from '../src/document/schema/document.ts'
 
-const header = ':::header\nname: Учебная студия\n:::\n\n'
+const header = ':::header\n# Учебная студия\n:::\n\n'
 
 test('пример системного промпта разбирается и покрывает все типы секций', () => {
   const sectionTypes = sectionSchema.options.map(({ shape }) => shape.type.value)
@@ -19,9 +19,9 @@ test('пример системного промпта разбирается и
 
 test('системный промпт отделяет оформление от фактов и заполняет только предоставленные контакты', () => {
   const prompt = buildSystemPrompt()
-  assert.match(prompt, /Сохраняй все предоставленные публичные контакты и ссылки без искажений\. Отсутствующие поля опускай\. При наличии публичных контактных реквизитов добавь contacts/)
-  assert.match(prompt, /почту — в contacts\.email, имя из ссылки на профиль Telegram — в contacts\.telegram/)
-  assert.match(prompt, /портфолио и приглашения в Telegram, сохраняй дословно в links/)
+  assert.match(prompt, /Сохраняй все предоставленные публичные контакты и ссылки без искажений\. Отсутствующие поля опускай\. При наличии публичных контактных реквизитов добавь секцию contacts/)
+  assert.match(prompt, /почту — в атрибуте email директивы ::contacts, имя из ссылки на профиль Telegram — в атрибуте telegram/)
+  assert.match(prompt, /портфолио и приглашения в Telegram, сохраняй дословно в списке ссылок/)
   assert.match(prompt, /Пожелания к оформлению сайта применяй только через поддерживаемые theme и accent/)
   assert.match(prompt, /Реальные характеристики бизнеса, в том числе его интерьер, цвета и материалы, сохраняй/)
   assert.match(prompt, /Закрытые значения исключай из всего документа, включая пояснения/)
@@ -65,7 +65,7 @@ test('неоднозначный ответ остаётся для запрос
 })
 
 test('конфликт двух телефонов и псевдоним YAML остаются ошибками декодирования', () => {
-  const conflicting = ':::header\nname: Учебная студия\nphone: +7 900 000-00-00\ncontacts:\n  phone: +7 900 111-11-11\n:::'
+  const conflicting = ':::header{phone="+7 900 000-00-00"}\n# Учебная студия\n\n::contacts{phone="+7 900 111-11-11"}\n:::'
   const alias = ':::header\nname: &name Учебная студия\ncontacts:\n  email: *name\n:::'
   for (const source of [conflicting, alias]) {
     const decoded = decodeModelDsl(source)
