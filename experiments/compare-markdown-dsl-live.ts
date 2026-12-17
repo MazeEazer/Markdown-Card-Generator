@@ -11,6 +11,12 @@ const file = (name: string) => join(output, name)
 const manifest = JSON.parse(await Deno.readTextFile(file('manifest.json')))
 const baseline = await import(pathToFileURL(file('baseline.mjs')).href)
 if (manifest.descriptions.length !== 12 || manifest.model !== 'GigaChat-3-Ultra') throw new Error('Неверная выборка.')
+for (const variable of ['LOG_TOKENS', 'LOG_STREAM']) {
+  if ((await Deno.permissions.query({ name: 'env', variable })).state !== 'granted') throw new Error('Предпроверка: нужен доступ к ' + variable)
+  Deno.env.delete(variable)
+}
+if (!baseline.decodeModelDsl(':::header\nname: Проверка\n:::').ok ||
+    !decodeModelDsl(':::header\n# Проверка\n:::').ok) throw new Error('Предпроверка: парсер не разобрал контрольный блок.')
 if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
   const ca = await Deno.readFile('certs/russian_trusted_ca_bundle.pem')
   Deno.env.set('GIGACHAT_CA_CERT_B64', btoa(String.fromCharCode(...ca)))
@@ -30,7 +36,13 @@ const http = { oauth: 0, first: { yaml: 0, markdown: 0 }, technical: { yaml: 0, 
 let variant: Variant
 let primary: boolean
 const originalFetch = globalThis.fetch
-const ledger = Deno.openSync(file('http.ndjson'), { write: true, createNew: true, mode: 0o600 })
+const resume = Deno.args.includes('--resume')
+if (resume) for (const line of (await Deno.readTextFile(file('http.ndjson'))).trim().split('\n')) {
+  const event = JSON.parse(line) as { variant: Variant; phase: 'oauth' | 'first' | 'technical' }
+  if (event.phase === 'oauth') http.oauth++
+  else http[event.phase][event.variant]++
+}
+const ledger = Deno.openSync(file('http.ndjson'), { write: true, append: resume, createNew: !resume, mode: 0o600 })
 const encoder = new TextEncoder()
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
@@ -54,6 +66,7 @@ try {
   for (const [index, description] of manifest.descriptions.entries()) {
     const order: Variant[] = index % 2 ? ['markdown', 'yaml'] : ['yaml', 'markdown']
     for (variant of order) {
+      if (index < http.first[variant]) continue
       const driver = variants[variant]
       const started = Date.now()
       primary = true
@@ -69,7 +82,7 @@ try {
       await Deno.writeTextFile(file(String(index + 1).padStart(2, '0') + '-' + variant + '.json'),
         JSON.stringify(record, null, 2) + '\n', { createNew: true, mode: 0o600 })
       console.log(index + 1, variant, result.outcome, result.attempts.length, firstValid)
-      if (!result.attempts[0]?.reply && http.first.yaml + http.first.markdown === 0) {
+      if (index >= http.first[variant]) {
         throw new Error('Сервис недоступен до первого запроса к модели. Опыт остановлен.')
       }
     }
