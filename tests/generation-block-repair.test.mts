@@ -166,3 +166,17 @@ test('после неудачных ремонтов закрытая повре
     type: 'text', title: 'Как записаться', content: 'Для записи напишите на указанную почту.',
   })
 })
+test('повреждённый отзыв исправляется точечным запросом с новой формой цитаты', async () => {
+  const damaged = ':::reviews[Отзывы]\n::review{author="Анна"}\nСогласовали макет.\n:::'
+  const repaired = ':::reviews[Отзывы]\n::review{author="Анна"}\n> Согласовали макет.\n>\n> Передали файл вовремя.\n:::'
+  const replies = [[header, about, damaged].join('\n\n'), repaired]
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 30_000,
+    askGigaChat: async () => ({ text: replies.shift()! }),
+  })
+  assert.equal(result.outcome, 'valid')
+  assert.equal(result.attempts.length, 2)
+  assert.deepEqual(result.document?.sections.at(-1), {
+    type: 'reviews', title: 'Отзывы', items: [{ author: 'Анна', text: 'Согласовали макет.\n\nПередали файл вовремя.' }],
+  })
+})

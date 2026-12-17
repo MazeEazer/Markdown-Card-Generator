@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 import { rolldown } from 'rolldown'
 import { buildSystemPrompt } from '../src/document/generation/prompt.ts'
 
-const [mode, directory] = process.argv.slice(2)
+const [mode, directory, pairedProtocol] = process.argv.slice(2)
 if (!directory || !['prepare', 'render'].includes(mode)) throw new Error('node experiments/compare-markdown-dsl.mjs prepare|render DIRECTORY')
 const output = resolve(directory)
 const baseline = '8f0ce2b01ba946759f5a4583302f0295f57cbc55'
@@ -32,8 +32,8 @@ if (mode === 'prepare') {
   const hashes = Object.fromEntries(Object.entries(prompts).map(([name, value]) => [name, createHash('sha256').update(value).digest('hex')]))
   if (!hashes.yaml.startsWith('acc134ca1acc')) throw new Error('Изменилась база сравнения.')
   const blocks = (path) => Array.from(readFileSync(path, 'utf8').matchAll(/^~~~text\n([\s\S]*?)\n~~~$/gm), ([, description]) => description)
-  const protocol = 'experiments/MARKDOWN_DSL_PROTOCOL_2026-12-17.md'
-  const descriptions = [...blocks('docs/DEMO_PROMPTS.md'), ...blocks(protocol)]
+  const protocol = pairedProtocol ?? 'experiments/MARKDOWN_DSL_PROTOCOL_2026-12-17.md'
+  const descriptions = pairedProtocol ? blocks(protocol) : [...blocks('docs/DEMO_PROMPTS.md'), ...blocks(protocol)]
   if (descriptions.length !== 12 || descriptions.some((item) => item.length < 10 || item.length > 3000)) throw new Error('Проверьте выборку.')
   const candidate = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   const protocolHash = createHash('sha256').update(readFileSync(protocol)).digest('hex')

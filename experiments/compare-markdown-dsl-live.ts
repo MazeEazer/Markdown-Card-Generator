@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { askGigaChat } from '../supabase/functions/_shared/gigachat.ts'
 import { generateSite, ModelNotReachedError, type ChatModel } from '../src/document/generation/generate.ts'
+import { buildSystemPrompt, DSL_EXAMPLE } from '../src/document/generation/prompt.ts'
 import { decodeModelDsl } from '../src/document/generation/decode.ts'
 import { serializeDsl } from '../src/document/dsl.ts'
 import { validateDocument } from '../src/document/validate.ts'
@@ -10,13 +11,19 @@ const output = resolve(Deno.args[0])
 const file = (name: string) => join(output, name)
 const manifest = JSON.parse(await Deno.readTextFile(file('manifest.json')))
 const baseline = await import(pathToFileURL(file('baseline.mjs')).href)
-if (manifest.descriptions.length !== 12 || manifest.model !== 'GigaChat-3-Ultra') throw new Error('Неверная выборка.')
+if (manifest.descriptions.length !== 12 || manifest.model !== 'GigaChat-3-Ultra' ||
+    manifest.prompts.yaml !== baseline.buildSystemPrompt() || manifest.prompts.markdown !== buildSystemPrompt()) {
+  throw new Error('Неверная выборка или изменённый промпт.')
+}
 for (const variable of ['LOG_TOKENS', 'LOG_STREAM']) {
   if ((await Deno.permissions.query({ name: 'env', variable })).state !== 'granted') throw new Error('Предпроверка: нужен доступ к ' + variable)
   Deno.env.delete(variable)
 }
-if (!baseline.decodeModelDsl(':::header\nname: Проверка\n:::').ok ||
-    !decodeModelDsl(':::header\n# Проверка\n:::').ok) throw new Error('Предпроверка: парсер не разобрал контрольный блок.')
+const candidateExample = decodeModelDsl(DSL_EXAMPLE)
+if (!baseline.decodeModelDsl(':::header\nname: Проверка\n:::').ok || !candidateExample.ok ||
+    candidateExample.document.sections.length !== 11 || validateDocument(candidateExample.document).length) {
+  throw new Error('Предпроверка: контрольный DSL не прошёл валидацию.')
+}
 if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {
   const ca = await Deno.readFile('certs/russian_trusted_ca_bundle.pem')
   Deno.env.set('GIGACHAT_CA_CERT_B64', btoa(String.fromCharCode(...ca)))

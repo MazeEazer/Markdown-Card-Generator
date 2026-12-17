@@ -14,9 +14,8 @@ const headerAttributes = Object.keys(headerSchema.omit({ name: true, links: true
 const sectionTypes = new Set<string>(sectionSchema.options.map(({ shape }) => shape.type.value))
 const serviceColumns = { Название: 'title', Цена: 'price', Длительность: 'duration', Описание: 'description' } as const
 const itemDirectives = {
-  cards: { name: 'card', label: 'title', body: 'description', attributes: ['url', 'icon', 'tags', 'description'] },
-  reviews: { name: 'review', label: undefined, body: 'text', attributes: ['author', 'rating', 'date'] },
-  accordion: { name: 'question', label: 'title', body: 'content', attributes: [] },
+  cards: { name: 'card', body: 'description', attributes: ['url', 'icon', 'tags', 'description'] },
+  accordion: { name: 'question', body: 'content', attributes: [] },
 } as const
 
 function sourceOf(source: string, node: { position?: Node['position'] }) {
@@ -39,7 +38,7 @@ function checkAttributes(opening: string, allowed?: readonly string[]) {
   }
 }
 
-function block(source: string, node: Directive, allowed?: readonly string[]) {
+export function block(source: string, node: Directive, allowed?: readonly string[]) {
   const raw = sourceOf(source, node)
   const fence = /^:+/.exec(raw)?.[0]
   const end = fence && new RegExp(`\\r?\\n {0,3}${fence}:*[ \\t]*$`).exec(raw)
@@ -181,14 +180,38 @@ function sectionFields(source: string, node: Directive, recover?: (message: stri
     })
     return { ...fields, items }
   }
+  if (type === 'reviews') {
+    const items: unknown[] = []
+    for (let i = 0; i < nodes.length; i++) {
+      const metadata = nodes[i]
+      const quote = nodes[i + 1]
+      try {
+        if (metadata.type !== 'leafDirective' || metadata.name !== 'review' || metadata.children.length) {
+          throw new Error('Ожидается однострочная директива ::review.')
+        }
+        if (quote?.type !== 'blockquote') throw new Error('После ::review укажите текст цитатой Markdown.')
+        i++
+        const raw = sourceOf(source, quote)
+        if (raw.split(/\r\n|[\r\n]/).some((line) => !line.startsWith('>'))) {
+          throw new Error('Начните каждую строку текста отзыва со знака >.')
+        }
+        checkAttributes(sourceOf(source, metadata).slice('::review'.length), recover ? undefined : ['author', 'rating', 'date'])
+        items.push({ ...metadata.attributes, text: raw.replace(/(^|\r\n|[\r\n])> ?/g, '$1') })
+      } catch (error) {
+        if (!recover) throw error
+        recover((error as Error).message)
+      }
+    }
+    return { ...fields, items }
+  }
   const item = itemDirectives[type as keyof typeof itemDirectives]
   if (item) return { ...fields, items: nodes.flatMap((child, index) => {
     try {
       if (child.type !== 'containerDirective' || child.name !== item.name) throw new Error(`Ожидается директива ${item.name}.`)
       const entry = block(source, child, recover ? undefined : item.attributes)
       if (type === 'cards' && entry.body && Object.hasOwn(entry.attributes, 'description')) throw new Error('Укажите описание карточки один раз.')
-      if ((entry.title !== undefined) !== Boolean(item.label)) throw new Error('Проверьте заголовок вложенной директивы.')
-      return [{ ...entry.attributes, ...(item.label ? { [item.label]: entry.title } : {}),
+      if (entry.title === undefined) throw new Error('Проверьте заголовок вложенной директивы.')
+      return [{ ...entry.attributes, title: entry.title,
         ...(type !== 'cards' || entry.body ? { [item.body]: entry.body } : {}) }]
     } catch (error) {
       if (!recover) throw error
@@ -325,7 +348,7 @@ export function serializeSection(section: SectionJson): string {
     case 'cards': return enclose(opening, section.items.map(({ title, description, ...fields }) =>
       enclose(`card[${inline(title)}]${attrs({ ...fields, description: description === '' ? '' : undefined })}`, description ?? '')).join('\n\n'))
     case 'reviews': return enclose(opening, section.items.map(({ text, ...fields }) =>
-      enclose(`review${attrs(fields)}`, text)).join('\n\n'))
+      `::review${attrs(fields)}\n> ${text.replace(/\r\n|[\r\n]/g, '$&> ')}`).join('\n\n'))
     case 'accordion': return enclose(opening, section.items.map(({ title, content }) =>
       enclose(`question[${inline(title)}]`, content)).join('\n\n'))
   }

@@ -18,7 +18,7 @@ test('пример системного промпта разбирается и
   assert.deepEqual(validateDocument(document), [])
   assert.equal(document.contacts?.primary, 'phone')
   assert.equal(document.links?.[0]?.icon, 'link')
-  assert.match(prompt, /reviews: :::review с необязательными author, rating, date/)
+  assert.match(prompt, /Каждый отзыв начинается с ::review с необязательными author, rating, date/)
   assert.doesNotMatch(prompt, /header \{name:/)
 })
 

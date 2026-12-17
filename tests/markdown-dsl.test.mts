@@ -50,7 +50,7 @@ test('секции читают GFM-таблицу, обычную ограду 
   const source = header + [
     ':::table[Цены]\n| Работа | Цена |\n| --- | --- |\n| А \\| Б | 500 |\n:::',
     '::::code[Пример]\n````js\nconst s = "```";\n:::\n````\n::::',
-    '::::reviews[Отзывы]\n:::review{author="Анна"}\nпервая\nвторая\n:::\n::::',
+    ':::reviews[Отзывы]\n::review{author="Анна"}\n> первая\n> вторая\n:::',
   ].join('\n\n')
   const { document } = parseDsl(source.replaceAll('\n', '\r\n'))
   assert.deepEqual(document.sections, [
@@ -195,4 +195,24 @@ test('миграция читает старые GFM-ячейки прежним
     { type: 'table', title: 'Цены', headers: ['Тариф'], rows: [['500 &amp; выше']] },
   ])
   assert.equal(convertStoredDsl({ dsl: converted, document: null, markdown: null }), converted)
+})
+
+test('цитаты отзывов сохраняют буквальные директивы и исходные строки', () => {
+  const text = '\r\n::review{rating="5"}\r\n\n:::contacts[X]\n> буквальная цитата\n~~~\n  \t\r'
+  const section = { type: 'reviews', title: 'Отзывы', items: [{ text, author: '«Анна»', date: 'май' }, { text: 'Хорошо', rating: '5' }] } as const
+  assert.deepEqual(parseDsl(header + serializeSection({ ...section, items: [...section.items] })).document.sections, [section])
+  assert.throws(() => parseDsl(header + ':::reviews[Отзывы]\n::review\n> Цитата.\nСтрока без знака.\n:::'), /каждую строку/)
+})
+
+test('миграция отзывов с отдельными оградами сохраняет модель и остальные блоки', () => {
+  const old = '::::reviews[Отзывы]\n:::review{author="Анна" rating="5" date="в мае"}\nПервая строка.\n\nВторая строка.\n:::\n:::review\nСпасибо.\n:::\n::::'
+  const text = ':::text[О нас]\nИсходный **текст**\n:::'
+  const source = header + old + '\n\n' + text
+  assert.throws(() => parseDsl(source))
+  const converted = convertStoredDsl({ dsl: source, document: null, markdown: null })!
+  assert.equal(parseDsl(converted).parts.at(-1), text)
+  assert.deepEqual(parseDsl(converted).document.sections[0], { type: 'reviews', title: 'Отзывы', items: [
+    { author: 'Анна', rating: '5', date: 'в мае', text: 'Первая строка.\n\nВторая строка.' },
+    { text: 'Спасибо.' },
+  ] })
 })

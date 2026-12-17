@@ -195,6 +195,19 @@ await evaluate('document.querySelector(\'[aria-label="Удалить разде�
 await waitFor('!' + editorSource + '.includes(":::text[Проверка раздела]")', 'удаление раздела')
 step('Проверены формы, добавление, перетаскивание и удаление')
 
+const reviewSection = ':::reviews[Проверка отзывов]\n::review{author="Анна" rating="5" date="май 2026"}\n> Первый отзыв.\n:::'
+await setSource(source.trimEnd() + '\n\n' + reviewSection)
+await waitFor(previewContains('Первый отзыв.'), 'предпросмотр отзыва')
+await evaluate('[...document.querySelectorAll("button")].find(b => b.textContent.includes("Проверка отзывов")).click()')
+await waitFor('document.querySelector("#site-block-form textarea")?.value === "Первый отзыв."', 'открытие отзыва в форме')
+await setFormField('#site-block-form textarea', 'Изменённый отзыв.\n\n::review — буквальный текст.')
+await click('Markdown DSL')
+await waitFor(editorSource + '.includes("> ::review — буквальный текст.") && ' + previewContains('Изменённый отзыв.'), 'форма отзыва → цитата DSL')
+await click('Форма')
+await waitFor('document.querySelector("#site-block-form textarea")?.value.includes("::review — буквальный текст.")', 'цитата DSL → форма отзыва')
+await click('Отмена')
+step('Проверено редактирование многострочного отзыва через форму')
+
 await setSource(edited)
 await waitFor(previewContains(editMarker), 'обновление предпросмотра')
 await setSource(broken)
