@@ -1,0 +1,86 @@
+[
+  {
+    "id": "01",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "02",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": false,
+    "attempts": 2
+  },
+  {
+    "id": "03",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "04",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "05",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "06",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": false,
+    "attempts": 2
+  },
+  {
+    "id": "07",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": false,
+    "attempts": 2
+  },
+  {
+    "id": "08",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": false,
+    "attempts": 2
+  },
+  {
+    "id": "09",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": true,
+    "attempts": 2
+  },
+  {
+    "id": "10",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": false,
+    "attempts": 2
+  },
+  {
+    "id": "11",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": false,
+    "attempts": 2
+  },
+  {
+    "id": "12",
+    "outcome": "recovered",
+    "firstValid": false,
+    "hasDocument": false,
+    "attempts": 2
+  }
+]
