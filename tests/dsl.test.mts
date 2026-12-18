@@ -16,9 +16,10 @@ import { parseMarkdown } from '../scripts/legacy/parser.ts'
 import { serializeChecked } from '../scripts/legacy/serialize.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { documentSchema, type DocumentJson } from '../src/document/schema/document.ts'
-import { serializeDsl } from '../src/document/dsl.ts'
+import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { amenityDisplay } from '../src/document/schema/amenities.ts'
 import { BUSINESS_NAMES } from '../src/document/schema/header.ts'
+import { documentToMarkdown } from '../src/lib/documentMarkdown.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixtureCommit = '267f8aa415051dd0f78911d43e99030cc15587dd'
@@ -300,13 +301,94 @@ test('машинная дата отзыва подтверждается рус
   }])
 })
 
-test('машинные ключи удобств получают подпись и иконку, произвольное название — свой текст', () => {
+test('известные ключи и алиасы удобств получают подпись, произвольное название сохраняется, неизвестный ключ не теряется', () => {
   assert.deepEqual(amenityDisplay({ key: 'sockets' }), { key: 'sockets', label: 'Розетки' })
+  assert.deepEqual(amenityDisplay({ key: 'power_outlet', text: 'возле столиков' }), { key: 'sockets', label: 'Розетки', note: 'возле столиков' })
+  assert.deepEqual(amenityDisplay({ key: 'power_outlets' }), { key: 'sockets', label: 'Розетки' })
+  assert.deepEqual(amenityDisplay({ key: 'outlets' }), { key: 'sockets', label: 'Розетки' })
+  assert.deepEqual(amenityDisplay({ key: 'card_payment' }), { key: 'card', label: 'Оплата картой' })
   assert.deepEqual(amenityDisplay({ key: 'terrace', text: 'летом' }), { key: 'terrace', label: 'Веранда', note: 'летом' })
   assert.deepEqual(amenityDisplay({ key: 'parking', text: 'парковка' }), { key: 'parking', label: 'Парковка' })
+  assert.deepEqual(amenityDisplay({ key: 'Wi-Fi' }), { key: 'wifi', label: 'Wi-Fi' })
+  assert.deepEqual(amenityDisplay({ key: 'wifi', text: 'бесплатный' }), { key: 'wifi', label: 'Wi-Fi', note: 'бесплатный' })
   const free = { key: 'Подставки для крупного формата', text: 'В мастерской' }
   assert.deepEqual(amenityDisplay(free), { key: free.key, label: free.key, note: 'В мастерской' })
-  assert.deepEqual(amenityDisplay({ key: 'tool', text: 'Подставки' }), { key: 'tool', label: 'Подставки' })
+  assert.deepEqual(amenityDisplay({ key: 'tool', text: 'Подставки' }), { key: 'tool', label: 'tool', note: 'Подставки' })
+  assert.deepEqual(amenityDisplay({ key: 'tool' }), { key: 'tool', label: 'tool' })
+  assert.deepEqual(amenityDisplay({ key: 'tool', text: 'tool' }), { key: 'tool', label: 'tool' })
+})
+
+test('неизвестный машинный ключ удобства даёт предупреждение, но не блокирует документ', async () => {
+  const document: DocumentJson = {
+    name: 'Тест',
+    sections: [{ type: 'amenities', title: 'Удобства', items: [
+      { key: 'wifi' }, { key: 'power_outlet' }, { key: 'unknown_key', text: 'уточнение' },
+      { key: 'Подставки для крупного формата' }, { key: 'Wi-Fi' },
+    ] }],
+  }
+  const diagnostics = validateDocument(document)
+  assert.deepEqual(
+    diagnostics.filter(({ code }) => code === 'amenity-unknown').map(({ severity, field, section }) => ({ severity, field, section })),
+    [{ severity: 'warning', field: 'key', section: 0 }],
+  )
+  assert(!diagnostics.some(({ severity }) => severity === 'error'))
+  assert.deepEqual(parseDsl(serializeDsl(document)).document, document)
+  let calls = 0
+  const result = await generateSite({
+    description: 'Студия. Есть уточнение.',
+    model: DEFAULT_MODEL,
+    deadlineMs: 120_000,
+    askGigaChat: async () => {
+      calls++
+      return { text: serializeDsl({ name: 'Студия', sections: [{ type: 'amenities', title: 'Удобства', items: [{ key: 'unknown_key', text: 'уточнение' }] }] }) }
+    },
+  })
+  assert.equal(result.outcome, 'valid')
+  assert.equal(calls, 1)
+  assert.equal(result.attempts.length, 1)
+  assert(result.attempts[0].document?.diagnostics.some(({ code, severity }) => code === 'amenity-unknown' && severity === 'warning'))
+  assert.equal(result.attempts[0].document?.diagnostics.some(({ severity }) => severity === 'error'), false)
+})
+
+test('power_outlet отображается как «Розетки» с тематической иконкой в HTML, JSON-LD и Markdown', async () => {
+  const vite = await createServer({ root, server: { middlewareMode: true, ws: false } })
+  try {
+    const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
+    const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+    for (const key of ['sockets', 'outlets', 'power_outlets', 'power_outlet']) {
+      const document: DocumentJson = {
+        name: 'Кофейня', business: 'other',
+        sections: [{ type: 'amenities', title: 'Удобства', items: [{ key, text: 'возле столиков' }] }],
+      }
+      const { html } = exportHtml(document, resolveTheme(document))
+      const body = html.split('<body class="md-export">')[1].replace(/<[^>]+>/g, '')
+      assert.match(body, /Розетки\s*—\s*возле столиков/, key)
+      assert(html.includes('M9 8v4M15 8v4'), key)
+      assert(!html.includes('M20 6L9 17l-5-5'), key)
+      const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
+      assert.deepEqual(json.amenityFeature.map(({ name, value }: { name: string; value: unknown }) => ({ name, value })), [
+        { name: 'Розетки — возле столиков', value: 'возле столиков' },
+      ], key)
+      const markdown = documentToMarkdown(document)
+      assert.match(markdown, /- Розетки — возле столиков/, key)
+    }
+    const unknown: DocumentJson = {
+      name: 'Мастерская', business: 'other',
+      sections: [{ type: 'amenities', title: 'Удобства', items: [{ key: 'unknown_key', text: 'уточнение' }, { key: 'Подставки' }] }],
+    }
+    const { html } = exportHtml(unknown, resolveTheme(unknown))
+    const body = html.split('<body class="md-export">')[1].replace(/<[^>]+>/g, '')
+    assert.match(body, /unknown_key\s*—\s*уточнение/)
+    assert.match(body, /Подставки/)
+    const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
+    assert.deepEqual(json.amenityFeature.map(({ name, value }: { name: string; value: unknown }) => ({ name, value })), [
+      { name: 'unknown_key — уточнение', value: 'уточнение' },
+      { name: 'Подставки', value: true },
+    ])
+    assert.match(documentToMarkdown(unknown), /- unknown\\_key — уточнение/)
+  } finally {
+    await vite.close()
+  }
 })
 
 test('смешанные блоки переносятся без потери текста и соседних блоков', () => {

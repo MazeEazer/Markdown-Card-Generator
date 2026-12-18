@@ -26,6 +26,14 @@ const AMENITY_ICONS: Record<AmenityKey, (color: string, size: number) => ReactNo
         <path d="M12 20h.01" />
       </>
     )),
+  sockets: (c, s) =>
+    svg(c, s, (
+      <>
+        <rect x="5" y="3" width="14" height="18" rx="2" />
+        <path d="M9 8v4M15 8v4" />
+        <circle cx="12" cy="16" r="1" />
+      </>
+    )),
   card: (c, s) =>
     svg(c, s, (
       <>

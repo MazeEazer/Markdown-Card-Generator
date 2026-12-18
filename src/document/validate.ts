@@ -4,7 +4,7 @@ import { parseHoursLine } from './domain/hours.ts'
 import { mapQuery } from './domain/mapLinks.ts'
 import { parseRussianPhone } from './domain/phone.ts'
 import { parseRating } from './domain/rating.ts'
-import { canonicalAmenityKey } from './schema/amenities.ts'
+import { canonicalAmenityKey, isKnownAmenity } from './schema/amenities.ts'
 import type { DocumentJson, SectionJson } from './schema/document.ts'
 import { CONTACT_NAMES } from './schema/header.ts'
 export interface Diagnostic {
@@ -99,6 +99,9 @@ export function validateSection(section: SectionJson, index?: number, serviceTit
       const canonical = canonicalAmenityKey(key)
       if (keys.has(canonical)) report('amenity-duplicate', 'Это удобство уже есть в разделе.', 'key')
       keys.add(canonical)
+      if (/^[a-z][a-z0-9_-]*$/.test(key.trim()) && !isKnownAmenity(key)) {
+        report('amenity-unknown', 'Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.', 'key')
+      }
     }
   }
   if (section.type === 'hours') {
