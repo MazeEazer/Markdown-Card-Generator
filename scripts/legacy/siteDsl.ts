@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { block, directiveAttributes, leafFields, markdown as markdownParser, parseDsl, serializeDsl, serializeSection } from '../../src/document/dsl.ts'
+import { block, directiveAttributes, leafFields, markdown as markdownParser, parseDsl, plain, serializeDsl, serializeSection } from '../../src/document/dsl.ts'
 import { sectionSchema, storedDocumentSchema } from '../../src/document/schema/document.ts'
 import { CONTACT_NAMES } from '../../src/document/schema/header.ts'
 import { parseMarkdown } from './parser.ts'
@@ -12,6 +12,12 @@ function convertPreviousMarkdown(source: string) {
   if (head?.type !== 'containerDirective' || head.name !== 'header' ||
     head.children[0]?.type !== 'heading' || head.children[0].depth !== 1) return
   const replacements = root.flatMap((node) => {
+    if (node.type === 'leafDirective' && (node.name === 'map' || node.name === 'contacts')) {
+      const { start, end } = node.position!
+      const attributes = leafFields(source, node, true, node.name === 'map' ? ['address'] : [])
+      const model = sectionSchema.parse({ type: node.name, title: plain(node.children), ...attributes })
+      return [{ start: start.offset!, end: end.offset!, converted: serializeSection(model) }]
+    }
     if (node.type !== 'containerDirective') return []
     const { start, end } = node.position!
     let converted: string
@@ -32,15 +38,24 @@ function convertPreviousMarkdown(source: string) {
         ? body.slice(0, old.position!.start.offset! - offset) + line + body.slice(old.position!.end.offset! - offset)
         : body + '\n\n' + line
       converted = `${fence}header${directiveAttributes(fields)}\n${next}${next.endsWith('\r') ? '\r\n' : '\n'}${fence}`
-    } else if (node.name === 'map' || node.name === 'contacts') {
-      const { nodes, title, attributes } = block(source, node, node.name === 'map' ? ['address'] : [])
-      if (nodes.length) throw new Error('Тело прежней карты или секции контактов должно быть пустым.')
-      converted = serializeSection(sectionSchema.parse({ type: node.name, title, ...attributes }))
     } else {
       const type = node.name
       if (type !== 'cards' && type !== 'accordion' && type !== 'reviews') return []
       const { nodes, title } = block(source, node, [])
-      if (!nodes.some((item) => item.type === 'containerDirective')) return []
+      if (!nodes.some((item) => item.type === 'containerDirective')) {
+        if (type !== 'cards') return []
+        return nodes.flatMap((item) => {
+          if (item.type !== 'leafDirective' || item.name !== 'card') return []
+          const { start, end } = item.position!
+          const [link] = item.children
+          if (!source.slice(start.offset, end.offset).startsWith('::card[[') ||
+            link?.type !== 'link' || item.children.length !== 1 || link.title != null) return []
+          const fields = leafFields(source, item, true, ['icon', 'tags'])
+          const model = sectionSchema.parse({ type: 'cards', title, items: [{ ...fields, title: plain(link.children), url: link.url }] })
+          const [, converted] = serializeSection(model).split('\n')
+          return [{ start: start.offset!, end: end.offset!, converted }]
+        })
+      }
       const expected = type === 'cards' ? 'card' : type === 'accordion' ? 'question' : 'review'
       const items = nodes.map((item) => {
         if (item.type !== 'containerDirective' || item.name !== expected) throw new Error(`Ожидается прежний элемент :::${expected}.`)

@@ -10,21 +10,15 @@ type Header = Omit<DocumentJson, 'sections'>
 type Node = ReturnType<typeof markdown.parse>['children'][number]
 type Directive = Extract<Node, { type: 'containerDirective' }>
 type Leaf = Extract<Node, { type: 'leafDirective' }>
-export type SectionNode = Directive | Leaf
 type List = Extract<Node, { type: 'list' }>
 const headerAttributes = Object.keys(headerSchema.omit({ name: true, links: true, contacts: true, phone: true }).shape)
 const sectionTypes = new Set<string>(sectionSchema.options.map(({ shape }) => shape.type.value))
 const serviceColumns = { Название: 'title', Цена: 'price', Длительность: 'duration', Описание: 'description' } as const
 const itemDirectives = {
-  cards: { name: 'card', body: 'description', attributes: ['icon', 'tags'] },
+  cards: { name: 'card', body: 'description', attributes: ['url', 'icon', 'tags'] },
   reviews: { name: 'review', body: 'text', attributes: ['author', 'rating', 'date'] },
   accordion: { name: 'question', body: 'content', attributes: [] },
 } as const
-
-export function isSectionNode(node: Node): node is SectionNode {
-  return node.type === 'containerDirective' && node.name !== 'header' ||
-    node.type === 'leafDirective' && (node.name === 'map' || node.name === 'contacts')
-}
 
 function sourceOf(source: string, node: { position?: Node['position'] }) {
   return node.position ? source.slice(node.position.start.offset, node.position.end.offset) : ''
@@ -78,7 +72,7 @@ function literalValue(child: Inline): string | undefined {
   }
 }
 
-function plain(children: readonly Inline[]) {
+export function plain(children: readonly Inline[]) {
   return children.map((child) => {
     const value = literalValue(child)
     if (value === undefined) throw new Error('Ожидается обычный текст. Для буквальных знаков Markdown используйте экранирование.')
@@ -160,12 +154,10 @@ function itemFields(source: string, node: Leaf, raw: string | undefined, item: t
   const { name, body, attributes } = item
   const fields: Record<string, unknown> = leafFields(source, node, name !== 'review', recovering ? undefined : attributes)
   if (name !== 'review') {
-    const [link] = node.children
-    if (name === 'card' && sourceOf(source, node).startsWith('::card[[') &&
-      link?.type === 'link' && node.children.length === 1 && link.title == null) {
-      fields.title = plain(link.children)
-      fields.url = link.url
-    } else fields.title = plain(node.children)
+    if (sourceOf(source, node).startsWith(`::${name}[[`) && node.children[0]?.type === 'link') {
+      throw new Error('В метке элемента укажите название обычным текстом.')
+    }
+    fields.title = plain(node.children)
   }
   if (raw === undefined && name !== 'card') throw new Error(`После ::${name} укажите текст цитатой Markdown.`)
   if (raw !== undefined) {
@@ -177,20 +169,16 @@ function itemFields(source: string, node: Leaf, raw: string | undefined, item: t
   return fields
 }
 
-export function sectionFields(source: string, node: SectionNode, recover?: (message: string, item?: Node) => void) {
+export function sectionFields(source: string, node: Directive, recover?: (message: string, item?: Node) => void) {
   const type = node.name
   if (!sectionTypes.has(type)) throw new Error(`Неизвестный тип секции ${type}.`)
-  if (type === 'map' || type === 'contacts') {
-    if (node.type !== 'leafDirective') throw new Error(`Запишите ::${type} одной строкой.`)
-    return { ...leafFields(source, node, true, type === 'map' ? ['address'] : []), type, title: plain(node.children) }
-  }
-  if (node.type !== 'containerDirective') throw new Error(`Откройте секцию строкой :::${type}.`)
-  const { body, title, nodes, attributes } = block(source, node, type === 'code' ? ['lang'] : [])
+  const { body, title, nodes, attributes } = block(source, node, type === 'map' ? ['address'] : type === 'code' ? ['lang'] : [])
   if (title === undefined) throw new Error('Укажите заголовок секции в квадратных скобках.')
   const fields = { title, type }
   const [child, extra] = nodes
 
   if (type === 'text') return { ...fields, content: body }
+  if ((type === 'map' || type === 'contacts') && !child) return { ...attributes, ...fields }
   if (type === 'code' && !extra && child?.type === 'code') {
     const raw = sourceOf(source, child)
     const ticks = /^ {0,3}(`{3,}|~{3,})/.exec(raw)?.[1]
@@ -286,7 +274,7 @@ export function readDsl(source: string, recovering = false) {
   let sectionIndex = -1
   for (let index = hasHeader ? 1 : 0; index < nodes.length; index++) {
     const node = nodes[index]
-    const sectionNode = isSectionNode(node)
+    const sectionNode = node.type === 'containerDirective' && node.name !== 'header'
     if (sectionNode) sectionIndex++
     const line = `Строка ${node.position?.start.line ?? 1}: `
     let section: unknown
@@ -323,7 +311,7 @@ export function readDsl(source: string, recovering = false) {
       if (!section) {
         lostItem(node)
         if (sectionNode) {
-          const title = /^:{2,}[\w-]*\s*\[([^\]]*)\]/.exec(sourceOf(source, node))?.[1]
+          const title = /^:{3,}[\w-]*\s*\[([^\]]*)\]/.exec(sourceOf(source, node))?.[1]
           losses.push({
             field: `sections[${sectionIndex}]`,
             message: `Не восстановлена секция${title ? ` «${title}»` : ''} (${node.name}).`,
@@ -401,8 +389,8 @@ export function serializeSection(section: SectionJson): string {
   const opening = `${section.type}[${inline(section.title)}]`
   switch (section.type) {
     case 'text': return enclose(opening, section.content)
-    case 'contacts': return `::${opening}`
-    case 'map': return `::${opening}${directiveAttributes({ address: section.address })}`
+    case 'contacts': return enclose(opening, '')
+    case 'map': return enclose(opening + directiveAttributes({ address: section.address }), '')
     case 'code': {
       const lang = section.lang
       const ordinary = lang === undefined || /^[\w+#.-]+$/.test(lang)
@@ -425,8 +413,8 @@ export function serializeSection(section: SectionJson): string {
     case 'hours': return enclose(opening, section.lines.map((line) => line ? `- ${inline(line)}` : '-').join('\n'))
     case 'amenities': return enclose(opening, section.items.map(({ key, text }) =>
       `- :amenity[${inline(key)}]${directiveAttributes({ text })}`).join('\n'))
-    case 'cards': return enclose(opening, section.items.map(({ title, url, description, ...fields }) =>
-      `::card[${url === undefined ? inline(title) : markdownLink(title, url)}]${directiveAttributes(fields)}${quote(description)}`).join('\n\n'))
+    case 'cards': return enclose(opening, section.items.map(({ title, description, ...fields }) =>
+      `::card[${inline(title)}]${directiveAttributes(fields)}${quote(description)}`).join('\n\n'))
     case 'reviews': return enclose(opening, section.items.map(({ text, ...fields }) =>
       `::review${directiveAttributes(fields)}${quote(text)}`).join('\n\n'))
     case 'accordion': return enclose(opening, section.items.map(({ title, content }) =>

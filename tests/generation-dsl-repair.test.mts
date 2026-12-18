@@ -44,11 +44,11 @@ test('системный промпт сохраняет правила факт
   for (const rule of [
     'Перенеси все явно указанные публичные факты',
     'Сохрани суммы, валюту, единицы, приблизительность, ограничения и отрицания',
-    'Не придумывай реквизиты',
+    'Не добавляй неподтверждённые реквизиты, услуги, тарифы',
     'Если звонки запрещены, опусти phone и действие звонка',
     'primary указывай только для заполненного структурированного канала',
-    'Назначение контакта укажи',
-    'Фото или ссылку проекта прикрепи к его названию',
+    'явно свяжи каждый канал с его назначением и ограничениями',
+    'В поле url соответствующей карточки укажи URL её фото или проекта',
     'Исключи закрытые значения из всего документа',
     'Пожелания к виду сайта не превращай в факты о бизнесе',
   ]) assert(prompt.includes(rule), rule)
@@ -68,7 +68,7 @@ test('запросы ремонта напоминают про отсутств
   })
   assert.equal(result.outcome, 'recovered')
   assert.equal(requests.length, 2)
-  assert.match(requests[1], /У ::card, ::review, ::question, ::map и ::contacts нет закрывающей строки/)
+  assert.match(requests[1], /У ::card, ::review и ::question нет своей закрывающей строки/)
   const reviews = result.document?.sections[0]
   assert.equal(reviews?.type, 'reviews')
   assert.deepEqual(reviews.items.map(({ author }) => author), ['Анна', 'Максим'])
@@ -190,7 +190,7 @@ test('повреждённые карточки и FAQ восстанавлив�
   const raw = header + [
     ':::cards[Проекты]\n::card[Исправная]\n> Описание.\n\n::card[[Неоднозначная](https://example.org "link")]\n> Текст.\n\n::card[Следующая]\n:::',
     ':::accordion[FAQ]\n::question[Повреждённый?]\nСтрока без цитаты.\n\n::question[Исправный?]\n> Да.\n:::',
-    '::map[Адрес]{address="ул. Мира, 10"}',
+    ':::map[Адрес]{address="ул. Мира, 10"}\n:::',
   ].join('\n\n')
   assert.equal(decodeModelDsl(raw).ok, false)
   const result = recoverModelDsl(raw)

@@ -64,11 +64,11 @@ test('парсер сообщает о незакрытой шапке, секц
   for (const [source, error] of [
     [':::header\n# Мастерская', /закрывающую/],
     [':::header\n# Мастерская\n\n::channels{phone="A" phone="B"}\n:::', /Повторный атрибут/],
-    [header + ':::contacts[A]', /одной строкой/],
+    [header + ':::contacts[A]', /закрывающую строк/],
     [header + ':::text[A]\nАбзац\n\n:::contacts[Б]\n:::', /Закройте предыдущую/],
-    [header + '::map[A]{address="A" address="B"}', /Повторный атрибут/],
+    [header + ':::map[A]{address="A" address="B"}\n:::', /Повторный атрибут/],
     [header + ':::other[A]\n:::', /Неизвестный тип/],
-    [header + '::map[A]{type="contacts"}', /Неизвестный атрибут/],
+    [header + ':::map[A]{type="contacts"}\n:::', /Неизвестный атрибут/],
     [header + ':::code[A]\n```js\nlet x = 1;\n:::', /Закройте ограду/],
     [header + ':::table[A]\n| A | B |\n:::', /тело секции table/],
     [header + '::::accordion[FAQ]\n:::review\nТекст\n:::\n::::', /Ожидается однострочная директива ::question|Закройте предыдущую/],
@@ -105,9 +105,11 @@ test('шапка, таблица услуг, список часов и атри
 - Пн–Пт: 10:00–20:00
 :::
 
-::map[Карта]{address="Ленина, 10 &amp; двор"}
+:::map[Карта]{address="Ленина, 10 &amp; двор"}
+:::
 
-::contacts[Контакты]
+:::contacts[Контакты]
+:::
 `
   const { document } = parseDsl(source)
   assert.deepEqual(document, {
@@ -132,7 +134,7 @@ test('атрибуты, столбцы и вложенность проверя�
     [header + ':::text[A]{foo="x}\nB\n:::', /директива секции/],
     [header + ':::text[A]\nB\n\n:::contacts[C]\n:::', /Закройте предыдущую/],
     [header + ':::services[A]\n| Название | Цена | Цена |\n|---|---|---|\n| A | 1 | 2 |\n:::', /столбцы/],
-    [header + ':::contacts[A]\n[Telegram](https://t.me/x)\n:::', /одной строкой/],
+    [header + ':::contacts[A]\n[Telegram](https://t.me/x)\n:::', /тело секции/],
     [header + ':::hours[A]\n- Утро\n  - вложение\n:::', /один абзац на пункт/],
   ] as const) assert.throws(() => parseDsl(source), error, source)
 })
@@ -233,8 +235,8 @@ test('плоские элементы сохраняют сложные URL, п�
     const model: DocumentJson = { name: 'Тест', ...fields, sections }
     assert.deepEqual(parseDsl(serializeDsl(model)).document, model)
   }
-  assert.throws(() => parseDsl(header + ':::cards[Работы]\n::card[Проект]{url="https://example.org"}\n:::'), /Неизвестный атрибут url/)
-  assert.throws(() => parseDsl(header + '::map{address="Казань"}'), /Проверьте метку/)
+  assert.throws(() => parseDsl(header + ':::cards[Работы]\n::card[[https://example.org](https://example.org)]\n:::'), /название обычным текстом/)
+  assert.throws(() => parseDsl(header + '::map[Казань]{address="Казань"}'), /директива секции/)
   assert.throws(() => parseDsl(header.replace('\n:::', '\n\n::channels{phone="X" email="x@example.org" empty="true"}\n:::')), /Атрибут empty/)
 })
 
@@ -267,5 +269,23 @@ test('конвертация старой шапки и вложенных эл�
   const edited = parseDsl(next.join('\n\n'))
   assert.deepEqual(edited.parts.filter((_, index) => index !== 1), parts.filter((_, index) => index !== 1))
   assert.deepEqual(edited.document.sections.slice(1), document.sections.slice(1))
+  assert.equal(convertStoredDsl({ dsl: converted, document: null, markdown: null }), converted)
+})
+
+test('конвертация прежних плоских карточек и однострочных секций сохраняет URL и цитаты', () => {
+  const old = header + [
+    ':::cards[Проекты]\n::card[[Соль](https://example.org/a?q=1&n=2)]{tags="сборка"}\n> Панель.\n\n::card[Берег]\n> [Фото](https://example.org/b)\n:::',
+    '::map[Как добраться]{address="ул. Мира, 10"}',
+    '::contacts[Связаться]',
+  ].join('\n\n')
+  assert.throws(() => parseDsl(old))
+  const converted = convertStoredDsl({ dsl: old, document: null, markdown: null })!
+  assert.match(converted, /::card\[Соль\]\{url="https:\/\/example.org\/a\?q=1&#38;n=2" tags="сборка"\}/)
+  assert.deepEqual(parseDsl(converted).document.sections, [
+    { type: 'cards', title: 'Проекты', items: [{ title: 'Соль', url: 'https://example.org/a?q=1&n=2', tags: 'сборка', description: 'Панель.' },
+      { title: 'Берег', description: '[Фото](https://example.org/b)' }] },
+    { type: 'map', title: 'Как добраться', address: 'ул. Мира, 10' },
+    { type: 'contacts', title: 'Связаться' },
+  ])
   assert.equal(convertStoredDsl({ dsl: converted, document: null, markdown: null }), converted)
 })

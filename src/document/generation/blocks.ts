@@ -1,12 +1,12 @@
 /** Точечный ремонт DSL между полными попытками генерации. Исправные секции остаются в исходном тексте. */
 
-import { isSectionNode, markdown, sectionFields, type SectionNode } from '../dsl.ts'
+import { markdown, sectionFields } from '../dsl.ts'
 import { sectionSchema } from '../schema/document.ts'
 import { hasMissingPrimary, validateSection, type Diagnostic } from '../validate.ts'
 import { decodeModelDsl, responseIssue, schemaDiagnostics, unwrapModelDsl } from './decode.ts'
 
 interface DslBlock {
-  node: SectionNode
+  node: Parameters<typeof sectionFields>[1]
   name: string
   source: string
   start: number
@@ -27,10 +27,7 @@ function splitDsl(source: string, includeStrayClosers = false): (DslBlock | null
   const blocks: (DslBlock | null)[] = []
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index]
-    if (!(node.type === 'containerDirective' && node.name === 'header') && !isSectionNode(node)) {
-      blocks.push(null)
-      continue
-    }
+    if (node.type !== 'containerDirective') { blocks.push(null); continue }
     const start = node.position!.start.offset!
     let end = node.position!.end.offset!
     // Лишняя закрывающая строка из двоеточий после секции тоже относится к её ремонту.
@@ -84,7 +81,7 @@ export function buildBlockRepairRequest(
       `- ${section === undefined ? '' : `Раздел №${section + 1}: `}${message}`).join('\n')}`)
   }
   lines.push(
-    'Верни по одной секции на блок в исходном порядке. У ::card, ::review, ::question, ::map и ::contacts нет закрывающей строки. ' +
+    'Верни по одной секции на блок в исходном порядке. Закрой каждую секцию строкой :::. У ::card, ::review и ::question нет своей закрывающей строки. ' +
     'После последней секции закончи документ без общей ограды. Сохрани публичные факты, назначения контактов и связи проектов с фото. ' +
     'Опусти закрытые и неподтверждённые сведения. Если факты не помещаются в исходный тип, верни одну секцию :::text с обычным Markdown.',
   )

@@ -56,7 +56,7 @@ test('публичный город виден в HTML, адрес из отве
   const description = 'Работаем онлайн из Кирова. Домашний адрес не публиковать: ул. Скрытая, 91. ' +
     'Почта для сайта bureau@example.org.'
   const leak = ':::header{city="Киров" address="ул. Скрытая, 91"}\n# Онлайн-бюро\n\n::channels{email="bureau@example.org"}\n:::\n\n' +
-    ':::text[Формат]\nРаботаем онлайн.\n:::\n\n::contacts[Контакты]'
+    ':::text[Формат]\nРаботаем онлайн.\n:::\n\n:::contacts[Контакты]\n:::'
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
     askGigaChat: async () => ({ text: leak }),
@@ -75,7 +75,7 @@ test('HTML показывает город и тариф, но не выводи
   t.after(() => vite.close())
   const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
   const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
-  const { document } = parseDsl(':::header{city="Пермь"}\n# Мастерская\n\n::channels{email="test@example.org"}\n:::\n\n:::services[Правила]\n| Название | Цена | Описание |\n| - | - | - |\n| Посещение | 300 | за день |\n| Громкое чтение | | запрещено |\n:::\n\n::contacts[Контакты]')
+  const { document } = parseDsl(':::header{city="Пермь"}\n# Мастерская\n\n::channels{email="test@example.org"}\n:::\n\n:::services[Правила]\n| Название | Цена | Описание |\n| - | - | - |\n| Посещение | 300 | за день |\n| Громкое чтение | | запрещено |\n:::\n\n:::contacts[Контакты]\n:::')
   const { html } = exportHtml(document, resolveTheme(document))
   assert.match(html.split('<body')[1], /Пермь/)
   assert.match(html, /за день/)
@@ -127,13 +127,15 @@ test('новая грамматика выражает проблемные сл
 ::channels{email="silk-layers@example.org"}
 :::
 
-::map[Адрес приёма]{address="ул. Козлёнской, 16"}
+:::map[Адрес приёма]{address="ул. Козлёнской, 16"}
+:::
 
 :::text[Макеты]
 Для передачи макета пишите на почту. Можно прислать свой PDF с кривыми.
 :::
 
-::contacts[Контакты]`)
+:::contacts[Контакты]
+:::`)
   assert.match(sheet.html, /<iframe[^>]+/)
   assert.match(sheet.html, /Козлёнской/)
   assert.match(sheet.html, /href="mailto:silk-layers@example.org"/)
@@ -145,10 +147,10 @@ test('новая грамматика выражает проблемные сл
 :::
 
 :::cards[Проекты]
-::card[[Набережная](https://example.org/way/river)]
+::card[Набережная]{url="https://example.org/way/river"}
 > Система из семи табличек.
 
-::card[[Музейный двор](https://example.org/way/museum)]
+::card[Музейный двор]{url="https://example.org/way/museum"}
 > Указатель на двух языках.
 :::
 
@@ -168,7 +170,8 @@ test('новая грамматика выражает проблемные сл
 ::channels{phone="+7 900 000-41-09" email="lens-fix@example.org" primary="phone"}
 :::
 
-::map[Адрес приёма]{address="ул. Тенишевой, 12"}
+:::map[Адрес приёма]{address="ул. Тенишевой, 12"}
+:::
 
 :::services[Работы]
 | Название | Цена | Описание |
