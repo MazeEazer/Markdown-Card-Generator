@@ -1,0 +1,81 @@
+{
+  "scenario": "01-quiet-leaf",
+  "descriptionSha256": "e34c8b497a5ca95bacc36f232fab1f84fd4223df74fc6797eade84f302d0c61e",
+  "systemPromptSha256": "e43df5b49c4f8adfad5ff38b7cf1e15eea327fd0f5ab41c5078dcd4a62bd63e3",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown",
+    "failure_reason": "invalid-dsl"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v14",
+  "promptVersion": "e43df5b49c4f",
+  "promptBaseVersion": "e43df5b49c4f",
+  "outcome": "recovered",
+  "failureReason": "invalid-dsl",
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 6160,
+    "runId": "40877211-ed65-4a2d-bc2c-4b4ad9d2de9c",
+    "responseAttempts": 2
+  },
+  "modelCalls": 2,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 1,
+  "tokensIn": 4641,
+  "tokensOut": 703,
+  "tokensCached": 0,
+  "modelLatencyMs": 6106,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": false,
+    "valid": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+      }
+    ]
+  },
+  "finalDiagnostics": [],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "1c08c382e4b10478c95c854eae5231f561b794540fcbcb1955c2d6e5c37db9ac",
+    "bytes": 30135,
+    "theme": "minimal",
+    "accent": "#315c42"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "amenities",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "delivery",
+        "text": "Отправка по России через СДЭК"
+      }
+    ]
+  ],
+  "hours": [],
+  "reviewDates": []
+}

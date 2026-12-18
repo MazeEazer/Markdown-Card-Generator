@@ -1,0 +1,67 @@
+{
+  "scenario": "01-quiet-leaf",
+  "descriptionSha256": "e34c8b497a5ca95bacc36f232fab1f84fd4223df74fc6797eade84f302d0c61e",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v13",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "valid",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 3568,
+    "runId": "59176232-1ee5-484a-84de-b7730e183be8",
+    "responseAttempts": 1
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2092,
+  "tokensOut": 307,
+  "tokensCached": 0,
+  "modelLatencyMs": 3547,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": true,
+    "valid": true,
+    "diagnostics": []
+  },
+  "finalDiagnostics": [],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "f7f39bad0e14f72e756c87c10555ed928443c5f53e4151e9746eb828ece75c6e",
+    "bytes": 29751,
+    "theme": "minimal",
+    "accent": "#315c42"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "accordion",
+    "contacts"
+  ],
+  "amenities": [],
+  "hours": [],
+  "reviewDates": []
+}

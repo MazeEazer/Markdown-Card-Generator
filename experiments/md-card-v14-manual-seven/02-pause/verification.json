@@ -1,0 +1,101 @@
+{
+  "scenario": "02-pause",
+  "descriptionSha256": "0c4370072291c9918b562404deeda52f2c1fd8b9d86c30282a187f8a710c7591",
+  "systemPromptSha256": "e43df5b49c4f8adfad5ff38b7cf1e15eea327fd0f5ab41c5078dcd4a62bd63e3",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v14",
+  "promptVersion": "e43df5b49c4f",
+  "promptBaseVersion": "e43df5b49c4f",
+  "outcome": "valid",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 2767,
+    "runId": "dd5836f8-b67c-4c41-bd75-0a0d3538a631",
+    "responseAttempts": 1
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2052,
+  "tokensOut": 373,
+  "tokensCached": 0,
+  "modelLatencyMs": 2753,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": true,
+    "valid": true,
+    "diagnostics": []
+  },
+  "finalDiagnostics": [],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "b1364402cd9ce321b59fddaf4b6a76291eb40379c3968df39f250d5ca2ba6a42",
+    "bytes": 37407,
+    "theme": "minimal",
+    "accent": "#946b45"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "wifi",
+        "text": "бесплатный"
+      },
+      {
+        "key": "sockets",
+        "text": "возле столиков"
+      },
+      {
+        "key": "kids",
+        "text": "детские стульчики"
+      },
+      {
+        "key": "card",
+        "text": "принимаем к оплате"
+      },
+      {
+        "key": "pets",
+        "text": "можно с небольшими собаками"
+      },
+      {
+        "key": "delivery",
+        "text": "летняя веранда"
+      }
+    ]
+  ],
+  "hours": [
+    [
+      "Будни: 8:00–21:00",
+      "Выходные: 10:00–22:00"
+    ]
+  ],
+  "reviewDates": []
+}

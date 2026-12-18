@@ -1,0 +1,88 @@
+{
+  "scenario": "03-gran",
+  "descriptionSha256": "b84c4c44bc6d5ba40fefc9623eb85b2267c53686be890cc73cc2183b9f67317c",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v13",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "valid",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 3813,
+    "runId": "7a56a5a6-0aeb-42e2-90a3-d1f781222703",
+    "responseAttempts": 1
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2064,
+  "tokensOut": 409,
+  "tokensCached": 0,
+  "modelLatencyMs": 3801,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": true,
+    "valid": true,
+    "diagnostics": []
+  },
+  "finalDiagnostics": [],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "007fa88dea58558a7a31ac636be9f910e2a843b7967e65a91410531d41e3b755",
+    "bytes": 38231,
+    "theme": "noir",
+    "accent": "#c9a227"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "wifi",
+        "text": "бесплатный"
+      },
+      {
+        "key": "coffee",
+        "text": "бесплатный"
+      },
+      {
+        "key": "waiting_area",
+        "text": "зона ожидания"
+      }
+    ]
+  ],
+  "hours": [
+    [
+      "Ежедневно: 10:00–21:00"
+    ]
+  ],
+  "reviewDates": []
+}

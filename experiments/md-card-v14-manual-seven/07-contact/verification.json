@@ -1,0 +1,90 @@
+{
+  "scenario": "07-contact",
+  "descriptionSha256": "6a1d7da8b9a413ce0cad75324fe128d4f4e3ca46a90fd535cfe0b5f8ba5df9c8",
+  "systemPromptSha256": "e43df5b49c4f8adfad5ff38b7cf1e15eea327fd0f5ab41c5078dcd4a62bd63e3",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v14",
+  "promptVersion": "e43df5b49c4f",
+  "promptBaseVersion": "e43df5b49c4f",
+  "outcome": "valid",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 3483,
+    "runId": "f15259ab-52cf-4a6d-9290-d7d52991f02a",
+    "responseAttempts": 1
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2137,
+  "tokensOut": 463,
+  "tokensCached": 0,
+  "modelLatencyMs": 3474,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": true,
+    "valid": true,
+    "diagnostics": []
+  },
+  "finalDiagnostics": [],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "40a4711fd7b3ef8a00f09e9f3cd8bef5baf26945620078fc234d3f44a68818ca",
+    "bytes": 39533,
+    "theme": "minimal",
+    "accent": "#2563eb"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "wifi",
+        "text": "Бесплатный Wi-Fi"
+      },
+      {
+        "key": "waiting",
+        "text": "Зона ожидания"
+      },
+      {
+        "key": "parking",
+        "text": "Парковки нет"
+      }
+    ]
+  ],
+  "hours": [
+    [
+      "Понедельник–пятница: 10:00–19:00",
+      "Суббота: 11:00–16:00",
+      "Воскресенье: Выходной"
+    ]
+  ],
+  "reviewDates": []
+}

@@ -1,0 +1,22 @@
+{
+  "first": {
+    "syntax": true,
+    "diagnostics": []
+  },
+  "types": [
+    "text",
+    "services",
+    "cards",
+    "contacts"
+  ],
+  "stored": true,
+  "stats": {
+    "ms": 2931,
+    "in": 1987,
+    "out": 325,
+    "cache": 0
+  },
+  "repairs": [
+    []
+  ]
+}

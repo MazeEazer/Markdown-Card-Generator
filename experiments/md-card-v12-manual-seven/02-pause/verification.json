@@ -1,0 +1,38 @@
+{
+  "first": {
+    "syntax": false,
+    "message": "Строка 38: Проверьте тело секции contacts."
+  },
+  "types": [
+    "text",
+    "services",
+    "hours",
+    "map",
+    "text"
+  ],
+  "stored": true,
+  "stats": {
+    "ms": 10285,
+    "in": 6858,
+    "out": 769,
+    "cache": 1920
+  },
+  "repairs": [
+    [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 38: Проверьте тело секции contacts."
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 38: Проверьте тело секции contacts."
+      }
+    ]
+  ]
+}

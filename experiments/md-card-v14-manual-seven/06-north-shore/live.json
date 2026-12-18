@@ -1,0 +1,42 @@
+{
+  "httpStatus": 200,
+  "wallMs": 10535,
+  "runId": "144aad2a-8af2-4d77-9505-79a02ca3438c",
+  "outcome": "recovered",
+  "responseAttempts": 4,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "recovery-syntax",
+      "message": "Строка 15: Проверьте столбцы таблицы услуг. Название обязательно."
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    }
+  ]
+}

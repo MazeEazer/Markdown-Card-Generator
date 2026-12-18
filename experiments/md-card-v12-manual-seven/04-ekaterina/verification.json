@@ -1,0 +1,30 @@
+{
+  "first": {
+    "syntax": true,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #8b6a98.",
+        "field": "accent"
+      }
+    ]
+  },
+  "types": [
+    "text",
+    "services",
+    "reviews",
+    "accordion",
+    "contacts"
+  ],
+  "stored": true,
+  "stats": {
+    "ms": 3219,
+    "in": 2001,
+    "out": 369,
+    "cache": 0
+  },
+  "repairs": [
+    []
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "httpStatus": 200,
+  "wallMs": 6160,
+  "runId": "40877211-ed65-4a2d-bc2c-4b4ad9d2de9c",
+  "outcome": "recovered",
+  "responseAttempts": 2,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "recovery-loss",
+      "field": "header.avatar",
+      "message": "Не восстановлено поле или элемент: header.avatar."
+    }
+  ]
+}

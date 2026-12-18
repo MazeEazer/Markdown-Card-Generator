@@ -1,0 +1,99 @@
+{
+  "scenario": "04-ekaterina",
+  "descriptionSha256": "7821f0b07a3a404c57b3dc425fa3f1e8d079406a0d90c54875b70947da7453a8",
+  "systemPromptSha256": "e43df5b49c4f8adfad5ff38b7cf1e15eea327fd0f5ab41c5078dcd4a62bd63e3",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v14",
+  "promptVersion": "e43df5b49c4f",
+  "promptBaseVersion": "e43df5b49c4f",
+  "outcome": "valid",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 2802,
+    "runId": "bdcb53ac-9f1e-40bd-beed-581ba4bb242e",
+    "responseAttempts": 1
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2107,
+  "tokensOut": 380,
+  "tokensCached": 0,
+  "modelLatencyMs": 2793,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": true,
+    "valid": true,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #7e6f9a.",
+        "field": "accent"
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #7e6f9a.",
+      "field": "accent"
+    }
+  ],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "377150d381db7f347491ec70a4bd6be0fc879332cebfea3e039fbde330f2820f",
+    "bytes": 34837,
+    "theme": "minimal",
+    "accent": "#b19cd9"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "reviews",
+    "accordion",
+    "amenities",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "visit",
+        "text": "Выезд к клиенту"
+      }
+    ]
+  ],
+  "hours": [],
+  "reviewDates": [
+    {
+      "author": "Ольга",
+      "date": null
+    },
+    {
+      "author": "Дмитрий",
+      "date": null
+    }
+  ]
+}

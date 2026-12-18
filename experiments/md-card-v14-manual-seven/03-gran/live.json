@@ -1,0 +1,8 @@
+{
+  "httpStatus": 200,
+  "wallMs": 3456,
+  "runId": "6fb6ad6f-975d-4db6-a4dd-6f242f73315f",
+  "outcome": "valid",
+  "responseAttempts": 1,
+  "diagnostics": []
+}

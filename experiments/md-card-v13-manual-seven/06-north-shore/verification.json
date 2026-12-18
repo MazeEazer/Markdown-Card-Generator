@@ -1,0 +1,88 @@
+{
+  "scenario": "06-north-shore",
+  "descriptionSha256": "1212b9fc6cd181b4862e4f967cbf0a829e905759e9390fa18b9dcdd09546c35e",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v13",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "valid",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 4182,
+    "runId": "b7e932e7-c722-44fd-8cf2-c9d4fea93885",
+    "responseAttempts": 1
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2092,
+  "tokensOut": 447,
+  "tokensCached": 0,
+  "modelLatencyMs": 4176,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": true,
+    "valid": true,
+    "diagnostics": []
+  },
+  "finalDiagnostics": [],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "f5e0b8487e9e2c1dcbecbcc9e24e4daf2c577d1cc3cb72b4075362cb7aad64d2",
+    "bytes": 34676,
+    "theme": "minimal",
+    "accent": "#426b50"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "services",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "parking",
+        "text": "бесплатная для всех гостей"
+      },
+      {
+        "key": "bbq",
+        "text": "общая мангальная зона, бесплатная"
+      },
+      {
+        "key": "pet_friendly",
+        "text": "собаки до 10 кг, доплата 700 ₽ за весь период"
+      },
+      {
+        "key": "wifi",
+        "text": "только в домике «Семейный»"
+      }
+    ]
+  ],
+  "hours": [],
+  "reviewDates": []
+}

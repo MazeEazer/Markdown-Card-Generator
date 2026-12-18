@@ -1,0 +1,101 @@
+{
+  "scenario": "02-pause",
+  "descriptionSha256": "0c4370072291c9918b562404deeda52f2c1fd8b9d86c30282a187f8a710c7591",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v13",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "valid",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 3599,
+    "runId": "8ddcccfa-150e-4a5f-abf3-d7193251a776",
+    "responseAttempts": 1
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2052,
+  "tokensOut": 377,
+  "tokensCached": 0,
+  "modelLatencyMs": 3583,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": true,
+    "valid": true,
+    "diagnostics": []
+  },
+  "finalDiagnostics": [],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "f4a6f1c98ce48da03ec01ad5e037f84849cf2d9b38721c3634209bfea5c822d3",
+    "bytes": 36413,
+    "theme": "minimal",
+    "accent": "#946b45"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "wifi",
+        "text": "бесплатный"
+      },
+      {
+        "key": "power_outlet",
+        "text": "возле столиков"
+      },
+      {
+        "key": "high_chair",
+        "text": "детские стульчики"
+      },
+      {
+        "key": "terrace",
+        "text": "летняя веранда"
+      },
+      {
+        "key": "dogs",
+        "text": "можно с небольшими собаками"
+      },
+      {
+        "key": "card_payment",
+        "text": "принимаем оплату картой"
+      }
+    ]
+  ],
+  "hours": [
+    [
+      "Будни: 08:00–21:00",
+      "Выходные: 10:00–22:00"
+    ]
+  ],
+  "reviewDates": []
+}

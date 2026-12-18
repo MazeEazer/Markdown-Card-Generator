@@ -1,0 +1,99 @@
+{
+  "scenario": "04-ekaterina",
+  "descriptionSha256": "7821f0b07a3a404c57b3dc425fa3f1e8d079406a0d90c54875b70947da7453a8",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v13",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "valid",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 4292,
+    "runId": "7876f6a1-eae8-4020-b376-5b458f328ce9",
+    "responseAttempts": 1
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 315,
+  "tokensOut": 425,
+  "tokensCached": 1792,
+  "modelLatencyMs": 4279,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": true,
+    "valid": true,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #846f91.",
+        "field": "accent"
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #846f91.",
+      "field": "accent"
+    }
+  ],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "236310c536b69f5de3e4193617c553f1a8294cfe664dc0fe2821fdde752e7753",
+    "bytes": 35125,
+    "theme": "minimal",
+    "accent": "#a389b3"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "services",
+    "reviews",
+    "accordion",
+    "amenities",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "digital-delivery",
+        "text": "Готовые фотографии в течение 14 дней"
+      }
+    ]
+  ],
+  "hours": [],
+  "reviewDates": [
+    {
+      "author": "Ольга",
+      "date": null
+    },
+    {
+      "author": "Дмитрий",
+      "date": null
+    }
+  ]
+}

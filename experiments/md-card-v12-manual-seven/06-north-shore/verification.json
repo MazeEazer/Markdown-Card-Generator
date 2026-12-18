@@ -1,0 +1,39 @@
+{
+  "first": {
+    "syntax": true,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "hours-syntax",
+        "message": "Проверьте дни и время работы.",
+        "field": "lines",
+        "section": 3
+      },
+      {
+        "severity": "warning",
+        "code": "hours-syntax",
+        "message": "Проверьте дни и время работы.",
+        "field": "lines",
+        "section": 3
+      }
+    ]
+  },
+  "types": [
+    "text",
+    "services",
+    "services",
+    "hours",
+    "map",
+    "contacts"
+  ],
+  "stored": true,
+  "stats": {
+    "ms": 3738,
+    "in": 1986,
+    "out": 434,
+    "cache": 0
+  },
+  "repairs": [
+    []
+  ]
+}

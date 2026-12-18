@@ -1,0 +1,37 @@
+{
+  "first": {
+    "syntax": false,
+    "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+  },
+  "types": [
+    "text",
+    "text",
+    "services",
+    "accordion",
+    "text",
+    "contacts"
+  ],
+  "stored": false,
+  "stats": {
+    "ms": 5523,
+    "in": 4416,
+    "out": 676,
+    "cache": 0
+  },
+  "repairs": [
+    [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+      }
+    ],
+    [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+      }
+    ]
+  ]
+}

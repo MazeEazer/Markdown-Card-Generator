@@ -1,0 +1,25 @@
+{
+  "first": {
+    "syntax": true,
+    "diagnostics": []
+  },
+  "types": [
+    "text",
+    "services",
+    "hours",
+    "text",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "stored": true,
+  "stats": {
+    "ms": 3619,
+    "in": 1958,
+    "out": 421,
+    "cache": 0
+  },
+  "repairs": [
+    []
+  ]
+}

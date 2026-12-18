@@ -1,0 +1,143 @@
+{
+  "scenario": "06-north-shore",
+  "descriptionSha256": "1212b9fc6cd181b4862e4f967cbf0a829e905759e9390fa18b9dcdd09546c35e",
+  "systemPromptSha256": "e43df5b49c4f8adfad5ff38b7cf1e15eea327fd0f5ab41c5078dcd4a62bd63e3",
+  "model": "GigaChat-3-Ultra",
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "paramsJournal": {
+    "model_stage": "markdown",
+    "failure_reason": "invalid-dsl"
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-v14",
+  "promptVersion": "e43df5b49c4f",
+  "promptBaseVersion": "e43df5b49c4f",
+  "outcome": "recovered",
+  "failureReason": "invalid-dsl",
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 10535,
+    "runId": "144aad2a-8af2-4d77-9505-79a02ca3438c",
+    "responseAttempts": 4
+  },
+  "modelCalls": 4,
+  "primaryRequests": 1,
+  "blockRepairs": 2,
+  "fullRetries": 1,
+  "tokensIn": 8028,
+  "tokensOut": 1326,
+  "tokensCached": 1792,
+  "modelLatencyMs": 10488,
+  "firstReply": {
+    "finishReason": "stop",
+    "syntaxValid": false,
+    "valid": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+      },
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 15: Проверьте столбцы таблицы услуг. Название обязательно."
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    }
+  ],
+  "rendered": {
+    "file": "rendered.html",
+    "sha256": "bb101813f10bd252d2bd6a29b898aea5509fa887b91c619849a3622bc598c937",
+    "bytes": 39007,
+    "theme": "minimal",
+    "accent": "#426b50"
+  },
+  "offlineReplay": {
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "promptMatched": true,
+    "requestsMatched": true,
+    "roundTrip": true,
+    "documentSchema": true,
+    "errors": 0
+  },
+  "sections": [
+    "text",
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "parking",
+        "text": "Бесплатная парковка для всех гостей"
+      },
+      {
+        "key": "grill",
+        "text": "Общая бесплатная мангальная зона"
+      },
+      {
+        "key": "wardrobe",
+        "text": "Место для хранения велосипедов"
+      },
+      {
+        "key": "wifi",
+        "text": "Доступен только в домике «Семейный»"
+      },
+      {
+        "key": "pets",
+        "text": "Можно с собаками до 10 кг, по предварительному согласованию"
+      },
+      {
+        "key": "bikes",
+        "text": "Бесплатный прокат велосипедов в летний сезон"
+      }
+    ]
+  ],
+  "hours": [
+    [
+      "Заезд: с 15:00",
+      "Выезд: до 12:00"
+    ]
+  ],
+  "reviewDates": []
+}
