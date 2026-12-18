@@ -21,7 +21,7 @@ for (const variable of ['LOG_TOKENS', 'LOG_STREAM']) {
 }
 const candidateExample = decodeModelDsl(DSL_EXAMPLE)
 if (!baseline.decodeModelDsl(':::header\nname: Проверка\n:::').ok || !candidateExample.ok ||
-    candidateExample.document.sections.length !== 11 || validateDocument(candidateExample.document).length) {
+    candidateExample.document.sections.length !== 11 || validateDocument(candidateExample.document).some(({ severity }) => severity === 'error')) {
   throw new Error('Предпроверка: контрольный DSL не прошёл валидацию.')
 }
 if (!Deno.env.get('GIGACHAT_CA_CERT_B64')) {

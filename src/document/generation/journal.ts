@@ -6,7 +6,7 @@ import type { Diagnostic } from '../validate.ts'
 
 // Версию повышаем при изменении обработки ответа модели. v7 убрала отдельный барьер приватности:
 // смысловые ограничения и запрет приватных сведений остаются в системном промпте.
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-v9'
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v10'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', // нет ни телефона, ни мессенджера

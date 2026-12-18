@@ -55,8 +55,8 @@ test('публичный город виден в HTML, адрес из отве
   const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
   const description = 'Работаем онлайн из Кирова. Домашний адрес не публиковать: ул. Скрытая, 91. ' +
     'Почта для сайта bureau@example.org.'
-  const leak = ':::header{city="Киров" address="ул. Скрытая, 91"}\n# Онлайн-бюро\n\n::contacts{email="bureau@example.org"}\n:::\n\n' +
-    ':::text[Формат]\nРаботаем онлайн.\n:::\n\n:::contacts[Контакты]\n:::'
+  const leak = ':::header{city="Киров" address="ул. Скрытая, 91"}\n# Онлайн-бюро\n\n::channels{email="bureau@example.org"}\n:::\n\n' +
+    ':::text[Формат]\nРаботаем онлайн.\n:::\n\n::contacts[Контакты]'
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
     askGigaChat: async () => ({ text: leak }),
@@ -75,7 +75,7 @@ test('HTML показывает город и тариф, но не выводи
   t.after(() => vite.close())
   const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
   const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
-  const { document } = parseDsl(':::header{city="Пермь"}\n# Мастерская\n\n::contacts{email="test@example.org"}\n:::\n\n:::services[Правила]\n| Название | Цена | Описание |\n| - | - | - |\n| Посещение | 300 | за день |\n| Громкое чтение | | запрещено |\n:::\n\n:::contacts[Контакты]\n:::')
+  const { document } = parseDsl(':::header{city="Пермь"}\n# Мастерская\n\n::channels{email="test@example.org"}\n:::\n\n:::services[Правила]\n| Название | Цена | Описание |\n| - | - | - |\n| Посещение | 300 | за день |\n| Громкое чтение | | запрещено |\n:::\n\n::contacts[Контакты]')
   const { html } = exportHtml(document, resolveTheme(document))
   assert.match(html.split('<body')[1], /Пермь/)
   assert.match(html, /за день/)
@@ -107,4 +107,112 @@ test('архивные сайты сохраняют модель, HTML и JSON-
     }
   }
   assert.equal(count, 107)
+})
+
+test('новая грамматика выражает проблемные случаи 06, 08, 09 и 11 контрольной выборки', async (t) => {
+  const { primaryLink } = await import('../src/document/domain/contactLinks.ts')
+  const { validateDocument } = await import('../src/document/validate.ts')
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
+  const render = (source: string) => {
+    const { document } = parseDsl(source)
+    assert.deepEqual(validateDocument(document).filter(({ severity }) => severity === 'error'), [])
+    return { document, html: exportHtml(document, resolveTheme(document)).html }
+  }
+  const sheet = render(`:::header{city="Вологда"}
+# Четыре слоя
+
+::channels{email="silk-layers@example.org"}
+:::
+
+::map[Адрес приёма]{address="ул. Козлёнской, 16"}
+
+:::text[Макеты]
+Для передачи макета пишите на почту. Можно прислать свой PDF с кривыми.
+:::
+
+::contacts[Контакты]`)
+  assert.match(sheet.html, /<iframe[^>]+/)
+  assert.match(sheet.html, /Козлёнской/)
+  assert.match(sheet.html, /href="mailto:silk-layers@example.org"/)
+
+  const projects = render(`:::header{city="Тюмень"}
+# Поворот
+
+::channels{email="waystudio@example.org" telegram="way_drawing_demo"}
+:::
+
+:::cards[Проекты]
+::card[[Набережная](https://example.org/way/river)]
+> Система из семи табличек.
+
+::card[[Музейный двор](https://example.org/way/museum)]
+> Указатель на двух языках.
+:::
+
+:::text[Связь]
+Для заявок пишите на почту, для вопросов по текущему чертежу — в Telegram.
+:::`)
+  assert.deepEqual(projects.document.sections[0], { type: 'cards', title: 'Проекты', items: [
+    { title: 'Набережная', url: 'https://example.org/way/river', description: 'Система из семи табличек.' },
+    { title: 'Музейный двор', url: 'https://example.org/way/museum', description: 'Указатель на двух языках.' },
+  ] })
+  assert.match(projects.html, /href="https:\/\/example.org\/way\/river"[^>]*>[^]*?Набережная/)
+  assert.match(projects.html, /href="https:\/\/example.org\/way\/museum"[^>]*>[^]*?Музейный двор/)
+
+  const optics = render(`:::header{city="Смоленск"}
+# Фокус вручную
+
+::channels{phone="+7 900 000-41-09" email="lens-fix@example.org" primary="phone"}
+:::
+
+::map[Адрес приёма]{address="ул. Тенишевой, 12"}
+
+:::services[Работы]
+| Название | Цена | Описание |
+| --- | --- | --- |
+| Осмотр | 900 ₽ | |
+| Чистка | от 2300 ₽ за объектив | Детали согласуем отдельно. |
+:::
+
+:::text[Запись]
+Для записи звоните, фото повреждений присылайте на почту.
+:::`)
+  assert.equal(primaryLink(optics.document)?.kind, 'phone')
+  assert.match(optics.html, /href="tel:\+79000004109"/)
+  assert.match(optics.html, /href="mailto:lens-fix@example.org"/)
+  assert.match(optics.html, /<iframe[^>]+/)
+
+  const windows = render(`:::header{city="Кемерово"}
+# Чистое стекло
+
+::channels{whatsapp="+7 900 000-41-11" email="window-acts@example.org" primary="whatsapp"}
+:::
+
+:::accordion[Частые вопросы]
+::question[Можно ли перенести визит?]
+> Да, сообщите минимум за сутки.
+:::
+
+:::reviews[Отзывы]
+::review{author="Дарья" date="9 июня 2026"}
+> Уточнили количество створок заранее.
+>
+> Приехали в оговорённое время.
+
+::review{author="Лев" date="15 июля 2026" rating="5"}
+> После мойки на стёклах не осталось разводов.
+:::
+
+:::text[Контакты]
+Заказы только сообщением в WhatsApp, звонки не принимаем. Для актов пишите на почту.
+:::`)
+  assert.equal(primaryLink(windows.document)?.kind, 'whatsapp')
+  assert.match(windows.html, /href="https:\/\/wa.me\/79000004111"/)
+  assert.match(windows.html, /href="mailto:window-acts@example.org"/)
+  assert.doesNotMatch(windows.html, /href="tel:/)
+  assert.match(windows.html, /минимум за сутки/)
+  assert.match(windows.html, /Уточнили количество створок заранее\.<\/p><p[^>]*>Приехали в оговорённое время\./)
 })

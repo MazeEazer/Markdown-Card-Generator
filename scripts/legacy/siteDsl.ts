@@ -1,26 +1,66 @@
 import { isDeepStrictEqual } from 'node:util'
-import { block, markdown as markdownParser, parseDsl, serializeDsl, serializeSection } from '../../src/document/dsl.ts'
+import { block, directiveAttributes, leafFields, markdown as markdownParser, parseDsl, serializeDsl, serializeSection } from '../../src/document/dsl.ts'
 import { sectionSchema, storedDocumentSchema } from '../../src/document/schema/document.ts'
+import { CONTACT_NAMES } from '../../src/document/schema/header.ts'
 import { parseMarkdown } from './parser.ts'
 import { parseDsl as parseYamlDsl } from './yamlDsl.ts'
 
-function convertNestedReviews(source: string) {
-  const replacements = markdownParser.parse(source).children.flatMap((section) => {
-    if (section.type !== 'containerDirective' || section.name !== 'reviews') return []
-    const { nodes, title } = block(source, section, [])
-    if (!nodes.some((item) => item.type === 'containerDirective' && item.name === 'review')) return []
-    const items = nodes.map((item) => {
-      if (item.type !== 'containerDirective' || item.name !== 'review') throw new Error('В старой секции ожидаются блоки :::review.')
-      const entry = block(source, item, ['author', 'rating', 'date'])
-      if (entry.title !== undefined) throw new Error('У :::review не должно быть заголовка.')
-      return { ...entry.attributes, text: entry.body }
-    })
-    const model = sectionSchema.parse({ type: 'reviews', title, items })
-    const converted = serializeSection(model)
-    if (!isDeepStrictEqual(parseDsl(':::header\n# Проверка\n:::\n\n' + converted).document.sections[0], model)) {
-      throw new Error('Преобразование изменило данные отзывов.')
+// Преобразуем только изменённые директивы. Свободный Markdown и остальные секции копируем по диапазонам.
+function convertPreviousMarkdown(source: string) {
+  const root = markdownParser.parse(source).children
+  const head = root[0]
+  if (head?.type !== 'containerDirective' || head.name !== 'header' ||
+    head.children[0]?.type !== 'heading' || head.children[0].depth !== 1) return
+  const replacements = root.flatMap((node) => {
+    if (node.type !== 'containerDirective') return []
+    const { start, end } = node.position!
+    let converted: string
+    if (node.name === 'header') {
+      const { attributes: { phone, ...fields }, nodes, body } = block(source, node)
+      const channels = nodes.filter((child) => child.type === 'leafDirective' && child.name === 'contacts')
+      if (!channels.length && phone === undefined) return []
+      if (channels.length > 1 || nodes.some((child) => child.type === 'leafDirective' && child.name === 'channels')) {
+        throw new Error('В шапке повторены контактные реквизиты.')
+      }
+      const old = channels[0]
+      const contacts = old ? leafFields(source, old, false, [...CONTACT_NAMES, 'primary']) : undefined
+      const empty = phone !== undefined && contacts && !Object.keys(contacts).length
+      const line = `::channels${directiveAttributes({ phone, ...contacts, empty: empty ? 'true' : undefined })}`
+      const offset = source.indexOf('\n', start.offset!) + 1
+      const fence = /^:+/.exec(source.slice(start.offset, end.offset))![0]
+      const next = old
+        ? body.slice(0, old.position!.start.offset! - offset) + line + body.slice(old.position!.end.offset! - offset)
+        : body + '\n\n' + line
+      converted = `${fence}header${directiveAttributes(fields)}\n${next}${next.endsWith('\r') ? '\r\n' : '\n'}${fence}`
+    } else if (node.name === 'map' || node.name === 'contacts') {
+      const { nodes, title, attributes } = block(source, node, node.name === 'map' ? ['address'] : [])
+      if (nodes.length) throw new Error('Тело прежней карты или секции контактов должно быть пустым.')
+      converted = serializeSection(sectionSchema.parse({ type: node.name, title, ...attributes }))
+    } else {
+      const type = node.name
+      if (type !== 'cards' && type !== 'accordion' && type !== 'reviews') return []
+      const { nodes, title } = block(source, node, [])
+      if (!nodes.some((item) => item.type === 'containerDirective')) return []
+      const expected = type === 'cards' ? 'card' : type === 'accordion' ? 'question' : 'review'
+      const items = nodes.map((item) => {
+        if (item.type !== 'containerDirective' || item.name !== expected) throw new Error(`Ожидается прежний элемент :::${expected}.`)
+        const entry = block(source, item, type === 'cards' ? ['url', 'icon', 'tags', 'description'] :
+          type === 'reviews' ? ['author', 'rating', 'date'] : [])
+        if (type === 'reviews') {
+          if (entry.title !== undefined) throw new Error('У :::review не должно быть заголовка.')
+          return { ...entry.attributes, text: entry.body }
+        }
+        if (type === 'accordion') return { title: entry.title, content: entry.body }
+        if (entry.body && Object.hasOwn(entry.attributes, 'description')) throw new Error('Описание карточки указано дважды.')
+        return { ...entry.attributes, title: entry.title, ...(entry.body ? { description: entry.body } : {}) }
+      })
+      const model = sectionSchema.parse({ type, title, items })
+      converted = serializeSection(model)
+      if (!isDeepStrictEqual(parseDsl(':::header\n# Проверка\n:::\n\n' + converted).document.sections[0], model)) {
+        throw new Error('Преобразование изменило данные секции.')
+      }
     }
-    return [{ start: section.position!.start.offset!, end: section.position!.end.offset!, converted }]
+    return [{ start: start.offset!, end: end.offset!, converted }]
   })
   if (!replacements.length) return
   const converted = replacements.reverse().reduce((text, { start, end, converted }) =>
@@ -41,9 +81,9 @@ export function convertStoredDsl({ dsl, document, markdown, sourceFormat }: {
         parseDsl(dsl)
         return dsl
       } catch {
-        // В исходниках предыдущей версии отзывы могли иметь отдельные ограды.
+        // Прежний Markdown конвертируется перед обработкой архивного YAML.
       }
-      const converted = convertNestedReviews(dsl)
+      const converted = convertPreviousMarkdown(dsl)
       if (converted !== undefined) return converted
     }
     const legacy = dsl.replace(/^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?=\r?\n|$)/, (_, body: string) => {

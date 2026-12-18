@@ -17,62 +17,42 @@ test('пример системного промпта разбирается и
   assert(prompt.includes(DSL_EXAMPLE))
   assert(!prompt.includes('"$schema"'))
   assert.deepEqual(validateDocument(document).filter(({ severity }) => severity === 'error'), [])
-  assert.match(prompt, /Каждый отзыв начинается с ::review с необязательными author, rating, date/)
+  assert.match(prompt, /::review\{author="Имя" rating="5" date="Дата"\}/)
   assert.doesNotMatch(prompt, /header \{name:/)
 })
 
-test('шаблоны контактов и завершения используют штатную грамматику', () => {
-  const prompt = buildSystemPrompt()
-  const [phone, telegram] = ['Телефон', 'Telegram'].map((label) => {
-    const template = prompt.match(new RegExp(label + ':\\n(:::header[\\s\\S]*?\\n:::)'))![1]
-    assert(contactLinks(parseDsl(template).document).every(({ href }) => href === null))
-    return template
-      .replace('НОМЕР_ИЗ_ОПИСАНИЯ', '+7 999 123-45-67')
-      .replace('ИМЯ_ИЗ_ОПИСАНИЯ', 'public_profile')
-  })
-  for (const [source, channel] of [[phone, 'phone'], [telegram, 'telegram']] as const) {
+test('пример подстановки контактов и окончания документа валиден', () => {
+  const example = parseDsl(DSL_EXAMPLE).document
+  assert(contactLinks(example).every(({ href }) => href === null))
+  for (const [channel, fields] of [['phone', 'phone="+7 999 123-45-67"'], ['telegram', 'telegram="public_profile"']] as const) {
+    const source = DSL_EXAMPLE.replace(/::channels[^\n]+/, `::channels{${fields} primary="${channel}"}`)
     const { document } = parseDsl(source)
     assert.equal(document.contacts?.primary, channel)
-    assert.ok(channel === 'phone' ? document.phone : document.contacts?.telegram)
+    assert(contactLinks(document).some(({ href }) => href !== null))
     assert.deepEqual(validateDocument(document), [])
+    assert.throws(() => parseDsl(source + '\n:::'))
   }
-  const end = prompt.match(/Верный конец:\n([\s\S]*?)\nНеверный конец \(лишняя последняя строка\):\n([\s\S]*?)\n\n/)!
-  assert.deepEqual(validateDocument(parseDsl(phone + '\n\n' + end[1]).document), [])
-  assert.throws(() => parseDsl(phone + '\n\n' + end[2]))
-  const reviews = parseDsl(DSL_EXAMPLE).document.sections.find((section) => section.type === 'reviews')!
+  const reviews = example.sections.find((section) => section.type === 'reviews')!
   assert.equal(reviews.items.length, 2)
   assert.ok(reviews.items[0].rating && reviews.items[0].date)
   assert.equal(reviews.items[1].rating, undefined)
   assert.ok(reviews.items[1].date && reviews.items[1].text.includes('\n\n'))
 })
 
-test('системный промпт отделяет оформление от фактов и заполняет только предоставленные контакты', () => {
+test('системный промпт сохраняет правила фактов, приватности, оформления и контактов', () => {
   const prompt = buildSystemPrompt()
-  assert.match(prompt, /Сохраняй все предоставленные публичные контакты и ссылки без искажений\. Отсутствующие поля опускай\./)
-  assert.match(prompt, /почту — в email директивы ::contacts/)
-  assert.match(prompt, /ссылку https:\/\/t\.me\/имя — в telegram этим именем/)
-  assert.match(prompt, /Не заменяй контакт обычной Markdown-ссылкой и не дублируй его в списке links/)
-  assert.match(prompt, /Остальные ссылки, для которых нет подходящего поля, в том числе портфолио, сохраняй дословно в списке ссылок/)
-  assert.match(prompt, /Не заполняй phone и не создавай действие звонка, если звонки явно запрещены/)
-  assert.match(prompt, /В reviews у ::review нет закрывающей строки: ::: ставь один раз — после последнего отзыва секции, не вставляй ::: между отзывами/)
-  assert.match(prompt, /в теле карточки Markdown-ссылки не пиши/)
-  assert.match(prompt, /вопросы с ответами оформляй только как accordion/)
-  assert.match(prompt, /Пожелания к оформлению сайта применяй только через поддерживаемые theme и accent/)
-  assert.match(prompt, /Реальные характеристики бизнеса, в том числе его интерьер, цвета и материалы, сохраняй/)
-  assert.match(prompt, /Закрытые значения исключай из всего документа, включая пояснения/)
-  assert.match(prompt, /Одного города или региона недостаточно\. Без такого адреса или при явной просьбе не показывать карту опусти map/)
-  assert.match(prompt, /hours — только регулярные часы работы\. Разовые события, время заезда и выезда сохрани в text/)
-  assert.match(prompt, /Отсутствие удобства укажи в text без положительного ключа/)
-  assert.match(prompt, /Используй business только при точном соответствии категории описанию/)
-  assert.match(prompt, /Избегай бессмысленного дублирования, но не удаляй исходные сведения и необходимые смысловые связи ради устранения повторов/)
-  assert.doesNotMatch(prompt, /\+7 999 123-45-67/)
-  assert.doesNotMatch(prompt, /\+7 000 000-00-00|garden_example|garden@example\.org|https:\/\/example\.org\/gardens/)
-  assert.match(prompt, /Все реквизиты, адреса, цены, телефоны и имена в примерах — только синтаксис/)
-  assert.match(prompt, /текст в кавычках после URL — только код иконки строчными латинскими буквами/i)
-  assert.match(prompt, /Неверно писать в кавычках заголовок или название сервиса/)
-  assert.match(prompt, /Если в описании несколько названных проектов с описанием или ссылкой/)
-  assert.match(prompt, /назначение почты и телефона сохраняй дословно/)
-  assert.match(prompt, /Не приписывай цену или ставку другой услуге/)
+  for (const rule of [
+    'Перенеси все явно указанные публичные факты',
+    'Сохрани суммы, валюту, единицы, приблизительность, ограничения и отрицания',
+    'Не придумывай реквизиты',
+    'Если звонки запрещены, опусти phone и действие звонка',
+    'primary указывай только для заполненного структурированного канала',
+    'Назначение контакта укажи',
+    'Фото или ссылку проекта прикрепи к его названию',
+    'Исключи закрытые значения из всего документа',
+    'Пожелания к виду сайта не превращай в факты о бизнесе',
+  ]) assert(prompt.includes(rule), rule)
+  assert.doesNotMatch(prompt, /\+7 999 123-45-67|\+7 000 000-00-00|garden@example\.org|::::cards|::::accordion/)
 })
 
 test('запросы ремонта напоминают про отсутствие закрывающей строки у ::review', async () => {
@@ -88,10 +68,7 @@ test('запросы ремонта напоминают про отсутств
   })
   assert.equal(result.outcome, 'recovered')
   assert.equal(requests.length, 2)
-  assert.match(requests[1], /В секции reviews у ::review нет закрывающей строки/)
-  assert.match(requests[1], /лишняя вторая ::: после последнего отзыва — ошибка/)
-  assert.match(requests[1], /В cards и accordion внешняя ограда — четыре двоеточия/)
-  assert.match(requests[1], /Перепиши ошибочные места заново/)
+  assert.match(requests[1], /У ::card, ::review, ::question, ::map и ::contacts нет закрывающей строки/)
   const reviews = result.document?.sections[0]
   assert.equal(reviews?.type, 'reviews')
   assert.deepEqual(reviews.items.map(({ author }) => author), ['Анна', 'Максим'])
@@ -134,7 +111,7 @@ test('неоднозначный и повреждённый отзывы отм
 
 test('незаполненный primary отправляет шапку на полный повтор и удаляется при восстановлении', async () => {
   const { generateSite } = await import('../src/document/generation/generate.ts')
-  const source = header.replace('\n:::', '\n\n- [Telegram](https://t.me/public_profile)\n\n::contacts{primary="telegram" email="desk@example.org"}\n:::')
+  const source = header.replace('\n:::', '\n\n- [Telegram](https://t.me/public_profile)\n\n::channels{primary="telegram" email="desk@example.org"}\n:::')
   const requests: string[] = []
   const result = await generateSite({
     description: 'Почта desk@example.org и Telegram.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
@@ -200,11 +177,28 @@ test('неоднозначный ответ остаётся для запрос
 })
 
 test('конфликт двух телефонов и псевдоним YAML остаются ошибками декодирования', () => {
-  const conflicting = ':::header{phone="+7 900 000-00-00"}\n# Учебная студия\n\n::contacts{phone="+7 900 111-11-11"}\n:::'
+  const conflicting = ':::header{phone="+7 900 000-00-00"}\n# Учебная студия\n\n::channels{phone="+7 900 111-11-11"}\n:::'
   const alias = ':::header\nname: &name Учебная студия\ncontacts:\n  email: *name\n:::'
   for (const source of [conflicting, alias]) {
     const decoded = decodeModelDsl(source)
     assert(!decoded.ok)
     assert.equal(decoded.source, source)
   }
+})
+
+test('повреждённые карточки и FAQ восстанавливаются по отдельным элементам', () => {
+  const raw = header + [
+    ':::cards[Проекты]\n::card[Исправная]\n> Описание.\n\n::card[[Неоднозначная](https://example.org "link")]\n> Текст.\n\n::card[Следующая]\n:::',
+    ':::accordion[FAQ]\n::question[Повреждённый?]\nСтрока без цитаты.\n\n::question[Исправный?]\n> Да.\n:::',
+    '::map[Адрес]{address="ул. Мира, 10"}',
+  ].join('\n\n')
+  assert.equal(decodeModelDsl(raw).ok, false)
+  const result = recoverModelDsl(raw)
+  assert(result?.document)
+  assert.deepEqual(result.document.sections, [
+    { type: 'cards', title: 'Проекты', items: [{ title: 'Исправная', description: 'Описание.' }, { title: 'Следующая' }] },
+    { type: 'accordion', title: 'FAQ', items: [{ title: 'Исправный?', content: 'Да.' }] },
+    { type: 'map', title: 'Адрес', address: 'ул. Мира, 10' },
+  ])
+  assert.equal(result.diagnostics.filter(({ code }) => code === 'recovery-loss').length, 2)
 })

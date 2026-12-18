@@ -1,13 +1,12 @@
 /** Точечный ремонт DSL между полными попытками генерации. Исправные секции остаются в исходном тексте. */
 
-import { markdown, readDsl } from '../dsl.ts'
+import { isSectionNode, markdown, sectionFields, type SectionNode } from '../dsl.ts'
 import { sectionSchema } from '../schema/document.ts'
 import { hasMissingPrimary, validateSection, type Diagnostic } from '../validate.ts'
 import { decodeModelDsl, responseIssue, schemaDiagnostics, unwrapModelDsl } from './decode.ts'
 
-const SYNTHETIC_HEADER = ':::header\n# Проверка\n:::'
-
 interface DslBlock {
+  node: SectionNode
   name: string
   source: string
   start: number
@@ -28,7 +27,10 @@ function splitDsl(source: string, includeStrayClosers = false): (DslBlock | null
   const blocks: (DslBlock | null)[] = []
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index]
-    if (node.type !== 'containerDirective') { blocks.push(null); continue }
+    if (!(node.type === 'containerDirective' && node.name === 'header') && !isSectionNode(node)) {
+      blocks.push(null)
+      continue
+    }
     const start = node.position!.start.offset!
     let end = node.position!.end.offset!
     // Лишняя закрывающая строка из двоеточий после секции тоже относится к её ремонту.
@@ -40,7 +42,7 @@ function splitDsl(source: string, includeStrayClosers = false): (DslBlock | null
       index++
       end = nextEnd
     }
-    blocks.push({ name: node.name, source: source.slice(start, end), start, end })
+    blocks.push({ node, name: node.name, source: source.slice(start, end), start, end })
   }
   return blocks
 }
@@ -56,7 +58,7 @@ export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIs
   if (!decoded.ok || hasMissingPrimary(decoded.document) ||
       sections.some((block) => !block || block.name === 'header')) return null
   const invalid = sections.flatMap((block, index) => {
-    const issues = blockIssues(block!, index)
+    const issues = blockIssues(source, block!, index)
     return issues.length ? [{ block: block!, issues }] : []
   })
   return invalid.length ? { header, invalid } : null
@@ -82,12 +84,9 @@ export function buildBlockRepairRequest(
       `- ${section === undefined ? '' : `Раздел №${section + 1}: `}${message}`).join('\n')}`)
   }
   lines.push(
-    'Верни по одной секции на каждый указанный блок в том же порядке. Закрой только открытые директивы, без общей ограды. ' +
-    'В секции reviews у ::review нет закрывающей строки: ::: ставь один раз после последнего отзыва, не вставляй ::: между отзывами; лишняя вторая ::: после последнего отзыва — ошибка. ' +
-    'В cards и accordion внешняя ограда — четыре двоеточия (::::), каждый элемент — три (:::); закрывай внешний блок строкой ::::. ' +
-    'Сохрани все публичные факты и связи между ними. Новых сведений не добавляй. Закрытые значения не упоминай даже в пояснениях. Используй синтаксис Markdown DSL из системного промпта, без YAML и JSON. ' +
-    'Если в теле contacts есть публичный текст, замени весь блок одним :::text[Заголовок]. Сохрани назначение каждого канала и условия. Не возвращай отдельный contacts: реквизиты остаются в шапке. ' +
-    'Для остальных блоков сохрани исходный тип, если он позволяет передать все факты. Иначе верни один :::text[Заголовок] с обычным Markdown, без YAML и сырых полей.',
+    'Верни по одной секции на блок в исходном порядке. У ::card, ::review, ::question, ::map и ::contacts нет закрывающей строки. ' +
+    'После последней секции закончи документ без общей ограды. Сохрани публичные факты, назначения контактов и связи проектов с фото. ' +
+    'Опусти закрытые и неподтверждённые сведения. Если факты не помещаются в исходный тип, верни одну секцию :::text с обычным Markdown.',
   )
   return lines.join('\n\n')
 }
@@ -97,7 +96,8 @@ export function buildBlockRepairRequest(
  * должна подойти к своей позиции и пройти разбор и схему секции.
  */
 export function parseBlockRepairs(output: string, expected: readonly BlockIssue[], header: DslBlock): DslBlock[] | null {
-  const blocks = splitDsl(unwrapModelDsl(output))
+  const source = unwrapModelDsl(output)
+  const blocks = splitDsl(source)
   // Иногда модель повторяет предоставленную шапку. Принимаем только точную копию.
   if (blocks[0]?.source === header.source) blocks.shift()
   if (blocks.length !== expected.length) return null
@@ -105,8 +105,7 @@ export function parseBlockRepairs(output: string, expected: readonly BlockIssue[
   for (const [index, block] of blocks.entries()) {
     const original = expected[index].block
     if (!block || (block.name !== original.name && block.name !== 'text')) return null
-    const parsed = readDsl(`${SYNTHETIC_HEADER}\n\n${block.source}`)
-    if (parsed.errors.length || !sectionSchema.safeParse(parsed.raw.sections[0]).success) return null
+    if (blockIssues(source, block).length) return null
     result.push(block)
   }
   return result
@@ -134,13 +133,16 @@ export function mergeBlockRepairs(
 }
 
 /**
- * Разбирает один блок с технической шапкой и возвращает ошибки синтаксиса, схемы или содержимого.
+ * Проверяет уже разобранный узел секции и возвращает ошибки синтаксиса, схемы или содержимого.
  * Исходный индекс нужен для сообщения о разделе.
  */
-function blockIssues(block: DslBlock, index: number): Diagnostic[] {
-  const parsed = readDsl(`${SYNTHETIC_HEADER}\n\n${block.source}`)
-  if (parsed.errors.length) return parsed.errors.map((message) => responseIssue('dsl-syntax', message))
-  const checked = sectionSchema.safeParse(parsed.raw.sections[0])
-  if (!checked.success) return schemaDiagnostics(checked.error.issues, 'dsl-schema')
-  return validateSection(checked.data, index).filter(({ severity }) => severity === 'error')
+function blockIssues(source: string, block: DslBlock, index?: number): Diagnostic[] {
+  try {
+    if (block.end > block.node.position!.end.offset!) throw new Error('Уберите лишнюю закрывающую строку после секции.')
+    const checked = sectionSchema.safeParse(sectionFields(source, block.node))
+    if (!checked.success) return schemaDiagnostics(checked.error.issues, 'dsl-schema')
+    return index === undefined ? [] : validateSection(checked.data, index).filter(({ severity }) => severity === 'error')
+  } catch (error) {
+    return [responseIssue('dsl-syntax', (error as Error).message)]
+  }
 }

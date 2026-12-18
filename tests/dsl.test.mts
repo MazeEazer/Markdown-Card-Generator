@@ -108,7 +108,7 @@ test('JSON Schema для промпта сохраняет структуру Zo
 
 test('DSL-промпт сохраняет справочник полей и выбранную нишу', () => {
   const base = buildSystemPrompt()
-  assert(base.includes('Справочник полей'))
+  assert(base.includes('Синтаксис Markdown DSL'))
   for (const business of BUSINESS_NAMES) {
     const prompt = buildSystemPrompt({ business })
     assert(prompt.includes(`(business: ${business}).`))

@@ -14,7 +14,7 @@ Deno.test('серверная функция разбирает Markdown DSL в 
     siteBelongsToUser: async () => false,
     countRuns: async () => 0,
     insertLogs: async () => {},
-    askGigaChat: async () => ({ text: ':::header\n# Садовая мастерская\n\n::contacts{email="garden@example.org"}\n:::',
+    askGigaChat: async () => ({ text: ':::header\n# Садовая мастерская\n\n::channels{email="garden@example.org"}\n:::',
       finishReason: 'stop' }),
     params: {}, dailyLimit: 20, unlimitedUsers: new Set(),
   })

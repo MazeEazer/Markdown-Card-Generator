@@ -269,7 +269,7 @@ test('закрытый адрес не фильтруется после отв�
 })
 
 test('публичный телефон в правильном формате проходит без нормализации', async () => {
-  const text = ':::header{phone="+7 900 123-45-67"}\n# Сайт\n:::\n\n' +
+  const text = ':::header\n# Сайт\n\n::channels{phone="+7 900 123-45-67"}\n:::\n\n' +
     ':::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::'
   let calls = 0
   const result = await generateSite({
@@ -368,8 +368,8 @@ test('адаптер GigaChat сохраняет параметры запрос
 })
 
 test('восстановление удаляет только повреждённое поле и элемент вложенного списка', async () => {
-  const raw = ':::header\n# Лингва\n\n::contacts{email="lingva@example.org" phone="+7 925 111-22-33"}\n:::\n\n' +
-    '::::cards[Занятия]\n:::card[Групповое занятие]\n1200\n:::\n:::card[]\n2800\n:::\n:::card[Индивидуальное занятие]{unknown="true"}\n:::\n::::'
+  const raw = ':::header\n# Лингва\n\n::channels{email="lingva@example.org" fax="+7 925 111-22-33"}\n:::\n\n' +
+    ':::cards[Занятия]\n::card[Групповое занятие]\n> 1200\n\n::card[]\n> 2800\n\n::card[Индивидуальное занятие]{unknown="true"}\n:::'
   const result = await (await post({ description }, 'local-test', {
     askGigaChat: async () => ({ text: raw }),
   })).json()
@@ -381,6 +381,6 @@ test('восстановление удаляет только повреждё�
     { title: 'Индивидуальное занятие' },
   ] })
   assert.deepEqual(result.diagnostics.filter(({ code }) => code === 'recovery-loss').map(({ field }) => field), [
-    'header.contacts.phone', 'sections[0].items[2].unknown', 'sections[0].items[1]',
+    'header.contacts.fax', 'sections[0].items[2].unknown', 'sections[0].items[1]',
   ])
 })

@@ -68,7 +68,7 @@ test('ответ точечного ремонта свободным текст
 })
 
 test('замена непустого contacts сохраняет назначение и ссылки из шапки', async () => {
-  const contactHeader = ':::header{phone="+7 900 000-41-15"}\n# Учебная студия\n\n::contacts{email="studio@example.org"}\n:::'
+  const contactHeader = ':::header\n# Учебная студия\n\n::channels{phone="+7 900 000-41-15" email="studio@example.org"}\n:::'
   const content = 'Для записи звоните, а вопросы о занятиях присылайте на почту.'
   const broken = `:::contacts[Контакты]\n${content}\n:::`
   const replacement = `:::text[Запись и вопросы]\n${content}\n:::`
@@ -81,7 +81,7 @@ test('замена непустого contacts сохраняет назначе
 
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.attempts.length, 2)
-  assert.match(result.attempts[1].request, /замени весь блок одним :::text\[Заголовок\]/u)
+  assert.match(result.attempts[1].request, /верни одну секцию :::text/u)
   assert(result.attempts[1].document?.fixedCodes.includes('section-downgraded'))
   assert(result.document)
   assert.deepEqual(result.document.sections, [
@@ -217,7 +217,7 @@ test('валидный точечный ремонт не заменяет во�
 test('лишняя закрывающая строка после reviews ремонтируется точечно', async () => {
   const broken = ':::reviews[Отзывы]\n::review{author="Анна"}\n> Всё хорошо.\n:::\n:::'
   const fixed = ':::reviews[Отзывы]\n::review{author="Анна"}\n> Всё хорошо.\n:::'
-  const raw = [header, broken, ':::map[Адрес]{address="ул. Садовая, 8"}\n:::'].join('\n\n')
+  const raw = [header, broken, '::map[Адрес]{address="ул. Садовая, 8"}'].join('\n\n')
   const requests: string[] = []
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
@@ -229,14 +229,14 @@ test('лишняя закрывающая строка после reviews рем
   assert.equal(result.outcome, 'valid')
   assert.equal(requests.length, 2)
   assert.match(requests[1], /:::\n:::/)
-  assert.match(requests[1], /лишняя вторая ::: после последнего отзыва — ошибка/)
+  assert.match(requests[1], /лишнюю закрывающую строку/)
   assert.equal(result.document?.sections[0]?.type, 'reviews')
   assert.equal(result.document?.sections[1]?.type, 'map')
 })
 
-test('неправильная внешняя ограда accordion ремонтируется с подсказкой о четырёх двоеточиях', async () => {
+test('прежняя вложенная форма FAQ ремонтируется в плоскую', async () => {
   const broken = ':::accordion[Вопросы]\n:::question[Запись?]\nДа.\n:::\n::::'
-  const fixed = '::::accordion[Вопросы]\n:::question[Запись?]\nДа.\n:::\n::::'
+  const fixed = ':::accordion[Вопросы]\n::question[Запись?]\n> Да.\n:::'
   const raw = [header, broken].join('\n\n')
   const requests: string[] = []
   const result = await generateSite({
@@ -248,7 +248,7 @@ test('неправильная внешняя ограда accordion ремон�
   })
   assert.equal(result.outcome, 'valid')
   assert.equal(requests.length, 2)
-  assert.match(requests[1], /В cards и accordion внешняя ограда — четыре двоеточия/)
+  assert.match(requests[1], /У ::card, ::review, ::question, ::map и ::contacts нет закрывающей строки/)
   assert.deepEqual(result.document?.sections, [
     { type: 'accordion', title: 'Вопросы', items: [{ title: 'Запись?', content: 'Да.' }] },
   ])
@@ -264,7 +264,7 @@ test('повреждённый отзыв исправляется точечн�
   })
   assert.equal(result.outcome, 'valid')
   assert.equal(result.attempts.length, 2)
-  assert.match(result.attempts[1].request, /у ::review нет закрывающей строки/)
+  assert.match(result.attempts[1].request, /У ::card, ::review, ::question, ::map и ::contacts нет закрывающей строки/)
   assert.deepEqual(result.document?.sections.at(-1), {
     type: 'reviews', title: 'Отзывы', items: [{ author: 'Анна', text: 'Согласовали макет.\n\nПередали файл вовремя.' }],
   })
