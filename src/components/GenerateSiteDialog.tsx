@@ -125,7 +125,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
         rows={5}
         disabled={busy}
         autoFocus
-        className="ui-field mb-4"
+        className="ui-field mb-4 break-all"
       />
       <p className="-mt-2 mb-4 text-xs text-ink-muted">
         Не указывайте конфиденциальные данные и сведения, которые не должны появиться на сайте.
