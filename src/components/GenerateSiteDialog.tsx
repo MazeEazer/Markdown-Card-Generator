@@ -7,7 +7,7 @@ import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
 
 interface GenerateSiteDialogProps {
   createSite: CreateSite
-  onCreated: (site: Site) => void
+  onCreated: (site: Site, recoveryDetails?: string[]) => void
   onClose: () => void
   /** Текст, с которого начать (вписали описание в поле названия формы шаблона) */
   initialDescription?: string
@@ -26,8 +26,6 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
   const [losses, setLosses] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Сайт создан, но есть что сказать (ответ обрезан, остались ошибки) — показываем перед переходом
-  const [notice, setNotice] = useState<{ site: Site; message: string } | null>(null)
   const busy = status !== null || saving
   const tooShort = description.trim().length < DESCRIPTION_LIMITS.min
 
@@ -37,8 +35,9 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     const run = await generateSite({ description: description.trim(), model: DEFAULT_MODEL })
     if (!run) return
     const result = run.response
-    setLosses(result?.diagnostics?.map(({ message }) => message) ?? [])
+    const details = result?.diagnostics?.map(({ message }) => message) ?? []
     if (result?.partial) {
+      setLosses(details)
       setPartial(result.partial)
       return
     }
@@ -47,10 +46,10 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
       return
     }
 
-    await saveGenerated(result.dsl, result.message)
+    await saveGenerated(result.dsl, result.outcome === 'recovered' ? details : undefined)
   }
 
-  async function saveGenerated(dsl: string, message: string | null) {
+  async function saveGenerated(dsl: string, recoveryDetails?: string[]) {
     setError(null)
     setSaving(true)
     const saveError = 'Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз'
@@ -68,8 +67,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     } finally {
       setSaving(false)
     }
-    if (message) setNotice({ site: data, message })
-    else onCreated(data)
+    onCreated(data, recoveryDetails)
   }
 
   function handleCancel() {
@@ -77,35 +75,19 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     else if (!saving) onClose()
   }
 
-  if (partial && !notice) return (
+  if (partial) return (
     <form className="ui-panel p-5 space-y-3" onSubmit={(event) => {
       event.preventDefault()
-      if (name.trim()) void saveGenerated(serializeDsl({ ...partial, name: name.trim() }), 'Сайт восстановлен частично.')
+      if (!saving && name.trim()) void saveGenerated(serializeDsl({ ...partial, name: name.trim() }), losses)
     }}>
       <label className="block">Введите название восстановленного сайта
         <input className="ui-field" value={name} onChange={(event) => setName(event.target.value)} required />
       </label>
       {error && <p role="alert">{error}</p>}
       <button className="ui-btn-primary" disabled={saving || !name.trim()}>Открыть в редакторе</button>
-      <button type="button" className="ui-btn-secondary" onClick={() => setPartial(null)}>Вернуться к описанию</button>
+      <button type="button" className="ui-btn-secondary" disabled={saving} onClick={() => { setPartial(null); setError(null) }}>Вернуться к описанию</button>
     </form>
   )
-
-  if (notice) {
-    return (
-      <div className="ui-panel p-5 sm:p-6">
-        <h2 className="text-lg font-semibold tracking-tight mb-2">Сайт составлен</h2>
-        <p className="text-sm text-amber-800 mb-4" role="status">{notice.message}</p>
-        {losses.length > 0 && <ul className="mb-4 list-disc pl-5">{losses.map((loss, index) => <li key={index}>{loss}</li>)}</ul>}
-        <button
-          onClick={() => onCreated(notice.site)}
-          className="ui-btn-primary"
-        >
-          Открыть в редакторе
-        </button>
-      </div>
-    )
-  }
 
   return (
     <div className="ui-panel p-5 sm:p-6">

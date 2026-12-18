@@ -39,6 +39,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
   const { sites, createSite, saveSite, deleteSite, updatePublishedUrl } = useSites(user.id)
   const [url, setUrl] = useState(() => new URL(window.location.href))
   const [description, setDescription] = useState('')
+  const [recoveryDetails, setRecoveryDetails] = useState<string[]>()
   const dirtyEditor = useRef(false)
   const siteId = url.searchParams.get('site')
   const site = sites?.find((item) => item.id === siteId)
@@ -53,6 +54,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
       return
     }
     setUrl(next)
+    setRecoveryDetails(undefined)
     setDescription('')
   })
 
@@ -74,14 +76,15 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
     ids: import.meta.env.VITE_PLAYGROUND_USER_IDS,
   })
 
-  function navigate(path: string) {
+  function navigate(path: string, details?: string[]) {
+    setRecoveryDetails(details)
     window.history.pushState(null, '', path)
     setUrl(new URL(window.location.href))
     setDescription('')
   }
 
-  function openSite(selected: Site) {
-    navigate(`/?site=${encodeURIComponent(selected.id)}`)
+  function openSite(selected: Site, details?: string[]) {
+    navigate(`/?site=${encodeURIComponent(selected.id)}`, details)
   }
 
   function openPanel(next: StartIntent | null, initialDescription = '') {
@@ -101,6 +104,8 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
       <SiteEditor
         key={site.id}
         site={site}
+        recoveryDetails={recoveryDetails}
+        onDismissRecovery={() => setRecoveryDetails(undefined)}
         dirtyEditor={dirtyEditor}
         saveSite={saveSite}
         updatePublishedUrl={updatePublishedUrl}
@@ -128,6 +133,8 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
 }
 
 interface SiteEditorProps {
+  recoveryDetails?: string[]
+  onDismissRecovery: () => void
   site: Site
   dirtyEditor: { current: boolean }
   saveSite: (id: string, source: string, theme: ThemePreference) => Promise<{ error: { message: string } | null }>
@@ -159,7 +166,7 @@ function readDraft(source: string, previous?: Partial<ReturnType<typeof parseDsl
   }
 }
 
-function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
+function SiteEditor({ site, recoveryDetails, onDismissRecovery, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
   const [savedSource, setSavedSource] = useState(site.dsl ?? '')
   const [draft, setDraft] = useState(() => readDraft(savedSource))
   const { document, parts, error: parseError } = draft
@@ -303,6 +310,18 @@ function SiteEditor({ site, dirtyEditor, saveSite, updatePublishedUrl, userEmail
         publishUrl={site.public_url}
         publishing={publishing}
       />
+      {recoveryDetails && <aside aria-label="Восстановление сайта" className="shrink-0 max-h-[30vh] overflow-auto border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <div className="flex items-start justify-between gap-3">
+          <p role="status">Сайт восстановлен частично. Проверьте содержимое перед публикацией</p>
+          <button type="button" className="shrink-0 rounded px-2 underline" onClick={onDismissRecovery}>Закрыть</button>
+        </div>
+        {recoveryDetails.length > 0 && <details className="mt-1">
+          <summary className="cursor-pointer">Подробности</summary>
+          <ul className="list-disc pl-5">
+            {recoveryDetails.map((detail, index) => <li key={index}>{detail}</li>)}
+          </ul>
+        </details>}
+      </aside>}
       <div className="editor-mobile-tabs border-b border-zinc-200 dark:border-zinc-800 shrink-0">
         {(['editor', 'preview'] as MobileTab[]).map((tab) => (
           <button

@@ -15,7 +15,7 @@ interface SitesListProps {
   panel: StartIntent | null
   initialDescription: string
   onPanelChange: (panel: StartIntent | null, description?: string) => void
-  onEditSite: (site: Site) => void
+  onEditSite: (site: Site, recoveryDetails?: string[]) => void
   onSignOut: () => void
   /** Есть — в шапке появляется пункт «Песочница» (только в dev или для VITE_PLAYGROUND_USER_IDS) */
   onOpenPlayground?: () => void
