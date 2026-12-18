@@ -18,7 +18,7 @@ npm run experiment -- --mock --case 1 --out "$demo_dir/run"
 npm run experiment:report -- --out "$demo_dir/run"
 ```
 
-Для разбора сохранённого ответа, диагностики, журнала и HTML по 24 заключительным цепочкам запустите `node experiments/check-final-generation-refactor.mjs --html`. [Инструкция для защиты](CODE_WALKTHROUGH.md) приводит сквозную иллюстрацию без обращения к сети.
+Сохранённые ответы, журнал и HTML текущей версии доступны в [контрольной серии v12](../experiments/MD_CARD_V12_LIVE_CONTROL_RESULTS.md). Проверка 24 цепочек из [отчёта о прежнем рефакторинге](../experiments/FINAL_GENERATION_REFACTOR_RESULTS.md) относится к ревизии `42e7801` и её промпту. [Инструкция для защиты](CODE_WALKTHROUGH.md) приводит сквозной пример без обращения к сети.
 
 ## Описания для ручной проверки
 
