@@ -64,6 +64,7 @@ test('generate-site возвращает ответ для редактора и
   assert.equal(logs.length, 2)
   assert.equal(logs.filter(({ is_final }) => is_final).length, 1)
   assert.equal(run.run_id, reply.runId)
+  assert.equal(run.pipeline_version, 'mdcard-markdown-dsl-v13')
   assert(logs.every((stage) => Array.isArray(stage.diagnostics)))
   const createdAt = '2026-12-08T10:00:00Z'
   const { attempts, charged_at, created_at } = stampGenerationRun(run, createdAt)

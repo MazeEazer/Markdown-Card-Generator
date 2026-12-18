@@ -4,7 +4,7 @@ import { serializeDsl } from '../dsl.ts'
 import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-v12'
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-v13'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', 'address-without-city', 'map-no-address', 'contacts-block-empty',

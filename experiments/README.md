@@ -2,6 +2,10 @@
 
 [Финальное независимое сравнение](MARKDOWN_DSL_INDEPENDENT_FINAL_RESULTS.md) завершает выбор формата Markdown DSL без YAML. [Результаты рефакторинга](FINAL_GENERATION_REFACTOR_RESULTS.md) · [Историческая сводка промптов A–F и моделей](GENERATION_RESEARCH_SUMMARY_2026-12-15.md).
 
+## Подготовленная серия v13
+
+[Протокол контрольной серии](MD_CARD_V13_CONTROL_PROTOCOL.md) зафиксирован до обращения к модели: семь описаний предыдущего ручного эксперимента, критерии пригодности, сохранения удобств и остальных фактов. Запросы к GigaChat не выполнялись.
+
 ## Итоговая серия v12
 
 [Отчёт](MD_CARD_V12_LIVE_CONTROL_RESULTS.md) · [Манифест](md-card-v12-live-control-manifest.json) · [Сырые ответы, журнал, DSL и HTML](md-card-v12-live-control-run.zip).
