@@ -106,4 +106,4 @@ flowchart LR
 | **Шесть модулей** | **1 291** |
 | **Весь рабочий код** | **8 587** |
 
-[Маршрут по коду для защиты](CODE_WALKTHROUGH.md) · [Контроль v12](../experiments/MD_CARD_V12_LIVE_CONTROL_RESULTS.md).
+[Девять схем архитектуры](ARCHITECTURE_GUIDE.md) · [Маршрут по коду для защиты](CODE_WALKTHROUGH.md) · [Контроль v12](../experiments/MD_CARD_V12_LIVE_CONTROL_RESULTS.md).
