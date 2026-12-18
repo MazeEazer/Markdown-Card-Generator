@@ -1,6 +1,6 @@
 # Архитектура MD Card
 
-Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` — внутренняя модель редактора, проверок и React-рендера. Текущая реализация генерации — `mdcard-markdown-dsl-v14` (исправление отображения удобств, уточнение промпта без его роста и версии журнала поверх v13 из коммита `8baa8b4f970082a7db5de4c4b72405a55513b12e`). Публичный стенд и ранее опубликованные сайты могут работать на других версиях.
+Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` — внутренняя модель редактора, проверок и React-рендера. Текущая реализация генерации — `mdcard-markdown-dsl-final` с точным промптом v13 и программными исправлениями v14. Публичный стенд и ранее опубликованные сайты могут работать на других версиях.
 
 ```mermaid
 flowchart LR
@@ -93,17 +93,17 @@ flowchart LR
 
 ## Объём реализации
 
-Подсчёт после обновления v14. Рабочий код — физические строки отслеживаемых TypeScript и TSX в `src/` и `supabase/functions/`. Шесть модулей DSL и генерации соответствуют реализации v14.
+Подсчёт для итоговой реализации. Рабочий код — физические строки отслеживаемых TypeScript и TSX в `src/` и `supabase/functions/`.
 
 | Файл | Строки |
 | --- | ---: |
 | `src/document/dsl.ts` | 447 |
 | `src/document/generation/blocks.ts` | 123 |
 | `src/document/generation/decode.ts` | 188 |
-| `src/document/generation/generate.ts` | 281 |
+| `src/document/generation/generate.ts` | 291 |
 | `src/document/generation/journal.ts` | 135 |
-| `src/document/generation/prompt.ts` | 108 |
-| **Шесть модулей** | **1 282** |
-| **Весь рабочий код** | **8 578** |
+| `src/document/generation/prompt.ts` | 107 |
+| **Шесть модулей** | **1 291** |
+| **Весь рабочий код** | **8 587** |
 
 [Маршрут по коду для защиты](CODE_WALKTHROUGH.md) · [Контроль v12](../experiments/MD_CARD_V12_LIVE_CONTROL_RESULTS.md).
