@@ -11,6 +11,7 @@ type Header = Omit<DocumentJson, 'sections'>
 const card = 'relative rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900'
 const action = 'grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white'
 const formBody = 'border-t border-zinc-200 p-3 dark:border-zinc-800'
+const modeButton = button + ' aria-pressed:border-indigo-500 aria-pressed:bg-indigo-50 dark:aria-pressed:border-indigo-400 dark:aria-pressed:bg-indigo-950'
 
 function HeaderEditor({ header, onChange, onClose, onEdit }: {
   header: Header
@@ -65,17 +66,24 @@ function HeaderEditor({ header, onChange, onClose, onEdit }: {
     const { submitter } = event.nativeEvent as SubmitEvent
     save(submitter?.id === 'show-block-dsl')
   }}>
-    <HeaderFields validate={(key, value) => contactProblem(key, value)?.message ?? null} values={values} contacts={contacts} links={links} change={(next, contact, link) => { setValues(next); setContacts(contact); setLinks(link); onEdit() }} />
-    <label className="block">Загрузить фото или логотип
-      <input type="file" accept="image/*" className={input} disabled={uploading} onChange={(event) => {
-        const file = event.target.files?.[0]
-        if (!file) return
-        setUploading(true)
-        onEdit()
-        void compressImage(file).then((avatar) => setValues((current) => ({ ...current, avatar })))
-          .catch(() => setError('Не удалось загрузить изображение.')).finally(() => setUploading(false))
-      }} />
-    </label>
+    <HeaderFields
+      validate={(key, value) => contactProblem(key, value)?.message ?? null}
+      values={values} contacts={contacts} links={links}
+      change={(next, contact, link) => { setValues(next); setContacts(contact); setLinks(link); onEdit() }}
+      imageUpload={
+        <label className="block">
+          <span className="block font-medium">Загрузить фото или логотип</span>
+          <input type="file" accept="image/*" className={input} disabled={uploading} onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (!file) return
+            setUploading(true)
+            onEdit()
+            void compressImage(file).then((avatar) => setValues((current) => ({ ...current, avatar })))
+              .catch(() => setError('Не удалось загрузить изображение.')).finally(() => setUploading(false))
+          }} />
+        </label>
+      }
+    />
     {error && <p role="alert" className="text-red-600">{error}</p>}
     <button className={applyButton} type="submit" disabled={uploading}>Применить</button>{' '}
     <button className={button} type="button" onClick={onClose}>Отмена</button>
@@ -132,25 +140,31 @@ export function EditorPane({ source, document, parts, error, fragment, onChange,
 
   function sectionEditor(index: number, form: React.ReactNode) {
     return <>
-      <div className="mb-3 flex gap-2">
-        <button type="button" className={button} aria-pressed={mode === 'form'} disabled={Boolean(error)}
+      <div role="group" aria-label="Режим редактирования" className="mb-3 flex flex-wrap gap-2">
+        <button type="button" className={modeButton} aria-pressed={mode === 'form'} disabled={Boolean(error)}
           onClick={() => setMode('form')}>Форма</button>
         <button id="show-block-dsl" type={formDirty ? 'submit' : 'button'} form="site-block-form"
-          className={button} aria-pressed={mode === 'dsl'}
+          className={modeButton} aria-pressed={mode === 'dsl'}
           onClick={formDirty ? undefined : () => setMode('dsl')}>Markdown DSL</button>
       </div>
-      {mode === 'form' ? form : <textarea
-        aria-label={index === 0 ? 'DSL шапки' : 'DSL раздела'}
-        placeholder={index === 0 ? ':::header\n# Название сайта\n:::' : ':::тип[Заголовок]\nСодержимое раздела\n:::'}
-        className={input + ' font-mono'} rows={8} spellCheck={false}
-        value={fragment?.index === index ? fragment.text : parts[index]}
-        onChange={(event) => {
-          const text = event.currentTarget.value
-          const next = [...parts]
-          next[index] = text
-          onChange(next.join('\n\n') + '\n', { index, text })
-        }}
-      />}
+      {mode === 'form' ? form : <>
+        {index === 0 && <p id="header-dsl-hint" className="text-sm text-zinc-600 dark:text-zinc-400">
+          Исходный код тех же данных, которые представлены в форме
+        </p>}
+        <textarea
+          aria-label={index === 0 ? 'DSL шапки' : 'DSL раздела'}
+          aria-describedby={index === 0 ? 'header-dsl-hint' : undefined}
+          placeholder={index === 0 ? ':::header\n# Название сайта\n:::' : ':::тип[Заголовок]\nСодержимое раздела\n:::'}
+          className={input + ' font-mono'} rows={8} spellCheck={false}
+          value={fragment?.index === index ? fragment.text : parts[index]}
+          onChange={(event) => {
+            const text = event.currentTarget.value
+            const next = [...parts]
+            next[index] = text
+            onChange(next.join('\n\n') + '\n', { index, text })
+          }}
+        />
+      </>}
     </>
   }
 
@@ -187,7 +201,7 @@ export function EditorPane({ source, document, parts, error, fragment, onChange,
         <h2><button type="button" aria-expanded={editing === 'header'} className="flex w-full items-center gap-2 rounded-xl p-3 text-left font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800"
           disabled={Boolean(error) || formDirty} onClick={() => select(editing === 'header' ? null : 'header')}>
           <span aria-hidden="true" className="w-4 text-zinc-500">{editing === 'header' ? '▾' : '▸'}</span>
-          Шапка сайта
+          Основные данные сайта
         </button></h2>
         {editing === 'header' && <div className={formBody}>
           {sectionEditor(0, <HeaderEditor header={document} onChange={(header, showDsl) => changeParts([serializeHeader(header), ...parts.slice(1)], showDsl)} onEdit={() => onFormDirty(true)} onClose={() => select(null)} />)}

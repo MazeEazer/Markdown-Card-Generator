@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { z } from 'zod'
 import { BLOCKS, BLOCK_NAMES, type BlockDefinition } from '../document/schema/blocks'
 import { contactsSchema, headerSchema, linkSchema } from '../document/schema/header'
@@ -69,14 +69,20 @@ function PriceInput({ value, change }: { value: string; change: (value: string) 
   </div>
 }
 
-function SchemaFields({ schema, values, change, validate }: { schema: z.ZodObject; values: Fields; change: (values: Fields) => void; validate?: (key: string, value: string) => string | null }) {
+function SchemaFields({ schema, values, change, validate, labels }: {
+  schema: z.ZodObject
+  values: Fields
+  change: (values: Fields) => void
+  validate?: (key: string, value: string) => string | null
+  labels?: Record<string, string>
+}) {
   return <div className="space-y-2">{Object.entries(schema.shape).map(([key, field]) => {
     const element = field instanceof z.ZodOptional ? field.unwrap() : field
     const meta = element.meta()
     if (meta?.deprecated || element instanceof z.ZodObject || element instanceof z.ZodArray) return null
     const options = element instanceof z.ZodEnum ? element.options.filter((value) => typeof value === 'string') : null
     const value = values[key] ?? ''
-    const label = key === 'theme' ? 'Тема оформления' : key === 'currency' ? 'Валюта' : meta?.description ?? key
+    const label = labels?.[key] ?? (key === 'theme' ? 'Тема оформления' : key === 'currency' ? 'Валюта' : meta?.description ?? key)
     const example = Array.isArray(meta?.examples) ? meta.examples[0] : undefined
     const set = (next: string) => change({ ...values, [key]: next })
     const props = { value, className: input, required: !(field instanceof z.ZodOptional), onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => set(e.target.value) }
@@ -151,14 +157,50 @@ function TableFields({ headers, rows, change }: { headers: string[]; rows: strin
   </div>
 }
 
-export function HeaderFields({ values, contacts, links, change, validate }: { values: Fields; contacts: Fields; links: Fields[]; change: (values: Fields, contacts: Fields, links: Fields[]) => void; validate: (key: string, value: string) => string | null }) {
-  return <>
-    <SchemaFields schema={headerSchema.omit({ accent: true })} validate={validate} values={values} change={(next) => change(next, contacts, links)} />
-    <h3 className="font-medium">Контакты</h3>
-    <SchemaFields schema={contactsSchema} validate={validate} values={contacts} change={(next) => change(values, next, links)} />
-    <h3 className="font-medium">Ссылки</h3>
-    <ItemFields schema={linkSchema} label="Ссылка" items={links} change={(next) => change(values, contacts, next)} />
-  </>
+function HeaderGroup({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return <fieldset className="min-w-0 space-y-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+    <legend className="px-1 text-sm font-semibold">{title}</legend>
+    <p className="text-sm text-zinc-600 dark:text-zinc-400">{hint}</p>
+    {children}
+  </fieldset>
+}
+
+export function HeaderFields({ values, contacts, links, change, validate, imageUpload }: {
+  values: Fields
+  contacts: Fields
+  links: Fields[]
+  change: (values: Fields, contacts: Fields, links: Fields[]) => void
+  validate: (key: string, value: string) => string | null
+  imageUpload: ReactNode
+}) {
+  const changeValues = (next: Fields) => change(next, contacts, links)
+  return <div className="space-y-3">
+    <HeaderGroup title="Шапка страницы" hint="Эти данные видны в верхней части страницы. Вид бизнеса может дополнять подзаголовок.">
+      <SchemaFields schema={headerSchema.pick({ name: true, title: true, business: true, avatar: true })}
+        values={values} change={changeValues} validate={validate}
+        labels={{ name: 'Название сайта', title: 'Короткое описание', business: 'Вид бизнеса' }} />
+      {imageUpload}
+    </HeaderGroup>
+    <HeaderGroup title="Кнопки и ссылки" hint="Читатель увидит эти кнопки в шапке. Для раздела «Контакты» заполните соответствующие каналы ниже.">
+      <ItemFields schema={linkSchema} label="Ссылка" items={links} change={(next) => change(values, contacts, next)} />
+    </HeaderGroup>
+    <HeaderGroup title="Контактные данные" hint="Сайт использует эти каналы в разделе «Контакты» и для быстрой связи на узком экране. Если приоритетный канал доступен в нижней панели, он идёт первым.">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        Если точный адрес ссылки уже есть в шапке или другом разделе, «Контакты» её не повторяют. Реквизит остаётся в настройках.
+      </p>
+      <SchemaFields schema={headerSchema.pick({ phone: true })} values={values} change={changeValues} validate={validate} />
+      <SchemaFields schema={contactsSchema} values={contacts} change={(next) => change(values, next, links)}
+        validate={validate} labels={{ primary: 'Приоритетный канал связи' }} />
+    </HeaderGroup>
+    <HeaderGroup title="Местоположение" hint="Город и адрес используются в контактах. Карта без собственного адреса берёт его отсюда. Одного города для карты недостаточно.">
+      <SchemaFields schema={headerSchema.pick({ city: true, address: true })}
+        values={values} change={changeValues} validate={validate} />
+    </HeaderGroup>
+    <HeaderGroup title="Оформление" hint="Тема задаёт внешний вид сайта, валюта используется для цен услуг. Цветовой акцент настраивается на панели редактора.">
+      <SchemaFields schema={headerSchema.pick({ theme: true, currency: true })}
+        values={values} change={changeValues} validate={validate} />
+    </HeaderGroup>
+  </div>
 }
 
 interface SectionFormProps {
