@@ -33,7 +33,6 @@ async function modules(directory) {
     ...await load('generation/decode.ts'),
     ...await load('generation/journal.ts'),
     ...await load('generation/prompt.ts'),
-    ...await load('schema/header.ts'),
     ...await import(pathToFileURL(join(directory, 'scripts/legacy/siteDsl.ts')).href),
   }
 }
@@ -86,16 +85,19 @@ function inspect(driver, source) {
   }
 }
 
+function compareReplays(actual, expected, label) {
+  const journal = { ...expected.journal, pipeline_version: 'mdcard-markdown-dsl-v12' }
+  assert.deepEqual(actual, { ...expected, journal }, label)
+  assert.equal(JSON.stringify(actual.journal), JSON.stringify(journal), label)
+}
+
 try {
   const tar = execFileSync('git', ['archive', baseline, 'src/document', 'scripts/legacy'], { cwd: root })
   execFileSync('tar', ['-xf', '-', '-C', temporary], { input: tar })
   symlinkSync(join(root, 'node_modules'), join(temporary, 'node_modules'), 'dir')
   const [old, current] = await Promise.all([modules(temporary), modules(root)])
-  for (const business of [undefined, ...old.BUSINESS_NAMES]) {
-    assert.equal(current.buildSystemPrompt({ business }), old.buildSystemPrompt({ business }))
-  }
   assert.equal(createHash('sha256').update(current.buildSystemPrompt()).digest('hex'),
-    '2e28e383e629e2a582503078c8f2d42f91452934761d6ea0f5e4da5bc13815d5')
+    '1004bc1b52258cec1caeeb4933d5a176418dd515edc5ce0ffe1a71b342e8c50f')
   assert.deepEqual(current.GENERATION_PARAMS, old.GENERATION_PARAMS)
   assert.equal(current.DEFAULT_MODEL, old.DEFAULT_MODEL)
 
@@ -135,8 +137,7 @@ try {
   for (const [index, { description, result, dsl }] of records.entries()) {
     const expected = await replay(old, description, result.attempts, result.systemPrompt)
     const actual = await replay(current, description, result.attempts, result.systemPrompt)
-    assert.deepEqual(actual, expected, `Цепочка ${index + 1}`)
-    assert.equal(JSON.stringify(actual.journal), JSON.stringify(expected.journal), `Журнал цепочки ${index + 1}`)
+    compareReplays(actual, expected, `Цепочка ${index + 1}`)
     assert.equal(actual.dsl, dsl)
     assert.deepEqual(JSON.parse(JSON.stringify(actual.result)), result)
     if (dsl) {
@@ -145,8 +146,9 @@ try {
     }
     for (const { reply: response } of result.attempts) if (response) sources.add(response.text)
   }
+  const archivedPrompt = old.buildSystemPrompt()
   for (const [description, replies] of fixtures) {
-    assert.deepEqual(await replay(current, description, replies), await replay(old, description, replies))
+    compareReplays(await replay(current, description, replies, archivedPrompt), await replay(old, description, replies, archivedPrompt))
     for (const { reply: response } of replies) if (response) sources.add(response.text)
   }
 

@@ -105,8 +105,8 @@ function listParagraphs(list: List) {
   })
 }
 
-function headerFields(source: string, node: Directive, recovering: boolean) {
-  const { title, nodes, attributes } = block(source, node, recovering ? undefined : headerAttributes)
+function headerFields(source: string, node: Directive, extraParagraphs?: string[]) {
+  const { title, nodes, attributes } = block(source, node, extraParagraphs ? undefined : headerAttributes)
   if (Object.hasOwn(attributes, 'phone')) throw new Error('Укажите телефон в ::channels.')
   if (title !== undefined) throw new Error('Название сайта задаётся внутри header.')
   const [heading] = nodes
@@ -125,7 +125,7 @@ function headerFields(source: string, node: Directive, recovering: boolean) {
     } else if (child.type === 'leafDirective' && child.name === 'channels' && !channels) {
       channels = true
       const { phone, empty, ...contacts } = leafFields(source, child, false,
-        recovering ? undefined : channelAttributes)
+        extraParagraphs ? undefined : channelAttributes)
       if (empty !== undefined && (empty !== 'true' || phone === undefined || Object.keys(contacts).length)) {
         throw new Error('Атрибут empty допустим только для пустого набора каналов с телефоном.')
       }
@@ -133,6 +133,8 @@ function headerFields(source: string, node: Directive, recovering: boolean) {
       if (phone === undefined || empty || Object.keys(contacts).length) result.contacts = contacts
     } else if (child.type === 'leafDirective' && sourceOf(source, child) === '::links' && !result.links) {
       result.links = []
+    } else if (extraParagraphs && named && child.type === 'paragraph' && !result.links && !channels) {
+      extraParagraphs.push(sourceOf(source, child))
     } else {
       throw new Error('После названия ожидаются описание, список ссылок и ::channels.')
     }
@@ -277,7 +279,14 @@ export function readDsl(source: string, recovering = false) {
   if (hasHeader) {
     parts.push(sourceOf(source, first))
     try {
-      header = headerFields(source, first, recovering)
+      const extraParagraphs = recovering ? [] : undefined
+      header = headerFields(source, first, extraParagraphs)
+      if (extraParagraphs?.length) {
+        const section = { type: 'text', title: 'Описание', content: extraParagraphs.join('\n\n') } as const
+        sections.push(section)
+        parts.push(serializeSection(section))
+        errors.push('Шапка: Дополнительные абзацы перенесены в секцию «Описание».')
+      }
     } catch (error) {
       errors.push(`Шапка: ${(error as Error).message}`)
     }

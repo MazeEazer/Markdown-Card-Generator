@@ -60,7 +60,7 @@ test('системный промпт сохраняет правила факт
     'Если звонки запрещены, опусти phone и действие звонка',
     'primary указывай только для заполненного структурированного канала',
     'явно свяжи его с этим каналом в публичном тексте',
-    'Сохрани название, описание и фото каждого проекта вместе в отдельной карточке секции cards',
+    'Оформляй проекты в cards: сохрани название, описание и фото каждого проекта вместе в отдельной карточке',
     'Не заменяй полноценную карточку ссылкой в шапке',
     'Закрывай секцию cards один раз после последней карточки',
     '«700 ₽ за час» целиком остаётся в цене',
@@ -71,8 +71,102 @@ test('системный промпт сохраняет правила факт
     'Одного города или региона для карты недостаточно',
     'Исключи закрытые значения из всего документа',
     'Пожелания к виду сайта не превращай в факты о бизнесе',
+    'не более одного абзаца подзаголовка',
+    'Дополнительные описания помести в text',
+    'Явно перечисленные удобства записывай в amenities вместо text',
+    'Заданные пары вопрос–ответ помещай в accordion',
+    'Отзывы оформляй в reviews',
+    'Сохрани условия, ограничения и стоимость',
+    'Избегай дублей между секциями',
   ]) assert(prompt.includes(rule), rule)
   assert.doesNotMatch(prompt, /\+7 999 123-45-67|\+7 000 000-00-00|garden@example\.org|::::cards|::::accordion/)
+})
+
+test('лишние абзацы шапки восстанавливаются вместе с названием, оформлением и контактами', async () => {
+  const { generateSite } = await import('../src/document/generation/generate.ts')
+  const source = `:::header{theme="minimal" accent="#315C42"}
+# Локальная мастерская
+
+Ремонт туристического снаряжения
+
+Снаряжению — **вторую жизнь**.
+
+Принимаем вещи по записи.
+
+- [Портфолио](https://example.invalid/projects "link")
+
+::channels{email="workshop@example.invalid" telegram="public_profile" primary="telegram"}
+:::
+
+:::contacts[Контакты]
+:::`
+  const error = 'Шапка: После названия ожидаются описание, список ссылок и ::channels.'
+  assert.throws(() => parseDsl(source), { message: error })
+  const decoded = decodeModelDsl(source)
+  assert(!decoded.ok)
+  assert.deepEqual(decoded.diagnostics, [{ severity: 'error', code: 'dsl-syntax', message: error }])
+
+  const requests: string[] = []
+  const result = await generateSite({
+    description: 'Мастерская ремонтирует туристическое снаряжение.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async (_model, _prompt, request) => {
+      requests.push(request)
+      return { text: source }
+    },
+  })
+  assert.equal(requests.length, 2)
+  assert.match(requests[1], /Верни весь документ Markdown DSL/)
+  assert.equal(result.outcome, 'recovered')
+  assert.equal(result.failureReason, 'invalid-dsl')
+  assert.equal(result.partial, undefined)
+  assert(result.document)
+  assert.deepEqual(result.document, {
+    name: 'Локальная мастерская',
+    title: 'Ремонт туристического снаряжения',
+    theme: 'minimal',
+    accent: '#315C42',
+    links: [{ label: 'Портфолио', url: 'https://example.invalid/projects', icon: 'link' }],
+    contacts: { email: 'workshop@example.invalid', telegram: 'public_profile', primary: 'telegram' },
+    sections: [
+      { type: 'text', title: 'Описание', content: 'Снаряжению — **вторую жизнь**.\n\nПринимаем вещи по записи.' },
+      { type: 'contacts', title: 'Контакты' },
+    ],
+  })
+  assert.deepEqual(parseDsl(serializeDsl(result.document)).document, result.document)
+  assert(result.diagnostics?.some(({ code, message }) => code === 'recovery-syntax' && message.includes('Дополнительные абзацы')))
+})
+
+test('перенос абзаца шапки сохраняет проверку URL, контактов и повторных атрибутов', () => {
+  const source = `:::header{avatar="не URL"}
+# Студия
+
+Короткое описание
+
+Дополнительное описание.
+
+::channels{email="не почта" website="не URL" telegram="public_profile" primary="email"}
+:::
+
+:::text[Условия]
+Работаем по записи.
+:::`
+  const result = recoverModelDsl(source)
+  assert(result?.document)
+  assert.equal(result.document.avatar, undefined)
+  assert.deepEqual(result.document.contacts, { telegram: 'public_profile' })
+  for (const field of ['header.avatar', 'header.contacts.email', 'header.contacts.website', 'header.contacts.primary']) {
+    assert(result.diagnostics.some((issue) => issue.code === 'recovery-loss' && issue.field === field), field)
+  }
+  for (const duplicate of [
+    source.replace('{avatar="не URL"}', '{theme="minimal" theme="glass"}'),
+    source.replace('telegram="public_profile"', 'telegram="public_profile" telegram="other_profile"'),
+  ]) {
+    assert.throws(() => parseDsl(duplicate))
+    const invalid = recoverModelDsl(duplicate)
+    assert(invalid?.partial)
+    assert.deepEqual(invalid.partial.sections, [{ type: 'text', title: 'Условия', content: 'Работаем по записи.' }])
+    assert(invalid.diagnostics.some(({ code, message }) => code === 'recovery-syntax' && message.includes('Повторный атрибут')))
+  }
 })
 
 test('запросы ремонта напоминают про отсутствие закрывающей строки у ::review', async () => {
