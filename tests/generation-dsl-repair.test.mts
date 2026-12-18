@@ -17,6 +17,18 @@ test('пример системного промпта разбирается и
   assert(prompt.includes(DSL_EXAMPLE))
   assert(!prompt.includes('"$schema"'))
   assert.deepEqual(validateDocument(document).filter(({ severity }) => severity === 'error'), [])
+  const cards = document.sections.find((section) => section.type === 'cards')
+  assert.equal(cards?.items.length, 2)
+  assert.equal(new Set(cards.items.map(({ title }) => title)).size, 2)
+  assert.deepEqual(cards.items.map(({ url }) => url), [
+    'https://example.invalid/photo-1', 'https://example.invalid/photo-2',
+  ])
+  assert(cards.items.every(({ description }) => description?.trim()))
+  assert.equal(document.sections.find((section) => section.type === 'map')?.address, 'АДРЕС_ИЗ_ОПИСАНИЯ')
+  const services = document.sections.find((section) => section.type === 'services')
+  assert.equal(services?.items[0].price, 'от 1200 ₽/час')
+  assert.equal(services.items[0].duration, undefined)
+  assert.equal(services.items[1].duration, '45 мин')
   assert.match(prompt, /::review\{author="Имя" rating="5" date="Дата"\}/)
   assert.doesNotMatch(prompt, /header \{name:/)
 })
@@ -47,8 +59,16 @@ test('системный промпт сохраняет правила факт
     'Не добавляй неподтверждённые реквизиты, услуги, тарифы',
     'Если звонки запрещены, опусти phone и действие звонка',
     'primary указывай только для заполненного структурированного канала',
-    'явно свяжи каждый канал с его назначением и ограничениями',
-    'В поле url соответствующей карточки укажи URL её фото или проекта',
+    'явно свяжи его с этим каналом в публичном тексте',
+    'Сохрани название, описание и фото каждого проекта вместе в отдельной карточке секции cards',
+    'Не заменяй полноценную карточку ссылкой в шапке',
+    'Закрывай секцию cards один раз после последней карточки',
+    '«700 ₽ за час» целиком остаётся в цене',
+    '«Длительность» заполняй только при отдельно указанной продолжительности услуги',
+    'Не превращай условие в отдельную услугу',
+    '«По согласованию» и «договорная» используй только по описанию',
+    'только для первой точки посещения с явно указанным публичным адресом',
+    'Одного города или региона для карты недостаточно',
     'Исключи закрытые значения из всего документа',
     'Пожелания к виду сайта не превращай в факты о бизнесе',
   ]) assert(prompt.includes(rule), rule)
