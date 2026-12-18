@@ -238,9 +238,19 @@ export async function generateSite({
       const response = repair.attempt.reply
       if (!response) break
       if (response.finishReason === 'blacklist') return result('blacklist')
-      if (response.finishReason === 'length') continue
+      if (response.finishReason === 'length') {
+        repair.attempt.decodeDiagnostics = [{
+          severity: 'error', code: 'block-repair-truncated', message: 'Ответ точечного ремонта обрезан.',
+        }]
+        continue
+      }
       const applied = applyBlockRepair(source, plan, response.text)
-      if (!applied) continue
+      if (!applied) {
+        repair.attempt.decodeDiagnostics = [{
+          severity: 'error', code: 'block-repair-rejected', message: 'Ответ точечного ремонта не прошёл проверку формата или состава замен.',
+        }]
+        continue
+      }
       const checked = evaluate(repair.attempt, applied.source, 'stop')
       if (!checked.ok) continue
       if (losesContent(checked.document.value)) continue

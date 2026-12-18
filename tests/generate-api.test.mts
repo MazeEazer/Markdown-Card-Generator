@@ -64,7 +64,7 @@ test('generate-site возвращает ответ для редактора и
   assert.equal(logs.length, 2)
   assert.equal(logs.filter(({ is_final }) => is_final).length, 1)
   assert.equal(run.run_id, reply.runId)
-  assert.equal(run.pipeline_version, 'mdcard-markdown-dsl-v14')
+  assert.equal(run.pipeline_version, 'mdcard-markdown-dsl-final')
   assert(logs.every((stage) => Array.isArray(stage.diagnostics)))
   const createdAt = '2026-12-08T10:00:00Z'
   const { attempts, charged_at, created_at } = stampGenerationRun(run, createdAt)
@@ -264,6 +264,27 @@ test('точечный ремонт заменяет повреждённую т
     { type: 'text', title: 'Цены', content: 'Стрижка — 1500 руб.' },
   ])
   assert(result.attempts.at(-1)?.document?.fixedCodes.includes('section-downgraded'))
+})
+
+test('журнал отличает отклонённую и обрезанную точечные замены от успешной', async () => {
+  const invalid = ':::header\n# Борода\n:::\n\n:::contacts[Контакты]\nТело недопустимо.\n:::'
+  const replies = [
+    { text: invalid },
+    { text: ':::contacts[Контакты]\nТело недопустимо.\n:::' },
+    { text: ':::contacts[Контакты]', finishReason: 'length' as const },
+    { text: correctAnswer },
+  ]
+  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
+  const response = await post({ description }, 'local-test', {
+    askGigaChat: async () => replies.shift()!,
+    insertLogs: async (run) => { runs.push(run) },
+  })
+  assert.equal(response.status, 200)
+  assert.equal((await response.json()).attempts, 4)
+  const model = runs[0].attempts.filter(({ stage }) => stage === 'model')
+  assert.deepEqual(model.slice(1, 3).map(({ errors_count, diagnostics }) => [
+    errors_count, diagnostics.map(({ code }) => code),
+  ]), [[1, ['block-repair-rejected']], [1, ['block-repair-truncated']]])
 })
 
 test('закрытый адрес не фильтруется после ответа модели', async () => {
