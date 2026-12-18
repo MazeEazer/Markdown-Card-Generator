@@ -5,9 +5,9 @@ import { pathToFileURL } from 'node:url'
 import { generateSite, ModelNotReachedError } from '../src/document/generation/generate.ts'
 import { serializeDsl } from '../src/document/dsl.ts'
 import { decodeModelDsl } from '../src/document/generation/decode.ts'
-import { validateDocument } from '../src/document/validate.ts'
+import { hasMissingPrimary, validateDocument } from '../src/document/validate.ts'
 
-const [directory, baselinePath] = process.argv.slice(2)
+const [directory, baselinePath, primaryMode] = process.argv.slice(2)
 const markdown = { generateSite, ModelNotReachedError, serializeDsl, decodeModelDsl }
 const baseline = baselinePath && await import(pathToFileURL(resolve(baselinePath)).href)
 const records = readdirSync(directory).filter((name) => /^\d{2}-markdown\.json$/.test(name) ||
@@ -38,6 +38,7 @@ for (const name of records) {
   })
   const first = driver.decodeModelDsl(replay.attempts[0]?.reply?.text ?? '')
   assert.equal(first.ok && replay.attempts[0].reply?.finishReason !== 'length' &&
+    (primaryMode !== '--strict-primary' || driver !== markdown || !hasMissingPrimary(first.document)) &&
     !validateDocument(first.document).some(({ severity }) => severity === 'error'), firstValid, name)
   assert.equal(replay.outcome, result.outcome, name)
   assert.equal(replay.failureReason, result.failureReason, name)

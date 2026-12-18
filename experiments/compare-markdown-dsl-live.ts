@@ -5,7 +5,7 @@ import { generateSite, ModelNotReachedError, type ChatModel } from '../src/docum
 import { buildSystemPrompt, DSL_EXAMPLE } from '../src/document/generation/prompt.ts'
 import { decodeModelDsl } from '../src/document/generation/decode.ts'
 import { serializeDsl } from '../src/document/dsl.ts'
-import { validateDocument } from '../src/document/validate.ts'
+import { hasMissingPrimary, validateDocument } from '../src/document/validate.ts'
 
 const output = resolve(Deno.args[0])
 const file = (name: string) => join(output, name)
@@ -42,6 +42,7 @@ type Variant = keyof typeof variants
 const http = { oauth: 0, first: { yaml: 0, markdown: 0 }, technical: { yaml: 0, markdown: 0 } }
 let variant: Variant
 let primary: boolean
+let caseNumber: number
 const originalFetch = globalThis.fetch
 const resume = Deno.args.includes('--resume')
 if (resume) for (const line of (await Deno.readTextFile(file('http.ndjson'))).trim().split('\n')) {
@@ -65,12 +66,13 @@ globalThis.fetch = async (input, init) => {
     counts[variant]++
     primary = false
   }
-  ledger.writeSync(encoder.encode(JSON.stringify({ variant, phase }) + '\n'))
+  ledger.writeSync(encoder.encode(JSON.stringify({ case: caseNumber, variant, phase }) + '\n'))
   return originalFetch(input, { ...init, redirect: 'error' })
 }
 
 try {
   for (const [index, description] of manifest.descriptions.entries()) {
+    caseNumber = index + 1
     const order: Variant[] = index % 2 ? ['markdown', 'yaml'] : ['yaml', 'markdown']
     for (variant of order) {
       if (index < http.first[variant]) continue
@@ -83,6 +85,7 @@ try {
       })
       const decoded = driver.decodeModelDsl(result.attempts[0]?.reply?.text ?? '')
       const firstValid = decoded.ok && result.attempts[0]?.reply?.finishReason !== 'length' &&
+        (variant === 'yaml' || !hasMissingPrimary(decoded.document)) &&
         !validateDocument(decoded.document).some(({ severity }) => severity === 'error')
       const dsl = result.document ? driver.serializeDsl(result.document) : null
       const record = { description, elapsedMs: Date.now() - started, firstValid, dsl, result }
