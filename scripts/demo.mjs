@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'vite'
-import { generationRun } from '../src/document/generation/journal.ts'
+import { stampGenerationRun } from '../src/document/generation/journal.ts'
 import { ModelNotReachedError } from '../src/document/generation/generate.ts'
 import { parseDsl } from '../src/document/dsl.ts'
 import { convertStoredDsl } from './legacy/siteDsl.ts'
@@ -122,7 +122,7 @@ const vite = await createServer({
             if (!live && values.description?.trim() !== description) return json({error: 'Для демонстрации используйте описание со страницы /local/demo'}, 400)
             const response = await handleGenerate(new Request(url, { method: 'POST', headers: req.headers, body: JSON.stringify(values) }), {
               getUserId: async () => user.id, siteBelongsToUser: async () => true, countRuns: async () => 0,
-              insertLogs: async (rows) => { const run = generationRun(rows); runs.set(run.run_id, run) },
+              insertLogs: async (run) => { runs.set(run.run_id, stampGenerationRun(run)) },
               askGigaChat: live ? askLive : async () => ({ text: raw }), params: {}, dailyLimit: 20, unlimitedUsers: new Set(),
             })
             return json(await response.json(), response.status)
