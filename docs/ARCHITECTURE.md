@@ -1,43 +1,91 @@
 # Архитектура MD Card
 
-```text
-Описание → GigaChat → Markdown DSL → DocumentJson → Zod и технические проверки
-                                                       ↓
-Supabase sites.dsl (TEXT) ← Markdown DSL ← сериализация результата
-          ↓
-     парсер DSL → DocumentJson → Site → предпросмотр / экспорт HTML / публикация
-          ↑
-     исходный DSL ←→ формы шапки и секций
+Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` — внутренняя модель редактора, проверок и React-рендера. Текущая реализация генерации описана для коммита `42e7801b2f297e8c67b75adc8c929e5fac9a12fb`. Публичный стенд и ранее опубликованные сайты могут работать на других версиях.
+
+```mermaid
+flowchart LR
+    subgraph Browser["React / Vite"]
+        Form["GenerateSiteDialog / PlaygroundPage"]
+        Client["requestGeneratedSite"]
+        Editor["SiteEditor / readDraft"]
+        Render["Site / exportHtml"]
+    end
+    subgraph Functions["TatNet Functions / Deno"]
+        Generate["generate-site / handleGenerate"]
+        Publish["publish-site / deployStaticSite"]
+    end
+    Auth["Supabase Auth"]
+    Model["GigaChat"]
+    Sites["Supabase sites"]
+    Runs["Supabase generation_runs"]
+    Apps["TatNet Apps"]
+    Auth -->|"JWT пользователя"| Client
+    Form -->|"GenerateRequest"| Client
+    Client -->|"POST JSON + Bearer JWT"| Generate
+    Generate -->|"model + messages + параметры"| Model
+    Model -->|"ModelReply через askGigaChat"| Generate
+    Generate -->|"GenerationRun с датами записи"| Runs
+    Generate -->|"JSON с dsl или partial"| Client
+    Client -->|"dsl: string или PartialDocument"| Form
+    Form -->|"DocumentJson или DSL для createSite"| Sites
+    Sites -->|"Site.dsl: string"| Editor
+    Editor -->|"dsl: string и тема при saveSite"| Sites
+    Editor -->|"DocumentJson + ResolvedTheme"| Render
+    Render -->|"HTML: string + siteId через publishSite"| Publish
+    Auth -->|"JWT через callTatnetFunction"| Publish
+    Publish -->|"gzip с index.html"| Apps
+    Publish -->|"public_url: string"| Sites
 ```
 
-Утверждённая архитектура хранит один исходник сайта в `sites.dsl`. Формы, проверки и рендер работают с внутренней моделью `DocumentJson`.
+`generate-site` возвращает черновик. Запись в `sites` выполняет клиент при создании или сохранении. Публикация запускается отдельно и отправляет уже собранный HTML.
 
-## Генерация
+## Организация исходников
 
-Текущая схема ветки `vkr-generation-radical` возлагает смысловую работу на GigaChat. Приложение выполняет разбор, проверку Zod, техническую валидацию, точечный ремонт, журналирование и проверку валюты описания. Достоверность и соблюдение запрета на публикацию приватных сведений зависят от ответа модели. [Итоговый эксперимент](../experiments/FINAL_GENERATION_2026-12-14.md).
+| Область | Ответственность |
+| --- | --- |
+| [src/App.tsx](../src/App.tsx), [src/components](../src/components) | Переходы между списком и редактором, формы, изменение исходника, предпросмотр, подтверждение публикации |
+| [src/hooks](../src/hooks), [src/contexts](../src/contexts) | Генерация на клиенте, очередь, чтение и запись сайтов, сессия Supabase Auth |
+| [src/document/dsl.ts](../src/document/dsl.ts), [схемы](../src/document/schema), [validate.ts](../src/document/validate.ts) | Markdown ↔ модель, структура Zod, технические связи и диагностика |
+| [src/document/generation](../src/document/generation) | Системный промпт, вызовы модели, разбор, восстановление, точечный ремонт, журнал |
+| [src/document/domain](../src/document/domain) | Ссылки контактов и карт, часы, цены, оценки и цвет |
+| [src/themes](../src/themes), [exportHtml.tsx](../src/lib/exportHtml.tsx) | Четыре темы, общий React-рендер, HTML, метаданные и JSON-LD |
+| [supabase/functions](../supabase/functions), [supabase/tatnet-studio.sql](../supabase/tatnet-studio.sql) | HTTP-обработчики, адаптер GigaChat, публикация и SQL чистой установки |
+| [scripts/legacy](../scripts/legacy), [tests](../tests), [experiments](../experiments) | Офлайн-совместимость, регрессии, протоколы и воспроизведение архивных цепочек |
 
-1. `GenerateSiteDialog.tsx` и `PlaygroundPage.tsx` отправляют описание через `useGeneration.ts` и `tatnetFunctions.ts`. Серверный `handleGenerate` проверяет JWT, владельца и суточную квоту.
-2. `generateSite` до первого запроса проверяет иностранную валюту: описание с долларами, евро или другой валютой кроме рубля сразу получает ошибку `unsupported-currency` без обращения к модели. Иначе `buildSystemPrompt` собирает промпт, а общий помощник `ask` передаёт запрос адаптеру `askGigaChat`.
-3. `evaluate` вызывает `decodeModelDsl`: декодер снимает внешнюю Markdown-ограду, разбирает директивы через `readDsl` и проверяет `documentSchema`. Смысловых исправлений и нормализации нет. Признак обрезки `length` останавливает полный повтор.
-4. Документ, прошедший схему, проверяет `validateDocument`. Предупреждения остаются в журнале, ошибки запускают ремонт. `inspectDsl` находит повреждённые секции при целой шапке, включая лишнюю закрывающую строку из двоеточий после секции; `buildBlockRepairRequest` отправляет только их, `applyBlockRepair` проверяет и подставляет ответ. Замена специализированной секции на `text` даёт статус `recovered`. Если ремонт не удался, выполняется полный повтор. На запуск выделено максимум два полных и два точечных запроса; при исчерпании генератор предпочитает документ с названием и сравнивает сопоставимые варианты по числу непустых текстовых значений. Этот же критерий применяется при принятии валидного результата ремонта или полного повтора поверх восстановленного документа с названием. Шапка с `primary` на пустой канал отправляется на полный повтор. При восстановлении удаляется только недействительная ссылка `primary`. Выпавшие секции и элементы получают `recovery-loss`. Если после восстановления отсутствует только название, редактор запрашивает его у пользователя. При отсутствии содержимого функция возвращает ошибку.
-5. `handleGenerate` сериализует документ в DSL. `buildGenerationRun` сразу собирает запись запуска с массивом `attempts`. При сохранении `stampGenerationRun` выставляет время записи и списания. Владелец читает свои строки журнала через RLS, запись выполняет `service_role`. Суточная квота использует `charged_at` за последние 24 часа для запусков, дошедших до модели. Playground показывает диагностику и коды исправлений.
+## От описания к странице
 
-Штатная конфигурация использует GigaChat-3-Ultra и базовый промпт Markdown DSL без YAML (`2e28e383e629`). [Последовательность вызовов и статусы](GENERATION.md) · [Итоговый исследовательский отчёт](../experiments/GENERATION_RESEARCH_SUMMARY_2026-12-15.md).
+```mermaid
+flowchart LR
+    Input["Описание бизнеса"]
+    Chat["askGigaChat"]
+    Decode["decodeModelDsl / readDsl"]
+    Schema["documentSchema.safeParse"]
+    Domain["checkDocument / validateDocument"]
+    Serialize["serializeDsl"]
+    Parse["requestGeneratedSite и readDraft / parseDsl"]
+    Theme["Site"]
+    HTML["exportHtml"]
+    Static["Файл или пакет публикации"]
+    Input -->|"description: string в пользовательском запросе"| Chat
+    Chat -->|"ModelReply.text: string"| Decode
+    Decode -->|"raw: поля шапки и sections: unknown[]"| Schema
+    Schema -->|"DocumentJson после успешной схемы"| Domain
+    Domain -->|"проверенный DocumentJson"| Serialize
+    Serialize -->|"dsl: string в HTTP-ответе или sites.dsl"| Parse
+    Parse -->|"DocumentJson + ResolvedTheme для предпросмотра"| Theme
+    Parse -->|"DocumentJson + ResolvedTheme для экспорта"| HTML
+    HTML -->|"props: DocumentJson + ResolvedTheme"| Theme
+    HTML -->|"{ html: string, filename: string }"| Static
+```
 
-## Хранение и редактор
+Синтаксис DSL проверяет парсер. Zod проверяет поля, типы и допустимые значения. `validateDocument` проверяет связи и техническое содержимое, например ширину таблиц и наличие канала для `primary`. Требования к смыслу, полноте и конфиденциальности остаются в промпте. [Грамматика](DSL.md) · [Алгоритм генерации и ошибки](GENERATION.md).
 
-`useSites.ts` сохраняет исходный текст в `sites.dsl`, а название для списка берёт из `name` в шапке. Владельца ограничивают фильтр запроса и RLS. Предпочтение темы и опубликованный URL остаются в полях записи. В целевой схеме владелец ссылается на `auth.users`. До отдельной очистки действующая БД сохраняет прежнюю связь через `profiles`. Старую шапку между `---`, JSONB и исторический Markdown конвертирует `scripts/legacy/siteDsl.ts` при однократном переносе перед переключением приложения. При последующем сохранении редактор записывает полный текущий DSL с директивой `header` в ту же строку.
+## Редактор, хранение и публикация
 
-`src/document/dsl.ts` использует дерево CommonMark, GFM и директив remark. Шапка, списки, таблицы, ограды кода и плоские элементы коллекций преобразуются в `DocumentJson` и проверяются Zod. Модуль возвращает исходники секций для редактирования по фрагментам. `::channels` заполняет телефон и объект контактов. Карта и контакты используют общий контейнер с пустым телом. Название карточки хранится в метке, её ссылка — в атрибуте url. Для карточек, отзывов и FAQ используется одна внешняя ограда и общий разбор цитат. Точечный ремонт проверяет секции по уже разобранным узлам remark. Прежний Markdown и архивный YAML читает офлайн-инструмент миграции. Перед выпуском нового парсера сохранённые документы нужно перенести отдельно. [Синтаксис и примеры](DSL.md).
+- `useSites` читает записи владельца. При создании принимает `DocumentJson | string`, получает DSL, извлекает название и проверяет документ. При сохранении обновляет `name`, `dsl`, выбранную тему и `updated_at`. RLS ограничивает доступ владельцем. Чистая схема ссылается из `sites.user_id` на `auth.users`. Переходные базы могут сохранять исторические поля и связь через `profiles`. [Перенос прежних данных](DATA_MIGRATION.md).
+- `SiteEditor.readDraft` вызывает `parseDsl` и `validateDocument`. `parts` содержит исходник шапки и секций. Редактирование одного фрагмента проверяет, что остальные фрагменты не изменились. При ошибке исходный ввод остаётся, а предпросмотр показывает последний корректный документ. Несохранённые изменения формы требуют применения или отмены.
+- `PreviewPane` и `exportHtml` используют `Site` и `ResolvedTheme`. `Site` выбирает Glass, Minimal, Noir или Vercel. `Sections` и `SectionBody` отображают секции в исходном порядке. Свободный Markdown выводит `react-markdown`, абзацы отзывов обрабатывает рендер секции отзывов. Карты и контактные действия строятся из полей модели.
+- `exportHtml(data, resolved)` возвращает `{ html, filename }`. HTML содержит статическую React-разметку, CSS, метаданные, JSON-LD и скрипт часов при наличии секции `hours`. Для внешних фото, шрифтов и карт сохраняются ссылки на их ресурсы. При ошибке редактирования экспорт может использовать последний корректный предпросмотр.
+- `SiteEditor.handlePublish` требует сохранённый корректный документ и подтверждение. `publishSite(html, siteId)` отправляет `POST { siteId, html }` с JWT. Сервер проверяет владельца и предел **5 МиБ** в UTF-8. `deployStaticSite` отправляет gzip с `index.html`, ждёт сборку со статусом `success` и состоянием `live`, получает HTTPS-адрес. Сервер записывает `sites.public_url` и возвращает `{ url }`. Имя приложения `md-card-<siteId>` позволяет использовать его при повторной публикации. Удаление записи сайта не удаляет App. [Развёртывание](tatnet.md).
 
-В `App.tsx` черновик хранит ввод и последнее корректное представление. `EditorPane.tsx` подставляет фрагмент в общий исходник. `AddBlockDialog.tsx` и форма шапки применяют изменения через тот же цикл разбора. Переход из изменённой формы в Markdown DSL сначала запускает проверку формы. Сохранение и публикация доступны после успешного разбора, проверки Zod и `validateDocument` без ошибок.
-
-## Рендер, HTML и публикация
-
-`PreviewPane.tsx` передаёт разобранный документ в `Site.tsx`. Он выбирает Glass, Minimal, Noir или Vercel. `Sections.tsx` обходит секции по порядку, а `SectionBlocks.tsx` выбирает рендер по типу и использует структурированные поля. `react-markdown` выводит текст, ответы FAQ и блоки кода; отзыв в `blockquote` разбивается на абзацы с сохранением переносов. `exportHtml.tsx` рендерит тот же `Site` в HTML и добавляет CSS, метаданные и скрипт часов. Тема задаёт отдельные цвета декоративного акцента и текста. Контраст подбирается с учётом непрозрачной основы, градиента и полупрозрачных плашек. Скрипт часов переключает заранее рассчитанные цвета текста статуса. `POST publish-site` принимает `siteId` и `html` с JWT. Функция проверяет владельца и предел 5 МиБ, отправляет `index.html` в TatNet Apps, ждёт готовности сборки и сохраняет `sites.public_url`. Ответ содержит `url`. Повтор использует то же приложение по имени на основе ID сайта.
-
-Общий рендер секций показывает город, адрес и контакты из шапки. Если `contacts` отсутствует, существующий блок выводит только данные, которые ещё не представлены совпадающим адресом карты или совпадающей ссылкой. Отдельная мобильная панель сохраняет быстрые действия. Видимые подписи удобств и JSON-LD используют общий формат уточнений; в JSON-LD текстовое уточнение сохраняется в `value`, а без уточнения остаётся `true`.
-
-[Порядок перехода со старых записей](DATA_MIGRATION.md).
-
-`decodeModelDsl` не переводит именованные цвета и не нормализует поля: `accent` принимается только как `auto` или HEX, остальные значения отклоняет схема. После точечного ремонта снова вызывается `decodeModelDsl`, поэтому итоговый документ проходит ту же схему и `validateDocument`. Синтаксис редактора остаётся описан в [грамматике DSL](DSL.md).
+[Маршрут по коду для защиты](CODE_WALKTHROUGH.md).
