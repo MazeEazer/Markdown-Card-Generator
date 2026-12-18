@@ -1,6 +1,14 @@
 # Эксперименты по качеству генерации MD Card
 
-[Финальное независимое сравнение](MARKDOWN_DSL_INDEPENDENT_FINAL_RESULTS.md) завершает выбор формата Markdown DSL без YAML. Для проверки эквивалентности рефакторинга используйте `node experiments/check-final-generation-refactor.mjs --html`. [Результаты рефакторинга](FINAL_GENERATION_REFACTOR_RESULTS.md) · [Историческая сводка промптов A–F и моделей](GENERATION_RESEARCH_SUMMARY_2026-12-15.md).
+[Финальное независимое сравнение](MARKDOWN_DSL_INDEPENDENT_FINAL_RESULTS.md) завершает выбор формата Markdown DSL без YAML. [Результаты рефакторинга](FINAL_GENERATION_REFACTOR_RESULTS.md) · [Историческая сводка промптов A–F и моделей](GENERATION_RESEARCH_SUMMARY_2026-12-15.md).
+
+## Итоговая серия v12
+
+[Отчёт](MD_CARD_V12_LIVE_CONTROL_RESULTS.md) · [Манифест](md-card-v12-live-control-manifest.json) · [Сырые ответы, журнал, DSL и HTML](md-card-v12-live-control-run.zip).
+
+Серия относится только к `mdcard-markdown-dsl-v12` (`5111170`, SHA-256 промпта `1004bc1b52258cec1caeeb4933d5a176418dd515edc5ce0ffe1a71b342e8c50f`). На шести описаниях получено 6/6 итоговых сайтов и 5/6 технически валидных первых ответов. Было восемь обращений к модели, включая два точечных ремонта. `amenities` получен в двух из трёх подходящих сценариев, `accordion` — в одном из двух. Точность фактов проверялась по содержимому отдельно от технических проверок и выбора секций.
+
+[Инфраструктурная попытка v12](MD_CARD_V12_MANUAL_CONTROL_RESULTS.md) завершилась до обращений к модели и хранится отдельно. Независимое сравнение с YAML относится к предыдущему промпту `6712829`. Его показатели не входят в итог v12.
 
 Девять основных описаний сохранены дословно. Номера идут от 1 до 10 с пропуском 5. Восемь дополнительных сценариев имеют группу `control` и исключены из сводной оценки основных тестов. Исходный протокол чтения журнала взят из `experiments/common.ts` и `experiments/export-logs.ts` ветки `ru-backend`. Архивные ответы этой ветки продолжают проверяться штатным `npm test`. Офлайн-заглушки нового набора подписаны как искусственные ответы.
 
@@ -53,7 +61,7 @@ npm run experiment:report -- --out experiments/results/offline-main
 
 `final-live.ts`, `quality-generation-live.ts` и `quality-offline.ts` относятся к конвейеру до упрощения. Они используют удалённые модули `cleanDocument.ts`, `normalize.ts`, `groundFacts.ts`, `groundContacts.ts`, функции `recoverDocument` и `validateGeneratedStructure`, поэтому в текущей ветке не собираются и не запускаются. Их исходники, входные описания и сохранённые результаты оставлены как исторические. Для воспроизведения используйте отдельный checkout коммита `a64a2fa` — последнего коммита с этими модулями — и прежние артефакты из `experiments/results/`.
 
-Текущий конвейер используют `run.mjs`, `evaluate.mjs` и `mock.mjs`. Для точного сравнения заключительных цепочек используйте `check-final-generation-refactor.mjs`. Скрипты `final-live-replay.mts`, `generation-replay.mts` и `dsl-replay.mts` работают с прежними наборами входных артефактов. Сопоставляйте старые ответы с той версией DSL, которая использовалась в протоколе.
+Текущий конвейер используют `run.mjs`, `evaluate.mjs` и `mock.mjs`. `check-final-generation-refactor.mjs` сравнивает рефакторинг с `6712829` на ревизии `42e7801`. Он проверяет равенство хеша прежнего промпта, поэтому к v12 эта проверка неприменима. Скрипты `final-live-replay.mts`, `generation-replay.mts` и `dsl-replay.mts` работают с прежними наборами входных артефактов. Сопоставляйте старые ответы с той версией DSL, которая использовалась в протоколе.
 
 ## Проверка локального Deno
 
