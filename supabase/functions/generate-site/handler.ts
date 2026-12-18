@@ -12,7 +12,7 @@ import {
   generateSite,
   outcomeMessage,
 } from '../../../src/document/generation/generate.ts'
-import { logRows, type GenerationLogRow } from '../../../src/document/generation/journal.ts'
+import { buildGenerationRun, type GenerationRun } from '../../../src/document/generation/journal.ts'
 import { serializeDsl } from '../../../src/document/dsl.ts'
 import { buildSystemPrompt } from '../../../src/document/generation/prompt.ts'
 import { BUSINESS_NAMES, type BusinessName } from '../../../src/document/schema/header.ts'
@@ -35,7 +35,7 @@ export interface GenerateServices {
   siteBelongsToUser(authHeader: string, siteId: string, userId: string): Promise<boolean>
   /** Сколько запусков generate с обращением к модели у пользователя с момента since */
   countRuns(userId: string, since: Date): Promise<number>
-  insertLogs(rows: GenerationLogRow[]): Promise<void>
+  insertLogs(run: GenerationRun): Promise<void>
   askGigaChat: ChatModel
   /** То, что реально уходит в нейросеть при каждом вызове, — для колонки params */
   params: Record<string, unknown>
@@ -135,7 +135,7 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
       minAttemptMs: MIN_ATTEMPT_MS,
     })
 
-    const rows = logRows(result, {
+    const run = buildGenerationRun(result, {
       runId,
       userId,
       siteId: input.siteId ?? null,
@@ -148,7 +148,7 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
       params: services.params,
     })
     try {
-      await services.insertLogs(rows)
+      await services.insertLogs(run)
     } catch (error) {
       // Журнал — для эксперимента; сайт пользователю всё равно отдаём
       console.error('generate-site: журнал не записан', error)

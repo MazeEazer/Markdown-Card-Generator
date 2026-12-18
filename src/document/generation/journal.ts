@@ -4,24 +4,12 @@ import { serializeDsl } from '../dsl.ts'
 import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
-// Версию повышаем при изменении обработки ответа модели. v7 убрала отдельный барьер приватности:
-// смысловые ограничения и запрет приватных сведений остаются в системном промпте.
 const PIPELINE_VERSION = 'mdcard-markdown-dsl-v11'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
-  'no-contacts', // нет ни телефона, ни мессенджера
-  'address-without-city', // адрес без города
-  'map-no-address', // карта без адреса
-  'contacts-block-empty', // в «Контактах» нечего показать
-  'hours-empty', // блок часов без строк
-  'missing-item-field', // у отзыва нет автора, у услуги — названия…
-  'telegram-username', // имя в Telegram не подходит — нужно настоящее
-  'max-not-link', // в MAX нужна ссылка на профиль
-  'whatsapp-not-phone', // в WhatsApp нужен номер телефона
-  // У двух кодов ниже прежняя очистка исправляла обычный случай; теперь это данные, которых
-  // не хватает в ответе модели.
-  'phone-format', // не 10 цифр после +7
-  'rating-invalid', // оценка не из 1–5
+  'no-contacts', 'address-without-city', 'map-no-address', 'contacts-block-empty',
+  'hours-empty', 'missing-item-field', 'telegram-username', 'max-not-link',
+  'whatsapp-not-phone', 'phone-format', 'rating-invalid',
 ])
 
 /**
@@ -40,17 +28,13 @@ export function countDiagnostics(diagnostics: Diagnostic[]): { errors: number; w
   return { errors, warnings, missingData }
 }
 
-/**
- * Добавляет к списку диагностик счётчики в формате журнала. Одинаково используется для ответа
- * модели и проверенного документа.
- */
 function logDiagnostics(diagnostics: Diagnostic[] = []) {
   const { errors, warnings, missingData } = countDiagnostics(diagnostics)
   return { diagnostics, errors_count: errors, warnings_count: warnings, missing_data_count: missingData }
 }
 
 /** Данные запуска, общие для всех строк журнала. */
-export interface LogContext {
+interface LogContext {
   runId: string
   userId: string
   siteId: string | null
@@ -66,15 +50,7 @@ export interface LogContext {
   params: Record<string, unknown>
 }
 
-export type GenerationLogRow = ReturnType<typeof logRows>[number]
-
-/**
- * Результат запуска → строки журнала: на каждое обращение к нейросети строка model и, если ответ
- * стал документом, строка autofix. Если восстановление удалось, итог относится к попытке-источнику.
- */
-export function logRows(result: GenerationResult, context: LogContext) {
-  // 1. Собираем общие данные запуска, чтобы связать этапы с моделью, промптом и итоговым
-  // статусом.
+export function buildGenerationRun(result: GenerationResult, context: LogContext) {
   const common = {
     run_id: context.runId,
     user_id: context.userId,
@@ -93,26 +69,25 @@ export function logRows(result: GenerationResult, context: LogContext) {
     },
     outcome: result.outcome,
   }
-  const rows = []
-  // 2. Определяем попытку, давшую итог. Сохраняем запись о запуске, даже если ни одного
-  // обращения к модели не состоялось.
+  const stages = []
+  // Записываем запуск даже при отказе до обращения к модели.
   const attempts = result.attempts.length ? result.attempts : [{
     request: context.prompt, reachedModel: false, latencyMs: 0,
   } satisfies GenerationResult['attempts'][number]]
+  // Итог может принадлежать более ранней восстановленной попытке.
   const selected = attempts.findIndex(({ document }) => document?.value === result.document)
   const finalAttempt = selected < 0 ? attempts.length : selected + 1
   for (const [index, attempt] of attempts.entries()) {
     const { reply, error, latencyMs } = attempt
     const number = index + 1
     const document = number === finalAttempt && !result.document ? undefined : attempt.document
-    const shared = { ...common, attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
+    const shared = { attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
     const last = number === finalAttempt
-    // 3. Записываем исходный ответ и показатели запроса, включая ошибку или обрыв по лимиту.
     // Для последнего черновика сохраняем и ошибки проверки: иначе причина отказа теряется.
     const modelDiagnostics = attempt.decodeDiagnostics?.length
       ? attempt.decodeDiagnostics
       : last && !document ? result.diagnostics ?? attempt.document?.diagnostics : undefined
-    rows.push({
+    stages.push({
       ...shared,
       stage: 'model' as const,
       output: reply?.text || null,
@@ -127,10 +102,8 @@ export function logRows(result: GenerationResult, context: LogContext) {
       latency_ms: latencyMs,
       is_final: !document && last,
     })
-    // 4. При наличии проверенного документа добавляем этап с его DSL, диагностикой и кодами
-    // исправлений.
     if (document) {
-      rows.push({
+      stages.push({
         ...shared,
         stage: 'autofix' as const,
         output: serializeDsl(document.value),
@@ -147,28 +120,16 @@ export function logRows(result: GenerationResult, context: LogContext) {
       })
     }
   }
-  return rows
+  return { ...common, attempts: stages }
 }
 
-/**
- * Группирует строки этапов одного запуска в запись для хранения. Метаданные сохраняет один раз,
- * а время списания выставляет, если хотя бы один запрос дошёл до модели.
- */
-export function generationRun([first, ...rest]: readonly GenerationLogRow[], createdAt = new Date().toISOString()) {
-  const {
-    run_id, user_id, site_id, kind, mode, model, business, prompt,
-    prompt_version, prompt_base_version, pipeline_version, params, outcome,
-  } = first
-  const attempts = [first, ...rest].map(({
-    run_id: _run, user_id: _user, site_id: _site, kind: _kind, mode: _mode, model: _model,
-    business: _business, prompt: _prompt, prompt_version: _promptVersion, prompt_base_version: _baseVersion,
-    pipeline_version: _pipeline, params: _params, outcome: _outcome, ...stage
-  }) => stage)
+export type GenerationRun = ReturnType<typeof buildGenerationRun>
+
+export function stampGenerationRun({ attempts, ...run }: GenerationRun, createdAt = new Date().toISOString()) {
   return {
-    run_id, user_id, site_id, kind, mode, model, business, prompt,
-    prompt_version, prompt_base_version, pipeline_version, params, outcome,
+    ...run,
     created_at: createdAt,
-    charged_at: attempts.some((attempt) => attempt.reached_model) ? createdAt : null,
+    charged_at: attempts.some(({ reached_model }) => reached_model) ? createdAt : null,
     attempts,
   }
 }

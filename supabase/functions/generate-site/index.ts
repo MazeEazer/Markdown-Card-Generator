@@ -1,6 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { askGigaChat, GIGACHAT_PARAMS } from '../_shared/gigachat.ts'
-import { generationRun } from '../../../src/document/generation/journal.ts'
+import { stampGenerationRun } from '../../../src/document/generation/journal.ts'
 import { handleGenerate, DEFAULT_DAILY_LIMIT, type GenerateServices } from './handler.ts'
 
 const url = Deno.env.get('SUPABASE_URL')!
@@ -51,8 +51,8 @@ const services: GenerateServices = {
     return count
   },
 
-  async insertLogs(rows) {
-    const { error } = await admin.from('generation_runs').insert(generationRun(rows))
+  async insertLogs(run) {
+    const { error } = await admin.from('generation_runs').insert(stampGenerationRun(run))
     if (error) throw new Error(error.message)
   },
 

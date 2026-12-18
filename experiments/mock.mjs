@@ -97,8 +97,9 @@ export function mockTransport(plan) {
         getUserId: async (authorization) => authorization === 'Bearer fixture' ? 'offline' : null,
         siteBelongsToUser: async () => false,
         countRuns: async () => 0,
-        insertLogs: async (rows) => logs.set(rows[0].run_id, rows.map(({ user_id: _userId, site_id: _siteId, ...row }) =>
-          ({ ...row, latency_ms: null, created_at: null }))),
+        insertLogs: async ({ attempts, user_id: _userId, site_id: _siteId, ...run }) => {
+          logs.set(run.run_id, attempts.map((stage) => ({ ...run, ...stage, latency_ms: null, created_at: null })))
+        },
         askGigaChat: async (model) => {
           calls++
           // Барбершоп проходит ветку запроса исправления DSL.

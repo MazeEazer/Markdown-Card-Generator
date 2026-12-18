@@ -2,23 +2,18 @@
 
 import { z } from 'zod'
 import { readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
-import { documentSchema, sectionSchema, type DocumentJson } from '../schema/document.ts'
+import { documentSchema, sectionSchema, type DocumentJson, type SectionJson } from '../schema/document.ts'
 import { hasMissingPrimary, validateDocument, validateSection, type Diagnostic } from '../validate.ts'
 
 export type Decoded =
   | { ok: true; source: string; document: DocumentJson; diagnostics: Diagnostic[] }
   | { ok: false; source: string; diagnostics: Diagnostic[]; raw?: unknown }
 
-/** Превращает код и пояснение в ошибку ответа, когда конкретное поле или раздел ещё неизвестны. */
 export function responseIssue(code: string, message: string): Diagnostic {
   return { severity: 'error', code, message }
 }
 
-/**
- * Форматирует путь Zod для сообщения об ошибке, например sections[0].title. Числа обозначают
- * индексы, строки — имена полей.
- */
-export function zodPath(path: readonly PropertyKey[]): string {
+function zodPath(path: readonly PropertyKey[]): string {
   let result = ''
   for (const key of path) {
     if (typeof key === 'number') result += `[${key}]`
@@ -27,10 +22,6 @@ export function zodPath(path: readonly PropertyKey[]): string {
   return result
 }
 
-/**
- * Преобразует замечания Zod в диагностику генератора с переданным кодом. Путь показывает модели,
- * какое поле исправить при повторе.
- */
 export function schemaDiagnostics(
   issues: readonly { path: readonly PropertyKey[]; message: string }[],
   code: string,
@@ -47,15 +38,12 @@ export function unwrapModelDsl(output: string): string {
   return text.match(/^(`{3,}|~{3,})(?:markdown|md)?[ \t]*\r?\n([\s\S]*?)\r?\n\1$/i)?.[2] ?? text
 }
 
-/**
- * Разбирает ответ модели без смысловых исправлений: парсер директив, затем строгая схема Zod.
- * Достаточно одного из двух точных ошибок, чтобы запросить повтор.
- */
 export function decodeModelDsl(output: string): Decoded {
   const source = unwrapModelDsl(output)
   const { raw, errors } = readDsl(source)
-  const syntax = errors.map((message) => responseIssue('dsl-syntax', message))
-  if (errors.length) return { ok: false, source, diagnostics: syntax, raw }
+  if (errors.length) {
+    return { ok: false, source, diagnostics: errors.map((message) => responseIssue('dsl-syntax', message)), raw }
+  }
   const parsed = documentSchema.safeParse(raw)
   if (!parsed.success) {
     return { ok: false, source, diagnostics: schemaDiagnostics(parsed.error.issues, 'dsl-schema'), raw }
@@ -63,10 +51,6 @@ export function decodeModelDsl(output: string): Decoded {
   return { ok: true, source, document: parsed.data, diagnostics: [] }
 }
 
-/**
- * Собирает запрос полного повтора из описания, предыдущего DSL и ошибок. Модель получает и
- * исходные факты, и конкретные места для исправления.
- */
 export function buildRepairRequest(description: string, source: string, diagnostics: Diagnostic[]): string {
   return [
     `Описание бизнеса:\n${description}`,
@@ -91,23 +75,29 @@ function retain(schema: z.core.$ZodType, value: unknown, path: PropertyKey[], lo
   const local: Diagnostic[] = []
   let candidate: unknown
   if (shape instanceof z.ZodObject && value && typeof value === 'object' && !Array.isArray(value)) {
-    candidate = Object.fromEntries(Object.entries(value).flatMap(([key, field]) => {
+    const fields: [string, unknown][] = []
+    for (const [key, field] of Object.entries(value)) {
       const fieldSchema = Object.hasOwn(shape.shape, key) ? shape.shape[key] : undefined
       if (!fieldSchema) {
         local.push(loss([...path, key]))
-        return []
+        continue
       }
       const kept = retain(fieldSchema, field, [...path, key], local)
-      return kept === undefined ? [] : [[key, kept]]
-    }))
+      if (kept !== undefined) fields.push([key, kept])
+    }
+    candidate = Object.fromEntries(fields)
   } else if (shape instanceof z.ZodArray && Array.isArray(value) &&
     // Не сдвигать отдельные ячейки между столбцами таблицы.
     !(path.at(-2) === 'rows' || path.at(-1) === 'headers')) {
-    candidate = value.flatMap((item, index) => {
+    const items: unknown[] = []
+    for (const [index, item] of value.entries()) {
+      if (!(index in value)) continue
       const kept = retain(shape.element, item, [...path, index], local)
-      return kept === undefined ? [] : [kept]
-    })
+      if (kept !== undefined) items.push(kept)
+    }
+    candidate = items
   }
+  // Потери дочерних полей имеют смысл, только если удалось оставить весь объект или массив.
   const recovered = z.safeParse(schema, candidate)
   if (candidate !== undefined && recovered.success) {
     losses.push(...local)
@@ -121,6 +111,45 @@ function loss(path: PropertyKey[]): Diagnostic {
   return { severity: 'warning', code: 'recovery-loss', field, message: `Не восстановлено поле или элемент: ${field}.` }
 }
 
+function recoverSection(value: unknown, source: string, index: number, diagnostics: Diagnostic[]): SectionJson | undefined {
+  const path = ['sections', index]
+  const schema = sectionSchema.options.find(({ shape }) => shape.type.value === (value as { type?: string })?.type)
+  if (!schema) {
+    diagnostics.push(loss(path))
+    return
+  }
+
+  const candidate = sectionSchema.safeParse(retain(schema, value, path, diagnostics))
+  if (!candidate.success) return recoverSectionText(source)
+
+  const section = candidate.data
+  if (section.type === 'table') section.rows = section.rows.filter((row, i) => {
+    if (row.length === section.headers.length) return true
+    diagnostics.push(loss([...path, 'rows', i]))
+    return false
+  })
+  if ('items' in section) {
+    // Обратный обход сохраняет исходные индексы потерь при удалении элементов.
+    for (let item = section.items.length - 1; item >= 0; item--) {
+      const probe = { ...section, items: [section.items[item]] } as typeof section
+      if (!validateSection(probe).some(({ code }) => code === 'missing-item-field')) continue
+      section.items.splice(item, 1)
+      diagnostics.push(loss([...path, 'items', item]))
+    }
+  }
+  if (section.type === 'code' && section.lang && validateSection(section).some(({ severity }) => severity === 'error') && section.code.trim()) {
+    delete section.lang
+    diagnostics.push(loss([...path, 'lang']))
+  }
+
+  const missingContent = section.type === 'text' || ('items' in section && !section.items.length)
+  const unusable = validateSection(section).some(({ severity, code }) =>
+    severity === 'error' || (missingContent && code === 'missing-item-field'))
+  if (!unusable && !(section.type === 'table' && !section.rows.length)) return section
+  diagnostics.push(loss(path))
+  return recoverSectionText(source)
+}
+
 export function recoverModelDsl(source: string) {
   const { raw: { sections, ...header }, errors, parts, losses } = readDsl(source, true)
   // Явную неподдерживаемую валюту нельзя удалить и тем самым превратить цены в рубли.
@@ -128,43 +157,12 @@ export function recoverModelDsl(source: string) {
   const diagnostics: Diagnostic[] = errors.map((message) => ({ severity: 'warning', code: 'recovery-syntax', message }))
   diagnostics.push(...losses.map((item): Diagnostic => ({ severity: 'warning', code: 'recovery-loss', ...item })))
   const kept = retain(recoverableHeader, header, ['header'], diagnostics)
-  const recoveredSections = sections.flatMap((value, index) => {
-    const path = ['sections', index]
-    const schema = sectionSchema.options.find(({ shape }) => shape.type.value === (value as { type?: string })?.type)
-    if (!schema) {
-      diagnostics.push(loss(path))
-      return []
-    }
-    const candidate = sectionSchema.safeParse(retain(schema, value, path, diagnostics))
-    const fallback = () => {
-      const text = recoverSectionText(parts[parts.length - sections.length + index])
-      return text ? [text] : []
-    }
-    if (!candidate.success) return fallback()
-    const section = candidate.data
-    // Связь ширины строки с шапкой таблицы проверяет доменный валидатор.
-    if (section.type === 'table') section.rows = section.rows.filter((row, i) => {
-      if (row.length === section.headers.length) return true
-      diagnostics.push(loss([...path, 'rows', i]))
-      return false
-    })
-    if ('items' in section) for (let index = section.items.length - 1; index >= 0; index--) {
-      const probe = { ...section, items: [section.items[index]] } as typeof section
-      if (!validateSection(probe).some(({ code }) => code === 'missing-item-field')) continue
-      section.items.splice(index, 1)
-      diagnostics.push(loss([...path, 'items', index]))
-    }
-    if (section.type === 'code' && section.lang && validateSection(section).some(({ severity }) => severity === 'error') && section.code.trim()) {
-      delete section.lang
-      diagnostics.push(loss([...path, 'lang']))
-    }
-    if (validateSection(section).some(({ severity, code }) => severity === 'error' || code === 'missing-item-field' &&
-      (('items' in section && !section.items.length) || section.type === 'text')) || section.type === 'table' && !section.rows.length) {
-      diagnostics.push(loss(path))
-      return fallback()
-    }
-    return [section]
-  })
+  const recoveredSections: SectionJson[] = []
+  const sectionStart = parts.length - sections.length
+  for (const [index, value] of sections.entries()) {
+    const section = recoverSection(value, parts[sectionStart + index], index, diagnostics)
+    if (section) recoveredSections.push(section)
+  }
   const partial = partialDocumentSchema.safeParse({ ...(kept as Record<string, unknown> | undefined), sections: recoveredSections })
   if (!partial.success) return
   const value = partial.data
@@ -173,7 +171,7 @@ export function recoverModelDsl(source: string) {
     diagnostics.push(loss(['header', 'contacts', 'primary']))
   }
   if (!value.name?.trim()) delete value.name
-  const content = recoveredSections.filter(({ type }) => type !== 'contacts').length ||
+  const content = recoveredSections.some(({ type }) => type !== 'contacts') ||
     value.title?.trim() || value.phone?.trim() || value.address?.trim() || value.city?.trim() ||
     value.links?.length || value.contacts && Object.keys(value.contacts).some((key) => key !== 'primary')
   if (!value.name && !content) return

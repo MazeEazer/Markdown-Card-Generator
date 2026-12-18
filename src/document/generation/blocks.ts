@@ -13,21 +13,26 @@ interface DslBlock {
   end: number
 }
 
-export interface BlockIssue {
+interface BlockIssue {
   block: DslBlock
   issues: Diagnostic[]
 }
 
-/**
- * Выделяет верхнеуровневые директивы вместе со смещениями. Значение null отмечает посторонний
- * узел Markdown, из-за которого границы ремонта нельзя считать надёжными.
- */
+interface BlockRepairPlan {
+  header: DslBlock
+  invalid: BlockIssue[]
+}
+
+// Посторонний узел (null) делает границы ремонта ненадёжными.
 function splitDsl(source: string, includeStrayClosers = false): (DslBlock | null)[] {
   const nodes = markdown.parse(source).children
   const blocks: (DslBlock | null)[] = []
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index]
-    if (node.type !== 'containerDirective') { blocks.push(null); continue }
+    if (node.type !== 'containerDirective') {
+      blocks.push(null)
+      continue
+    }
     const start = node.position!.start.offset!
     let end = node.position!.end.offset!
     // Лишняя закрывающая строка из двоеточий после секции тоже относится к её ремонту.
@@ -44,32 +49,21 @@ function splitDsl(source: string, includeStrayClosers = false): (DslBlock | null
   return blocks
 }
 
-/**
- * Возвращает шапку и список ошибочных секций для ремонта. Если шапка повреждена, границы
- * неоднозначны или ошибок секций нет, возвращает null.
- */
-export function inspectDsl(source: string): { header: DslBlock; invalid: BlockIssue[] } | null {
+export function inspectDsl(source: string): BlockRepairPlan | null {
   const [header, ...sections] = splitDsl(source, true)
   if (header?.name !== 'header') return null
   const decoded = decodeModelDsl(header.source)
   if (!decoded.ok || hasMissingPrimary(decoded.document) ||
-      sections.some((block) => !block || block.name === 'header')) return null
-  const invalid = sections.flatMap((block, index) => {
-    const issues = blockIssues(source, block!, index)
-    return issues.length ? [{ block: block!, issues }] : []
-  })
+      !sections.every((block) => block !== null) || sections.some((block) => block.name === 'header')) return null
+  const invalid: BlockIssue[] = []
+  for (const [index, block] of sections.entries()) {
+    const issues = blockIssues(source, block, index)
+    if (issues.length) invalid.push({ block, issues })
+  }
   return invalid.length ? { header, invalid } : null
 }
 
-/**
- * Собирает запрос из описания бизнеса, шапки и ошибочных блоков с их диагностикой. Шапка нужна
- * модели как контекст, а порядок блоков задаёт порядок замен.
- */
-export function buildBlockRepairRequest(
-  description: string,
-  header: DslBlock,
-  invalid: BlockIssue[],
-): string {
+export function buildBlockRepairRequest(description: string, { header, invalid }: BlockRepairPlan): string {
   const lines = [
     `Описание бизнеса:\n${description}`,
     'Исправь только перечисленные блоки Markdown DSL. Остальные блоки не возвращай и не переписывай.',
@@ -88,51 +82,35 @@ export function buildBlockRepairRequest(
   return lines.join('\n\n')
 }
 
-/**
- * Проверяет ответ на точечный запрос и возвращает блоки для подстановки либо null. Каждая замена
- * должна подойти к своей позиции и пройти разбор и схему секции.
- */
-export function parseBlockRepairs(output: string, expected: readonly BlockIssue[], header: DslBlock): DslBlock[] | null {
-  const source = unwrapModelDsl(output)
-  const blocks = splitDsl(source)
+export function applyBlockRepair(source: string, { header, invalid }: BlockRepairPlan, output: string) {
+  const repair = unwrapModelDsl(output)
+  const replacements = splitDsl(repair)
   // Иногда модель повторяет предоставленную шапку. Принимаем только точную копию.
-  if (blocks[0]?.source === header.source) blocks.shift()
-  if (blocks.length !== expected.length) return null
-  const result: DslBlock[] = []
-  for (const [index, block] of blocks.entries()) {
-    const original = expected[index].block
-    if (!block || (block.name !== original.name && block.name !== 'text')) return null
-    if (blockIssues(source, block).length) return null
-    result.push(block)
-  }
-  return result
-}
+  if (replacements[0]?.source === header.source) replacements.shift()
+  if (replacements.length !== invalid.length || !replacements.every((block) => block !== null)) return null
 
-/**
- * Собирает DSL с заменами справа налево по исходным смещениям. При несовпадении текста или
- * пересечении диапазонов возвращает null, чтобы сохранить соседние блоки.
- */
-export function mergeBlockRepairs(
-  source: string,
-  invalid: readonly BlockIssue[],
-  replacements: readonly string[],
-): string | null {
-  if (invalid.length !== replacements.length) return null
+  let downgraded = false
+  for (const [index, replacement] of replacements.entries()) {
+    const original = invalid[index].block
+    if (replacement.name !== original.name && replacement.name !== 'text') return null
+    if (blockIssues(repair, replacement).length) return null
+    if (replacement.name !== original.name) downgraded = true
+  }
+
+  // Подставляем справа налево, чтобы смещения соседних блоков оставались исходными.
   let end = source.length
   let result = ''
   for (let index = invalid.length - 1; index >= 0; index--) {
     const block = invalid[index].block
     if (block.end > end || source.slice(block.start, block.end) !== block.source) return null
-    result = replacements[index] + source.slice(block.end, end) + result
+    result = replacements[index].source + source.slice(block.end, end) + result
     end = block.start
   }
-  return source.slice(0, end) + result
+  return { source: source.slice(0, end) + result, downgraded }
 }
 
-/**
- * Проверяет уже разобранный узел секции и возвращает ошибки синтаксиса, схемы или содержимого.
- * Исходный индекс нужен для сообщения о разделе.
- */
+// При инспекции индекс нужен для диагностики содержимого. После подстановки
+// содержимое проверяется в контексте всего документа.
 function blockIssues(source: string, block: DslBlock, index?: number): Diagnostic[] {
   try {
     if (block.end > block.node.position!.end.offset!) throw new Error('Уберите лишнюю закрывающую строку после секции.')

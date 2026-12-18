@@ -1,6 +1,6 @@
 /** Управляет одним запуском генерации: запрос, проверка, точечный ремонт и полный повтор. */
 
-import { buildBlockRepairRequest, inspectDsl, mergeBlockRepairs, parseBlockRepairs } from './blocks.ts'
+import { applyBlockRepair, buildBlockRepairRequest, inspectDsl } from './blocks.ts'
 import { buildRepairRequest, decodeModelDsl, recoverModelDsl, type PartialDocument } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { namesForeignCurrency } from '../domain/price.ts'
@@ -132,22 +132,14 @@ export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason):
   }
 }
 
-/**
- * Проверяет структуру и технические связи документа. Предупреждения остаются в журнале и
- * допускают выдачу документа, ошибки блокируют его.
- */
-function check(document: DocumentJson, fixedCodes: string[] = []): CheckedDocument {
+function checkDocument(document: DocumentJson): CheckedDocument {
   document.name = document.name.trim()
   return {
     value: document,
     diagnostics: validateDocument(document).map((issue) =>
       issue.code === 'primary-unknown' ? { ...issue, severity: 'error' } : issue),
-    fixedCodes,
+    fixedCodes: [],
   }
-}
-
-function hasErrors(diagnostics: Diagnostic[]): boolean {
-  return diagnostics.some(({ severity }) => severity === 'error')
 }
 
 function contentSize(value: unknown): number {
@@ -166,7 +158,6 @@ export async function generateSite({
   description, business, model, askGigaChat, deadlineMs,
   requestTimeoutMs = deadlineMs, minAttemptMs = 0, now = Date.now, systemPrompt = buildSystemPrompt({ business }),
 }: GenerateOptions): Promise<GenerationResult> {
-  // 1. Срок общий для всех запросов запуска, включая точечные ремонты и полный повтор.
   const deadline = now() + deadlineMs
   const attempts: Attempt[] = []
   let blockRepairs = 0
@@ -192,20 +183,12 @@ export async function generateSite({
 
   if (namesForeignCurrency(description)) return fallback('unsupported-currency')
 
-  /**
-   * Вычисляет допустимый тайм-аут следующего запроса. Ноль означает, что времени недостаточно
-   * даже для начала попытки.
-   */
   function timeForRequest() {
     const remaining = deadline - now()
     return remaining > 0 && (!attempts.length || remaining >= minAttemptMs)
       ? Math.min(requestTimeoutMs, remaining) : 0
   }
 
-  /**
-   * Выполняет один запрос с заданным тайм-аутом. Возвращает запись попытки с ответом или ошибкой
-   * и измеряет задержку также при сбое.
-   */
   async function ask(request: string, timeoutMs: number) {
     const started = now()
     const attempt: Attempt = { request, reachedModel: true, latencyMs: 0 }
@@ -222,17 +205,13 @@ export async function generateSite({
     }
   }
 
-  /**
-   * Разбирает ответ и проверяет его. Возвращает документ только без ошибок, иначе — диагностику
-   * для запроса исправления.
-   */
   function evaluate(attempt: Attempt, source: string, finishReason?: string) {
     const decoded = decodeModelDsl(source)
     if (decoded.diagnostics.length) attempt.decodeDiagnostics = decoded.diagnostics
-    const checked = decoded.ok && finishReason !== 'length' ? check(decoded.document) : undefined
+    const checked = decoded.ok && finishReason !== 'length' ? checkDocument(decoded.document) : undefined
     attempt.document = checked
-    if (checked && !hasErrors(checked.diagnostics)) {
-      return { decoded, document: checked, diagnostics: [], reason: 'invalid-document' as const }
+    if (checked && !checked.diagnostics.some(({ severity }) => severity === 'error')) {
+      return { ok: true, document: checked } as const
     }
     const diagnostics = checked?.diagnostics.filter(({ severity }) => severity === 'error') ?? decoded.diagnostics
     const recovered = recoverModelDsl(decoded.source)
@@ -243,16 +222,40 @@ export async function generateSite({
       // Технический критерий сохранения данных. При равном объёме оставляем первый ответ.
       if (!best || (named === bestNamed ? size > best.size : named)) best = { attempt, recovered, size }
     }
-    return {
-      decoded, diagnostics,
-      reason: checked ? 'invalid-document' as const : 'invalid-dsl' as const,
-    }
+    const reason = checked ? 'invalid-document' : 'invalid-dsl'
+    return { ok: false, source: decoded.source, diagnostics, reason } as const
+  }
 
+  async function repairBlocks(source: string, reason: FailureReason): Promise<GenerationResult | undefined> {
+    const plan = inspectDsl(source)
+    if (!plan) return
+    while (blockRepairs < MAX_BLOCK_REPAIRS) {
+      const repairTimeout = timeForRequest()
+      if (!repairTimeout) break
+      blockRepairs++
+      const repair = await ask(buildBlockRepairRequest(description, plan), repairTimeout)
+      if (repair.busy) return best ? fallback('busy') : result('busy')
+      const response = repair.attempt.reply
+      if (!response) break
+      if (response.finishReason === 'blacklist') return result('blacklist')
+      if (response.finishReason === 'length') continue
+      const applied = applyBlockRepair(source, plan, response.text)
+      if (!applied) continue
+      const checked = evaluate(repair.attempt, applied.source, 'stop')
+      if (!checked.ok) continue
+      if (losesContent(checked.document.value)) continue
+      checked.document.fixedCodes.push('block-repaired')
+      // Замена специализированной секции на text сохраняет содержание, но теряет структуру.
+      if (applied.downgraded) {
+        checked.document.fixedCodes.push('section-downgraded')
+        return { ...result('recovered', checked.document.value), failureReason: reason }
+      }
+      return result('valid', checked.document.value)
+    }
   }
 
   let request = `Описание бизнеса:\n${description}`
   for (let full = 0; full < MAX_ATTEMPTS; full++) {
-    // 2. Полный запрос DSL. Занятость, отказ модели и исчерпание времени завершают запуск.
     const timeout = timeForRequest()
     if (!timeout) return fallback('deadline')
     const { attempt, busy } = await ask(request, timeout)
@@ -261,49 +264,18 @@ export async function generateSite({
     if (!reply) return fallback(now() >= deadline ? 'deadline' : 'model-error')
     if (reply.finishReason === 'blacklist') return result('blacklist')
 
-    // 3. Полный документ без ошибок возвращаем сразу, обрезанный ответ повтору не подлежит.
     const first = evaluate(attempt, reply.text, reply.finishReason)
-    if (first.document) {
+    if (first.ok) {
       if (losesContent(first.document.value)) return fallback('invalid-document')
       return result('valid', first.document.value)
     }
     if (reply.finishReason === 'length') return fallback('length')
 
-    // 4. При целом ответе с известными границами секций ремонтируем только ошибочные блоки.
-    const source = first.decoded.source
-    const repairable = inspectDsl(source)
-    if (repairable && reply.finishReason !== 'length') {
-      const { header, invalid } = repairable
-      while (blockRepairs < MAX_BLOCK_REPAIRS) {
-        const repairTimeout = timeForRequest()
-        if (!repairTimeout) break
-        blockRepairs++
-        const repair = await ask(buildBlockRepairRequest(description, header, invalid), repairTimeout)
-        if (repair.busy) return best ? fallback('busy') : result('busy')
-        const response = repair.attempt.reply
-        if (!response) break
-        if (response.finishReason === 'blacklist') return result('blacklist')
-        if (response.finishReason === 'length') continue
-        const replacements = parseBlockRepairs(response.text, invalid, header)
-        if (!replacements) continue
-        const merged = mergeBlockRepairs(source, invalid, replacements.map((block) => block.source))
-        if (!merged) continue
-        const checked = evaluate(repair.attempt, merged, 'stop')
-        if (!checked.document) continue
-        if (losesContent(checked.document.value)) continue
-        checked.document.fixedCodes.push('block-repaired')
-        // Замена специализированной секции на text сохраняет содержание, но теряет структуру.
-        if (replacements.some((block, index) => block.name === 'text' && invalid[index].block.name !== 'text')) {
-          checked.document.fixedCodes.push('section-downgraded')
-          return { ...result('recovered', checked.document.value), failureReason: first.reason }
-        }
-        return result('valid', checked.document.value)
-      }
-    }
+    const repaired = await repairBlocks(first.source, first.reason)
+    if (repaired) return repaired
 
-    // 5. Ремонт не удался — передаём модели ошибки полным повтором либо отдаём черновик.
     if (full + 1 === MAX_ATTEMPTS) return fallback(first.reason)
-    request = buildRepairRequest(description, source, first.diagnostics)
+    request = buildRepairRequest(description, first.source, first.diagnostics)
   }
   return fallback('invalid-dsl')
 }

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { handleGenerate, type GenerateServices } from '../supabase/functions/generate-site/handler.ts'
 import { namesForeignCurrency } from '../src/document/domain/price.ts'
 import { DEFAULT_MODEL, generateSite, ModelNotReachedError } from '../src/document/generation/generate.ts'
-import { generationRun } from '../src/document/generation/journal.ts'
+import { stampGenerationRun } from '../src/document/generation/journal.ts'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { documentSchema } from '../src/document/schema/document.ts'
 
@@ -41,7 +41,7 @@ const post = (body: object, bearer = 'local-test', overrides: Partial<GenerateSe
   }), { ...services, ...overrides })
 
 test('generate-site возвращает ответ для редактора и записи для журнала Supabase', async () => {
-  const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
   assert.equal((await post({ description }, 'invalid')).status, 401)
   assert.equal((await post({ description, siteId: userId })).status, 404)
   const response = await post({ description, model: DEFAULT_MODEL }, 'local-test', {
@@ -49,7 +49,7 @@ test('generate-site возвращает ответ для редактора и
       assert.equal(model, DEFAULT_MODEL)
       return { text: correctAnswer }
     },
-    insertLogs: async (rows) => { logs.push(...rows) },
+    insertLogs: async (run) => { runs.push(run) },
   })
   assert.equal(response.status, 200)
   const reply = await response.json()
@@ -58,21 +58,25 @@ test('generate-site возвращает ответ для редактора и
   assert.deepEqual(checkDraft(reply.dsl).sections, [
     { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500' }] },
   ])
+  assert.equal(runs.length, 1)
+  const [run] = runs
+  const logs = run.attempts
   assert.equal(logs.length, 2)
   assert.equal(logs.filter(({ is_final }) => is_final).length, 1)
-  assert(logs.every((row) => row.run_id === reply.runId && Array.isArray(row.diagnostics)))
+  assert.equal(run.run_id, reply.runId)
+  assert(logs.every((stage) => Array.isArray(stage.diagnostics)))
   const createdAt = '2026-12-08T10:00:00Z'
-  const { attempts, charged_at, created_at, ...metadata } = generationRun(logs, createdAt)
+  const { attempts, charged_at, created_at } = stampGenerationRun(run, createdAt)
   assert.equal(created_at, createdAt)
   assert.equal(charged_at, createdAt)
-  assert.deepEqual(attempts.map((stage) => ({ ...metadata, ...stage })), logs)
-  assert.equal(generationRun(logs.map((row) => ({ ...row, reached_model: false })), createdAt).charged_at, null)
+  assert.deepEqual(attempts, logs)
+  assert.equal(stampGenerationRun({ ...run, attempts: logs.map((stage) => ({ ...stage, reached_model: false })) }, createdAt).charged_at, null)
 })
 
 test('синтаксис DSL и несоответствие Zod запускают ровно одну попытку исправления', async () => {
   for (const [invalid, code] of [['{', 'dsl-syntax'], [':::header\nБез имени\n:::', 'dsl-schema']]) {
     const requests: string[] = []
-    const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+    const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
     const response = await post({ description }, 'local-test', {
       askGigaChat: async (_model, prompt, request, timeout) => {
         assert.match(prompt, /Синтаксис Markdown DSL:/)
@@ -80,13 +84,14 @@ test('синтаксис DSL и несоответствие Zod запуска�
         requests.push(request)
         return { text: requests.length === 1 ? invalid : correctAnswer }
       },
-      insertLogs: async (rows) => { logs.push(...rows) },
+      insertLogs: async (run) => { runs.push(run) },
     })
     assert.deepEqual(requests[0], `Описание бизнеса:\n${description}`)
     assert(requests[1].includes(`Твой ответ:\n${invalid}`))
     const result = await response.json()
     assert.equal(result.outcome, 'valid')
     assert.equal(result.attempts, 2)
+    const logs = runs[0].attempts
     assert.deepEqual(logs.map(({ attempt, stage, is_final }) => [attempt, stage, is_final]), [
       [1, 'model', false], [2, 'model', false], [2, 'autofix', true],
     ])
@@ -101,11 +106,11 @@ test('синтаксис DSL и несоответствие Zod запуска�
 })
 
 test('иностранная валюта в описании даёт ошибку без запроса к модели', async () => {
-  const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
   let calls = 0
   const response = await post({ description: 'Ремонт велосипедов. Цена 100 долларов.' }, 'local-test', {
     askGigaChat: async () => { calls++; return { text: correctAnswer } },
-    insertLogs: async (rows) => { logs.push(...rows) },
+    insertLogs: async (run) => { runs.push(run) },
   })
   const result = await response.json()
   assert.equal(calls, 0)
@@ -113,11 +118,13 @@ test('иностранная валюта в описании даёт ошиб�
   assert.equal(result.failureReason, 'unsupported-currency')
   assert.match(result.message, /рубл/u)
   assert.equal(result.dsl, null)
+  const [run] = runs
+  const logs = run.attempts
   assert.equal(logs.length, 1)
   assert.equal(logs[0].stage, 'model')
   assert.equal(logs[0].is_final, true)
   assert.equal(logs[0].reached_model, false)
-  assert.equal(logs[0].params.failure_reason, 'unsupported-currency')
+  assert.equal(run.params.failure_reason, 'unsupported-currency')
   // «тг» — это Telegram, а не тенге; рубли и символы без суммы не блокируются.
   assert.equal(namesForeignCurrency('Пишите в тг @master'), false)
   assert.equal(namesForeignCurrency('Стрижка 1500 рублей'), false)
@@ -125,11 +132,11 @@ test('иностранная валюта в описании даёт ошиб�
 })
 
 test('после двух ответов возвращается частичный документ для ввода названия', async () => {
-  const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
   const invalid = ':::header\nБез имени\n:::'
   const response = await post({ description }, 'local-test', {
     askGigaChat: async () => ({ text: invalid }),
-    insertLogs: async (rows) => { logs.push(...rows) },
+    insertLogs: async (run) => { runs.push(run) },
   })
   const result = await response.json()
   assert.equal(result.outcome, 'recovered')
@@ -137,8 +144,10 @@ test('после двух ответов возвращается частичн
   assert.equal(result.attempts, 2)
   assert.equal(result.dsl, null)
   assert.equal(result.partial.title, 'Без имени')
+  const [run] = runs
+  const logs = run.attempts
   assert.deepEqual(logs.map(({ stage, is_final }) => [stage, is_final]), [['model', false], ['model', true]])
-  assert.equal(logs[1].params.failure_reason, 'invalid-dsl')
+  assert.equal(run.params.failure_reason, 'invalid-dsl')
 })
 
 test('обрезанный ответ восстанавливается, а сбой модели даёт ошибку', async () => {
@@ -198,13 +207,14 @@ test('успешный повтор принимается, а при сбое �
 test('журнал сохраняет оба ответа модели и итоговый DSL второй попытки', async () => {
   const first = modelDsl({ ...structuredClone(answer), accent: 'unknown' })
   let calls = 0
-  const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
   const response = await post({ description }, 'local-test', {
     askGigaChat: async () => ({ text: ++calls === 1 ? first : correctAnswer }),
-    insertLogs: async (rows) => { logs.push(...rows) },
+    insertLogs: async (run) => { runs.push(run) },
   })
   const result = await response.json()
   assert.equal(result.outcome, 'valid')
+  const logs = runs[0].attempts
   assert.deepEqual(logs.map(({ stage, output, is_final }) => [stage, output, is_final]), [
     ['model', first, false],
     ['model', correctAnswer, false],
@@ -288,16 +298,17 @@ test('суточный лимит и занятость возвращают р�
   assert.equal((await limit.json()).code, 'limit')
 
   for (const firstReached of [false, true]) {
-    const logs: Parameters<GenerateServices['insertLogs']>[0] = []
+    const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
     let calls = 0
     const busy = await post({ description }, 'local-test', {
       askGigaChat: async () => {
         if (++calls === 1 && firstReached) return { text: '{' }
         throw new ModelNotReachedError('429', 'busy')
       },
-      insertLogs: async (rows) => { logs.push(...rows) },
+      insertLogs: async (run) => { runs.push(run) },
     })
     assert.equal(busy.status, firstReached ? 200 : 503)
+    const logs = runs[0].attempts
     assert.deepEqual(logs.map(({ reached_model }) => reached_model), firstReached ? [true, false] : [false])
     assert.equal(logs.filter(({ is_final }) => is_final).length, 1)
   }
