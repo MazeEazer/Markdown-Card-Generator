@@ -42,6 +42,6 @@ test('первичный DSL сохраняет тариф дословно и �
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10000,
     askGigaChat: async () => ({ text: serializeDsl(source), finishReason: 'stop' }),
   })
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.deepEqual(result.document?.sections[0], source.sections[0])
 })

@@ -30,7 +30,7 @@ test('валидное расписание и адрес сохраняются
   const source = 'Кофейня «Север» в Петрозаводске на проспекте Ленина, 10. ' +
     'Работаем пн, ср, пт 07:30–21:00, вт, чт 09:00–21:00, сб 10:00–14:00, вс выходной.'
   const result = await generate(source, raw)
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(result.document?.address, 'пр-т Ленина, 10')
   assert.deepEqual(result.document?.sections.find(({ type }) => type === 'hours'), {
     type: 'hours', title: 'Расписание',
@@ -41,7 +41,7 @@ test('валидное расписание и адрес сохраняются
 test('произвольное удобство сохраняется без смысловой проверки', async () => {
   const raw = header + ':::amenities[Удобства]\n- :amenity[tool]{text="Подставки для крупного формата в мастерской"}\n:::'
   const result = await generate('В мастерской можно рисовать. Там же есть подставки для крупного формата.', raw)
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.deepEqual(result.document?.sections[0], {
     type: 'amenities', title: 'Удобства',
     items: [{ key: 'tool', text: 'Подставки для крупного формата в мастерской' }],
@@ -61,7 +61,7 @@ test('публичный город виден в HTML, адрес из отве
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
     askGigaChat: async () => ({ text: leak }),
   })
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(result.attempts.length, 1)
   assert.equal(result.document?.city, 'Киров')
   assert.equal(result.document?.address, 'ул. Скрытая, 91')

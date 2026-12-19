@@ -75,11 +75,11 @@ function summarizeResponse(output: string, result: Awaited<ReturnType<typeof gen
   const stage = (text: string, diagnostics: Diagnostic[]) => ({
     output: text, diagnostics, counts: countDiagnostics(diagnostics),
   })
-  const model = stage(output, attempt.decodeDiagnostics ?? [])
-  if (!attempt.document) {
+  const model = stage(output, result.outcome === 'error' ? attempt.decodeDiagnostics ?? [] : [])
+  if (result.outcome === 'error') {
     return { ok: false, outcome: result.failureReason ?? result.outcome, model, autofix: null }
   }
-  const { value, diagnostics, fixedCodes } = attempt.document
+  const { document: value, diagnostics, fixedCodes } = result
   return { ok: true, outcome: result.outcome, model, autofix: { ...stage(serializeChecked(value), diagnostics), fixedCodes } }
 }
 
@@ -148,7 +148,13 @@ test('регрессия схемы и архивных ответов отно�
     symlinkSync(join(root, 'node_modules'), join(archive, 'node_modules'), 'dir')
     const archived = await load(join(archive, 'src/document/generation/generate.ts'))
     const archivedPrompt = await load(join(archive, 'src/document/generation/prompt.ts'))
-    const processArchivedResponse = async (output: string, description: string) => summarizeResponse(output, await archived.generateSite({
+    const summarizeArchivedResponse = (output, old) => {
+      const checked = old.attempts[0].document
+      return summarizeResponse(output, checked
+        ? { ...old, document: checked.value, diagnostics: checked.diagnostics, fixedCodes: checked.fixedCodes }
+        : { ...old, outcome: 'error', failureReason: old.failureReason ?? old.outcome })
+    }
+    const processArchivedResponse = async (output: string, description: string) => summarizeArchivedResponse(output, await archived.generateSite({
       format: 'json', description, model: DEFAULT_MODEL, deadlineMs: 120_000, askGigaChat: async () => ({ text: output }),
     }))
     for (const business of [undefined, ...BUSINESS_NAMES]) {
@@ -294,7 +300,7 @@ test('машинная дата отзыва подтверждается рус
       { text: 'Сделали проект за две недели', author: 'Ольга', date: '2025-07-12' },
     ] }],
   }), description)
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.deepEqual(parseMarkdown(result.autofix!.output).sections, [{
     type: 'reviews', title: 'Отзывы',
     items: [{ text: 'Сделали проект за две недели', author: 'Ольга', date: '2025-07-12' }],
@@ -343,11 +349,11 @@ test('неизвестный машинный ключ удобства даёт
       return { text: serializeDsl({ name: 'Студия', sections: [{ type: 'amenities', title: 'Удобства', items: [{ key: 'unknown_key', text: 'уточнение' }] }] }) }
     },
   })
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(calls, 1)
   assert.equal(result.attempts.length, 1)
-  assert(result.attempts[0].document?.diagnostics.some(({ code, severity }) => code === 'amenity-unknown' && severity === 'warning'))
-  assert.equal(result.attempts[0].document?.diagnostics.some(({ severity }) => severity === 'error'), false)
+  assert(result.diagnostics.some(({ code, severity }) => code === 'amenity-unknown' && severity === 'warning'))
+  assert.equal(result.diagnostics.some(({ severity }) => severity === 'error'), false)
 })
 
 test('power_outlet отображается как «Розетки» с тематической иконкой в HTML, JSON-LD и Markdown', async () => {
@@ -485,7 +491,7 @@ test('AI сохраняет существующую секцию контакт
   const result = await processResponse(JSON.stringify({
     name: 'Репетитор', contacts: { email: 'tutor@example.com' }, sections,
   }), 'Репетитор. Почта tutor@example.com.')
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.deepEqual(parseMarkdown(result.autofix!.output).sections, sections)
 })
 
@@ -493,7 +499,7 @@ test('AI не добавляет секцию контактов при отсу
   const result = await processResponse(JSON.stringify({
     name: 'Репетитор', sections: [{ type: 'text', title: 'Занятия', content: 'Только онлайн.' }],
   }), 'Репетитор. Только онлайн.')
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(parseMarkdown(result.autofix!.output).sections.some(({ type }) => type === 'contacts'), false)
 })
 
@@ -506,7 +512,7 @@ test('AI не восстанавливает номер при запрете, �
     'Репетитор. Телефон: +7 999 123-45-67.',
   ]) {
     const result = await processResponse(output, description)
-    assert.equal(result.outcome, 'valid')
+    assert.equal(result.outcome, 'success')
     const document = parseMarkdown(result.autofix!.output)
     assert.equal(document.phone, undefined, description)
     assert.deepEqual(document.sections, [], description)

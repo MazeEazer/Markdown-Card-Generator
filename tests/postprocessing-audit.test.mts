@@ -17,7 +17,7 @@ async function run(description: string, text = raw) {
     description, model: 'GigaChat-3-Ultra',
     deadlineMs: 1000, minAttemptMs: 1001, now: () => 0, askGigaChat: async () => ({ text }),
   })
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   return serializeDsl(result.document!)
 }
 
@@ -37,7 +37,7 @@ test('закрытый адрес не переписывается после �
     description, model: 'GigaChat-3-Ultra', deadlineMs: 60_000,
     askGigaChat: async () => ({ text: leak }),
   })
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(result.attempts.length, 1)
   assert.equal(result.document?.address, 'ул. Тихая, 72')
   assert.equal(result.document?.city, 'Казань')

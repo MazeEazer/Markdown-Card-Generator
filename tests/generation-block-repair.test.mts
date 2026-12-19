@@ -20,7 +20,7 @@ test('точечный ремонт отправляет только слома
     },
   })
 
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(requests.length, 2)
   assert.match(requests[1], /Цена/u)
   assert.doesNotMatch(requests[1], /:::text\[О нас\]/u)
@@ -43,7 +43,7 @@ test('несколько повреждённых секций ремонтир�
     },
   })
 
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(requests.length, 2)
   assert.match(requests[1], /Блок 1/u)
   assert.match(requests[1], /Блок 2/u)
@@ -64,7 +64,7 @@ test('ответ точечного ремонта свободным текст
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.attempts.length, 2)
   assert.equal(result.document?.sections[0]?.type, 'text')
-  assert(result.attempts[1].document?.fixedCodes.includes('section-downgraded'))
+  assert(result.fixedCodes.includes('section-downgraded'))
 })
 
 test('замена непустого contacts сохраняет назначение и ссылки из шапки', async () => {
@@ -82,7 +82,7 @@ test('замена непустого contacts сохраняет назначе
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.attempts.length, 2)
   assert.match(result.attempts[1].request, /верни одну секцию :::text/u)
-  assert(result.attempts[1].document?.fixedCodes.includes('section-downgraded'))
+  assert(result.fixedCodes.includes('section-downgraded'))
   assert(result.document)
   assert.deepEqual(result.document.sections, [
     { type: 'text', title: 'О нас', content: 'Работаем с 2010 года.' },
@@ -108,7 +108,7 @@ test('после двух неудачных точечных ремонтов �
     },
   })
 
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(requests.length, 1 + MAX_BLOCK_REPAIRS + 1)
   assert.equal(requests.filter((request) => request.includes('Исправь только перечисленные блоки')).length, MAX_BLOCK_REPAIRS)
   assert.deepEqual(result.document?.sections, [
@@ -166,37 +166,35 @@ test('после неудачных ремонтов закрытая повре
     type: 'text', title: 'Как записаться', content: 'Для записи напишите на указанную почту.',
   })
 })
-test('полный повтор с тем же или меньшим числом ошибок сохраняет более наполненный восстановленный документ', async () => {
+test('резерв выбирает поздний пригодный источник, а строгий повтор принимается сразу', async () => {
   const outside = '\n\nПояснение вне DSL.'
   const full = [header, fixedServices, about].join('\n\n')
   const short = [header, fixedServices].join('\n\n')
-  for (const [first, second] of [[full + outside, short + outside], [full + outside, short], [short + outside, full + outside]]) {
-    const replies = [first, second]
+  for (const [second, outcome] of [[short + outside, 'recovered'], [short, 'success']]) {
+    const replies = [full + outside, second]
     const result = await generateSite({
       description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
       askGigaChat: async () => ({ text: replies.shift()! }),
     })
-    assert.equal(result.outcome, 'recovered')
+    assert.equal(result.outcome, outcome)
     assert.equal(result.attempts.length, 2)
-    assert.deepEqual(result.document?.sections.map(({ type }) => type), ['services', 'text'])
+    assert.equal(result.selectedAttempt, 2)
+    assert.deepEqual(result.document?.sections.map(({ type }) => type), ['services'])
   }
 })
 
-test('полный документ имеет приоритет над более наполненным черновиком без названия', async () => {
-  const partial = [':::header\n:::', about, fixedServices].join('\n\n')
-  const damagedNamed = header + '\n\nПояснение вне DSL.'
-  for (const replies of [[damagedNamed, partial], [partial, damagedNamed], [partial, header]]) {
-    const result = await generateSite({
-      description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
-      askGigaChat: async () => ({ text: replies.shift()! }),
-    })
-    assert.equal(result.document?.name, 'Борода')
-    assert.equal(result.document?.sections.length, 0)
-    assert.equal(result.partial, undefined)
-  }
+test('при восстановлении полезные секции без имени сохраняются', async () => {
+  const replies = [[':::header\n:::', about, fixedServices].join('\n\n'), 'Пояснение вне DSL.']
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async () => ({ text: replies.shift()! }),
+  })
+  assert.equal(result.selectedAttempt, 1)
+  assert.equal(result.document?.name, 'Новый сайт')
+  assert.equal(result.document?.sections.length, 2)
 })
 
-test('валидный точечный ремонт не заменяет восстановление с двумя отзывами одним', async () => {
+test('первый пригодный ремонт принимается с одним отзывом', async () => {
   const firstReview = '::review{author="Анна"}\n> Первый.'
   const secondReview = '::review{author="Максим"}\n> Второй.'
   const repaired = `:::reviews[Отзывы]\n${firstReview}\n:::`
@@ -206,11 +204,11 @@ test('валидный точечный ремонт не заменяет во�
     description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
     askGigaChat: async () => ({ text: replies.shift()! }),
   })
-  assert.equal(result.outcome, 'recovered')
-  assert.equal(result.attempts.length, 4)
+  assert.equal(result.outcome, 'success')
+  assert.equal(result.attempts.length, 2)
   const reviews = result.document?.sections[0]
   assert.equal(reviews?.type, 'reviews')
-  assert.equal(reviews.items.length, 2)
+  assert.equal(reviews.items.length, 1)
   assert.equal(result.document?.sections[1]?.type, 'text')
 })
 
@@ -226,7 +224,7 @@ test('лишняя закрывающая строка после reviews рем
       return { text: requests.length === 1 ? raw : fixed }
     },
   })
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(requests.length, 2)
   assert.match(requests[1], /:::\n:::/)
   assert.match(requests[1], /лишнюю закрывающую строку/)
@@ -246,7 +244,7 @@ test('прежняя вложенная форма FAQ ремонтируетс�
       return { text: requests.length === 1 ? raw : fixed }
     },
   })
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(requests.length, 2)
   assert.match(requests[1], /У ::card, ::review и ::question нет своей закрывающей строки/)
   assert.deepEqual(result.document?.sections, [
@@ -262,7 +260,7 @@ test('повреждённый отзыв исправляется точечн�
     description, model: 'GigaChat-3-Ultra', deadlineMs: 30_000,
     askGigaChat: async () => ({ text: replies.shift()! }),
   })
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(result.attempts.length, 2)
   assert.match(result.attempts[1].request, /У ::card, ::review и ::question нет своей закрывающей строки/)
   assert.deepEqual(result.document?.sections.at(-1), {

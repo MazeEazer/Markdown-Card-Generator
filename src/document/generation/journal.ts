@@ -4,7 +4,7 @@ import { serializeDsl } from '../dsl.ts'
 import type { GenerationResult } from './generate.ts'
 import type { Diagnostic } from '../validate.ts'
 
-const PIPELINE_VERSION = 'mdcard-markdown-dsl-final'
+const PIPELINE_VERSION = 'mdcard-markdown-dsl-recovery'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
   'no-contacts', 'address-without-city', 'map-no-address', 'contacts-block-empty',
@@ -64,7 +64,8 @@ export function buildGenerationRun(result: GenerationResult, context: LogContext
     prompt_base_version: context.promptBaseVersion,
     pipeline_version: PIPELINE_VERSION,
     params: {
-      ...context.params, model_stage: 'markdown',
+      ...context.params, model_stage: 'markdown', system_prompt: result.systemPrompt,
+      ...(result.outcome === 'error' ? {} : { selected_attempt: result.selectedAttempt }),
       ...(result.failureReason ? { failure_reason: result.failureReason } : {}),
     },
     outcome: result.outcome,
@@ -74,24 +75,18 @@ export function buildGenerationRun(result: GenerationResult, context: LogContext
   const attempts = result.attempts.length ? result.attempts : [{
     request: context.prompt, reachedModel: false, latencyMs: 0,
   } satisfies GenerationResult['attempts'][number]]
-  // Итог может принадлежать более ранней восстановленной попытке.
-  const selected = attempts.findIndex(({ document }) => document?.value === result.document)
-  const finalAttempt = selected < 0 ? attempts.length : selected + 1
+  const finalAttempt = result.outcome === 'error' ? attempts.length : result.selectedAttempt
   for (const [index, attempt] of attempts.entries()) {
     const { reply, error, latencyMs } = attempt
     const number = index + 1
-    const document = number === finalAttempt && !result.document ? undefined : attempt.document
     const shared = { attempt: number, request: attempt.request, reached_model: attempt.reachedModel }
     const last = number === finalAttempt
-    // Для последнего черновика сохраняем и ошибки проверки: иначе причина отказа теряется.
-    const modelDiagnostics = attempt.decodeDiagnostics?.length
-      ? attempt.decodeDiagnostics
-      : last && !document ? result.diagnostics ?? attempt.document?.diagnostics : undefined
+    const document = last ? result.document : null
     stages.push({
       ...shared,
       stage: 'model' as const,
       output: reply?.text || null,
-      ...logDiagnostics(modelDiagnostics),
+      ...logDiagnostics(document && result.outcome === 'success' ? [] : attempt.decodeDiagnostics),
       fixed_codes: [],
       finish_reason: reply?.finishReason ?? null,
       error: error ?? null,
@@ -106,9 +101,9 @@ export function buildGenerationRun(result: GenerationResult, context: LogContext
       stages.push({
         ...shared,
         stage: 'autofix' as const,
-        output: serializeDsl(document.value),
-        ...logDiagnostics(document.diagnostics),
-        fixed_codes: document.fixedCodes,
+        output: serializeDsl(document),
+        ...logDiagnostics(result.outcome === 'error' ? [] : result.diagnostics),
+        fixed_codes: result.outcome === 'error' ? [] : result.fixedCodes,
         finish_reason: null,
         error: null,
         tokens_in: null,

@@ -1,6 +1,6 @@
 # Архитектура MD Card
 
-Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` — внутренняя модель редактора, проверок и React-рендера. Текущая реализация генерации — `mdcard-markdown-dsl-final` с точным промптом v13 и программными исправлениями v14. Публичный стенд и ранее опубликованные сайты могут работать на других версиях.
+Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` — внутренняя модель редактора, проверок и React-рендера. Текущая реализация генерации — `mdcard-markdown-dsl-recovery` с точным промптом v13 и программными исправлениями v14. Публичный стенд и ранее опубликованные сайты могут работать на других версиях.
 
 ```mermaid
 flowchart LR
@@ -25,8 +25,8 @@ flowchart LR
     Generate -->|"model + messages + параметры"| Model
     Model -->|"ModelReply через askGigaChat"| Generate
     Generate -->|"GenerationRun с датами записи"| Runs
-    Generate -->|"JSON с dsl или partial"| Client
-    Client -->|"dsl: string или PartialDocument"| Form
+    Generate -->|"JSON с dsl или причиной ошибки"| Client
+    Client -->|"dsl: string"| Form
     Form -->|"DocumentJson или DSL для createSite"| Sites
     Sites -->|"Site.dsl: string"| Editor
     Editor -->|"dsl: string и тема при saveSite"| Sites
@@ -60,7 +60,7 @@ flowchart LR
     Chat["askGigaChat"]
     Decode["decodeModelDsl / readDsl"]
     Schema["documentSchema.safeParse"]
-    Domain["checkDocument / validateDocument"]
+    Domain["checkModelDsl / validateDocument"]
     Serialize["serializeDsl"]
     Parse["requestGeneratedSite и readDraft / parseDsl"]
     Theme["Site"]
@@ -99,11 +99,11 @@ flowchart LR
 | --- | ---: |
 | `src/document/dsl.ts` | 447 |
 | `src/document/generation/blocks.ts` | 123 |
-| `src/document/generation/decode.ts` | 188 |
-| `src/document/generation/generate.ts` | 291 |
-| `src/document/generation/journal.ts` | 135 |
+| `src/document/generation/decode.ts` | 212 |
+| `src/document/generation/generate.ts` | 219 |
+| `src/document/generation/journal.ts` | 130 |
 | `src/document/generation/prompt.ts` | 107 |
-| **Шесть модулей** | **1 291** |
-| **Весь рабочий код** | **8 587** |
+| **Шесть модулей** | **1 238** |
+| **Весь рабочий код** | **8 499** |
 
 [Девять схем архитектуры](ARCHITECTURE_GUIDE.md) · [Маршрут по коду для защиты](CODE_WALKTHROUGH.md) · [Контроль v12](../experiments/MD_CARD_V12_LIVE_CONTROL_RESULTS.md).

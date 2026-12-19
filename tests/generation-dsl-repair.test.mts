@@ -133,7 +133,6 @@ test('лишние абзацы шапки восстанавливаются в
   assert.match(requests[1], /Верни весь документ Markdown DSL/)
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'invalid-dsl')
-  assert.equal(result.partial, undefined)
   assert(result.document)
   assert.deepEqual(result.document, {
     name: 'Локальная мастерская',
@@ -178,8 +177,8 @@ test('перенос абзаца шапки сохраняет проверку
   ]) {
     assert.throws(() => parseDsl(duplicate))
     const invalid = recoverModelDsl(duplicate)
-    assert(invalid?.partial)
-    assert.deepEqual(invalid.partial.sections, [{ type: 'text', title: 'Условия', content: 'Работаем по записи.' }])
+    assert.equal(invalid?.document.name, 'Новый сайт')
+    assert.deepEqual(invalid.document.sections, [{ type: 'text', title: 'Условия', content: 'Работаем по записи.' }])
     assert(invalid.diagnostics.some(({ code, message }) => code === 'recovery-syntax' && message.includes('Повторный атрибут')))
   }
 })

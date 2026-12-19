@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
-import { partialDocumentSchema } from '../document/generation/decode'
 import { parseDsl } from '../document/dsl'
 import type { BusinessName } from '../document/schema/header'
 import type { GenerationModel } from '../document/generation/generate'
@@ -19,7 +18,6 @@ const generatedSiteSchema = z.object({
   dsl: z.string().nullable(),
   message: z.string().nullable(),
   attempts: z.number(),
-  partial: partialDocumentSchema.optional(),
   diagnostics: z.array(z.object({ message: z.string() })).optional(),
 })
 const responseSchema = generatedSiteSchema.or(z.object({ error: z.string(), code: z.string().optional() }))

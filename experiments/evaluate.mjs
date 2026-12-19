@@ -203,7 +203,7 @@ export function inspectSite(record) {
     ? reached.reduce((total, row) => total + row[field], 0) : null
 
   const success = record.state === 'complete' ? Boolean(document && card && structural && roundTrip !== false &&
-    !diagnostics.some(({ severity }) => severity === 'error') && ['valid', 'recovered', 'length'].includes(record.outcome)) : null
+    !diagnostics.some(({ severity }) => severity === 'error') && ['success', 'valid', 'recovered', 'length'].includes(record.outcome)) : null
   const repairNeeded = Array.isArray(first?.diagnostics)
     ? first.diagnostics.some(({ code }) => ['json-syntax', 'json-schema', 'dsl-syntax', 'dsl-schema'].includes(code)) : null
   return {

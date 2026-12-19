@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { serializeDsl } from '../document/dsl'
-import type { PartialDocument } from '../document/generation/decode'
 import { DEFAULT_MODEL, DESCRIPTION_LIMITS } from '../document/generation/generate'
 import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
@@ -21,9 +19,6 @@ const PLACEHOLDER =
 export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDescription = '' }: GenerateSiteDialogProps) {
   const [description, setDescription] = useState(initialDescription)
   const { generateSite, status, elapsed, cancel } = useGeneration()
-  const [partial, setPartial] = useState<PartialDocument | null>(null)
-  const [name, setName] = useState('')
-  const [losses, setLosses] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const busy = status !== null || saving
@@ -36,11 +31,6 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     if (!run) return
     const result = run.response
     const details = result?.diagnostics?.map(({ message }) => message) ?? []
-    if (result?.partial) {
-      setLosses(details)
-      setPartial(result.partial)
-      return
-    }
     if (!result?.dsl) {
       setError(run.error ?? result?.message ?? 'Не получилось составить сайт по описанию. Попробуйте описать бизнес подробнее')
       return
@@ -74,20 +64,6 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
     if (status) cancel()
     else if (!saving) onClose()
   }
-
-  if (partial) return (
-    <form className="ui-panel p-5 space-y-3" onSubmit={(event) => {
-      event.preventDefault()
-      if (!saving && name.trim()) void saveGenerated(serializeDsl({ ...partial, name: name.trim() }), losses)
-    }}>
-      <label className="block">Введите название восстановленного сайта
-        <input className="ui-field" value={name} onChange={(event) => setName(event.target.value)} required />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button className="ui-btn-primary" disabled={saving || !name.trim()}>Открыть в редакторе</button>
-      <button type="button" className="ui-btn-secondary" disabled={saving} onClick={() => { setPartial(null); setError(null) }}>Вернуться к описанию</button>
-    </form>
-  )
 
   return (
     <div className="ui-panel p-5 sm:p-6">

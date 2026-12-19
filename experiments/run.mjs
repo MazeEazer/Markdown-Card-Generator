@@ -146,7 +146,7 @@ function decodeHttp(response, body) {
   if (response.ok && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(body?.runId ?? '') &&
       typeof body.outcome === 'string' && (body.document === null || (body.document && typeof body.document === 'object') ||
         body.markdown === null || typeof body.markdown === 'string' || body.dsl === null || typeof body.dsl === 'string') &&
-      Number.isInteger(body.attempts) && body.attempts >= 0 && body.attempts <= 2) {
+      Number.isInteger(body.attempts) && body.attempts >= 0 && body.attempts <= 4) {
     let document = body.document ?? null
     if (typeof body.dsl === 'string') {
       try {

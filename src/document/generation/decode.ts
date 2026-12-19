@@ -1,13 +1,13 @@
 /** Разбор ответа GigaChat штатным парсером DSL, проверка схемы документа и общие диагностики. */
 
 import { z } from 'zod'
-import { readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
+import { markdown, readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
 import { documentSchema, sectionSchema, type DocumentJson, type SectionJson } from '../schema/document.ts'
 import { hasMissingPrimary, validateDocument, validateSection, type Diagnostic } from '../validate.ts'
 
-export type Decoded =
+type Decoded =
   | { ok: true; source: string; document: DocumentJson; diagnostics: Diagnostic[] }
-  | { ok: false; source: string; diagnostics: Diagnostic[]; raw?: unknown }
+  | { ok: false; source: string; diagnostics: Diagnostic[] }
 
 export function responseIssue(code: string, message: string): Diagnostic {
   return { severity: 'error', code, message }
@@ -42,13 +42,25 @@ export function decodeModelDsl(output: string): Decoded {
   const source = unwrapModelDsl(output)
   const { raw, errors } = readDsl(source)
   if (errors.length) {
-    return { ok: false, source, diagnostics: errors.map((message) => responseIssue('dsl-syntax', message)), raw }
+    return { ok: false, source, diagnostics: errors.map((message) => responseIssue('dsl-syntax', message)) }
   }
   const parsed = documentSchema.safeParse(raw)
   if (!parsed.success) {
-    return { ok: false, source, diagnostics: schemaDiagnostics(parsed.error.issues, 'dsl-schema'), raw }
+    return { ok: false, source, diagnostics: schemaDiagnostics(parsed.error.issues, 'dsl-schema') }
   }
   return { ok: true, source, document: parsed.data, diagnostics: [] }
+}
+
+export function checkModelDsl(output: string) {
+  const decoded = decodeModelDsl(output)
+  if (!decoded.ok) return { ...decoded, reason: 'invalid-dsl' } as const
+  const document = decoded.document
+  document.name = document.name.trim()
+  const diagnostics = validateDocument(document).map((issue): Diagnostic =>
+    issue.code === 'primary-unknown' ? { ...issue, severity: 'error' } : issue)
+  return diagnostics.some(({ severity }) => severity === 'error')
+    ? { ok: false, source: decoded.source, diagnostics, reason: 'invalid-document' } as const
+    : { ...decoded, diagnostics }
 }
 
 export function buildRepairRequest(description: string, source: string, diagnostics: Diagnostic[]): string {
@@ -64,8 +76,7 @@ export function buildRepairRequest(description: string, source: string, diagnost
 }
 
 const recoverableHeader = documentSchema.omit({ sections: true }).partial({ name: true })
-export const partialDocumentSchema = recoverableHeader.extend({ sections: z.array(sectionSchema) })
-export type PartialDocument = z.infer<typeof partialDocumentSchema>
+const partialDocumentSchema = recoverableHeader.extend({ sections: z.array(sectionSchema) })
 
 /** Отбрасывает повреждённые поля и элементы по структуре исходной схемы. */
 function retain(schema: z.core.$ZodType, value: unknown, path: PropertyKey[], losses: Diagnostic[]): unknown {
@@ -151,6 +162,7 @@ function recoverSection(value: unknown, source: string, index: number, diagnosti
 }
 
 export function recoverModelDsl(source: string) {
+  if (unsupportedCurrency(source)) return
   const { raw: { sections, ...header }, errors, parts, losses } = readDsl(source, true)
   // Явную неподдерживаемую валюту нельзя удалить и тем самым превратить цены в рубли.
   if ('currency' in header && header.currency != null && header.currency !== 'RUB') return
@@ -171,18 +183,30 @@ export function recoverModelDsl(source: string) {
     diagnostics.push(loss(['header', 'contacts', 'primary']))
   }
   if (!value.name?.trim()) delete value.name
-  const content = recoveredSections.some(({ type }) => type !== 'contacts') ||
+  const content = recoveredSections.some((section) => section.type === 'map' ? Boolean(section.address) : section.type !== 'contacts') ||
     value.title?.trim() || value.phone?.trim() || value.address?.trim() || value.city?.trim() ||
     value.links?.length || value.contacts && Object.keys(value.contacts).some((key) => key !== 'primary')
-  if (!value.name && !content) return
-  const named = documentSchema.safeParse(value)
-  if (!named.success) {
-    diagnostics.push(loss(['header', 'name']))
-    return { partial: value, diagnostics }
+  if (!content) return
+  if (!value.name) diagnostics.push({
+    severity: 'warning', code: 'default-name', message: 'Название отсутствовало. Использовано «Новый сайт».',
+  })
+  const named = documentSchema.safeParse({ ...value, name: value.name ?? 'Новый сайт' })
+  if (!named.success) return
+  const checked = checkModelDsl(serializeDsl(named.data))
+  if (!checked.ok) return
+  return { document: checked.document, diagnostics: [...diagnostics, ...checked.diagnostics] }
+}
+
+function unsupportedCurrency(source: string) {
+  const first = markdown.parse(source).children[0]
+  return first?.type === 'containerDirective' && first.name === 'header' &&
+    first.attributes?.currency != null && first.attributes.currency !== 'RUB'
+}
+
+export function recoverSources(sources: { source: string | undefined; index: number }[]) {
+  for (const { source, index } of [...sources].reverse()) {
+    if (source === undefined) continue
+    const candidate = recoverModelDsl(source)
+    if (candidate) return { ...candidate, selectedAttempt: index, fixedCodes: ['partial-recovery'] }
   }
-  const parsed = readDsl(serializeDsl(named.data))
-  if (parsed.errors.length || !documentSchema.safeParse(parsed.raw).success) return
-  const domain = validateDocument(named.data)
-  if (domain.some(({ severity }) => severity === 'error')) return
-  return { document: named.data, diagnostics: [...diagnostics, ...domain] }
 }

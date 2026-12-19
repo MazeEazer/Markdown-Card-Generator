@@ -19,7 +19,7 @@ Deno.test('серверная функция разбирает Markdown DSL в 
     params: {}, dailyLimit: 20, unlimitedUsers: new Set(),
   })
   const { outcome, dsl } = await response.json()
-  if (response.status !== 200 || outcome !== 'valid' || parseDsl(dsl).document.contacts?.email !== 'garden@example.org') {
+  if (response.status !== 200 || outcome !== 'success' || parseDsl(dsl).document.contacts?.email !== 'garden@example.org') {
     throw new Error('Обработчик не вернул валидный документ с контактами')
   }
 })

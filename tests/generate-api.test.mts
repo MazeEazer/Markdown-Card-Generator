@@ -54,7 +54,7 @@ test('generate-site возвращает ответ для редактора и
   assert.equal(response.status, 200)
   const reply = await response.json()
   assert.match(reply.runId, /^[0-9a-f-]{36}$/)
-  assert.deepEqual(reply, { runId: reply.runId, outcome: 'valid', dsl: reply.dsl, message: null, attempts: 1 })
+  assert.deepEqual(reply, { runId: reply.runId, outcome: 'success', dsl: reply.dsl, message: null, attempts: 1 })
   assert.deepEqual(checkDraft(reply.dsl).sections, [
     { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: '1500' }] },
   ])
@@ -64,7 +64,7 @@ test('generate-site возвращает ответ для редактора и
   assert.equal(logs.length, 2)
   assert.equal(logs.filter(({ is_final }) => is_final).length, 1)
   assert.equal(run.run_id, reply.runId)
-  assert.equal(run.pipeline_version, 'mdcard-markdown-dsl-final')
+  assert.equal(run.pipeline_version, 'mdcard-markdown-dsl-recovery')
   assert(logs.every((stage) => Array.isArray(stage.diagnostics)))
   const createdAt = '2026-12-08T10:00:00Z'
   const { attempts, charged_at, created_at } = stampGenerationRun(run, createdAt)
@@ -90,7 +90,7 @@ test('синтаксис DSL и несоответствие Zod запуска�
     assert.deepEqual(requests[0], `Описание бизнеса:\n${description}`)
     assert(requests[1].includes(`Твой ответ:\n${invalid}`))
     const result = await response.json()
-    assert.equal(result.outcome, 'valid')
+    assert.equal(result.outcome, 'success')
     assert.equal(result.attempts, 2)
     const logs = runs[0].attempts
     assert.deepEqual(logs.map(({ attempt, stage, is_final }) => [attempt, stage, is_final]), [
@@ -132,7 +132,7 @@ test('иностранная валюта в описании даёт ошиб�
   assert.equal(namesForeignCurrency('Цена 50 €'), true)
 })
 
-test('после двух ответов возвращается частичный документ для ввода названия', async () => {
+test('после двух ответов черновик получает нейтральное имя', async () => {
   const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
   const invalid = ':::header\nБез имени\n:::'
   const response = await post({ description }, 'local-test', {
@@ -143,11 +143,11 @@ test('после двух ответов возвращается частичн
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'invalid-dsl')
   assert.equal(result.attempts, 2)
-  assert.equal(result.dsl, null)
-  assert.equal(result.partial.title, 'Без имени')
+  assert.equal(checkDraft(result.dsl).name, 'Новый сайт')
+  assert.equal(checkDraft(result.dsl).title, 'Без имени')
   const [run] = runs
   const logs = run.attempts
-  assert.deepEqual(logs.map(({ stage, is_final }) => [stage, is_final]), [['model', false], ['model', true]])
+  assert.deepEqual(logs.map(({ stage, is_final }) => [stage, is_final]), [['model', false], ['model', false], ['autofix', true]])
   assert.equal(run.params.failure_reason, 'invalid-dsl')
 })
 
@@ -170,7 +170,8 @@ test('обрезанный ответ восстанавливается, а с�
   const blocked = await (await post({ description }, 'local-test', {
     askGigaChat: async () => ({ text: correctAnswer, finishReason: 'blacklist' }),
   })).json()
-  assert.equal(blocked.outcome, 'blacklist')
+  assert.equal(blocked.outcome, 'error')
+  assert.equal(blocked.failureReason, 'refused')
   assert.equal(blocked.dsl, null)
   assert.equal(blocked.attempts, 1)
 })
@@ -182,7 +183,7 @@ test('успешный повтор принимается, а при сбое �
     description, model: DEFAULT_MODEL, deadlineMs: 120_000,
     askGigaChat: async () => ({ text: ++calls === 1 ? first : correctAnswer }),
   })
-  assert.equal(generated.outcome, 'valid')
+  assert.equal(generated.outcome, 'success')
   assert.equal(generated.attempts.length, 2)
   assert.equal(generated.attempts[0].reply?.text, first)
   assert.deepEqual(generated.document?.sections, answer.sections)
@@ -201,8 +202,8 @@ test('успешный повтор принимается, а при сбое �
     description, model: DEFAULT_MODEL, deadlineMs: 120_000,
     askGigaChat: async () => ({ text: ++shorterCalls === 1 ? first : ':::header\n# Борода\n:::' }),
   })
-  assert.equal(shorter.outcome, 'recovered')
-  assert.deepEqual(shorter.document, answer)
+  assert.equal(shorter.outcome, 'success')
+  assert.deepEqual(shorter.document, { name: 'Борода', sections: [] })
 })
 
 test('журнал сохраняет оба ответа модели и итоговый DSL второй попытки', async () => {
@@ -214,7 +215,7 @@ test('журнал сохраняет оба ответа модели и ито
     insertLogs: async (run) => { runs.push(run) },
   })
   const result = await response.json()
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   const logs = runs[0].attempts
   assert.deepEqual(logs.map(({ stage, output, is_final }) => [stage, output, is_final]), [
     ['model', first, false],
@@ -225,16 +226,15 @@ test('журнал сохраняет оба ответа модели и ито
   assert.equal(logs[1].diagnostics.length, 0)
 })
 
-test('обязательное имя вводит пользователь без потери секций', async () => {
+test('нейтральное имя сохраняет восстановленные секции', async () => {
   const result = await (await post({ description }, 'local-test', { askGigaChat: async () => ({
     text: ':::header\n:::\n:::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::',
   }) })).json()
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'invalid-dsl')
   assert.equal(result.attempts, 2)
-  assert.equal(result.dsl, null)
-  assert.equal(result.partial.name, undefined)
-  assert.equal(result.partial.sections[0].items[0].title, 'Стрижка')
+  assert.equal(checkDraft(result.dsl).name, 'Новый сайт')
+  assert.equal(checkDraft(result.dsl).sections[0].items[0].title, 'Стрижка')
 })
 
 test('обрезанный ответ сохраняет закрытые секции', async () => {
@@ -263,7 +263,7 @@ test('точечный ремонт заменяет повреждённую т
     { type: 'text', title: 'О нас', content: 'Работаем с 2010 года.' },
     { type: 'text', title: 'Цены', content: 'Стрижка — 1500 руб.' },
   ])
-  assert(result.attempts.at(-1)?.document?.fixedCodes.includes('section-downgraded'))
+  assert(result.fixedCodes.includes('section-downgraded'))
 })
 
 test('журнал отличает отклонённую и обрезанную точечные замены от успешной', async () => {
@@ -296,7 +296,7 @@ test('закрытый адрес не фильтруется после отв�
   })
   const result = await response.json()
   assert.equal(calls, 1)
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.match(result.dsl, /ул\. Тихая, 7/)
 })
 
@@ -309,7 +309,7 @@ test('публичный телефон в правильном формате �
     askGigaChat: async () => { calls++; return { text } },
   })
   assert.equal(calls, 1)
-  assert.equal(result.outcome, 'valid')
+  assert.equal(result.outcome, 'success')
   assert.equal(result.document?.phone, '+7 900 123-45-67')
 })
 

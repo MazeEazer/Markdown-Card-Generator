@@ -155,16 +155,15 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
     }
 
     // Ни одно обращение не дошло до модели — пусть фронтенд повторит позже («в очереди»)
-    if (result.outcome === 'busy' && !result.attempts.some((a) => a.reachedModel)) {
-      return json({ error: outcomeMessage('busy'), code: 'busy' }, 503)
+    if (result.outcome === 'error' && result.failureReason === 'busy' && !result.attempts.some((a) => a.reachedModel)) {
+      return json({ error: outcomeMessage('error', 'busy'), code: 'busy' }, 503)
     }
 
     return json({
       runId,
       outcome: result.outcome,
       dsl: result.document ? serializeDsl(result.document) : null,
-      ...(result.partial ? { partial: result.partial } : {}),
-      ...(result.diagnostics ? { diagnostics: result.diagnostics } : {}),
+      ...(result.outcome === 'recovered' ? { diagnostics: result.diagnostics } : {}),
       message: outcomeMessage(result.outcome, result.failureReason),
       ...(result.failureReason ? { failureReason: result.failureReason } : {}),
       attempts: result.attempts.length,

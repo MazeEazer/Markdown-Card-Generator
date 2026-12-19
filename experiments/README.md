@@ -2,7 +2,11 @@
 
 [Финальное независимое сравнение](MARKDOWN_DSL_INDEPENDENT_FINAL_RESULTS.md) завершает выбор формата Markdown DSL без YAML. [Результаты рефакторинга](FINAL_GENERATION_REFACTOR_RESULTS.md) · [Историческая сводка промптов A–F и моделей](GENERATION_RESEARCH_SUMMARY_2026-12-15.md).
 
-## Итоговая конфигурация
+## Текущая конфигурация
+
+Конвейер `mdcard-markdown-dsl-recovery` принимает первый пригодный DSL и восстанавливает данные после штатных попыток. Исторический `valid` и новый `success` поддерживаются оценщиком. [Алгоритм](../docs/GENERATION.md) · [Архитектурный анализ](../docs/GENERATION_ARCHITECTURE_ANALYSIS.md) · [Результаты реализации](../docs/GENERATION_RECOVERY_RESULTS.md) · [Ведомость повторов](generation-recovery-replay.csv)
+
+## Историческая итоговая конфигурация
 
 [Единый итог v12–v14](MD_CARD_FINAL_GENERATION_RESULTS.md) описывает выбор точного промпта v13 и сохранённые программные исправления v14. Итоговый конвейер имеет отдельную версию `mdcard-markdown-dsl-final` и проверен офлайн. [Заключительная серия v14](MD_CARD_V14_CONTROL_RESULTS.md) относится к экспериментальному промпту v14.
 

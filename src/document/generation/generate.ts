@@ -1,12 +1,12 @@
 /** Управляет одним запуском генерации: запрос, проверка, точечный ремонт и полный повтор. */
 
 import { applyBlockRepair, buildBlockRepairRequest, inspectDsl } from './blocks.ts'
-import { buildRepairRequest, decodeModelDsl, recoverModelDsl, type PartialDocument } from './decode.ts'
+import { buildRepairRequest, recoverSources, checkModelDsl } from './decode.ts'
 import { buildSystemPrompt } from './prompt.ts'
 import { namesForeignCurrency } from '../domain/price.ts'
 import type { DocumentJson } from '../schema/document.ts'
 import type { BusinessName } from '../schema/header.ts'
-import { validateDocument, type Diagnostic } from '../validate.ts'
+import { type Diagnostic } from '../validate.ts'
 
 export const GENERATION_PARAMS = {
   // Низкая температура уменьшает разброс между повторами.
@@ -60,12 +60,6 @@ export class ModelNotReachedError extends Error {
   }
 }
 
-interface CheckedDocument {
-  value: DocumentJson
-  diagnostics: Diagnostic[]
-  fixedCodes: string[]
-}
-
 interface Attempt {
   request: string
   latencyMs: number
@@ -73,28 +67,21 @@ interface Attempt {
   error?: string
   reply?: ModelReply
   decodeDiagnostics?: Diagnostic[]
-  document?: CheckedDocument
+  source?: string
 }
 
-export type Outcome = 'valid' | 'blacklist' | 'busy' | 'draft' | 'recovered' | 'error'
-type FailureReason =
-  | 'invalid-dsl'
-  | 'invalid-document'
-  | 'deadline'
-  | 'length'
-  | 'model-error'
-  | 'busy'
-  | 'unsupported-currency'
+export type Outcome = 'success' | 'recovered' | 'error'
+type FailureReason = 'invalid-dsl' | 'invalid-document' | 'deadline' | 'length'
+  | 'model-error' | 'busy' | 'unsupported-currency' | 'refused'
 
-export interface GenerationResult {
-  outcome: Outcome
+export type GenerationResult = {
   systemPrompt: string
   attempts: Attempt[]
-  document: DocumentJson | null
-  partial?: PartialDocument
-  diagnostics?: Diagnostic[]
-  failureReason?: FailureReason
-}
+} & (
+  | { outcome: 'success' | 'recovered'; document: DocumentJson; diagnostics: Diagnostic[]
+      selectedAttempt: number; fixedCodes: string[]; failureReason?: FailureReason }
+  | { outcome: 'error'; document: null; failureReason: FailureReason }
+)
 
 export interface GenerateOptions {
   description: string
@@ -115,177 +102,118 @@ export interface GenerateOptions {
 
 /**
  * Подбирает сообщение по исходу запуска и причине сбоя. Для полноценного результата возвращает
- * null, для частичного результата или черновика поясняет, что получил пользователь.
+ * null, для частичного результата поясняет, что получил пользователь.
  */
 export function outcomeMessage(outcome: Outcome, failureReason?: FailureReason): string | null {
-  switch (outcome) {
-    case 'valid': return null
-    case 'recovered': return 'Сайт восстановлен частично. Проверьте разделы и дополните их в редакторе.'
-    case 'draft':
-    case 'error':
-      if (failureReason === 'unsupported-currency') return 'MD Card поддерживает только цены в рублях. Опишите цены в рублях.'
-      if (failureReason === 'length') return 'Ответ нейросети обрезан. Подготовить сайт не удалось.'
-      if (failureReason === 'model-error' || failureReason === 'deadline') return 'Не удалось получить ответ нейросети. Попробуйте ещё раз.'
-      return 'Нейросеть не вернула пригодного содержимого. Попробуйте уточнить описание.'
-    case 'blacklist': return 'Нейросеть отказалась составлять сайт по этому описанию. Попробуйте описать бизнес другими словами'
+  if (outcome === 'success') return null
+  if (outcome === 'recovered') return 'Сайт восстановлен частично. Проверьте содержимое перед публикацией'
+  switch (failureReason) {
     case 'busy': return 'Нейросеть сейчас занята другим запросом. Попробуйте ещё раз через минуту'
+    case 'refused': return 'Нейросеть отказалась составлять сайт по этому описанию.'
+    case 'unsupported-currency': return 'MD Card поддерживает только цены в рублях. Опишите цены в рублях.'
+    case 'length': return 'Ответ нейросети обрезан. Подготовить сайт не удалось.'
+    case 'model-error':
+    case 'deadline': return 'Не удалось получить ответ нейросети. Попробуйте ещё раз.'
+    default: return 'Нейросеть не вернула пригодного содержимого. Попробуйте уточнить описание.'
   }
 }
 
-function checkDocument(document: DocumentJson): CheckedDocument {
-  document.name = document.name.trim()
-  return {
-    value: document,
-    diagnostics: validateDocument(document).map((issue) =>
-      issue.code === 'primary-unknown' ? { ...issue, severity: 'error' } : issue),
-    fixedCodes: [],
-  }
-}
-
-function contentSize(value: unknown): number {
-  if (typeof value === 'string') return Number(Boolean(value.trim()))
-  if (Array.isArray(value)) return value.reduce((size, item) => size + contentSize(item), 0)
-  if (value && typeof value === 'object') return Object.entries(value)
-    .reduce((size, [key, item]) => size + (key === 'type' ? 0 : contentSize(item)), 0)
-  return 0
-}
-
-/**
- * Строит сайт по описанию с переданной функцией запроса и общим лимитом времени. Возвращает
- * исход, историю попыток и доступный документ для редактора.
- */
 export async function generateSite({
   description, business, model, askGigaChat, deadlineMs,
   requestTimeoutMs = deadlineMs, minAttemptMs = 0, now = Date.now, systemPrompt = buildSystemPrompt({ business }),
 }: GenerateOptions): Promise<GenerationResult> {
   const deadline = now() + deadlineMs
   const attempts: Attempt[] = []
+  const trace = { systemPrompt, attempts }
+  const error = (failureReason: FailureReason): GenerationResult =>
+    ({ ...trace, outcome: 'error', document: null, failureReason })
+
+  if (namesForeignCurrency(description)) return error('unsupported-currency')
+
   let blockRepairs = 0
+  let reason: FailureReason = 'invalid-dsl'
+  let request = `Описание бизнеса:\n${description}`
 
-  const result = (outcome: Outcome, document: DocumentJson | null = null): GenerationResult =>
-    ({ outcome, systemPrompt, attempts, document })
-
-  let best: { attempt: Attempt; recovered: NonNullable<ReturnType<typeof recoverModelDsl>>; size: number } | undefined
-  const losesContent = (document: DocumentJson) => best?.recovered.document && contentSize(document) < best.size
-  function fallback(failureReason: FailureReason): GenerationResult {
-    if (!best) return { ...result('error'), failureReason }
-    const { attempt, recovered } = best
-    if (recovered.document) {
-      attempt.document = {
-        value: recovered.document, diagnostics: recovered.diagnostics, fixedCodes: ['partial-recovery'],
-      }
-    }
-    return {
-      ...result('recovered', recovered.document), failureReason,
-      partial: recovered.partial, diagnostics: recovered.diagnostics,
-    }
-  }
-
-  if (namesForeignCurrency(description)) return fallback('unsupported-currency')
-
-  function timeForRequest() {
-    const remaining = deadline - now()
-    return remaining > 0 && (!attempts.length || remaining >= minAttemptMs)
-      ? Math.min(requestTimeoutMs, remaining) : 0
-  }
-
-  async function ask(request: string, timeoutMs: number) {
+  async function ask(request: string) {
     const started = now()
+    const remaining = deadline - started
+    if (remaining <= 0 || (attempts.length && remaining < minAttemptMs)) return
     const attempt: Attempt = { request, reachedModel: true, latencyMs: 0 }
     attempts.push(attempt)
     try {
-      attempt.reply = await askGigaChat(model, systemPrompt, request, timeoutMs)
-      return { attempt }
+      attempt.reply = await askGigaChat(model, systemPrompt, request, Math.min(remaining, requestTimeoutMs))
+      return { attempt, reason: attempt.reply.finishReason === 'blacklist' ? 'refused' : undefined } as const
     } catch (error) {
       attempt.reachedModel = !(error instanceof ModelNotReachedError)
       attempt.error = error instanceof Error ? error.message : String(error)
-      return { attempt, busy: error instanceof ModelNotReachedError && error.reason === 'busy' }
+      return { attempt, reason: error instanceof ModelNotReachedError && error.reason === 'busy'
+        ? 'busy' : now() >= deadline ? 'deadline' : 'model-error' } as const
     } finally {
       attempt.latencyMs = now() - started
     }
   }
 
-  function evaluate(attempt: Attempt, source: string, finishReason?: string) {
-    const decoded = decodeModelDsl(source)
-    if (decoded.diagnostics.length) attempt.decodeDiagnostics = decoded.diagnostics
-    const checked = decoded.ok && finishReason !== 'length' ? checkDocument(decoded.document) : undefined
-    attempt.document = checked
-    if (checked && !checked.diagnostics.some(({ severity }) => severity === 'error')) {
-      return { ok: true, document: checked } as const
-    }
-    const diagnostics = checked?.diagnostics.filter(({ severity }) => severity === 'error') ?? decoded.diagnostics
-    const recovered = recoverModelDsl(decoded.source)
-    if (recovered) {
-      const size = contentSize(recovered.document ?? recovered.partial)
-      const named = Boolean(recovered.document)
-      const bestNamed = Boolean(best?.recovered.document)
-      // Технический критерий сохранения данных. При равном объёме оставляем первый ответ.
-      if (!best || (named === bestNamed ? size > best.size : named)) best = { attempt, recovered, size }
-    }
-    const reason = checked ? 'invalid-document' : 'invalid-dsl'
-    return { ok: false, source: decoded.source, diagnostics, reason } as const
+  function check(attempt: Attempt, source: string) {
+    const checked = checkModelDsl(source)
+    attempt.source = checked.source
+    attempt.decodeDiagnostics = checked.diagnostics
+    return checked
   }
 
-  async function repairBlocks(source: string, reason: FailureReason): Promise<GenerationResult | undefined> {
-    const plan = inspectDsl(source)
-    if (!plan) return
-    while (blockRepairs < MAX_BLOCK_REPAIRS) {
-      const repairTimeout = timeForRequest()
-      if (!repairTimeout) break
+  function accepted(document: DocumentJson, diagnostics: Diagnostic[], fixedCodes: string[] = []): GenerationResult {
+    const downgraded = fixedCodes.includes('section-downgraded')
+    const common = { ...trace, document, fixedCodes, selectedAttempt: attempts.length }
+    if (!downgraded) return { ...common, outcome: 'success', diagnostics }
+    return { ...common, outcome: 'recovered', failureReason: reason, diagnostics: [...diagnostics, {
+      severity: 'warning', code: 'section-downgraded', message: 'Повреждённая секция сохранена как обычный текст.',
+    }] }
+  }
+
+  full: for (let index = 0; index < MAX_ATTEMPTS; index++) {
+    const call = await ask(request)
+    if (call?.reason === 'refused') return error('refused')
+    if (!call?.attempt.reply) {
+      reason = call?.reason ?? 'deadline'
+      break
+    }
+    const { attempt } = call
+    const reply = call.attempt.reply
+    const first = check(attempt, reply.text)
+    if (reply.finishReason === 'length') {
+      reason = 'length'
+      break
+    }
+    if (first.ok) return accepted(first.document, first.diagnostics)
+
+    reason = first.reason
+    const plan = inspectDsl(first.source)
+    while (plan && blockRepairs < MAX_BLOCK_REPAIRS) {
+      const repair = await ask(buildBlockRepairRequest(description, plan))
+      if (!repair) break
       blockRepairs++
-      const repair = await ask(buildBlockRepairRequest(description, plan), repairTimeout)
-      if (repair.busy) return best ? fallback('busy') : result('busy')
-      const response = repair.attempt.reply
-      if (!response) break
-      if (response.finishReason === 'blacklist') return result('blacklist')
-      if (response.finishReason === 'length') {
-        repair.attempt.decodeDiagnostics = [{
-          severity: 'error', code: 'block-repair-truncated', message: 'Ответ точечного ремонта обрезан.',
-        }]
-        continue
+      if (repair.reason === 'refused') return error('refused')
+      if (repair.reason === 'busy') {
+        reason = 'busy'
+        break full
       }
-      const applied = applyBlockRepair(source, plan, response.text)
+      const replacement = repair.attempt.reply
+      if (!replacement) break
+      const applied = replacement.finishReason === 'length' ? null : applyBlockRepair(first.source, plan, replacement.text)
       if (!applied) {
-        repair.attempt.decodeDiagnostics = [{
-          severity: 'error', code: 'block-repair-rejected', message: 'Ответ точечного ремонта не прошёл проверку формата или состава замен.',
-        }]
+        repair.attempt.decodeDiagnostics = [replacement.finishReason === 'length'
+          ? { severity: 'error', code: 'block-repair-truncated', message: 'Ответ точечного ремонта обрезан.' }
+          : { severity: 'error', code: 'block-repair-rejected', message: 'Ответ точечного ремонта не прошёл проверку формата или состава замен.' }]
         continue
       }
-      const checked = evaluate(repair.attempt, applied.source, 'stop')
-      if (!checked.ok) continue
-      if (losesContent(checked.document.value)) continue
-      checked.document.fixedCodes.push('block-repaired')
-      // Замена специализированной секции на text сохраняет содержание, но теряет структуру.
-      if (applied.downgraded) {
-        checked.document.fixedCodes.push('section-downgraded')
-        return { ...result('recovered', checked.document.value), failureReason: reason }
-      }
-      return result('valid', checked.document.value)
+      const repaired = check(repair.attempt, applied.source)
+      if (repaired.ok) return accepted(repaired.document, repaired.diagnostics,
+        applied.downgraded ? ['block-repaired', 'section-downgraded'] : ['block-repaired'])
     }
+    request = buildRepairRequest(description, first.source, first.diagnostics.filter(({ severity }) => severity === 'error'))
   }
 
-  let request = `Описание бизнеса:\n${description}`
-  for (let full = 0; full < MAX_ATTEMPTS; full++) {
-    const timeout = timeForRequest()
-    if (!timeout) return fallback('deadline')
-    const { attempt, busy } = await ask(request, timeout)
-    if (busy) return best ? fallback('busy') : result('busy')
-    const reply = attempt.reply
-    if (!reply) return fallback(now() >= deadline ? 'deadline' : 'model-error')
-    if (reply.finishReason === 'blacklist') return result('blacklist')
-
-    const first = evaluate(attempt, reply.text, reply.finishReason)
-    if (first.ok) {
-      if (losesContent(first.document.value)) return fallback('invalid-document')
-      return result('valid', first.document.value)
-    }
-    if (reply.finishReason === 'length') return fallback('length')
-
-    const repaired = await repairBlocks(first.source, first.reason)
-    if (repaired) return repaired
-
-    if (full + 1 === MAX_ATTEMPTS) return fallback(first.reason)
-    request = buildRepairRequest(description, first.source, first.diagnostics)
-  }
-  return fallback('invalid-dsl')
+  const recovered = recoverSources(attempts.map(({ source }, index) => ({ source, index: index + 1 })))
+  return recovered
+    ? { ...trace, ...recovered, outcome: 'recovered', failureReason: reason }
+    : error(reason)
 }

@@ -1,6 +1,6 @@
 # MD Card. Архитектура для изучения и защиты
 
-Руководство описывает `mdcard-markdown-dsl-final`. В нём используется точный промпт v13 и сохранены программные исправления v14. Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` используется в памяти для проверки, редактирования и вывода. [Итоговое решение и ограничения экспериментов](../experiments/MD_CARD_FINAL_GENERATION_RESULTS.md)
+Руководство описывает `mdcard-markdown-dsl-recovery`. В нём используется точный промпт v13 и сохранены программные исправления v14. Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` используется в памяти для проверки, редактирования и вывода. [Итоговое решение и ограничения экспериментов](../experiments/MD_CARD_FINAL_GENERATION_RESULTS.md)
 
 ## 1. Общая архитектура
 
@@ -29,8 +29,8 @@ flowchart LR
 ```mermaid
 flowchart LR
     Desc["Описание бизнеса"] -->|"GenerateRequest"| Handle["handleGenerate"]
-    Handle -->|"проверенный DSL / partial"| Dialog["GenerateSiteDialog"]
-    Dialog -->|"при необходимости имя, затем DSL"| Create["createSite"]
+    Handle -->|"проверенный DSL"| Dialog["GenerateSiteDialog"]
+    Dialog -->|"DSL"| Create["createSite"]
     Create -->|"строка в sites.dsl"| Edit["SiteEditor"]
     Edit -->|"изменённый DSL"| Save["saveSite"]
     Save -->|"сохранённая версия"| Edit
@@ -40,34 +40,11 @@ flowchart LR
     Export -->|"HTML и идентификатор сайта"| Publish["publishSite"]
 ```
 
-[GenerateSiteDialog.tsx](../src/components/GenerateSiteDialog.tsx) открывает редактор после сохранения. Для восстановленного черновика без имени сначала требуется название. Обработчики создания и сохранения находятся в [useSites.ts](../src/hooks/useSites.ts). Предпросмотр использует состояние редактора, а публикация запускается отдельно для сохранённого корректного документа.
+[GenerateSiteDialog.tsx](../src/components/GenerateSiteDialog.tsx) открывает редактор после сохранения. При восстановлении без названия сервер подставляет «Новый сайт». Обработчики создания и сохранения находятся в [useSites.ts](../src/hooks/useSites.ts). Предпросмотр использует состояние редактора, а публикация запускается отдельно для сохранённого корректного документа.
 
 ## 3. Алгоритм генерации
 
-Схема показывает ветви проверки и восстановления. Точные исходы и сообщения перечислены в [GENERATION.md](GENERATION.md).
-
-```mermaid
-flowchart TD
-    Start["generateSite: первичный запрос"] -->|"ModelReply"| Finish{"Полный ответ доступен?"}
-    Finish -->|"ответ с текстом"| Parse["decodeModelDsl: синтаксис DSL"]
-    Finish -->|"ошибка / занятость / отказ"| End["Исход запуска по причине"]
-    Parse -->|"поля документа"| Zod["documentSchema.safeParse"]
-    Zod -->|"DocumentJson"| Validate["checkDocument / validateDocument"]
-    Validate -->|"допустимый кандидат"| Choose["Выбор результата"]
-    Parse -->|"ошибка DSL"| Recover["recoverModelDsl: запасной документ"]
-    Zod -->|"ошибка схемы"| Recover
-    Validate -->|"блокирующая диагностика"| Recover
-    Recover -->|"ответ целый, ошибка локализуется"| Patch["inspectDsl / applyBlockRepair: до 2 замен"]
-    Recover -->|"нелокализуемая ошибка или ремонт не удался"| Retry["Полный повтор при наличии бюджета"]
-    Recover -->|"обрезан или лимит исчерпан"| Choose
-    Patch -->|"документ после подстановки"| Parse
-    Patch -->|"замена отклонена"| Retry
-    Retry -->|"ModelReply"| Finish
-    Retry -->|"бюджет исчерпан"| Choose
-    Choose -->|"document / partial / ошибка"| Log["GenerationResult"]
-```
-
-[generate.ts](../src/document/generation/generate.ts) ограничивает число полных запросов двумя, считая первичный, и выделяет до двух точечных запросов на запуск. Схема показывает возможные пути. При обрезке полного ответа оценивается доступное содержимое и прекращаются дальнейшие попытки. Среди восстановленных вариантов именованный документ предпочтительнее безымянного. При одинаковой готовности сравнивается объём сохранённых текстовых полей. Этот критерий не проверяет достоверность фактов.
+Первая пригодная версия проходит в редактор. Точечный ремонт и полный повтор используют общий бюджет. При исчерпании попыток восстановление читает сохранённые полные исходники и версии после подстановок от поздних к ранним. [Три схемы генерации и восстановления](GENERATION.md)
 
 ## 4. Модули конвейера
 
@@ -84,9 +61,8 @@ flowchart LR
     D -->|"поля документа"| Z["schema: Zod"]
     B -->|"поля секции"| Z
     P -->|"чтение допустимых значений"| Z
-    G -->|"DocumentJson"| V["validate.ts: validateDocument"]
+    D -->|"DocumentJson"| V["validate.ts: validateDocument"]
     B -->|"поля секции"| V
-    D -->|"восстановленный документ"| V
     H -->|"GenerationResult и контекст"| J["journal.ts: buildGenerationRun"]
     J -->|"DocumentJson для записи"| DSL
 ```
