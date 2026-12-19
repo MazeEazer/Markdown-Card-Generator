@@ -1,0 +1,132 @@
+{
+  "revision": "baf334ef07bc69b0430dda132ea97d84ec30a089",
+  "pipeline": "mdcard-markdown-dsl-recovery",
+  "promptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "runs": [
+    {
+      "id": "A01",
+      "directory": "experiments/md-card-recovery-live-control/01-quiet-leaf",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 2,
+      "ui": "see report"
+    },
+    {
+      "id": "A02",
+      "directory": "experiments/md-card-recovery-live-control/02-pause",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 1,
+      "ui": "see report"
+    },
+    {
+      "id": "A03",
+      "directory": "experiments/md-card-recovery-live-control/03-gran",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 1,
+      "ui": "see report"
+    },
+    {
+      "id": "A04",
+      "directory": "experiments/md-card-recovery-live-control/04-ekaterina",
+      "outcome": "recovered",
+      "reason": "invalid-dsl",
+      "reachedModel": 2,
+      "ui": "see report"
+    },
+    {
+      "id": "A05",
+      "directory": "experiments/md-card-recovery-live-control/05-forma",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 2,
+      "ui": "see report"
+    },
+    {
+      "id": "A06",
+      "directory": "experiments/md-card-recovery-live-control/06-north-shore",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 1,
+      "ui": "see report"
+    },
+    {
+      "id": "A07",
+      "directory": "experiments/md-card-recovery-live-control/07-contact",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 1,
+      "ui": "see report"
+    },
+    {
+      "id": "B01",
+      "directory": "experiments/md-card-recovery-stress-live/B01-special-chars",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 2,
+      "ui": "see report"
+    },
+    {
+      "id": "B02",
+      "directory": "experiments/md-card-recovery-stress-live/B02-multi-paragraph",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 1,
+      "ui": "see report"
+    },
+    {
+      "id": "B03",
+      "directory": "experiments/md-card-recovery-stress-live/B03-complex-reviews",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 1,
+      "ui": "see report"
+    },
+    {
+      "id": "B04",
+      "directory": "experiments/md-card-recovery-stress-live/B04-code",
+      "outcome": "error",
+      "reason": "unsupported-currency",
+      "reachedModel": 0,
+      "ui": "see report"
+    },
+    {
+      "id": "B05",
+      "directory": "experiments/md-card-recovery-stress-live/B05-minimal-info",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 2,
+      "ui": "see report"
+    },
+    {
+      "id": "B06",
+      "directory": "experiments/md-card-recovery-stress-live/B06-unsupported",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 1,
+      "ui": "see report"
+    },
+    {
+      "id": "B07",
+      "directory": "experiments/md-card-recovery-stress-live/B07-contradictions",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 1,
+      "ui": "see report"
+    },
+    {
+      "id": "B08",
+      "directory": "experiments/md-card-recovery-stress-live/B08-max-load",
+      "outcome": "success",
+      "reason": null,
+      "reachedModel": 2,
+      "ui": "see report"
+    }
+  ],
+  "remainingLive": [],
+  "missingResponsesAfterDispatch": [],
+  "logicalCalls": 20,
+  "additionalLiveCalls": 0,
+  "physicalProviderRequests": null
+}

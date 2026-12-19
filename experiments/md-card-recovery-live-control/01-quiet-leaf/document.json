@@ -1,0 +1,83 @@
+{
+  "name": "Тихий лист",
+  "title": "Интернет-магазин китайского чая",
+  "theme": "minimal",
+  "accent": "#315C42",
+  "links": [
+    {
+      "label": "Telegram",
+      "url": "https://t.me/quiet_leaf_demo",
+      "icon": "telegram"
+    },
+    {
+      "label": "Почта",
+      "url": "mailto:tea@example.org",
+      "icon": "mail"
+    }
+  ],
+  "business": "other",
+  "contacts": {
+    "telegram": "https://t.me/quiet_leaf_demo",
+    "email": "tea@example.org"
+  },
+  "sections": [
+    {
+      "type": "text",
+      "title": "О нас",
+      "content": "Мы помогаем познакомиться с китайским чаем без сложных церемоний. Наш слоган — «Хороший чай на каждый день»."
+    },
+    {
+      "type": "services",
+      "title": "Чай и наборы",
+      "items": [
+        {
+          "title": "Шу пуэр",
+          "price": "650 ₽ за 50 г",
+          "description": "насыщенный древесный вкус"
+        },
+        {
+          "title": "Те Гуань Инь",
+          "price": "750 ₽ за 50 г",
+          "description": "цветочный аромат"
+        },
+        {
+          "title": "Да Хун Пао",
+          "price": "890 ₽ за 50 г",
+          "description": "ореховые и фруктовые ноты"
+        },
+        {
+          "title": "Набор для знакомства с чаем",
+          "price": "1400 ₽",
+          "description": "четыре сорта по 25 г"
+        }
+      ]
+    },
+    {
+      "type": "accordion",
+      "title": "Частые вопросы",
+      "items": [
+        {
+          "title": "Нужна ли специальная посуда?",
+          "content": "Нет, подойдёт обычный чайник."
+        },
+        {
+          "title": "Можно ли заказать чай в подарок?",
+          "content": "Да, поможем подобрать набор."
+        },
+        {
+          "title": "Входит ли доставка в стоимость?",
+          "content": "Нет, доставка оплачивается отдельно."
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "title": "Доставка",
+      "content": "Отправляем заказы по России через СДЭК."
+    },
+    {
+      "type": "contacts",
+      "title": "Контакты"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "name": "Маяк",
+  "title": "Консультационная студия",
+  "theme": "minimal",
+  "accent": "#1E6B52",
+  "business": "tutor",
+  "city": "Самара",
+  "contacts": {
+    "telegram": "@mayak_help",
+    "email": "sales@example.org"
+  },
+  "sections": [
+    {
+      "type": "text",
+      "title": "О студии",
+      "content": "Консультационная студия в Самаре. Все консультации проводятся только в онлайн-формате."
+    },
+    {
+      "type": "services",
+      "title": "Услуги",
+      "items": [
+        {
+          "title": "Консультация",
+          "price": "2000 ₽ за час"
+        },
+        {
+          "title": "Стратегическая сессия",
+          "price": "8000 ₽",
+          "duration": "3 часа"
+        },
+        {
+          "title": "Сопровождение",
+          "price": "По согласованию",
+          "description": "Стоимость зависит от объёма работ."
+        }
+      ]
+    },
+    {
+      "type": "hours",
+      "title": "Расписание",
+      "lines": [
+        "пн–сб: 10:00–20:00",
+        "вс: выходной"
+      ]
+    },
+    {
+      "type": "amenities",
+      "title": "Удобства",
+      "items": []
+    },
+    {
+      "type": "map",
+      "title": "Как добраться"
+    },
+    {
+      "type": "contacts",
+      "title": "Контакты"
+    }
+  ]
+}

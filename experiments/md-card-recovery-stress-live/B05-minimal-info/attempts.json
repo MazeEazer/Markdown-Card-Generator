@@ -1,0 +1,56 @@
+{
+  "modelAttempts": [
+    {
+      "attempt": 1,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 1947,
+      "tokens_out": 57,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 1171,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "accent: Invalid string: must match pattern /^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$/"
+        }
+      ],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    },
+    {
+      "attempt": 2,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 2132,
+      "tokens_out": 57,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 1277,
+      "diagnostics": [],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    }
+  ],
+  "autofixStages": [
+    {
+      "attempt": 2,
+      "fixed_codes": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        }
+      ],
+      "errors_count": 0,
+      "warnings_count": 1
+    }
+  ],
+  "selected_attempt": 2,
+  "failure_reason": null
+}

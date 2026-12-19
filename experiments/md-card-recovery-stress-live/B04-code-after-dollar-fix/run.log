@@ -1,0 +1,4 @@
+origin=http://127.0.0.1:55204 promptSha=a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660 promptChars=6944
+B04-code-after-dollar-fix: отправка (820 симв.)
+B04-code-after-dollar-fix: recovered, calls=2, blockRepairs=0, fullRetries=1, wallMs=6179, first=false, sectionTypes=text,services,text
+Готово

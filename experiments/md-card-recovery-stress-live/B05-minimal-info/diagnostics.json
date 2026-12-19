@@ -1,0 +1,13 @@
+{
+  "responseDiagnostics": null,
+  "finalDocumentDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    }
+  ],
+  "finalErrors": 0,
+  "finalWarnings": 1
+}

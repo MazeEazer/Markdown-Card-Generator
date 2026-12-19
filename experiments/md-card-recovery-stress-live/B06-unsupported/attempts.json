@@ -1,0 +1,42 @@
+{
+  "modelAttempts": [
+    {
+      "attempt": 1,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 2086,
+      "tokens_out": 314,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 2529,
+      "diagnostics": [],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    }
+  ],
+  "autofixStages": [
+    {
+      "attempt": 1,
+      "fixed_codes": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "phone-format",
+          "message": "Проверьте формат записи телефона.",
+          "field": "phone"
+        },
+        {
+          "severity": "warning",
+          "code": "accent-low-contrast",
+          "message": "Акцентный цвет плохо читается. Попробуйте #b0621c.",
+          "field": "accent"
+        }
+      ],
+      "errors_count": 0,
+      "warnings_count": 2
+    }
+  ],
+  "selected_attempt": 1,
+  "failure_reason": null
+}

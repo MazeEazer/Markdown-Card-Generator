@@ -1,0 +1,127 @@
+{
+  "scenario": "B01-special-chars",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "ec551a1ff30113984a53ca060aca6fc709db0153c729015cb893215fa7dc3141",
+  "descriptionChars": 612,
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 4541,
+    "runId": "33ba70fc-450a-401b-9716-ad1cf1721c2d",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "code": null,
+    "responseAttempts": 2,
+    "diagnostics": null
+  },
+  "modelCalls": 2,
+  "primaryRequests": 1,
+  "blockRepairs": 1,
+  "fullRetries": 0,
+  "recoverySource": {
+    "outcome": "success",
+    "selectedAttempt": 2,
+    "fixedCodes": [
+      "block-repaired"
+    ],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "phone-format",
+        "message": "Проверьте формат записи телефона.",
+        "field": "phone"
+      }
+    ],
+    "partialRecovery": false,
+    "blockRepair": true,
+    "sectionDowngraded": false,
+    "defaultName": false,
+    "recoveryLoss": []
+  },
+  "tokensIn": 4601,
+  "tokensOut": 487,
+  "tokensCached": 0,
+  "modelLatencyMs": 4507,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop",
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": false,
+    "reason": "invalid-dsl",
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 13: Проверьте ширину строки услуг №1."
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "phone-format",
+      "message": "Проверьте формат записи телефона.",
+      "field": "phone"
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 1,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--20.html",
+    "sha256": "2e74bbc2e945bc677a50bd48806c9bff3f934b9f19d87f0b0b1930ee75dca35a",
+    "bytes": 30152,
+    "theme": "minimal",
+    "accent": "#6b4f3a"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": false,
+    "replayAttempts": 2,
+    "recordedAttempts": 2,
+    "requestsMatched": false,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "cards",
+    "map",
+    "contacts"
+  ],
+  "amenities": [],
+  "hours": [],
+  "reviewDates": []
+}

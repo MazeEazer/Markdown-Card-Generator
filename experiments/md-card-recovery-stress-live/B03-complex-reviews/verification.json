@@ -1,0 +1,141 @@
+{
+  "scenario": "B03-complex-reviews",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "07235c29cd65fe461aa2dcd032b12520abcd1b6731f8364164d169cbc7438f61",
+  "descriptionChars": 772,
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 2777,
+    "runId": "b19dbb64-e901-4b1b-b927-3d68ba84e930",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "code": null,
+    "responseAttempts": 1,
+    "diagnostics": null
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "recoverySource": {
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "fixedCodes": [],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "phone-format",
+        "message": "Проверьте формат записи телефона.",
+        "field": "phone"
+      }
+    ],
+    "partialRecovery": false,
+    "blockRepair": false,
+    "sectionDowngraded": false,
+    "defaultName": false,
+    "recoveryLoss": []
+  },
+  "tokensIn": 2107,
+  "tokensOut": 374,
+  "tokensCached": 0,
+  "modelLatencyMs": 2765,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": true,
+    "reason": null,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "phone-format",
+        "message": "Проверьте формат записи телефона.",
+        "field": "phone"
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "phone-format",
+      "message": "Проверьте формат записи телефона.",
+      "field": "phone"
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 1,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "4ce16847e692dd934779de023f79e7d1369b051f454f9b76dca9b6d019ee8b92",
+    "bytes": 32846,
+    "theme": "minimal",
+    "accent": "#a0522d"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": false,
+    "replayAttempts": 1,
+    "recordedAttempts": 1,
+    "requestsMatched": false,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "reviews",
+    "map",
+    "contacts"
+  ],
+  "amenities": [],
+  "hours": [],
+  "reviewDates": [
+    {
+      "author": "Алексей",
+      "rating": "5",
+      "date": null
+    },
+    {
+      "author": "Марина",
+      "rating": "4",
+      "date": null
+    },
+    {
+      "author": "Сергей",
+      "rating": null,
+      "date": null
+    }
+  ]
+}

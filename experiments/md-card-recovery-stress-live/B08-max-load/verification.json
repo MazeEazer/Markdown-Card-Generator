@@ -1,0 +1,259 @@
+{
+  "scenario": "B08-max-load",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "c8b9b1c6e5eca54ed5ce74374fa63a53cca1608da83f5d683c90d889f36e53ab",
+  "descriptionChars": 2972,
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 9227,
+    "runId": "54733aac-80a3-45a3-9d0b-148652865df4",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "code": null,
+    "responseAttempts": 2,
+    "diagnostics": null
+  },
+  "modelCalls": 2,
+  "primaryRequests": 1,
+  "blockRepairs": 1,
+  "fullRetries": 0,
+  "recoverySource": {
+    "outcome": "success",
+    "selectedAttempt": 2,
+    "fixedCodes": [
+      "block-repaired"
+    ],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "phone-format",
+        "message": "Проверьте формат записи телефона.",
+        "field": "phone"
+      },
+      {
+        "severity": "warning",
+        "code": "hours-syntax",
+        "message": "Проверьте дни и время работы.",
+        "field": "lines",
+        "section": 3
+      },
+      {
+        "severity": "warning",
+        "code": "hours-syntax",
+        "message": "Проверьте дни и время работы.",
+        "field": "lines",
+        "section": 3
+      },
+      {
+        "severity": "warning",
+        "code": "hours-syntax",
+        "message": "Проверьте дни и время работы.",
+        "field": "lines",
+        "section": 3
+      },
+      {
+        "severity": "warning",
+        "code": "hours-syntax",
+        "message": "Проверьте дни и время работы.",
+        "field": "lines",
+        "section": 3
+      },
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 6
+      },
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 6
+      },
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 6
+      }
+    ],
+    "partialRecovery": false,
+    "blockRepair": true,
+    "sectionDowngraded": false,
+    "defaultName": false,
+    "recoveryLoss": []
+  },
+  "tokensIn": 6229,
+  "tokensOut": 1478,
+  "tokensCached": 0,
+  "modelLatencyMs": 9187,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop",
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": false,
+    "reason": "invalid-dsl",
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 42: Ожидается однострочная директива ::card."
+      },
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 84: Проверьте тело секции contacts."
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "phone-format",
+      "message": "Проверьте формат записи телефона.",
+      "field": "phone"
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 6
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 6
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 6
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 8,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "8e8cbe0fc6f071d9614e5c385a27795adf6c53b4c610ceb4df46a63bf4a913c6",
+    "bytes": 54682,
+    "theme": "glass",
+    "accent": "#2d6a4f"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": false,
+    "replayAttempts": 2,
+    "recordedAttempts": 2,
+    "requestsMatched": false,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "services",
+    "hours",
+    "cards",
+    "accordion",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "parking",
+        "text": "бесплатная на 6 мест"
+      },
+      {
+        "key": "wifi",
+        "text": "бесплатный на всей территории"
+      },
+      {
+        "key": "breakfast",
+        "text": "в «Семейном люксе» и «Коттедже у озера» включён; в остальных — 450 ₽; 8:00–10:30"
+      },
+      {
+        "key": "pet-friendly",
+        "text": "только в коттедже, собаки до 8 кг, доплата 400 ₽ за весь период"
+      },
+      {
+        "key": "smoke-free",
+        "text": "курение в номерах запрещено, штраф 3000 ₽"
+      }
+    ]
+  ],
+  "hours": [
+    null
+  ],
+  "reviewDates": []
+}

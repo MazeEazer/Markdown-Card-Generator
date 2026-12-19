@@ -1,0 +1,163 @@
+{
+  "scenario": "04-ekaterina",
+  "descriptionSha256": "7821f0b07a3a404c57b3dc425fa3f1e8d079406a0d90c54875b70947da7453a8",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "recovered",
+  "failureReason": "invalid-dsl",
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 6406,
+    "runId": "681cd8ed-d21f-4433-94b2-8ba63ae8c984",
+    "outcome": "recovered",
+    "message": "Сайт восстановлен частично. Проверьте содержимое перед публикацией",
+    "failureReason": "invalid-dsl",
+    "responseAttempts": 2,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "recovery-syntax",
+        "message": "Строка 48: Ожидается директива секции."
+      },
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #826e9d.",
+        "field": "accent"
+      },
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 4
+      },
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 4
+      }
+    ]
+  },
+  "modelCalls": 2,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 1,
+  "tokensIn": 4726,
+  "tokensOut": 816,
+  "tokensCached": 0,
+  "modelLatencyMs": 6361,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop",
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": false,
+    "reason": "invalid-dsl",
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 48: Ожидается директива секции."
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #826e9d.",
+      "field": "accent"
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 3,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "571b74eafa030a66ba9e826c371d38710d00a5eeb05c75a018f586f7ea21a3df",
+    "bytes": 35042,
+    "theme": "minimal",
+    "accent": "#a389c4"
+  },
+  "offlineReplay": {
+    "outcome": "recovered",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": true,
+    "replayAttempts": 2,
+    "recordedAttempts": 2,
+    "requestsMatched": true,
+    "unusedReplies": 0,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "reviews",
+    "accordion",
+    "amenities",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "travel",
+        "text": "работа на выезде"
+      },
+      {
+        "key": "studio",
+        "text": "работа в арендованных студиях"
+      }
+    ]
+  ],
+  "hours": [],
+  "reviewDates": [
+    {
+      "author": "Ольга",
+      "date": null
+    },
+    {
+      "author": "Дмитрий",
+      "date": null
+    }
+  ]
+}

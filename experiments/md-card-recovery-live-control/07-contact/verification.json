@@ -1,0 +1,103 @@
+{
+  "scenario": "07-contact",
+  "descriptionSha256": "6a1d7da8b9a413ce0cad75324fe128d4f4e3ca46a90fd535cfe0b5f8ba5df9c8",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 3725,
+    "runId": "d25efa57-d081-4139-8ed1-e00541fd411d",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "responseAttempts": 1,
+    "diagnostics": null
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 346,
+  "tokensOut": 468,
+  "tokensCached": 1791,
+  "modelLatencyMs": 3713,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": true,
+    "reason": null,
+    "diagnostics": []
+  },
+  "finalDiagnostics": [],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 0,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card-card.html",
+    "sha256": "0a9b5c947d2612eab6735e38729640be8f99e0504c56342e3f8aecd698bd3bba",
+    "bytes": 39361,
+    "theme": "minimal",
+    "accent": "#2563eb"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": true,
+    "replayAttempts": 1,
+    "recordedAttempts": 1,
+    "requestsMatched": true,
+    "unusedReplies": 0,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "accordion",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "wifi",
+        "text": "Бесплатный Wi-Fi"
+      },
+      {
+        "key": "waiting_area",
+        "text": "Зона ожидания"
+      }
+    ]
+  ],
+  "hours": [
+    null
+  ],
+  "reviewDates": []
+}

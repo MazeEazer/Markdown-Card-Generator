@@ -1,6 +1,6 @@
 # MD Card. Архитектура для изучения и защиты
 
-Руководство описывает `mdcard-markdown-dsl-recovery`. В нём используется точный промпт v13 и сохранены программные исправления v14. Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` используется в памяти для проверки, редактирования и вывода. [Итоговое решение и ограничения экспериментов](../experiments/MD_CARD_FINAL_GENERATION_RESULTS.md)
+Руководство описывает `mdcard-markdown-dsl-recovery`. В нём используется точный промпт v13 и сохранены программные исправления v14. Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` используется в памяти для проверки, редактирования и вывода. [Итоговая проверка и ограничения](../experiments/MD_CARD_FINAL_B04_QUALITY_AUDIT.md)
 
 ## 1. Общая архитектура
 
@@ -54,7 +54,7 @@ flowchart LR
 flowchart LR
     H["handler.ts: handleGenerate"] -->|"описание, модель, адаптер"| G["generate.ts: generateSite"]
     G -->|"ниша"| P["prompt.ts: buildSystemPrompt"]
-    G -->|"ответ модели"| D["decode.ts: decodeModelDsl / recoverModelDsl"]
+    G -->|"ответ модели"| D["decode.ts: checkModelDsl / recoverSources"]
     G -->|"повреждённый DSL и ответ на ремонт"| B["blocks.ts: inspectDsl / applyBlockRepair"]
     D -->|"строка"| DSL["dsl.ts: readDsl / serializeDsl"]
     B -->|"диапазоны секций"| DSL

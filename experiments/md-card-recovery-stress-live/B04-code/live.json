@@ -1,0 +1,11 @@
+{
+  "httpStatus": 200,
+  "wallMs": 3,
+  "runId": "b2b9d5fb-966c-4e7c-b415-c509ddc45c52",
+  "outcome": "error",
+  "message": "MD Card поддерживает только цены в рублях. Опишите цены в рублях.",
+  "failureReason": "unsupported-currency",
+  "code": null,
+  "responseAttempts": 0,
+  "diagnostics": null
+}

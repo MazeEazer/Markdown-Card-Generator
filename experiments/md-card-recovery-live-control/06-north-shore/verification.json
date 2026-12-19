@@ -1,0 +1,120 @@
+{
+  "scenario": "06-north-shore",
+  "descriptionSha256": "1212b9fc6cd181b4862e4f967cbf0a829e905759e9390fa18b9dcdd09546c35e",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 3384,
+    "runId": "ede25e7e-c0d8-444d-87ba-ef7b62235418",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "responseAttempts": 1,
+    "diagnostics": null
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2092,
+  "tokensOut": 444,
+  "tokensCached": 0,
+  "modelLatencyMs": 3374,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": true,
+    "reason": null,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 3
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 3
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 1,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "b4500bd242b8003f8f5b884ed53fb9c2a54bc56761375cb035c278090428dccd",
+    "bytes": 33670,
+    "theme": "glass",
+    "accent": "#426b50"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": true,
+    "replayAttempts": 1,
+    "recordedAttempts": 1,
+    "requestsMatched": true,
+    "unusedReplies": 0,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "services",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "wifi",
+        "text": "только в домике «Семейный»"
+      },
+      {
+        "key": "parking",
+        "text": "бесплатная"
+      },
+      {
+        "key": "barbecue",
+        "text": "общая мангальная зона, бесплатная"
+      }
+    ]
+  ],
+  "hours": [],
+  "reviewDates": []
+}

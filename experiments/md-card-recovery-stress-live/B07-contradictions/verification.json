@@ -1,0 +1,151 @@
+{
+  "scenario": "B07-contradictions",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "df34eb0022ec748fdba9258cdbda3e8c56609b108c81e1297130478e0812de36",
+  "descriptionChars": 882,
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 2294,
+    "runId": "3ef0f78d-962d-47f1-b238-60413265a493",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "code": null,
+    "responseAttempts": 1,
+    "diagnostics": null
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "recoverySource": {
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "fixedCodes": [],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "missing-item-field",
+        "message": "Добавьте хотя бы один элемент.",
+        "field": "items",
+        "section": 3
+      },
+      {
+        "severity": "warning",
+        "code": "map-no-address",
+        "message": "Добавьте адрес для карты.",
+        "section": 4
+      }
+    ],
+    "partialRecovery": false,
+    "blockRepair": false,
+    "sectionDowngraded": false,
+    "defaultName": false,
+    "recoveryLoss": []
+  },
+  "tokensIn": 2113,
+  "tokensOut": 229,
+  "tokensCached": 0,
+  "modelLatencyMs": 2280,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": true,
+    "reason": null,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "missing-item-field",
+        "message": "Добавьте хотя бы один элемент.",
+        "field": "items",
+        "section": 3
+      },
+      {
+        "severity": "warning",
+        "code": "map-no-address",
+        "message": "Добавьте адрес для карты.",
+        "section": 4
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "missing-item-field",
+      "message": "Добавьте хотя бы один элемент.",
+      "field": "items",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "map-no-address",
+      "message": "Добавьте адрес для карты.",
+      "section": 4
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 2,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card-card.html",
+    "sha256": "059910d419e733b2e583726389aca625dff3356788db7b02d7bb308b88191835",
+    "bytes": 32354,
+    "theme": "minimal",
+    "accent": "#1e6b52"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": false,
+    "replayAttempts": 1,
+    "recordedAttempts": 1,
+    "requestsMatched": false,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    []
+  ],
+  "hours": [
+    null
+  ],
+  "reviewDates": []
+}

@@ -132,6 +132,25 @@ test('иностранная валюта в описании даёт ошиб�
   assert.equal(namesForeignCurrency('Цена 50 €'), true)
 })
 
+test('доллар в исходном коде и долларовая цена различаются', () => {
+  for (const description of [
+    'Пример: `Привет, ${user.name}`.',
+    'В JavaScript используйте $(selector), $store и символ $.',
+    'Пример: `версия 2${suffix}`. ',
+    'Курс стоит 12000 ₽. Пример: `Привет, ${user.name}`.',
+    'Стрижка 1500 рублей',
+    'Пишите в тг @master',
+  ]) assert.equal(namesForeignCurrency(description), false, description)
+
+  for (const description of [
+    'Курс стоит $1200.', 'Цена $ 50.', 'Цена 50$.', 'Цена 50 $.',
+    'Курс стоит $1,200.50.', 'Цена 50 долларов.', 'Цена 50 USD.',
+    'Цена 50 €.', 'Цена 50 EUR.', 'Цена 500 тенге.', 'Цена ₸500.',
+    'Цена 300 гривны.', 'Цена 40 белорусских рублей.',
+    'В России 12000 ₽, за рубежом $120.',
+  ]) assert.equal(namesForeignCurrency(description), true, description)
+})
+
 test('после двух ответов черновик получает нейтральное имя', async () => {
   const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
   const invalid = ':::header\nБез имени\n:::'

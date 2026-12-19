@@ -1,0 +1,148 @@
+{
+  "scenario": "02-pause",
+  "descriptionSha256": "0c4370072291c9918b562404deeda52f2c1fd8b9d86c30282a187f8a710c7591",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 2843,
+    "runId": "aabd9d39-04f2-42fa-a9e7-9e9648e9c4ef",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "responseAttempts": 1,
+    "diagnostics": null
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "tokensIn": 2052,
+  "tokensOut": 372,
+  "tokensCached": 0,
+  "modelLatencyMs": 2831,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": true,
+    "reason": null,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 3
+      },
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 3
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 3
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 2,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "417ff381d7bfb5fc8c5e29ab709becf9dddcd84359bfabc79ec37498c00a20c9",
+    "bytes": 36666,
+    "theme": "minimal",
+    "accent": "#946b45"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": true,
+    "replayAttempts": 1,
+    "recordedAttempts": 1,
+    "requestsMatched": true,
+    "unusedReplies": 0,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "map",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "wifi",
+        "text": "бесплатный"
+      },
+      {
+        "key": "power_outlets",
+        "text": "возле столиков"
+      },
+      {
+        "key": "high_chairs",
+        "text": "детские стульчики"
+      },
+      {
+        "key": "summer_terrace",
+        "text": "летняя веранда"
+      },
+      {
+        "key": "dogs_allowed",
+        "text": "можно с небольшими собаками"
+      },
+      {
+        "key": "card_payment",
+        "text": "принимаем оплату картой"
+      }
+    ]
+  ],
+  "hours": [
+    null
+  ],
+  "reviewDates": []
+}

@@ -1,0 +1,13 @@
+{
+  "responseDiagnostics": null,
+  "finalDocumentDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "phone-format",
+      "message": "Проверьте формат записи телефона.",
+      "field": "phone"
+    }
+  ],
+  "finalErrors": 0,
+  "finalWarnings": 1
+}

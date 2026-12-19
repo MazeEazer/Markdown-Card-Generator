@@ -1,0 +1,43 @@
+{
+  "modelAttempts": [
+    {
+      "attempt": 1,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 2113,
+      "tokens_out": 229,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 2280,
+      "diagnostics": [],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    }
+  ],
+  "autofixStages": [
+    {
+      "attempt": 1,
+      "fixed_codes": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "missing-item-field",
+          "message": "Добавьте хотя бы один элемент.",
+          "field": "items",
+          "section": 3
+        },
+        {
+          "severity": "warning",
+          "code": "map-no-address",
+          "message": "Добавьте адрес для карты.",
+          "section": 4
+        }
+      ],
+      "errors_count": 0,
+      "warnings_count": 2
+    }
+  ],
+  "selected_attempt": 1,
+  "failure_reason": null
+}

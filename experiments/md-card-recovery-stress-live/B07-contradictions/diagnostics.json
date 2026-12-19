@@ -1,0 +1,20 @@
+{
+  "responseDiagnostics": null,
+  "finalDocumentDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "missing-item-field",
+      "message": "Добавьте хотя бы один элемент.",
+      "field": "items",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "map-no-address",
+      "message": "Добавьте адрес для карты.",
+      "section": 4
+    }
+  ],
+  "finalErrors": 0,
+  "finalWarnings": 2
+}

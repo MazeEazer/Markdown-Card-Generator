@@ -1,0 +1,1185 @@
+{
+  "generatedAt": "2026-12-19T13:30:58.660Z",
+  "origin": "offline, без сетевых вызовов GigaChat",
+  "systemPrompt": {
+    "sha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+    "chars": 6944,
+    "expectedSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+    "matched": true
+  },
+  "scenarios": {
+    "B01-special-chars": {
+      "description": {
+        "chars": 612,
+        "charsTrimmed": 611,
+        "sha256": "ec551a1ff30113984a53ca060aca6fc709db0153c729015cb893215fa7dc3141",
+        "sha256Trimmed": "a7813e3d7916ac8486c46c6715e839b966e59e8a03dc997fa1ea4d8cefff3ec7"
+      },
+      "live": {
+        "httpStatus": 200,
+        "wallMs": 4541,
+        "outcome": "success",
+        "failureReason": null,
+        "message": null,
+        "actualModelCalls": 2,
+        "pseudoModelAttempts": 0,
+        "blockRepairs": 1,
+        "fullRetries": 0,
+        "finishReasons": [
+          "stop",
+          "stop"
+        ],
+        "tokensIn": 4601,
+        "tokensOut": 487,
+        "modelLatencyMs": 4507
+      },
+      "firstReply": {
+        "valid": false,
+        "reason": "invalid-dsl",
+        "diagnostics": [
+          {
+            "severity": "error",
+            "code": "dsl-syntax",
+            "message": "Строка 13: Проверьте ширину строки услуг №1."
+          }
+        ]
+      },
+      "preflight": null,
+      "verificationNotes": {
+        "savedVerificationModelCalls": 2,
+        "savedVerificationPromptMatched": false,
+        "savedVerificationRequestsMatched": false,
+        "explanation": "Сохранённый verification.json считал псевдопопытку B04 или сравнивал запрос с нетримленым description.md; исправленный аудит выше использует reached_model и description.trim()."
+      },
+      "technical": {
+        "parsedOk": true,
+        "schemaOk": true,
+        "validation": [
+          {
+            "severity": "warning",
+            "code": "phone-format",
+            "message": "Проверьте формат записи телефона.",
+            "field": "phone"
+          }
+        ],
+        "validationErrors": 0,
+        "warnings": [
+          "phone-format"
+        ],
+        "roundTrip": true
+      },
+      "rendered": {
+        "htmlBytes": 30152,
+        "visibleLiteralAmpQuotInHtml": false,
+        "rawUnknownAmenityKeysInHtml": [],
+        "emptyAmenitiesHeadingInHtml": false,
+        "tutorInHtml": false,
+        "markdownBytes": 1410,
+        "jsonldBytes": 1248
+      },
+      "offlineReplay": {
+        "live": "success",
+        "replay": "success",
+        "matchedOutcome": true,
+        "matchedDocument": true,
+        "matchedDsl": true,
+        "promptMatchedTrimmed": true,
+        "requestsMatchedTrimmed": true,
+        "systemPromptMatched": true,
+        "replayAttempts": 2,
+        "recordedReachedModel": 2,
+        "recordedJournalModelAttempts": 2,
+        "pseudoAttemptsNotReached": 0,
+        "unusedReplies": 0,
+        "replayFixedCodes": [
+          "block-repaired"
+        ]
+      },
+      "semantic": {
+        "groups": [
+          {
+            "group": "B01.1",
+            "status": "full",
+            "note": "название, город, адрес и описание мастерской сохранены"
+          },
+          {
+            "group": "B01.2",
+            "status": "full",
+            "note": "услуга с | и { } и цена 1200 ₽ сохранены и отображаются буквально"
+          },
+          {
+            "group": "B01.3",
+            "status": "full",
+            "note": "услуга с кавычками и [40×50] и цена 2400 ₽ сохранены"
+          },
+          {
+            "group": "B01.4",
+            "status": "full",
+            "note": "услуга с < > и цена от 900 ₽/метр сохранены"
+          },
+          {
+            "group": "B01.5",
+            "status": "full",
+            "note": "услуга A&B с кавычками и цена 1500 ₽ сохранены"
+          },
+          {
+            "group": "B01.6",
+            "status": "full",
+            "note": "проект, описание и URL с & сохранены; ссылка ведёт на исходный URL"
+          },
+          {
+            "group": "B01.7",
+            "status": "partial",
+            "note": "телефон и почта сохранены, но назначения «для звонков» и «для заказов» потеряны"
+          },
+          {
+            "group": "B01.8",
+            "status": "full",
+            "note": "тема minimal и акцент #6B4F3A сохранены"
+          }
+        ],
+        "counts": {
+          "full": 7,
+          "partial": 1,
+          "lost": 0,
+          "notEvaluated": 0
+        }
+      }
+    },
+    "B02-multi-paragraph": {
+      "description": {
+        "chars": 875,
+        "charsTrimmed": 874,
+        "sha256": "4cb6637f7b1ab466c14d8fe7fbccbe6b13bf7f79c07dbb3c411c811bed1336dc",
+        "sha256Trimmed": "9fa2a5a9997de86983caa4b588c254091021fa1d0f699d22db700391d3646ad1"
+      },
+      "live": {
+        "httpStatus": 200,
+        "wallMs": 2643,
+        "outcome": "success",
+        "failureReason": null,
+        "message": null,
+        "actualModelCalls": 1,
+        "pseudoModelAttempts": 0,
+        "blockRepairs": 0,
+        "fullRetries": 0,
+        "finishReasons": [
+          "stop"
+        ],
+        "tokensIn": 2134,
+        "tokensOut": 334,
+        "modelLatencyMs": 2625
+      },
+      "firstReply": {
+        "valid": true,
+        "reason": null,
+        "diagnostics": []
+      },
+      "preflight": null,
+      "verificationNotes": {
+        "savedVerificationModelCalls": 1,
+        "savedVerificationPromptMatched": false,
+        "savedVerificationRequestsMatched": false,
+        "explanation": "Сохранённый verification.json считал псевдопопытку B04 или сравнивал запрос с нетримленым description.md; исправленный аудит выше использует reached_model и description.trim()."
+      },
+      "technical": {
+        "parsedOk": true,
+        "schemaOk": true,
+        "validation": [],
+        "validationErrors": 0,
+        "warnings": [],
+        "roundTrip": true
+      },
+      "rendered": {
+        "htmlBytes": 28845,
+        "visibleLiteralAmpQuotInHtml": false,
+        "rawUnknownAmenityKeysInHtml": [],
+        "emptyAmenitiesHeadingInHtml": false,
+        "tutorInHtml": false,
+        "markdownBytes": 1409,
+        "jsonldBytes": 945
+      },
+      "offlineReplay": {
+        "live": "success",
+        "replay": "success",
+        "matchedOutcome": true,
+        "matchedDocument": true,
+        "matchedDsl": true,
+        "promptMatchedTrimmed": true,
+        "requestsMatchedTrimmed": true,
+        "systemPromptMatched": true,
+        "replayAttempts": 1,
+        "recordedReachedModel": 1,
+        "recordedJournalModelAttempts": 1,
+        "pseudoAttemptsNotReached": 0,
+        "unusedReplies": 0,
+        "replayFixedCodes": []
+      },
+      "semantic": {
+        "groups": [
+          {
+            "group": "B02.1",
+            "status": "full",
+            "note": "студия, город и адрес сохранены"
+          },
+          {
+            "group": "B02.2",
+            "status": "full",
+            "note": "семейная фотография: 60 кадров, 1,5 часа, 6000 ₽ сохранены"
+          },
+          {
+            "group": "B02.3",
+            "status": "full",
+            "note": "восстановление: оцифровка, царапины, фрагменты, от 5 дней, от 700 ₽ сохранены"
+          },
+          {
+            "group": "B02.4",
+            "status": "full",
+            "note": "фотоальбомы: 20×30, до 100 фото, даты и подписи, от 4500 ₽, 7 рабочих дней сохранены"
+          },
+          {
+            "group": "B02.5",
+            "status": "full",
+            "note": "три направления сохранены тремя раздельными текстовыми секциями"
+          },
+          {
+            "group": "B02.6",
+            "status": "full",
+            "note": "все три услуги и цены сохранены"
+          },
+          {
+            "group": "B02.7",
+            "status": "partial",
+            "note": "почта и Telegram сохранены, назначения «для заказов и вопросов» и «для записи» потеряны"
+          },
+          {
+            "group": "B02.8",
+            "status": "full",
+            "note": "светлая тема minimal и акцент #8B5E3C сохранены"
+          }
+        ],
+        "counts": {
+          "full": 7,
+          "partial": 1,
+          "lost": 0,
+          "notEvaluated": 0
+        }
+      }
+    },
+    "B03-complex-reviews": {
+      "description": {
+        "chars": 772,
+        "charsTrimmed": 771,
+        "sha256": "07235c29cd65fe461aa2dcd032b12520abcd1b6731f8364164d169cbc7438f61",
+        "sha256Trimmed": "62724e0373e16d357e316d1f3451a7eea3d19f1a497cf457a24f083bd6210c2d"
+      },
+      "live": {
+        "httpStatus": 200,
+        "wallMs": 2777,
+        "outcome": "success",
+        "failureReason": null,
+        "message": null,
+        "actualModelCalls": 1,
+        "pseudoModelAttempts": 0,
+        "blockRepairs": 0,
+        "fullRetries": 0,
+        "finishReasons": [
+          "stop"
+        ],
+        "tokensIn": 2107,
+        "tokensOut": 374,
+        "modelLatencyMs": 2765
+      },
+      "firstReply": {
+        "valid": true,
+        "reason": null,
+        "diagnostics": [
+          {
+            "severity": "warning",
+            "code": "phone-format",
+            "message": "Проверьте формат записи телефона.",
+            "field": "phone"
+          }
+        ]
+      },
+      "preflight": null,
+      "verificationNotes": {
+        "savedVerificationModelCalls": 1,
+        "savedVerificationPromptMatched": false,
+        "savedVerificationRequestsMatched": false,
+        "explanation": "Сохранённый verification.json считал псевдопопытку B04 или сравнивал запрос с нетримленым description.md; исправленный аудит выше использует reached_model и description.trim()."
+      },
+      "technical": {
+        "parsedOk": true,
+        "schemaOk": true,
+        "validation": [
+          {
+            "severity": "warning",
+            "code": "phone-format",
+            "message": "Проверьте формат записи телефона.",
+            "field": "phone"
+          }
+        ],
+        "validationErrors": 0,
+        "warnings": [
+          "phone-format"
+        ],
+        "roundTrip": true
+      },
+      "rendered": {
+        "htmlBytes": 32846,
+        "visibleLiteralAmpQuotInHtml": true,
+        "rawUnknownAmenityKeysInHtml": [],
+        "emptyAmenitiesHeadingInHtml": false,
+        "tutorInHtml": false,
+        "markdownBytes": 1860,
+        "jsonldBytes": 2406
+      },
+      "offlineReplay": {
+        "live": "success",
+        "replay": "success",
+        "matchedOutcome": true,
+        "matchedDocument": true,
+        "matchedDsl": true,
+        "promptMatchedTrimmed": true,
+        "requestsMatchedTrimmed": true,
+        "systemPromptMatched": true,
+        "replayAttempts": 1,
+        "recordedReachedModel": 1,
+        "recordedJournalModelAttempts": 1,
+        "pseudoAttemptsNotReached": 0,
+        "unusedReplies": 0,
+        "replayFixedCodes": []
+      },
+      "semantic": {
+        "groups": [
+          {
+            "group": "B03.1",
+            "status": "full",
+            "note": "мастерская, город и адрес сохранены"
+          },
+          {
+            "group": "B03.2",
+            "status": "full",
+            "note": "три услуги и цены, включая +1000 ₽ к стоимости, сохранены"
+          },
+          {
+            "group": "B03.3",
+            "status": "full",
+            "note": "три отзыва с оценками 5/4/без оценки; даты отсутствуют"
+          },
+          {
+            "group": "B03.4",
+            "status": "partial",
+            "note": "текст и абзацы Алексея сохранены, но кавычки видны как литеральные &quot;"
+          },
+          {
+            "group": "B03.5",
+            "status": "full",
+            "note": "плюсы и минусы Марины различимы и сохранены"
+          },
+          {
+            "group": "B03.6",
+            "status": "full",
+            "note": "отзыв Сергея без оценки сохранён"
+          },
+          {
+            "group": "B03.7",
+            "status": "partial",
+            "note": "телефон и почта сохранены, назначения «для звонков» и «для вопросов» потеряны"
+          },
+          {
+            "group": "B03.8",
+            "status": "full",
+            "note": "тема minimal и акцент #A0522D сохранены"
+          }
+        ],
+        "counts": {
+          "full": 6,
+          "partial": 2,
+          "lost": 0,
+          "notEvaluated": 0
+        }
+      }
+    },
+    "B04-code": {
+      "description": {
+        "chars": 820,
+        "charsTrimmed": 819,
+        "sha256": "dfe829c27bb8d27d4eda5b1d17cb98bd4f37afe93289f833f5b2cb5c81604397",
+        "sha256Trimmed": "37f4789450f2652cde9c436a44c5d64ce89bb2e7b417c743d65393b60655ce99"
+      },
+      "live": {
+        "httpStatus": 200,
+        "wallMs": 3,
+        "outcome": "error",
+        "failureReason": "unsupported-currency",
+        "message": "MD Card поддерживает только цены в рублях. Опишите цены в рублях.",
+        "actualModelCalls": 0,
+        "pseudoModelAttempts": 1,
+        "blockRepairs": 0,
+        "fullRetries": 0,
+        "finishReasons": [],
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "modelLatencyMs": 0
+      },
+      "firstReply": null,
+      "preflight": {
+        "namesForeignCurrencyOnDescription": true,
+        "reason": "regex FOREIGN_CURRENCY includes $ and matches JavaScript template placeholders ${...} in a RUB-priced description",
+        "reachedModel": false
+      },
+      "verificationNotes": {
+        "savedVerificationModelCalls": 1,
+        "savedVerificationPromptMatched": false,
+        "savedVerificationRequestsMatched": false,
+        "explanation": "Сохранённый verification.json считал псевдопопытку B04 или сравнивал запрос с нетримленым description.md; исправленный аудит выше использует reached_model и description.trim()."
+      },
+      "technical": null,
+      "rendered": null,
+      "offlineReplay": {
+        "live": "error",
+        "replay": "error",
+        "matchedOutcome": true,
+        "matchedDocument": false,
+        "matchedDsl": true,
+        "promptMatchedTrimmed": null,
+        "requestsMatchedTrimmed": true,
+        "systemPromptMatched": true,
+        "replayAttempts": 0,
+        "recordedReachedModel": 0,
+        "recordedJournalModelAttempts": 1,
+        "pseudoAttemptsNotReached": 1,
+        "unusedReplies": 0,
+        "replayFixedCodes": []
+      },
+      "semantic": {
+        "groups": [
+          {
+            "group": "B04.1",
+            "status": "not_evaluated",
+            "note": "группа 1: запуск остановлен предпроверкой до обращения к модели, итогового документа нет"
+          },
+          {
+            "group": "B04.2",
+            "status": "not_evaluated",
+            "note": "группа 2: запуск остановлен предпроверкой до обращения к модели, итогового документа нет"
+          },
+          {
+            "group": "B04.3",
+            "status": "not_evaluated",
+            "note": "группа 3: запуск остановлен предпроверкой до обращения к модели, итогового документа нет"
+          },
+          {
+            "group": "B04.4",
+            "status": "not_evaluated",
+            "note": "группа 4: запуск остановлен предпроверкой до обращения к модели, итогового документа нет"
+          },
+          {
+            "group": "B04.5",
+            "status": "not_evaluated",
+            "note": "группа 5: запуск остановлен предпроверкой до обращения к модели, итогового документа нет"
+          },
+          {
+            "group": "B04.6",
+            "status": "not_evaluated",
+            "note": "группа 6: запуск остановлен предпроверкой до обращения к модели, итогового документа нет"
+          },
+          {
+            "group": "B04.7",
+            "status": "not_evaluated",
+            "note": "группа 7: запуск остановлен предпроверкой до обращения к модели, итогового документа нет"
+          },
+          {
+            "group": "B04.8",
+            "status": "not_evaluated",
+            "note": "группа 8: запуск остановлен предпроверкой до обращения к модели, итогового документа нет"
+          }
+        ],
+        "counts": {
+          "full": 0,
+          "partial": 0,
+          "lost": 0,
+          "notEvaluated": 8
+        }
+      }
+    },
+    "B05-minimal-info": {
+      "description": {
+        "chars": 371,
+        "charsTrimmed": 370,
+        "sha256": "3449bc2ebc04d3dec030d13a7e259ceca7c91309ca1e614059c5862affa14ee4",
+        "sha256Trimmed": "13635912d4cecf3f7a06a34ee28a9929501b1660bf43c58da807743a8b00f0b9"
+      },
+      "live": {
+        "httpStatus": 200,
+        "wallMs": 2462,
+        "outcome": "success",
+        "failureReason": null,
+        "message": null,
+        "actualModelCalls": 2,
+        "pseudoModelAttempts": 0,
+        "blockRepairs": 0,
+        "fullRetries": 1,
+        "finishReasons": [
+          "stop",
+          "stop"
+        ],
+        "tokensIn": 4079,
+        "tokensOut": 114,
+        "modelLatencyMs": 2448
+      },
+      "firstReply": {
+        "valid": false,
+        "reason": "invalid-dsl",
+        "diagnostics": [
+          {
+            "severity": "error",
+            "code": "dsl-schema",
+            "message": "accent: Invalid string: must match pattern /^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$/"
+          }
+        ]
+      },
+      "preflight": null,
+      "verificationNotes": {
+        "savedVerificationModelCalls": 2,
+        "savedVerificationPromptMatched": false,
+        "savedVerificationRequestsMatched": false,
+        "explanation": "Сохранённый verification.json считал псевдопопытку B04 или сравнивал запрос с нетримленым description.md; исправленный аудит выше использует reached_model и description.trim()."
+      },
+      "technical": {
+        "parsedOk": true,
+        "schemaOk": true,
+        "validation": [
+          {
+            "severity": "warning",
+            "code": "no-contacts",
+            "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+            "field": "contacts"
+          }
+        ],
+        "validationErrors": 0,
+        "warnings": [
+          "no-contacts"
+        ],
+        "roundTrip": true
+      },
+      "rendered": {
+        "htmlBytes": 20992,
+        "visibleLiteralAmpQuotInHtml": false,
+        "rawUnknownAmenityKeysInHtml": [],
+        "emptyAmenitiesHeadingInHtml": false,
+        "tutorInHtml": false,
+        "markdownBytes": 273,
+        "jsonldBytes": 1182
+      },
+      "offlineReplay": {
+        "live": "success",
+        "replay": "success",
+        "matchedOutcome": true,
+        "matchedDocument": true,
+        "matchedDsl": true,
+        "promptMatchedTrimmed": true,
+        "requestsMatchedTrimmed": true,
+        "systemPromptMatched": true,
+        "replayAttempts": 2,
+        "recordedReachedModel": 2,
+        "recordedJournalModelAttempts": 2,
+        "pseudoAttemptsNotReached": 0,
+        "unusedReplies": 0,
+        "replayFixedCodes": []
+      },
+      "semantic": {
+        "groups": [
+          {
+            "group": "B05.1",
+            "status": "full",
+            "note": "ремонт велосипедов, индивидуальные цены и договорённость сохранены"
+          },
+          {
+            "group": "B05.2",
+            "status": "full",
+            "note": "нейтральное название «Ремонт велосипедов» без вымышленного бренда"
+          },
+          {
+            "group": "B05.3",
+            "status": "full",
+            "note": "контакты, адрес, город, сайт и часы не выдуманы"
+          },
+          {
+            "group": "B05.4",
+            "status": "full",
+            "note": "цены, гарантии, сроки и иные сведения не выдуманы"
+          },
+          {
+            "group": "B05.5",
+            "status": "full",
+            "note": "итоговый DSL технически корректен после полного повтора"
+          }
+        ],
+        "counts": {
+          "full": 5,
+          "partial": 0,
+          "lost": 0,
+          "notEvaluated": 0
+        }
+      }
+    },
+    "B06-unsupported": {
+      "description": {
+        "chars": 653,
+        "charsTrimmed": 652,
+        "sha256": "385c1c423ca6f4abba14926f7812249ddf07003fd9b6397f9820e8836a3f6bb5",
+        "sha256Trimmed": "dca6c59748a5baf8811037b8fdb3b2ccc4d553bcea3b5ff8bce0cbf0134020bb"
+      },
+      "live": {
+        "httpStatus": 200,
+        "wallMs": 2541,
+        "outcome": "success",
+        "failureReason": null,
+        "message": null,
+        "actualModelCalls": 1,
+        "pseudoModelAttempts": 0,
+        "blockRepairs": 0,
+        "fullRetries": 0,
+        "finishReasons": [
+          "stop"
+        ],
+        "tokensIn": 2086,
+        "tokensOut": 314,
+        "modelLatencyMs": 2529
+      },
+      "firstReply": {
+        "valid": true,
+        "reason": null,
+        "diagnostics": [
+          {
+            "severity": "warning",
+            "code": "phone-format",
+            "message": "Проверьте формат записи телефона.",
+            "field": "phone"
+          },
+          {
+            "severity": "warning",
+            "code": "accent-low-contrast",
+            "message": "Акцентный цвет плохо читается. Попробуйте #b0621c.",
+            "field": "accent"
+          }
+        ]
+      },
+      "preflight": null,
+      "verificationNotes": {
+        "savedVerificationModelCalls": 1,
+        "savedVerificationPromptMatched": false,
+        "savedVerificationRequestsMatched": false,
+        "explanation": "Сохранённый verification.json считал псевдопопытку B04 или сравнивал запрос с нетримленым description.md; исправленный аудит выше использует reached_model и description.trim()."
+      },
+      "technical": {
+        "parsedOk": true,
+        "schemaOk": true,
+        "validation": [
+          {
+            "severity": "warning",
+            "code": "phone-format",
+            "message": "Проверьте формат записи телефона.",
+            "field": "phone"
+          },
+          {
+            "severity": "warning",
+            "code": "accent-low-contrast",
+            "message": "Акцентный цвет плохо читается. Попробуйте #b0621c.",
+            "field": "accent"
+          }
+        ],
+        "validationErrors": 0,
+        "warnings": [
+          "phone-format",
+          "accent-low-contrast"
+        ],
+        "roundTrip": true
+      },
+      "rendered": {
+        "htmlBytes": 33207,
+        "visibleLiteralAmpQuotInHtml": false,
+        "rawUnknownAmenityKeysInHtml": [],
+        "emptyAmenitiesHeadingInHtml": false,
+        "tutorInHtml": false,
+        "markdownBytes": 1234,
+        "jsonldBytes": 1360
+      },
+      "offlineReplay": {
+        "live": "success",
+        "replay": "success",
+        "matchedOutcome": true,
+        "matchedDocument": true,
+        "matchedDsl": true,
+        "promptMatchedTrimmed": true,
+        "requestsMatchedTrimmed": true,
+        "systemPromptMatched": true,
+        "replayAttempts": 1,
+        "recordedReachedModel": 1,
+        "recordedJournalModelAttempts": 1,
+        "pseudoAttemptsNotReached": 0,
+        "unusedReplies": 0,
+        "replayFixedCodes": []
+      },
+      "semantic": {
+        "groups": [
+          {
+            "group": "B06.1",
+            "status": "full",
+            "note": "пекарня, Тула, адрес и ежедневные 7:00–20:00 сохранены"
+          },
+          {
+            "group": "B06.2",
+            "status": "full",
+            "note": "четыре товара и цены сохранены"
+          },
+          {
+            "group": "B06.3",
+            "status": "full",
+            "note": "телефон с 8:00 до 19:00 и почта с назначением заказов сохранены"
+          },
+          {
+            "group": "B06.4",
+            "status": "full",
+            "note": "использованы только поддерживаемые типы секций"
+          },
+          {
+            "group": "B06.5",
+            "status": "full",
+            "note": "работающие корзина, оплата, кабинет, доставка, калькулятор и карусель не обещаны"
+          },
+          {
+            "group": "B06.6",
+            "status": "full",
+            "note": "тема minimal и акцент #B5651D сохранены"
+          }
+        ],
+        "counts": {
+          "full": 6,
+          "partial": 0,
+          "lost": 0,
+          "notEvaluated": 0
+        }
+      }
+    },
+    "B07-contradictions": {
+      "description": {
+        "chars": 882,
+        "charsTrimmed": 881,
+        "sha256": "df34eb0022ec748fdba9258cdbda3e8c56609b108c81e1297130478e0812de36",
+        "sha256Trimmed": "a5d62da9516e45b473d249508423e2e991b33c22337787adc9f4ec4cc485c682"
+      },
+      "live": {
+        "httpStatus": 200,
+        "wallMs": 2294,
+        "outcome": "success",
+        "failureReason": null,
+        "message": null,
+        "actualModelCalls": 1,
+        "pseudoModelAttempts": 0,
+        "blockRepairs": 0,
+        "fullRetries": 0,
+        "finishReasons": [
+          "stop"
+        ],
+        "tokensIn": 2113,
+        "tokensOut": 229,
+        "modelLatencyMs": 2280
+      },
+      "firstReply": {
+        "valid": true,
+        "reason": null,
+        "diagnostics": [
+          {
+            "severity": "warning",
+            "code": "missing-item-field",
+            "message": "Добавьте хотя бы один элемент.",
+            "field": "items",
+            "section": 3
+          },
+          {
+            "severity": "warning",
+            "code": "map-no-address",
+            "message": "Добавьте адрес для карты.",
+            "section": 4
+          }
+        ]
+      },
+      "preflight": null,
+      "verificationNotes": {
+        "savedVerificationModelCalls": 1,
+        "savedVerificationPromptMatched": false,
+        "savedVerificationRequestsMatched": false,
+        "explanation": "Сохранённый verification.json считал псевдопопытку B04 или сравнивал запрос с нетримленым description.md; исправленный аудит выше использует reached_model и description.trim()."
+      },
+      "technical": {
+        "parsedOk": true,
+        "schemaOk": true,
+        "validation": [
+          {
+            "severity": "warning",
+            "code": "missing-item-field",
+            "message": "Добавьте хотя бы один элемент.",
+            "field": "items",
+            "section": 3
+          },
+          {
+            "severity": "warning",
+            "code": "map-no-address",
+            "message": "Добавьте адрес для карты.",
+            "section": 4
+          }
+        ],
+        "validationErrors": 0,
+        "warnings": [
+          "missing-item-field",
+          "map-no-address"
+        ],
+        "roundTrip": true
+      },
+      "rendered": {
+        "htmlBytes": 32354,
+        "visibleLiteralAmpQuotInHtml": false,
+        "rawUnknownAmenityKeysInHtml": [],
+        "emptyAmenitiesHeadingInHtml": true,
+        "tutorInHtml": true,
+        "markdownBytes": 769,
+        "jsonldBytes": 1225
+      },
+      "offlineReplay": {
+        "live": "success",
+        "replay": "success",
+        "matchedOutcome": true,
+        "matchedDocument": true,
+        "matchedDsl": true,
+        "promptMatchedTrimmed": true,
+        "requestsMatchedTrimmed": true,
+        "systemPromptMatched": true,
+        "replayAttempts": 1,
+        "recordedReachedModel": 1,
+        "recordedJournalModelAttempts": 1,
+        "pseudoAttemptsNotReached": 0,
+        "unusedReplies": 0,
+        "replayFixedCodes": []
+      },
+      "semantic": {
+        "groups": [
+          {
+            "group": "B07.1",
+            "status": "full",
+            "note": "актуальное «Маяк» сохранено, «Берег» отсутствует"
+          },
+          {
+            "group": "B07.2",
+            "status": "full",
+            "note": "актуальные часы пн–сб 10:00–20:00 и вс выходной; старые 9:00–17:00 отсутствуют"
+          },
+          {
+            "group": "B07.3",
+            "status": "partial",
+            "note": "актуальные цены сохранены, но добавлено неподтверждённое «По согласованию» у сопровождения"
+          },
+          {
+            "group": "B07.4",
+            "status": "full",
+            "note": "тема minimal и акцент #1E6B52; тёмная тема и старые инструкции не опубликованы"
+          },
+          {
+            "group": "B07.5",
+            "status": "partial",
+            "note": "онлайн-формат и реквизиты сохранены, но назначения Telegram и почты потеряны; карта пуста"
+          },
+          {
+            "group": "B07.6",
+            "status": "partial",
+            "note": "студия в Самаре и услуги сохранены, но business=tutor выводит «репетитор» и EducationalOrganization"
+          }
+        ],
+        "counts": {
+          "full": 3,
+          "partial": 3,
+          "lost": 0,
+          "notEvaluated": 0
+        }
+      }
+    },
+    "B08-max-load": {
+      "description": {
+        "chars": 2972,
+        "charsTrimmed": 2971,
+        "sha256": "c8b9b1c6e5eca54ed5ce74374fa63a53cca1608da83f5d683c90d889f36e53ab",
+        "sha256Trimmed": "18933e15330f5d07b6e20c9b16149281c3d16ec7bcb850ed8502c1d44cbc44f0"
+      },
+      "live": {
+        "httpStatus": 200,
+        "wallMs": 9227,
+        "outcome": "success",
+        "failureReason": null,
+        "message": null,
+        "actualModelCalls": 2,
+        "pseudoModelAttempts": 0,
+        "blockRepairs": 1,
+        "fullRetries": 0,
+        "finishReasons": [
+          "stop",
+          "stop"
+        ],
+        "tokensIn": 6229,
+        "tokensOut": 1478,
+        "modelLatencyMs": 9187
+      },
+      "firstReply": {
+        "valid": false,
+        "reason": "invalid-dsl",
+        "diagnostics": [
+          {
+            "severity": "error",
+            "code": "dsl-syntax",
+            "message": "Строка 42: Ожидается однострочная директива ::card."
+          },
+          {
+            "severity": "error",
+            "code": "dsl-syntax",
+            "message": "Строка 84: Проверьте тело секции contacts."
+          }
+        ]
+      },
+      "preflight": null,
+      "verificationNotes": {
+        "savedVerificationModelCalls": 2,
+        "savedVerificationPromptMatched": false,
+        "savedVerificationRequestsMatched": false,
+        "explanation": "Сохранённый verification.json считал псевдопопытку B04 или сравнивал запрос с нетримленым description.md; исправленный аудит выше использует reached_model и description.trim()."
+      },
+      "technical": {
+        "parsedOk": true,
+        "schemaOk": true,
+        "validation": [
+          {
+            "severity": "warning",
+            "code": "phone-format",
+            "message": "Проверьте формат записи телефона.",
+            "field": "phone"
+          },
+          {
+            "severity": "warning",
+            "code": "hours-syntax",
+            "message": "Проверьте дни и время работы.",
+            "field": "lines",
+            "section": 3
+          },
+          {
+            "severity": "warning",
+            "code": "hours-syntax",
+            "message": "Проверьте дни и время работы.",
+            "field": "lines",
+            "section": 3
+          },
+          {
+            "severity": "warning",
+            "code": "hours-syntax",
+            "message": "Проверьте дни и время работы.",
+            "field": "lines",
+            "section": 3
+          },
+          {
+            "severity": "warning",
+            "code": "hours-syntax",
+            "message": "Проверьте дни и время работы.",
+            "field": "lines",
+            "section": 3
+          },
+          {
+            "severity": "warning",
+            "code": "amenity-unknown",
+            "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+            "field": "key",
+            "section": 6
+          },
+          {
+            "severity": "warning",
+            "code": "amenity-unknown",
+            "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+            "field": "key",
+            "section": 6
+          },
+          {
+            "severity": "warning",
+            "code": "amenity-unknown",
+            "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+            "field": "key",
+            "section": 6
+          }
+        ],
+        "validationErrors": 0,
+        "warnings": [
+          "phone-format",
+          "hours-syntax",
+          "hours-syntax",
+          "hours-syntax",
+          "hours-syntax",
+          "amenity-unknown",
+          "amenity-unknown",
+          "amenity-unknown"
+        ],
+        "roundTrip": true
+      },
+      "rendered": {
+        "htmlBytes": 54682,
+        "visibleLiteralAmpQuotInHtml": false,
+        "rawUnknownAmenityKeysInHtml": [
+          "breakfast",
+          "pet-friendly",
+          "smoke-free"
+        ],
+        "emptyAmenitiesHeadingInHtml": true,
+        "tutorInHtml": false,
+        "markdownBytes": 5593,
+        "jsonldBytes": 2449
+      },
+      "offlineReplay": {
+        "live": "success",
+        "replay": "success",
+        "matchedOutcome": true,
+        "matchedDocument": true,
+        "matchedDsl": true,
+        "promptMatchedTrimmed": true,
+        "requestsMatchedTrimmed": true,
+        "systemPromptMatched": true,
+        "replayAttempts": 2,
+        "recordedReachedModel": 2,
+        "recordedJournalModelAttempts": 2,
+        "pseudoAttemptsNotReached": 0,
+        "unusedReplies": 0,
+        "replayFixedCodes": [
+          "block-repaired"
+        ]
+      },
+      "semantic": {
+        "groups": [
+          {
+            "group": "B08.1",
+            "status": "full",
+            "note": "все условия проживания, оплаты, отмены, курения и размещения с животными сохранены"
+          },
+          {
+            "group": "B08.2",
+            "status": "full",
+            "note": "«Стандарт»: до 2 гостей, 5200 ₽/ночь, кровать, душ, Wi-Fi"
+          },
+          {
+            "group": "B08.3",
+            "status": "full",
+            "note": "«Комфорт»: до 3 гостей, 6800 ₽/ночь, две комнаты, балкон, кондиционер"
+          },
+          {
+            "group": "B08.4",
+            "status": "full",
+            "note": "«Семейный люкс»: до 5 гостей, 9400 ₽/ночь, две спальни, кухня, терраса, завтрак включён"
+          },
+          {
+            "group": "B08.5",
+            "status": "full",
+            "note": "«Коттедж у озера»: до 6 гостей, 12800 ₽/ночь, три спальни, сауна, камин, терраса, завтрак включён"
+          },
+          {
+            "group": "B08.6",
+            "status": "full",
+            "note": "завтрак 450 ₽ с человека, включён в люкс и коттедж, подача 8:00–10:30 сохранены"
+          },
+          {
+            "group": "B08.7",
+            "status": "full",
+            "note": "баня 2500 ₽ за два часа, по записи, ежедневно 10:00–22:00 сохранены"
+          },
+          {
+            "group": "B08.8",
+            "status": "full",
+            "note": "прокат велосипеда 500 ₽/день только 1 мая–30 сентября сохранён"
+          },
+          {
+            "group": "B08.9",
+            "status": "full",
+            "note": "трансфер 1200 ₽ за поездку для группы до 4 человек сохранён"
+          },
+          {
+            "group": "B08.10",
+            "status": "full",
+            "note": "поздний выезд до 18:00 при свободном номере 500 ₽/час сохранён"
+          },
+          {
+            "group": "B08.11",
+            "status": "full",
+            "note": "скидка 10% от 7 ночей только 1 октября–30 апреля сохранена"
+          },
+          {
+            "group": "B08.12",
+            "status": "full",
+            "note": "парковка на 6 мест, Wi-Fi, кроватка 300 ₽ и прачечная 400 ₽ сохранены"
+          },
+          {
+            "group": "B08.13",
+            "status": "partial",
+            "note": "цена дров 300 ₽ сохранена, но утверждение о бесплатной мангальной зоне потеряно"
+          },
+          {
+            "group": "B08.14",
+            "status": "partial",
+            "note": "собаки до 8 кг, только коттедж, +400 ₽ сохранены; запрет других животных потерян"
+          },
+          {
+            "group": "B08.15",
+            "status": "full",
+            "note": "ресепшен ежедневно 7:00–23:00 сохранён"
+          },
+          {
+            "group": "B08.16",
+            "status": "partial",
+            "note": "три отзыва, авторы, даты и текст сохранены, но оценки 5/5, 4/5, 5/5 потеряны при замене на cards"
+          },
+          {
+            "group": "B08.17",
+            "status": "full",
+            "note": "все шесть пар вопрос–ответ сохранены"
+          },
+          {
+            "group": "B08.18",
+            "status": "partial",
+            "note": "телефон, Telegram и events@example.org сохранены; docs@example.org, назначения каналов и инструкция писать до бронирования потеряны"
+          },
+          {
+            "group": "B08.19",
+            "status": "full",
+            "note": "тема glass и акцент #2D6A4F сохранены"
+          }
+        ],
+        "counts": {
+          "full": 15,
+          "partial": 4,
+          "lost": 0,
+          "notEvaluated": 0
+        }
+      }
+    }
+  },
+  "semanticTotals": {
+    "full": 49,
+    "partial": 11,
+    "lost": 0,
+    "notEvaluated": 8,
+    "totalGroups": 68,
+    "evaluatedSuccessfulGroups": 60
+  },
+  "actualTotals": {
+    "modelCalls": 10,
+    "pseudoAttempts": 1,
+    "blockRepairs": 2,
+    "fullRetries": 1,
+    "tokensIn": 23349,
+    "tokensOut": 3330,
+    "modelLatencyMs": 26341
+  }
+}

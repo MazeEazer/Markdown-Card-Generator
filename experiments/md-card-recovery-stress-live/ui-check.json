@@ -1,0 +1,353 @@
+{
+  "origin": "http://127.0.0.1:55194",
+  "generatedInUi": {
+    "scenario": "B02-multi-paragraph",
+    "siteId": "a74eebfe-6152-4aa1-ace2-ed3b51540d2a",
+    "url": "http://127.0.0.1:55194/?site=a74eebfe-6152-4aa1-ace2-ed3b51540d2a",
+    "dslMatches": true,
+    "previewHasName": true,
+    "hasWarning": false,
+    "hasSave": true,
+    "hasExport": true,
+    "savedInSqlite": true,
+    "savedDslMatches": true
+  },
+  "recoveryScenarios": {
+    "partialRecovery": {
+      "source": "записанный ответ 04-ekaterina (recovered)",
+      "siteId": "799333d0-b488-45bc-a80e-bc47c6b7d353",
+      "dslMatches": true,
+      "hasWarning": true,
+      "previewHasName": true,
+      "warning": "Сайт восстановлен частично. Проверьте содержимое перед публикацией\n\nЗакрыть\nПодробности",
+      "detailsOpen": false,
+      "details": [
+        "Строка 48: Ожидается директива секции.",
+        "Акцентный цвет плохо читается. Попробуйте #826e9d.",
+        "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название."
+      ],
+      "screenshot": {
+        "file": "ui-partial-recovery.png",
+        "bytes": 147605
+      }
+    },
+    "partialRecoverySiteId": "799333d0-b488-45bc-a80e-bc47c6b7d353",
+    "unnamedRecovery": {
+      "siteId": "efbb9ff4-dc32-41e8-a012-43c799f000a3",
+      "dslMatches": true,
+      "hasWarning": true,
+      "previewHasDefaultName": true,
+      "details": [
+        "Название отсутствовало. Использовано «Новый сайт».",
+        "Добавьте телефон или мессенджер для связи с клиентами."
+      ],
+      "screenshot": {
+        "file": "ui-unnamed-recovery.png",
+        "bytes": 86670
+      },
+      "savedInSqlite": true
+    },
+    "unnamedRecoverySiteId": "efbb9ff4-dc32-41e8-a012-43c799f000a3"
+  },
+  "errorScenarios": {
+    "fullGenerationError": {
+      "source": "записанный ответ B04-code (error, unsupported-currency)",
+      "url": "http://127.0.0.1:55194/?create=ai",
+      "alert": "MD Card поддерживает только цены в рублях. Опишите цены в рублях.",
+      "descriptionKept": true,
+      "hasEditor": false,
+      "siteParameter": null,
+      "noSiteCreated": true,
+      "screenshot": {
+        "file": "ui-B04-preflight-error.png"
+      }
+    },
+    "saveError": {
+      "url": "http://127.0.0.1:55194/?create=ai",
+      "alert": "Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз",
+      "descriptionKept": true,
+      "hasEditor": false,
+      "siteParameter": null,
+      "noSiteCreated": true,
+      "screenshot": {
+        "file": "ui-save-error.png"
+      }
+    }
+  },
+  "scenarios": {
+    "B01-special-chars": {
+      "id": "bbc6c556-1028-4dc7-8dca-801411ec70c8",
+      "created": true,
+      "automaticEditor": true,
+      "url": "http://127.0.0.1:55194/?site=bbc6c556-1028-4dc7-8dca-801411ec70c8",
+      "dslMatches": true,
+      "previewHasName": true,
+      "hasWarning": false,
+      "hasSave": true,
+      "hasExport": true,
+      "editPersisted": true,
+      "restoredWithoutMarker": true,
+      "savedDslMatches": true,
+      "export": {
+        "file": "B01-special-chars.html",
+        "bytes": 30152,
+        "sha256": "2e74bbc2e945bc677a50bd48806c9bff3f934b9f19d87f0b0b1930ee75dca35a",
+        "hasTitle": false,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      },
+      "markdownExport": {
+        "matchesArtifact": true,
+        "matchesLiveArtifact": true,
+        "bytes": 1410,
+        "sha256": "dcfc2f53a59b1ade04e5988ee819ebc7aaa98637245b8ea8adc79c855c812302",
+        "hasName": false
+      }
+    },
+    "B03-complex-reviews": {
+      "id": "4532b86e-4ec4-4d14-bf80-4e2f2b9cde1b",
+      "created": true,
+      "automaticEditor": true,
+      "url": "http://127.0.0.1:55194/?site=4532b86e-4ec4-4d14-bf80-4e2f2b9cde1b",
+      "dslMatches": true,
+      "previewHasName": true,
+      "hasWarning": false,
+      "hasSave": true,
+      "hasExport": true,
+      "editPersisted": true,
+      "restoredWithoutMarker": true,
+      "savedDslMatches": true,
+      "export": {
+        "file": "B03-complex-reviews.html",
+        "bytes": 32846,
+        "sha256": "4ce16847e692dd934779de023f79e7d1369b051f454f9b76dca9b6d019ee8b92",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      },
+      "markdownExport": {
+        "matchesArtifact": true,
+        "matchesLiveArtifact": true,
+        "bytes": 1860,
+        "sha256": "bad1ff687e81d4ccad2a05fed2cb4a6ab74ab178d9e1ffeee74be34ae01b6af1",
+        "hasName": true
+      }
+    },
+    "B05-minimal-info": {
+      "id": "96ef81e8-f19d-40c2-959c-214a2e162a2c",
+      "created": true,
+      "automaticEditor": true,
+      "url": "http://127.0.0.1:55194/?site=96ef81e8-f19d-40c2-959c-214a2e162a2c",
+      "dslMatches": true,
+      "previewHasName": true,
+      "hasWarning": false,
+      "hasSave": true,
+      "hasExport": true,
+      "editPersisted": true,
+      "restoredWithoutMarker": true,
+      "savedDslMatches": true,
+      "export": {
+        "file": "B05-minimal-info.html",
+        "bytes": 20992,
+        "sha256": "115783f6f58218f44aaa117aa29ca361e37e5992326e302755f2a4cff5fcdd1e",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      },
+      "markdownExport": {
+        "matchesArtifact": true,
+        "matchesLiveArtifact": true,
+        "bytes": 273,
+        "sha256": "f5765419aa3aa4b4120378b77d18090b1fc408b54b3f002597f63943f6bf1b5b",
+        "hasName": true
+      }
+    },
+    "B06-unsupported": {
+      "id": "2f85bad8-fe07-4515-b196-588850e47699",
+      "created": true,
+      "automaticEditor": true,
+      "url": "http://127.0.0.1:55194/?site=2f85bad8-fe07-4515-b196-588850e47699",
+      "dslMatches": true,
+      "previewHasName": true,
+      "hasWarning": false,
+      "hasSave": true,
+      "hasExport": true,
+      "editPersisted": true,
+      "restoredWithoutMarker": true,
+      "savedDslMatches": true,
+      "export": {
+        "file": "B06-unsupported.html",
+        "bytes": 33204,
+        "sha256": "b0409f92a6b6e93e68116bd64e42c9aae3f6884e86cba11dd43783cb15f3dc51",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      },
+      "markdownExport": {
+        "matchesArtifact": true,
+        "matchesLiveArtifact": true,
+        "bytes": 1234,
+        "sha256": "d87ac006fc572445107a7bb5d600ba57f735ae9e8b3fa7a6cf5685ba412f9e88",
+        "hasName": true
+      }
+    },
+    "B07-contradictions": {
+      "id": "571a8ca3-58f4-492b-8d9d-35762813fcb0",
+      "created": true,
+      "automaticEditor": true,
+      "url": "http://127.0.0.1:55194/?site=571a8ca3-58f4-492b-8d9d-35762813fcb0",
+      "dslMatches": true,
+      "previewHasName": true,
+      "hasWarning": false,
+      "hasSave": true,
+      "hasExport": true,
+      "editPersisted": true,
+      "restoredWithoutMarker": true,
+      "savedDslMatches": true,
+      "export": {
+        "file": "B07-contradictions.html",
+        "bytes": 32351,
+        "sha256": "f58b9b1bfe80ece34c9b2b21b918dab27189e82ae66de0fde10432fe50b58da2",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      },
+      "markdownExport": {
+        "matchesArtifact": true,
+        "matchesLiveArtifact": true,
+        "bytes": 769,
+        "sha256": "1fef8cce833216eaa7cc4b68eeee3af3b57b1f95717167c5b78851de1cc79924",
+        "hasName": true
+      }
+    },
+    "B08-max-load": {
+      "id": "36c75cca-7d03-48f3-a9f5-582d86aaa507",
+      "created": true,
+      "automaticEditor": true,
+      "url": "http://127.0.0.1:55194/?site=36c75cca-7d03-48f3-a9f5-582d86aaa507",
+      "dslMatches": true,
+      "previewHasName": true,
+      "hasWarning": false,
+      "hasSave": true,
+      "hasExport": true,
+      "editPersisted": true,
+      "restoredWithoutMarker": true,
+      "savedDslMatches": true,
+      "export": {
+        "file": "B08-max-load.html",
+        "bytes": 54679,
+        "sha256": "138ca27b480c41f78c26669024a866d5b335400959072c36c309c29244f2d63e",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      },
+      "markdownExport": {
+        "matchesArtifact": true,
+        "matchesLiveArtifact": true,
+        "bytes": 5593,
+        "sha256": "7d9f3edc76dab94fbe40ebf1570470081e8eefcd27a6cfdce704b88d5ca16f48",
+        "hasName": true
+      }
+    },
+    "B02-multi-paragraph": {
+      "id": "a74eebfe-6152-4aa1-ace2-ed3b51540d2a",
+      "url": "http://127.0.0.1:55194/?site=a74eebfe-6152-4aa1-ace2-ed3b51540d2a",
+      "dslMatches": true,
+      "previewHasName": true,
+      "hasWarning": false,
+      "hasSave": true,
+      "hasExport": true,
+      "editPersisted": true,
+      "restoredWithoutMarker": true,
+      "savedDslMatches": true,
+      "export": {
+        "file": "B02-multi-paragraph.html",
+        "bytes": 28845,
+        "sha256": "324fa41f7e40160136557f348d1705b420b913d6a38d6aeb38bbe22a8cfb5f04",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      },
+      "markdownExport": {
+        "matchesArtifact": true,
+        "matchesLiveArtifact": true,
+        "bytes": 1409,
+        "sha256": "821d6f7d1b20708b25472d72081efea1864ebd31e82d23bfb470911ed1c58923",
+        "hasName": true
+      }
+    }
+  },
+  "visualChecks": {
+    "B03-complex-reviews": {
+      "visibleQuotEntity": true,
+      "visibleTutor": false,
+      "visibleEmptyAmenities": false,
+      "visibleRawKeys": [],
+      "screenshot": {
+        "file": "ui-defect-B03-quot.png",
+        "bytes": 132747
+      }
+    },
+    "B07-contradictions": {
+      "visibleQuotEntity": false,
+      "visibleTutor": true,
+      "visibleEmptyAmenities": false,
+      "visibleRawKeys": [],
+      "screenshot": {
+        "file": "ui-defect-B07-tutor-amenities.png",
+        "bytes": 114043
+      }
+    },
+    "B08-max-load": {
+      "visibleQuotEntity": false,
+      "visibleTutor": false,
+      "visibleEmptyAmenities": false,
+      "visibleRawKeys": [
+        "breakfast",
+        "pet-friendly",
+        "smoke-free"
+      ],
+      "screenshot": {
+        "file": "ui-defect-B08-raw-keys.png",
+        "bytes": 194222
+      }
+    }
+  },
+  "screenshots": {
+    "partialRecovery": {
+      "file": "ui-partial-recovery.png",
+      "bytes": 147605
+    },
+    "unnamedRecovery": {
+      "file": "ui-unnamed-recovery.png",
+      "bytes": 86670
+    },
+    "fullGenerationError": {
+      "file": "ui-B04-preflight-error.png"
+    },
+    "saveError": {
+      "file": "ui-save-error.png"
+    },
+    "B03-complex-reviews": {
+      "file": "ui-defect-B03-quot.png",
+      "bytes": 132747
+    },
+    "B07-contradictions": {
+      "file": "ui-defect-B07-tutor-amenities.png",
+      "bytes": 114043
+    },
+    "B08-max-load": {
+      "file": "ui-defect-B08-raw-keys.png",
+      "bytes": 194222
+    }
+  },
+  "markdownExportMethod": "documentToMarkdown(parseDsl(savedSqliteDsl).document), тот же штатный экспорт, что используется в приложении",
+  "final": {
+    "siteCount": 7,
+    "expectedSeven": true,
+    "allExportFilesExist": true,
+    "noLiveCalls": true,
+    "runtimeExceptions": []
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "Новый сайт",
+  "sections": [
+    {
+      "type": "text",
+      "title": "О центре",
+      "content": "Преподаватель: Анна Смирнова."
+    },
+    {
+      "type": "services",
+      "title": "Услуги",
+      "items": [
+        {
+          "title": "JavaScript с нуля",
+          "price": "12000 ₽",
+          "duration": "8 занятий"
+        },
+        {
+          "title": "Python для анализа данных",
+          "price": "15000 ₽",
+          "duration": "10 занятий"
+        },
+        {
+          "title": "Консультация",
+          "price": "2500 ₽/час"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "title": "Пример кода",
+      "content": "~~~js\nconst user = { name: \"Аня\", city: \"Томск\" };\nconst message = `Привет, ${user.name}! Город: ${user.city}`;\nconsole.log(message);\n~~~\n\n~~~markdown\n:::text\nПример текста"
+    }
+  ]
+}

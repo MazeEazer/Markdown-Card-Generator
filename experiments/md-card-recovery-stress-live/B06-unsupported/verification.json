@@ -1,0 +1,146 @@
+{
+  "scenario": "B06-unsupported",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "385c1c423ca6f4abba14926f7812249ddf07003fd9b6397f9820e8836a3f6bb5",
+  "descriptionChars": 653,
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 2541,
+    "runId": "01dc3bc6-221f-41ca-87d2-fb23846b6bb4",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "code": null,
+    "responseAttempts": 1,
+    "diagnostics": null
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "recoverySource": {
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "fixedCodes": [],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "phone-format",
+        "message": "Проверьте формат записи телефона.",
+        "field": "phone"
+      },
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #b0621c.",
+        "field": "accent"
+      }
+    ],
+    "partialRecovery": false,
+    "blockRepair": false,
+    "sectionDowngraded": false,
+    "defaultName": false,
+    "recoveryLoss": []
+  },
+  "tokensIn": 2086,
+  "tokensOut": 314,
+  "tokensCached": 0,
+  "modelLatencyMs": 2529,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": true,
+    "reason": null,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "phone-format",
+        "message": "Проверьте формат записи телефона.",
+        "field": "phone"
+      },
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #b0621c.",
+        "field": "accent"
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "phone-format",
+      "message": "Проверьте формат записи телефона.",
+      "field": "phone"
+    },
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #b0621c.",
+      "field": "accent"
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 2,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "9196dc032cd2f90191afe232a58d5679f9ffc2a0b5290c79e796799a38b134ba",
+    "bytes": 33207,
+    "theme": "minimal",
+    "accent": "#b5651d"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": false,
+    "replayAttempts": 1,
+    "recordedAttempts": 1,
+    "requestsMatched": false,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "text",
+    "map",
+    "contacts"
+  ],
+  "amenities": [],
+  "hours": [
+    null
+  ],
+  "reviewDates": []
+}

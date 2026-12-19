@@ -1,0 +1,182 @@
+{
+  "scenario": "B04-code-after-dollar-fix",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "dfe829c27bb8d27d4eda5b1d17cb98bd4f37afe93289f833f5b2cb5c81604397",
+  "descriptionChars": 820,
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "recovered",
+  "failureReason": "invalid-dsl",
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 6179,
+    "runId": "f1d03a12-cc39-49bd-920a-bcfb2e337b80",
+    "outcome": "recovered",
+    "message": "Сайт восстановлен частично. Проверьте содержимое перед публикацией",
+    "failureReason": "invalid-dsl",
+    "code": null,
+    "responseAttempts": 2,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "recovery-syntax",
+        "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+      },
+      {
+        "severity": "warning",
+        "code": "recovery-syntax",
+        "message": "Строка 23: Проверьте тело секции code."
+      },
+      {
+        "severity": "warning",
+        "code": "recovery-syntax",
+        "message": "Строка 34: Ожидается директива секции."
+      },
+      {
+        "severity": "warning",
+        "code": "default-name",
+        "message": "Название отсутствовало. Использовано «Новый сайт»."
+      },
+      {
+        "severity": "warning",
+        "code": "no-contacts",
+        "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+        "field": "contacts"
+      }
+    ]
+  },
+  "modelCalls": 2,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 1,
+  "recoverySource": {
+    "outcome": "recovered",
+    "selectedAttempt": 2,
+    "fixedCodes": [
+      "partial-recovery"
+    ],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "recovery-syntax",
+        "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+      },
+      {
+        "severity": "warning",
+        "code": "recovery-syntax",
+        "message": "Строка 23: Проверьте тело секции code."
+      },
+      {
+        "severity": "warning",
+        "code": "recovery-syntax",
+        "message": "Строка 34: Ожидается директива секции."
+      },
+      {
+        "severity": "warning",
+        "code": "default-name",
+        "message": "Название отсутствовало. Использовано «Новый сайт»."
+      },
+      {
+        "severity": "warning",
+        "code": "no-contacts",
+        "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+        "field": "contacts"
+      }
+    ],
+    "partialRecovery": true,
+    "blockRepair": false,
+    "sectionDowngraded": false,
+    "defaultName": true,
+    "recoveryLoss": []
+  },
+  "tokensIn": 4643,
+  "tokensOut": 597,
+  "tokensCached": 0,
+  "modelLatencyMs": 6131,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop",
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": false,
+    "reason": "invalid-dsl",
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+      },
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 21: Проверьте тело секции code."
+      },
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 32: Ожидается директива секции."
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 1,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "0f80ee0eddb394149c536d6fc42a9c8016905127ef5c86f1d0a2bff3b9f6b9e4",
+    "bytes": 23594,
+    "theme": "glass",
+    "accent": "#3a3cdf"
+  },
+  "offlineReplay": {
+    "outcome": "recovered",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": true,
+    "replayAttempts": 2,
+    "recordedAttempts": 2,
+    "requestsMatched": true,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "text"
+  ],
+  "amenities": [],
+  "hours": [],
+  "reviewDates": []
+}

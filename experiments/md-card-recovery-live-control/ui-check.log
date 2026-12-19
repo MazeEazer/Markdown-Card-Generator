@@ -1,0 +1,146 @@
+{
+ "origin": "http://localhost:5173",
+ "generatedInUi": {
+  "url": "http://localhost:5173/?site=014c9cca-0526-4cd7-982e-d73e45ef1825",
+  "dslMatches": true,
+  "previewHasName": true,
+  "warning": "Сайт восстановлен частично. Проверьте содержимое перед публикацией\n\nЗакрыть\nПодробности\nСтрока 48: Ожидается директива секции.\nАкцентный цвет плохо читается. Попробуйте #826e9d.\nНеизвестный машинный ключ удобства. Используйте известный ключ или русское название.\nНеизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+  "details": [
+   "Строка 48: Ожидается директива секции.",
+   "Акцентный цвет плохо читается. Попробуйте #826e9d.",
+   "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+   "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название."
+  ],
+  "hasSave": true,
+  "hasExport": true,
+  "savedInSqlite": true,
+  "savedId": "014c9cca-0526-4cd7-982e-d73e45ef1825",
+  "savedName": "Екатерина — фотограф",
+  "savedDslMatches": true,
+  "editPersisted": true,
+  "restoredWithoutMarker": true,
+  "export": {
+   "file": "04-ekaterina.html",
+   "bytes": 35042,
+   "hasTitle": true,
+   "hasJsonLd": true,
+   "hasPreviewBody": true
+  }
+ },
+ "scenarios": {
+  "01-quiet-leaf": {
+   "id": "9382890c-6fcf-4ca8-abe0-13b4a532ebac",
+   "created": true,
+   "url": "http://localhost:5173/?site=9382890c-6fcf-4ca8-abe0-13b4a532ebac",
+   "dslMatches": true,
+   "previewHasName": true,
+   "hasWarning": false,
+   "hasSave": true,
+   "hasExport": true,
+   "editPersisted": true,
+   "restoredWithoutMarker": true,
+   "export": {
+    "file": "01-quiet-leaf.html",
+    "bytes": 29323,
+    "hasTitle": true,
+    "hasJsonLd": true,
+    "hasPreviewBody": true
+   }
+  },
+  "02-pause": {
+   "id": "ef36fc65-e5a8-497f-8c17-9036c676e5ce",
+   "created": true,
+   "url": "http://localhost:5173/?site=ef36fc65-e5a8-497f-8c17-9036c676e5ce",
+   "dslMatches": true,
+   "previewHasName": true,
+   "hasWarning": false,
+   "hasSave": true,
+   "hasExport": true,
+   "editPersisted": true,
+   "restoredWithoutMarker": true,
+   "export": {
+    "file": "02-pause.html",
+    "bytes": 36663,
+    "hasTitle": true,
+    "hasJsonLd": true,
+    "hasPreviewBody": true
+   }
+  },
+  "03-gran": {
+   "id": "8daaed7e-9d87-4166-bc8d-ebbef62a8762",
+   "created": true,
+   "url": "http://localhost:5173/?site=8daaed7e-9d87-4166-bc8d-ebbef62a8762",
+   "dslMatches": true,
+   "previewHasName": true,
+   "hasWarning": false,
+   "hasSave": true,
+   "hasExport": true,
+   "editPersisted": true,
+   "restoredWithoutMarker": true,
+   "export": {
+    "file": "03-gran.html",
+    "bytes": 39539,
+    "hasTitle": true,
+    "hasJsonLd": true,
+    "hasPreviewBody": true
+   }
+  },
+  "05-forma": {
+   "id": "5e537b72-eecf-40ba-99ba-085ab6b5278e",
+   "created": true,
+   "url": "http://localhost:5173/?site=5e537b72-eecf-40ba-99ba-085ab6b5278e",
+   "dslMatches": true,
+   "previewHasName": true,
+   "hasWarning": false,
+   "hasSave": true,
+   "hasExport": true,
+   "editPersisted": true,
+   "restoredWithoutMarker": true,
+   "export": {
+    "file": "05-forma.html",
+    "bytes": 29364,
+    "hasTitle": true,
+    "hasJsonLd": true,
+    "hasPreviewBody": true
+   }
+  },
+  "06-north-shore": {
+   "id": "927e3409-a7b8-4425-a392-99f5ce17fd3e",
+   "created": true,
+   "url": "http://localhost:5173/?site=927e3409-a7b8-4425-a392-99f5ce17fd3e",
+   "dslMatches": true,
+   "previewHasName": true,
+   "hasWarning": false,
+   "hasSave": true,
+   "hasExport": true,
+   "editPersisted": true,
+   "restoredWithoutMarker": true,
+   "export": {
+    "file": "06-north-shore.html",
+    "bytes": 33670,
+    "hasTitle": true,
+    "hasJsonLd": true,
+    "hasPreviewBody": true
+   }
+  },
+  "07-contact": {
+   "id": "444a94ce-e798-4ba6-a6ff-cdd4cfe0f772",
+   "created": true,
+   "url": "http://localhost:5173/?site=444a94ce-e798-4ba6-a6ff-cdd4cfe0f772",
+   "dslMatches": true,
+   "previewHasName": true,
+   "hasWarning": false,
+   "hasSave": true,
+   "hasExport": true,
+   "editPersisted": true,
+   "restoredWithoutMarker": true,
+   "export": {
+    "file": "07-contact.html",
+    "bytes": 39384,
+    "hasTitle": true,
+    "hasJsonLd": true,
+    "hasPreviewBody": true
+   }
+  }
+ }
+}

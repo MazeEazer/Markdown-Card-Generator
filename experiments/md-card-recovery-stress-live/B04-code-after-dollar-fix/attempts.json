@@ -1,0 +1,104 @@
+{
+  "modelAttempts": [
+    {
+      "attempt": 1,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 2114,
+      "tokens_out": 281,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 3663,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-syntax",
+          "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+        },
+        {
+          "severity": "error",
+          "code": "dsl-syntax",
+          "message": "Строка 21: Проверьте тело секции code."
+        },
+        {
+          "severity": "error",
+          "code": "dsl-syntax",
+          "message": "Строка 32: Ожидается директива секции."
+        }
+      ],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    },
+    {
+      "attempt": 2,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 2529,
+      "tokens_out": 316,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 2468,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-syntax",
+          "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+        },
+        {
+          "severity": "error",
+          "code": "dsl-syntax",
+          "message": "Строка 23: Проверьте тело секции code."
+        },
+        {
+          "severity": "error",
+          "code": "dsl-syntax",
+          "message": "Строка 34: Ожидается директива секции."
+        }
+      ],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    }
+  ],
+  "autofixStages": [
+    {
+      "attempt": 2,
+      "fixed_codes": [
+        "partial-recovery"
+      ],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "recovery-syntax",
+          "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+        },
+        {
+          "severity": "warning",
+          "code": "recovery-syntax",
+          "message": "Строка 23: Проверьте тело секции code."
+        },
+        {
+          "severity": "warning",
+          "code": "recovery-syntax",
+          "message": "Строка 34: Ожидается директива секции."
+        },
+        {
+          "severity": "warning",
+          "code": "default-name",
+          "message": "Название отсутствовало. Использовано «Новый сайт»."
+        },
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        }
+      ],
+      "errors_count": 0,
+      "warnings_count": 5
+    }
+  ],
+  "selected_attempt": 2,
+  "failure_reason": "invalid-dsl"
+}

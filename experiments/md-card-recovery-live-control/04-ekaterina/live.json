@@ -1,0 +1,36 @@
+{
+  "httpStatus": 200,
+  "wallMs": 6406,
+  "runId": "681cd8ed-d21f-4433-94b2-8ba63ae8c984",
+  "outcome": "recovered",
+  "message": "Сайт восстановлен частично. Проверьте содержимое перед публикацией",
+  "failureReason": "invalid-dsl",
+  "responseAttempts": 2,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "recovery-syntax",
+      "message": "Строка 48: Ожидается директива секции."
+    },
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #826e9d.",
+      "field": "accent"
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    }
+  ]
+}

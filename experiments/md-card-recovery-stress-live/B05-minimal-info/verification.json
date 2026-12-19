@@ -1,0 +1,121 @@
+{
+  "scenario": "B05-minimal-info",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "3449bc2ebc04d3dec030d13a7e259ceca7c91309ca1e614059c5862affa14ee4",
+  "descriptionChars": 371,
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 2462,
+    "runId": "58f71e7a-20cd-4da3-9034-edd87de7d06f",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "code": null,
+    "responseAttempts": 2,
+    "diagnostics": null
+  },
+  "modelCalls": 2,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 1,
+  "recoverySource": {
+    "outcome": "success",
+    "selectedAttempt": 2,
+    "fixedCodes": [],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "no-contacts",
+        "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+        "field": "contacts"
+      }
+    ],
+    "partialRecovery": false,
+    "blockRepair": false,
+    "sectionDowngraded": false,
+    "defaultName": false,
+    "recoveryLoss": []
+  },
+  "tokensIn": 4079,
+  "tokensOut": 114,
+  "tokensCached": 0,
+  "modelLatencyMs": 2448,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop",
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": false,
+    "reason": "invalid-dsl",
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "accent: Invalid string: must match pattern /^(auto|#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?)$/"
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 1,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "115783f6f58218f44aaa117aa29ca361e37e5992326e302755f2a4cff5fcdd1e",
+    "bytes": 20992,
+    "theme": "minimal",
+    "accent": "#d1df3a"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": false,
+    "replayAttempts": 2,
+    "recordedAttempts": 2,
+    "requestsMatched": false,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text"
+  ],
+  "amenities": [],
+  "hours": [],
+  "reviewDates": []
+}

@@ -1,0 +1,331 @@
+{
+  "generatedAt": "2026-12-19T13:31:52.348Z",
+  "origin": "offline, без вызовов GigaChat",
+  "total": 20,
+  "passed": 20,
+  "failed": 0,
+  "results": [
+    {
+      "id": "F01",
+      "title": "Системный промпт v13, модель, температура и лимит токенов зафиксированы",
+      "status": "pass",
+      "source": "buildSystemPrompt + GENERATION_PARAMS",
+      "ms": 0,
+      "evidence": {
+        "promptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+        "promptChars": 6944,
+        "params": {
+          "temperature": 0.2,
+          "maxTokens": 4000
+        },
+        "maxAttempts": 2,
+        "maxBlockRepairs": 2
+      }
+    },
+    {
+      "id": "F02",
+      "title": "Первый технически пригодный DSL принимается одним запросом без ремонта",
+      "status": "pass",
+      "source": "askGigaChat injection",
+      "ms": 10,
+      "evidence": {
+        "outcome": "success",
+        "calls": 1,
+        "selectedAttempt": 1,
+        "fixedCodes": []
+      }
+    },
+    {
+      "id": "F03",
+      "title": "Синтаксическая ошибка таблицы ремонтируется точечно только в повреждённой секции",
+      "status": "pass",
+      "source": "askGigaChat injection + inspectDsl/applyBlockRepair",
+      "ms": 6,
+      "evidence": {
+        "outcome": "success",
+        "calls": 2,
+        "fixedCodes": [
+          "block-repaired"
+        ],
+        "repairRequestBytes": 827
+      }
+    },
+    {
+      "id": "F04",
+      "title": "Ошибка схемы документа запускает полный повтор с исходным ответом и описанием",
+      "status": "pass",
+      "source": "askGigaChat injection + buildRepairRequest",
+      "ms": 2,
+      "evidence": {
+        "outcome": "success",
+        "calls": 2,
+        "secondRequestIsFullRetry": true
+      }
+    },
+    {
+      "id": "F05",
+      "title": "Лимит соблюдён: не более двух точечных ремонтов и двух полных запросов",
+      "status": "pass",
+      "source": "askGigaChat injection + MAX_ATTEMPTS/MAX_BLOCK_REPAIRS",
+      "ms": 2,
+      "evidence": {
+        "outcome": "success",
+        "totalCalls": 4,
+        "blockRepairCalls": 2,
+        "fullRetryCalls": 1,
+        "maxAllowed": 5
+      }
+    },
+    {
+      "id": "F06",
+      "title": "Неудачный точечный ремонт расходует общий дедлайн и не запускает запрос сверх бюджета",
+      "status": "pass",
+      "source": "askGigaChat injection + now hook",
+      "ms": 4,
+      "evidence": {
+        "outcome": "recovered",
+        "failureReason": "deadline",
+        "requestTimeouts": [
+          10000,
+          3000
+        ]
+      }
+    },
+    {
+      "id": "F07",
+      "title": "Finish reason length: обрезанный пригодный ответ восстанавливается, а невалидный даёт ошибку length",
+      "status": "pass",
+      "source": "askGigaChat injection",
+      "ms": 2,
+      "evidence": {
+        "recoveredOutcome": "recovered",
+        "recoveredReason": "length",
+        "recoveredCalls": 1,
+        "invalidOutcome": "error",
+        "invalidReason": "length"
+      }
+    },
+    {
+      "id": "F08",
+      "title": "После двух неудачных полных ответов выбирается поздний пригодный источник",
+      "status": "pass",
+      "source": "askGigaChat injection + recoverSources",
+      "ms": 3,
+      "evidence": {
+        "normalSelectedAttempt": 1,
+        "fallbackOutcome": "recovered",
+        "fallbackSelectedAttempt": 2,
+        "fallbackFixedCodes": [
+          "partial-recovery"
+        ],
+        "fallbackSections": 1
+      }
+    },
+    {
+      "id": "F09",
+      "title": "Локальное восстановление сохраняет закрытые секции и предупреждает о синтаксисе",
+      "status": "pass",
+      "source": "askGigaChat injection + recoverModelDsl",
+      "ms": 4,
+      "evidence": {
+        "outcome": "recovered",
+        "calls": 2,
+        "selectedAttempt": 2,
+        "fixedCodes": [
+          "partial-recovery"
+        ],
+        "diagnostics": [
+          "recovery-syntax",
+          "no-contacts"
+        ],
+        "sections": 2
+      }
+    },
+    {
+      "id": "F10",
+      "title": "Повреждённая специализированная секция заменяется текстом со статусом recovered",
+      "status": "pass",
+      "source": "askGigaChat injection + applyBlockRepair downgrade",
+      "ms": 1,
+      "evidence": {
+        "outcome": "recovered",
+        "fixedCodes": [
+          "block-repaired",
+          "section-downgraded"
+        ],
+        "replacementType": "text",
+        "diagnosticCodes": [
+          "no-contacts",
+          "section-downgraded"
+        ]
+      }
+    },
+    {
+      "id": "F11",
+      "title": "Без названия используется нейтральное «Новый сайт» с предупреждением default-name",
+      "status": "pass",
+      "source": "askGigaChat injection + recoverModelDsl",
+      "ms": 1,
+      "evidence": {
+        "outcome": "recovered",
+        "name": "Новый сайт",
+        "diagnosticCodes": [
+          "default-name",
+          "no-contacts"
+        ]
+      }
+    },
+    {
+      "id": "F12",
+      "title": "Пустой или бесполезный ответ не создаёт сайт и возвращает ошибку",
+      "status": "pass",
+      "source": "askGigaChat injection",
+      "ms": 1,
+      "evidence": {
+        "outcome": "error",
+        "calls": 2,
+        "failureReason": "invalid-dsl",
+        "document": null
+      }
+    },
+    {
+      "id": "F13",
+      "title": "Иностранная валюта отклоняется до запроса к модели",
+      "status": "pass",
+      "source": "askGigaChat injection + namesForeignCurrency preflight",
+      "ms": 0,
+      "evidence": {
+        "outcome": "error",
+        "failureReason": "unsupported-currency",
+        "modelCalls": 0
+      }
+    },
+    {
+      "id": "F14",
+      "title": "Неподдерживаемая валюта внутри DSL не превращается в рубли восстановлением",
+      "status": "pass",
+      "source": "checkModelDsl/recoverModelDsl",
+      "ms": 0,
+      "evidence": {
+        "rawValid": false,
+        "diagnosticCodes": [
+          "dsl-schema"
+        ],
+        "recovered": false
+      }
+    },
+    {
+      "id": "F15",
+      "title": "Все 11 типов секций и 4 темы сохраняются при сериализации и повторном разборе",
+      "status": "pass",
+      "source": "parseDsl/serializeDsl + resolveTheme",
+      "ms": 12,
+      "evidence": {
+        "sectionTypes": [
+          "text",
+          "table",
+          "cards",
+          "accordion",
+          "code",
+          "services",
+          "hours",
+          "reviews",
+          "amenities",
+          "map",
+          "contacts"
+        ],
+        "dslBytes": 1166,
+        "themes": [
+          "glass",
+          "minimal",
+          "noir",
+          "vercel"
+        ]
+      }
+    },
+    {
+      "id": "F16",
+      "title": "HTML, Markdown и JSON-LD экспортируют все секции, включая код и вложенные директивы",
+      "status": "pass",
+      "source": "exportHtml/documentToMarkdown/headTags",
+      "ms": 17,
+      "evidence": {
+        "htmlBytes": 54682,
+        "markdownBytes": 5593,
+        "jsonldBytes": 2292,
+        "hasExportMarkup": true
+      }
+    },
+    {
+      "id": "F17",
+      "title": "Неизвестные ключи удобств дают предупреждение, но не блокируют документ",
+      "status": "pass",
+      "source": "checkModelDsl/validateDocument/amenityDisplay",
+      "ms": 3,
+      "evidence": {
+        "valid": true,
+        "unknownWarnings": 3,
+        "keys": [
+          "parking",
+          "wifi",
+          "breakfast",
+          "pet-friendly",
+          "smoke-free"
+        ],
+        "aliasDisplay": {
+          "key": "sockets",
+          "label": "Розетки",
+          "note": "у столиков"
+        }
+      }
+    },
+    {
+      "id": "F18",
+      "title": "Отклонённый точечный ремонт не подменяет документ и переходит к полному повтору",
+      "status": "pass",
+      "source": "askGigaChat injection + applyBlockRepair rejection",
+      "ms": 2,
+      "evidence": {
+        "outcome": "success",
+        "calls": 4,
+        "blockRepairRequests": 2,
+        "fullRetryRequest": 1,
+        "finalSections": 2
+      }
+    },
+    {
+      "id": "F19",
+      "title": "Ручная ошибка DSL диагностируется и не подменяет последний корректный документ",
+      "status": "pass",
+      "source": "parseDsl + validateDocument",
+      "ms": 1,
+      "evidence": {
+        "parseRejected": true,
+        "validationErrors": [
+          "table-width"
+        ],
+        "lastValidSections": 2
+      }
+    },
+    {
+      "id": "F20",
+      "title": "Офлайн-повтор стресс-серии совпадает с живыми итогами и не делает сетевых вызовов",
+      "status": "pass",
+      "source": "offline-audit.json",
+      "ms": 1,
+      "evidence": {
+        "scenarios": 8,
+        "actualModelCalls": 10,
+        "replayMatched": 8,
+        "semanticTotals": {
+          "full": 49,
+          "partial": 11,
+          "lost": 0,
+          "notEvaluated": 8,
+          "totalGroups": 68,
+          "evaluatedSuccessfulGroups": 60
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "scenario": "01-quiet-leaf",
+  "descriptionSha256": "e34c8b497a5ca95bacc36f232fab1f84fd4223df74fc6797eade84f302d0c61e",
+  "systemPromptSha256": "a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11340,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "a19f7e64798d",
+  "promptBaseVersion": "a19f7e64798d",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 5705,
+    "runId": "e4261e66-1497-4b7c-a198-24a06e11a94e",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "responseAttempts": 2,
+    "diagnostics": null
+  },
+  "modelCalls": 2,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 1,
+  "tokensIn": 4626,
+  "tokensOut": 677,
+  "tokensCached": 0,
+  "modelLatencyMs": 5664,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop",
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": false,
+    "reason": "invalid-dsl",
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+      }
+    ]
+  },
+  "finalDiagnostics": [],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 0,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "911df56271c8835c23d73a171729b7903f535bef6f639d42d29f18f355496317",
+    "bytes": 29323,
+    "theme": "minimal",
+    "accent": "#315c42"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": true,
+    "replayAttempts": 2,
+    "recordedAttempts": 2,
+    "requestsMatched": true,
+    "unusedReplies": 0,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "accordion",
+    "text",
+    "contacts"
+  ],
+  "amenities": [],
+  "hours": [],
+  "reviewDates": []
+}

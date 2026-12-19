@@ -1,0 +1,110 @@
+{
+  "origin": "http://127.0.0.1:55185",
+  "generatedInUi": {},
+  "recoveryScenarios": {},
+  "errorScenarios": {},
+  "scenarios": {
+    "01-quiet-leaf": {
+      "automaticEditor": true,
+      "editedAndReopened": true,
+      "dslMatches": true,
+      "markdownMatches": true,
+      "html": {
+        "file": "01-quiet-leaf.html",
+        "bytes": 29323,
+        "sha256": "911df56271c8835c23d73a171729b7903f535bef6f639d42d29f18f355496317",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      }
+    },
+    "02-pause": {
+      "automaticEditor": true,
+      "editedAndReopened": true,
+      "dslMatches": true,
+      "markdownMatches": true,
+      "html": {
+        "file": "02-pause.html",
+        "bytes": 36663,
+        "sha256": "3a2c0acd95e0d83993e0e46c761c717b2a390e29a48ad7ced50078e7df461272",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      }
+    },
+    "03-gran": {
+      "automaticEditor": true,
+      "editedAndReopened": true,
+      "dslMatches": true,
+      "markdownMatches": true,
+      "html": {
+        "file": "03-gran.html",
+        "bytes": 39539,
+        "sha256": "bf378475a7d15272042934c99041c62c792c8b58c048ca520f09d449e32097fa",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      }
+    },
+    "04-ekaterina": {
+      "automaticEditor": true,
+      "editedAndReopened": true,
+      "dslMatches": true,
+      "markdownMatches": true,
+      "html": {
+        "file": "04-ekaterina.html",
+        "bytes": 35042,
+        "sha256": "571b74eafa030a66ba9e826c371d38710d00a5eeb05c75a018f586f7ea21a3df",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      }
+    },
+    "05-forma": {
+      "automaticEditor": true,
+      "editedAndReopened": true,
+      "dslMatches": true,
+      "markdownMatches": true,
+      "html": {
+        "file": "05-forma.html",
+        "bytes": 29364,
+        "sha256": "9ecc164f2b26121be154a4783af3bbefb713f43d9939c779448c74136290a457",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      }
+    },
+    "06-north-shore": {
+      "automaticEditor": true,
+      "editedAndReopened": true,
+      "dslMatches": true,
+      "markdownMatches": true,
+      "html": {
+        "file": "06-north-shore.html",
+        "bytes": 33670,
+        "sha256": "b4500bd242b8003f8f5b884ed53fb9c2a54bc56761375cb035c278090428dccd",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      }
+    },
+    "07-contact": {
+      "automaticEditor": true,
+      "editedAndReopened": true,
+      "dslMatches": true,
+      "markdownMatches": true,
+      "html": {
+        "file": "07-contact.html",
+        "bytes": 39384,
+        "sha256": "fca61d18ee78d087098d14f07bdf938d92dc7967ece41fc020401d728aa0f3e0",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      }
+    }
+  },
+  "visualChecks": {},
+  "screenshots": {},
+  "markdownExportMethod": "documentToMarkdown(parseDsl(savedSqliteDsl).document), тот же штатный экспорт, что используется в приложении",
+  "runtimeExceptions": []
+}

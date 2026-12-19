@@ -1,0 +1,62 @@
+{
+  "responseDiagnostics": null,
+  "finalDocumentDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "phone-format",
+      "message": "Проверьте формат записи телефона.",
+      "field": "phone"
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "hours-syntax",
+      "message": "Проверьте дни и время работы.",
+      "field": "lines",
+      "section": 3
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 6
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 6
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 6
+    }
+  ],
+  "finalErrors": 0,
+  "finalWarnings": 8
+}

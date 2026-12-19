@@ -1,0 +1,30 @@
+{
+  "origin": "http://127.0.0.1:55205",
+  "generatedInUi": {},
+  "recoveryScenarios": {},
+  "errorScenarios": {},
+  "scenarios": {
+    "B04-code-after-dollar-fix": {
+      "automaticEditor": true,
+      "editedAndReopened": true,
+      "dslMatches": true,
+      "markdownMatches": true,
+      "html": {
+        "file": "B04-code-after-dollar-fix.html",
+        "bytes": 23594,
+        "sha256": "0f80ee0eddb394149c536d6fc42a9c8016905127ef5c86f1d0a2bff3b9f6b9e4",
+        "hasTitle": true,
+        "hasJsonLd": true,
+        "hasPreviewBody": true
+      }
+    }
+  },
+  "visualChecks": {},
+  "screenshots": {},
+  "markdownExportMethod": "documentToMarkdown(parseDsl(savedSqliteDsl).document), тот же штатный экспорт, что используется в приложении",
+  "visibleCode": [
+    "const user = { name: \"Аня\", city: \"Томск\" };\nconst message = `Привет, ${user.name}! Город: ${user.city}`;\nconsole.log(message);\n",
+    ":::text\nПример текста\n"
+  ],
+  "runtimeExceptions": []
+}

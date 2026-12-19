@@ -1,0 +1,38 @@
+{
+  "httpStatus": 200,
+  "wallMs": 6179,
+  "runId": "f1d03a12-cc39-49bd-920a-bcfb2e337b80",
+  "outcome": "recovered",
+  "message": "Сайт восстановлен частично. Проверьте содержимое перед публикацией",
+  "failureReason": "invalid-dsl",
+  "code": null,
+  "responseAttempts": 2,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "recovery-syntax",
+      "message": "Шапка: После названия ожидаются описание, список ссылок и ::channels."
+    },
+    {
+      "severity": "warning",
+      "code": "recovery-syntax",
+      "message": "Строка 23: Проверьте тело секции code."
+    },
+    {
+      "severity": "warning",
+      "code": "recovery-syntax",
+      "message": "Строка 34: Ожидается директива секции."
+    },
+    {
+      "severity": "warning",
+      "code": "default-name",
+      "message": "Название отсутствовало. Использовано «Новый сайт»."
+    },
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    }
+  ]
+}
