@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "runId": "41820038-fae7-4ea2-a230-fc635a9f6808",
+  "outcome": "success",
+  "dsl": ":::header{theme=\"vercel\" accent=\"#000\"}\n# Бюро музейной графики «Экспликация»\n\nУдалённая работа из Томска\n\n- [Портфолио](<https://example.org/expo> \"link\")\n:::\n\n:::text[О бюро]\nБюро музейной графики «Экспликация» работает удалённо из Томска. За техническим заданием обращайтесь на brief@example.org.\n:::\n\n:::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Система этикеток | от 25000 ₽ за выставку |\n:::\n\n:::cards[Проекты]\n::card[Каменный век]{icon=\"link\" url=\"https://example.org/expo/stone\"}\n> Навигация временной выставки\n\n::card[Письма домой]{icon=\"link\"}\n> Этикетки для личных архивов\n:::\n\n:::contacts[Контакты]{email=\"brief@example.org\"}\n:::\n",
+  "message": null,
+  "attempts": 1
+}

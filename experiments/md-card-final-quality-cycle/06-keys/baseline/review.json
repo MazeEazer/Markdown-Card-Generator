@@ -1,0 +1,64 @@
+{
+  "round": "round-1",
+  "id": "keys",
+  "version": "baseline",
+  "stable": true,
+  "maps": [],
+  "links": [],
+  "contacts": [
+    {
+      "kind": "phone",
+      "label": "Телефон",
+      "action": "Позвонить",
+      "icon": "phone",
+      "display": "+7 920 123-45-67",
+      "href": "tel:+79201234567"
+    }
+  ],
+  "htmlContacts": [
+    "tel:+79201234567",
+    "tel:+79201234567"
+  ],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Точный паз",
+    "description": "Мастерская ключей в Туле",
+    "telephone": "+79201234567",
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "https://schema.org/Monday",
+          "https://schema.org/Tuesday",
+          "https://schema.org/Wednesday",
+          "https://schema.org/Thursday",
+          "https://schema.org/Friday"
+        ],
+        "opens": "09:00",
+        "closes": "18:00"
+      }
+    ],
+    "amenityFeature": [
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Пандус на входе",
+        "value": true
+      }
+    ]
+  },
+  "services": [
+    {
+      "title": "Дубликат обычного ключа",
+      "price": "450 ₽ за штуку",
+      "description": "При наличии оригинала"
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "contacts"
+  ]
+}

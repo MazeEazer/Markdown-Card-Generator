@@ -1,0 +1,42 @@
+{
+  "round": "round-3",
+  "id": "bindery",
+  "version": "baseline",
+  "stable": true,
+  "maps": [],
+  "links": [],
+  "contacts": [
+    {
+      "kind": "email",
+      "label": "Почта",
+      "action": "Написать на почту",
+      "icon": "mail",
+      "display": "print@example.org",
+      "href": "mailto:print@example.org"
+    }
+  ],
+  "htmlContacts": [
+    "mailto:print@example.org"
+  ],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Переплётная мастерская «Корешок»",
+    "description": "Ярославль",
+    "email": "print@example.org"
+  },
+  "services": [
+    {
+      "title": "Тканевый переплёт",
+      "price": "от 1600 ₽ за экземпляр",
+      "duration": "5 рабочих дней",
+      "description": "Срок изготовления после утверждения макета."
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "text",
+    "contacts"
+  ]
+}

@@ -1,0 +1,2661 @@
+[
+  {
+    "id": "md-card-v19-map-contacts-control/01-irina/1-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/01-irina/1-baseline/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:test-tutor@example.com",
+        "display": "test-tutor@example.com"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:test-tutor@example.com",
+        "display": "test-tutor@example.com"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/01-irina/1-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/01-irina/1-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:test-tutor@example.com",
+        "display": "test-tutor@example.com"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:test-tutor@example.com",
+        "display": "test-tutor@example.com"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/01-irina/2-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[2].address: Invalid input: expected string, received undefined"
+      }
+    ]
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/01-irina/2-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/01-irina/2-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:test-tutor@example.com",
+        "display": "test-tutor@example.com"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:test-tutor@example.com",
+        "display": "test-tutor@example.com"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/02-forest/1-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/02-forest/1-baseline/raw.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/02-forest/1-candidate",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[6]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/02-forest/2-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 11: Проверьте столбцы таблицы услуг. Название обязательно."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/02-forest/2-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/02-forest/2-candidate/raw.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/03-mobile/1-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[3].address: Укажите адрес для карты."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/03-mobile/1-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/03-mobile/1-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:service@example.org",
+        "display": "service@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:service@example.org",
+        "display": "service@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/03-mobile/2-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[3].address: Укажите адрес для карты."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/03-mobile/2-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/03-mobile/2-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:service@example.org",
+        "display": "service@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:service@example.org",
+        "display": "service@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/04-postal-online/1-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/04-postal-online/1-baseline/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:edit@example.org",
+        "display": "edit@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:edit@example.org",
+        "display": "edit@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/04-postal-online/1-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/04-postal-online/1-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:edit@example.org",
+        "display": "edit@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:edit@example.org",
+        "display": "edit@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/04-postal-online/2-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/04-postal-online/2-baseline/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:edit@example.org",
+        "display": "edit@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:edit@example.org",
+        "display": "edit@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/04-postal-online/2-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/04-postal-online/2-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:edit@example.org",
+        "display": "edit@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:edit@example.org",
+        "display": "edit@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/05-hybrid/1-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/05-hybrid/1-baseline/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/05-hybrid/1-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/05-hybrid/1-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/05-hybrid/2-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/05-hybrid/2-baseline/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/05-hybrid/2-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/05-hybrid/2-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/06-coffee/1-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/06-coffee/1-baseline/raw.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/06-coffee/1-candidate",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[6]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/06-coffee/2-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[6]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v19-map-contacts-control/06-coffee/2-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v19-map-contacts-control/06-coffee/2-candidate/raw.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v20-map-control/01-forest/1-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[6]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v20-map-control/01-forest/1-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v20-map-control/01-forest/1-candidate/raw.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v20-map-control/01-forest/2-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 39: Проверьте открывающую и закрывающую строки блока."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v20-map-control/01-forest/2-candidate",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[5]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v20-map-control/02-hybrid/1-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v20-map-control/02-hybrid/1-baseline/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v20-map-control/02-hybrid/1-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v20-map-control/02-hybrid/1-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v20-map-control/02-hybrid/2-baseline",
+    "category": "strict-archive",
+    "source": "md-card-v20-map-control/02-hybrid/2-baseline/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v20-map-control/02-hybrid/2-candidate",
+    "category": "strict-archive",
+    "source": "md-card-v20-map-control/02-hybrid/2-candidate/raw.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:class@example.org",
+        "display": "class@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v20-map-control/03-coffee/1-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[6]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v20-map-control/03-coffee/1-candidate",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[6]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v20-map-control/03-coffee/2-baseline",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[6]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-v20-map-control/03-coffee/2-candidate",
+    "category": "strict-archive",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[6]: Укажите хотя бы один контакт."
+      }
+    ]
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/01-B05-minimal-info/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/01-B05-minimal-info/v19/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/02-01-coffee/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/02-01-coffee/v19/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "header-link",
+        "href": "#",
+        "display": "globe"
+      }
+    ],
+    "after": [],
+    "removed": [
+      {
+        "kind": "header-link",
+        "href": "#",
+        "display": "globe"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "links[0]",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "recovered",
+    "example": 38
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/03-B08-max-load/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/03-B08-max-load/v19/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/04-private-address/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/04-private-address/v19/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:test-tutor@example.com",
+        "display": "test-tutor@example.com"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:test-tutor@example.com",
+        "display": "test-tutor@example.com"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/05-04-lepestok/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/05-04-lepestok/v19/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79001234567",
+        "display": "+7 900 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79001234567",
+        "display": "+7 900 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/06-02-forest/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/06-02-forest/v19/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/07-B03-complex-reviews/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/07-B03-complex-reviews/v19/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000006",
+        "display": "+7 999 000-00-06"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:help@example.org",
+        "display": "help@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000006",
+        "display": "+7 999 000-00-06"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:help@example.org",
+        "display": "help@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/08-05-ekaterina-email/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/08-05-ekaterina-email/v19/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:photo@example.org",
+        "display": "photo@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:photo@example.org",
+        "display": "photo@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 2,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/09-03-library/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/09-03-library/v19/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/10-B07-contradictions/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/10-B07-contradictions/v19/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/11-04-ceramics/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/11-04-ceramics/v19/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-dsl-v18-v19-final/12-07-forma/v19",
+    "category": "pipeline-replay",
+    "source": "md-card-dsl-v18-v19-final/12-07-forma/v19/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:studio@example.org",
+        "display": "studio@example.org"
+      },
+      {
+        "kind": "header-link",
+        "href": "https://example.org/forma-portfolio",
+        "display": "Портфолио"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:studio@example.org",
+        "display": "studio@example.org"
+      },
+      {
+        "kind": "header-link",
+        "href": "https://example.org/forma-portfolio",
+        "display": "Портфолио"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/01-hotel/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/01-hotel/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/01-hotel/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/01-hotel/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/02-forest/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/02-forest/baseline/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "recovered"
+  },
+  {
+    "id": "md-card-final-quality-cycle/02-forest/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/02-forest/candidate/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "recovered"
+  },
+  {
+    "id": "md-card-final-quality-cycle/03-coffee/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/03-coffee/baseline/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/03-coffee/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/03-coffee/candidate/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/04-contradictions/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/04-contradictions/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/04-contradictions/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/04-contradictions/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 2,
+    "productionMatch": true,
+    "outcome": "recovered"
+  },
+  {
+    "id": "md-card-final-quality-cycle/05-crux/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/05-crux/baseline/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/05-crux/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/05-crux/candidate/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/06-keys/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/06-keys/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79201234567",
+        "display": "+7 920 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79201234567",
+        "display": "+7 920 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/06-keys/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/06-keys/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79201234567",
+        "display": "+7 920 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79201234567",
+        "display": "+7 920 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/07-museum/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/07-museum/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:brief@example.org",
+        "display": "brief@example.org"
+      },
+      {
+        "kind": "header-link",
+        "href": "https://example.org/expo",
+        "display": "Портфолио"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:brief@example.org",
+        "display": "brief@example.org"
+      },
+      {
+        "kind": "header-link",
+        "href": "https://example.org/expo",
+        "display": "Портфолио"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/07-museum/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/07-museum/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:brief@example.org",
+        "display": "brief@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:brief@example.org",
+        "display": "brief@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/08-digitize/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/08-digitize/baseline/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/08-digitize/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/08-digitize/candidate/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/01-hotel/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/01-hotel/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 2,
+    "productionMatch": true,
+    "outcome": "recovered"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/01-hotel/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/01-hotel/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/02-forest/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/02-forest/baseline/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "recovered"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/02-forest/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/02-forest/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79213332211",
+        "display": "+7 921 333-22-11"
+      }
+    ],
+    "after": [],
+    "removed": [
+      {
+        "kind": "phone",
+        "href": "tel:+79213332211",
+        "display": "+7 921 333-22-11"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[5].phone",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "calls": 2,
+    "productionMatch": true,
+    "outcome": "success",
+    "example": 68
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/03-digitize/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/03-digitize/baseline/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/03-digitize/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/03-digitize/candidate/journal.json",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/04-contradictions/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/04-contradictions/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 2,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/04-contradictions/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/04-contradictions/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/mayak_help",
+        "display": "@mayak_help"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:sales@example.org",
+        "display": "sales@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 2,
+    "productionMatch": true,
+    "outcome": "recovered"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/05-kayaks/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/05-kayaks/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79171234567",
+        "display": "+7 917 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79171234567",
+        "display": "+7 917 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/05-kayaks/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/05-kayaks/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79171234567",
+        "display": "+7 917 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79171234567",
+        "display": "+7 917 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/06-theatre/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/06-theatre/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/ryazan_stage_demo",
+        "display": "@ryazan_stage_demo"
+      }
+    ],
+    "after": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/ryazan_stage_demo",
+        "display": "@ryazan_stage_demo"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-2/06-theatre/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-2/06-theatre/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+74912123456",
+        "display": "+7 491 212-34-56"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/ryazan_stage_demo",
+        "display": "@ryazan_stage_demo"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:press@example.org",
+        "display": "press@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+74912123456",
+        "display": "+7 491 212-34-56"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/ryazan_stage_demo",
+        "display": "@ryazan_stage_demo"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:press@example.org",
+        "display": "press@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-3/01-hotel/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-3/01-hotel/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-3/01-hotel/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-3/01-hotel/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79990000004",
+        "display": "+7 999 000-00-04"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/severnaya_gavan",
+        "display": "@severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:events@example.org",
+        "display": "events@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-3/02-forest/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-3/02-forest/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": null,
+        "display": "По запросу"
+      }
+    ],
+    "after": [],
+    "removed": [
+      {
+        "kind": "phone",
+        "href": null,
+        "display": "По запросу"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[5].phone",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "success",
+    "example": 79
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-3/02-forest/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-3/02-forest/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": null,
+        "display": "Телефон не указан"
+      }
+    ],
+    "after": [],
+    "removed": [
+      {
+        "kind": "phone",
+        "href": null,
+        "display": "Телефон не указан"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[6].phone",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "calls": 4,
+    "productionMatch": true,
+    "outcome": "success",
+    "example": 80
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-3/03-bindery/baseline",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-3/03-bindery/baseline/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:print@example.org",
+        "display": "print@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:print@example.org",
+        "display": "print@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-final-quality-cycle/round-3/03-bindery/candidate",
+    "category": "pipeline-replay",
+    "source": "md-card-final-quality-cycle/round-3/03-bindery/candidate/journal.json",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:print@example.org",
+        "display": "print@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:print@example.org",
+        "display": "print@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true,
+    "calls": 1,
+    "productionMatch": true,
+    "outcome": "success"
+  },
+  {
+    "id": "md-card-v15-contact-control/01-zerna",
+    "category": "legacy-converted",
+    "source": "md-card-v15-contact-control/01-zerna/final.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "website",
+        "href": "https://zerna-coffee.ru",
+        "display": "zerna-coffee.ru"
+      }
+    ],
+    "after": [],
+    "removed": [
+      {
+        "kind": "website",
+        "href": "https://zerna-coffee.ru",
+        "display": "zerna-coffee.ru"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[5].website",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "example": 83
+  },
+  {
+    "id": "md-card-v15-contact-control/02-zerna",
+    "category": "legacy-converted",
+    "source": "md-card-v15-contact-control/02-zerna/final.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v15-contact-control/03-zerna",
+    "category": "legacy-converted",
+    "source": "md-card-v15-contact-control/03-zerna/final.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "instagram",
+        "href": null,
+        "display": "ссылка_на_инстаграм"
+      },
+      {
+        "kind": "website",
+        "href": "https://zerna-coffee.ru",
+        "display": "zerna-coffee.ru"
+      }
+    ],
+    "after": [],
+    "removed": [
+      {
+        "kind": "instagram",
+        "href": null,
+        "display": "ссылка_на_инстаграм"
+      },
+      {
+        "kind": "website",
+        "href": "https://zerna-coffee.ru",
+        "display": "zerna-coffee.ru"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[5].instagram",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      },
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[5].website",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "example": 85
+  },
+  {
+    "id": "md-card-v15-contact-control/04-lepestok",
+    "category": "legacy-converted",
+    "source": "md-card-v15-contact-control/04-lepestok/final.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79001234567",
+        "display": "+7 900 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79001234567",
+        "display": "+7 900 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v15-contact-control/05-ekaterina-email",
+    "category": "legacy-converted",
+    "source": "md-card-v15-contact-control/05-ekaterina-email/final.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:photo@example.org",
+        "display": "photo@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:photo@example.org",
+        "display": "photo@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v15-contact-control/06-gran",
+    "category": "legacy-converted",
+    "source": "md-card-v15-contact-control/06-gran/final.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/gran_barber_demo",
+        "display": "@gran_barber_demo"
+      }
+    ],
+    "after": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/gran_barber_demo",
+        "display": "@gran_barber_demo"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v15-contact-control/07-forma",
+    "category": "legacy-converted",
+    "source": "md-card-v15-contact-control/07-forma/final.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:studio@example.org",
+        "display": "studio@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:studio@example.org",
+        "display": "studio@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-v15-contact-control/08-contour",
+    "category": "legacy-converted",
+    "source": "md-card-v15-contact-control/08-contour/final.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/01-crux/v16",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/01-crux/v16/without.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/01-crux/v17",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/01-crux/v17/without.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/02-keys/v16",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/02-keys/v16/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79201234567",
+        "display": "+7 920 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79201234567",
+        "display": "+7 920 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/02-keys/v17",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/02-keys/v17/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79201234567",
+        "display": "+7 920 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79201234567",
+        "display": "+7 920 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/03-bindery/v16",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/03-bindery/v16/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:print@example.org",
+        "display": "print@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:print@example.org",
+        "display": "print@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/03-bindery/v17",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/03-bindery/v17/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:print@example.org",
+        "display": "print@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:print@example.org",
+        "display": "print@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/04-clay/v16",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/04-clay/v16/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/omsk_clay_demo",
+        "display": "@omsk_clay_demo"
+      }
+    ],
+    "after": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/omsk_clay_demo",
+        "display": "@omsk_clay_demo"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/04-clay/v17",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/04-clay/v17/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "header-link",
+        "href": "https://t.me/omsk_clay_demo",
+        "display": "Запись в Telegram"
+      }
+    ],
+    "after": [
+      {
+        "kind": "header-link",
+        "href": "https://t.me/omsk_clay_demo",
+        "display": "Запись в Telegram"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/05-kayaks/v16",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/05-kayaks/v16/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79171234567",
+        "display": "+7 917 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79171234567",
+        "display": "+7 917 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/05-kayaks/v17",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/05-kayaks/v17/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79171234567",
+        "display": "+7 917 123-45-67"
+      }
+    ],
+    "after": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79171234567",
+        "display": "+7 917 123-45-67"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/06-museum/v16",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/06-museum/v16/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:brief@example.org",
+        "display": "brief@example.org"
+      },
+      {
+        "kind": "header-link",
+        "href": "https://example.org/expo",
+        "display": "Портфолио"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:brief@example.org",
+        "display": "brief@example.org"
+      },
+      {
+        "kind": "header-link",
+        "href": "https://example.org/expo",
+        "display": "Портфолио"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/06-museum/v17",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/06-museum/v17/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "header-link",
+        "href": "https://example.org/expo",
+        "display": "Портфолио"
+      },
+      {
+        "kind": "header-link",
+        "href": "mailto:brief@example.org",
+        "display": "Техническое задание"
+      }
+    ],
+    "after": [
+      {
+        "kind": "header-link",
+        "href": "https://example.org/expo",
+        "display": "Портфолио"
+      },
+      {
+        "kind": "header-link",
+        "href": "mailto:brief@example.org",
+        "display": "Техническое задание"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/07-theatre/v16",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/07-theatre/v16/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+74912123456",
+        "display": "+7 491 212-34-56"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/ryazan_stage_demo",
+        "display": "@ryazan_stage_demo"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:press@example.org",
+        "display": "press@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+74912123456",
+        "display": "+7 491 212-34-56"
+      },
+      {
+        "kind": "telegram",
+        "href": "https://t.me/ryazan_stage_demo",
+        "display": "@ryazan_stage_demo"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:press@example.org",
+        "display": "press@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/07-theatre/v17",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/07-theatre/v17/without.md",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+74912123456",
+        "display": "+7 491 212-34-56"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:press@example.org",
+        "display": "press@example.org"
+      },
+      {
+        "kind": "header-link",
+        "href": "https://t.me/ryazan_stage_demo",
+        "display": "Telegram"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+74912123456",
+        "display": "+7 491 212-34-56"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:press@example.org",
+        "display": "press@example.org"
+      },
+      {
+        "kind": "header-link",
+        "href": "https://t.me/ryazan_stage_demo",
+        "display": "Telegram"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/08-digitize/v16",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/08-digitize/v16/without.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "md-card-quality-holdout/08-digitize/v17",
+    "category": "legacy-converted",
+    "source": "md-card-quality-holdout/08-digitize/v17/without.md",
+    "accepted": true,
+    "before": [],
+    "after": [],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "platform-after-handle",
+    "category": "edge-fixture",
+    "source": "synthetic",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/shop_orders",
+        "display": "@shop_orders"
+      }
+    ],
+    "after": [],
+    "removed": [
+      {
+        "kind": "telegram",
+        "href": "https://t.me/shop_orders",
+        "display": "@shop_orders"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[0].telegram",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "example": 107
+  },
+  {
+    "id": "wa-context",
+    "category": "edge-fixture",
+    "source": "synthetic",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79000000123",
+        "display": "+7 900 000-01-23"
+      }
+    ],
+    "after": [],
+    "removed": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79000000123",
+        "display": "+7 900 000-01-23"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[0].whatsapp",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "example": 108
+  },
+  {
+    "id": "wa-link",
+    "category": "edge-fixture",
+    "source": "synthetic",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79000000123",
+        "display": "+7 900 000-01-23"
+      }
+    ],
+    "after": [
+      {
+        "kind": "whatsapp",
+        "href": "https://wa.me/79000000123",
+        "display": "+7 900 000-01-23"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "normal-phone",
+    "category": "edge-fixture",
+    "source": "synthetic",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79000000123",
+        "display": "+7 900 000-01-23"
+      }
+    ],
+    "after": [
+      {
+        "kind": "phone",
+        "href": "tel:+79000000123",
+        "display": "+7 900 000-01-23"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "negative-only-present",
+    "category": "edge-fixture",
+    "source": "synthetic",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "email",
+        "href": "mailto:private@example.org",
+        "display": "private@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:private@example.org",
+        "display": "private@example.org"
+      }
+    ],
+    "removed": [],
+    "diagnostics": [],
+    "valid": true
+  },
+  {
+    "id": "unicode-mail",
+    "category": "edge-fixture",
+    "accepted": false,
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-schema",
+        "message": "sections[0].email: Invalid email address"
+      }
+    ]
+  },
+  {
+    "id": "invented-valid-phone",
+    "category": "edge-fixture",
+    "source": "synthetic",
+    "accepted": true,
+    "before": [
+      {
+        "kind": "phone",
+        "href": "tel:+79000000123",
+        "display": "+7 900 000-01-23"
+      },
+      {
+        "kind": "email",
+        "href": "mailto:hello@example.org",
+        "display": "hello@example.org"
+      }
+    ],
+    "after": [
+      {
+        "kind": "email",
+        "href": "mailto:hello@example.org",
+        "display": "hello@example.org"
+      }
+    ],
+    "removed": [
+      {
+        "kind": "phone",
+        "href": "tel:+79000000123",
+        "display": "+7 900 000-01-23"
+      }
+    ],
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "contact-origin-unconfirmed",
+        "field": "sections[0].phone",
+        "message": "Удалён реквизит, который не подтверждается исходным описанием."
+      }
+    ],
+    "valid": true,
+    "example": 113
+  }
+]

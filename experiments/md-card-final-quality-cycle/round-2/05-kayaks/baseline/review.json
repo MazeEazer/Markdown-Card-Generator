@@ -1,0 +1,50 @@
+{
+  "round": "round-2",
+  "id": "kayaks",
+  "version": "baseline",
+  "stable": true,
+  "maps": [],
+  "links": [],
+  "contacts": [
+    {
+      "kind": "whatsapp",
+      "label": "WhatsApp",
+      "action": "Написать в WhatsApp",
+      "icon": "whatsapp",
+      "display": "+7 917 123-45-67",
+      "href": "https://wa.me/79171234567"
+    }
+  ],
+  "htmlContacts": [
+    "https://wa.me/79171234567",
+    "https://wa.me/79171234567"
+  ],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Тихая протока",
+    "description": "Прокат каяков в Астрахани",
+    "amenityFeature": [
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Душевые — с 12:00 до 19:00",
+        "value": "с 12:00 до 19:00"
+      }
+    ]
+  },
+  "services": [
+    {
+      "title": "Двухместный каяк",
+      "price": "900 ₽ за час",
+      "description": "Жилеты включены"
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "contacts",
+    "text"
+  ]
+}

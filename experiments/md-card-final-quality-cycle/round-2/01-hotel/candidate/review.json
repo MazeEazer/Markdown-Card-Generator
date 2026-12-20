@@ -1,0 +1,216 @@
+{
+  "round": "round-2",
+  "id": "hotel",
+  "version": "candidate",
+  "stable": true,
+  "maps": [],
+  "links": [],
+  "contacts": [
+    {
+      "kind": "phone",
+      "label": "Телефон",
+      "action": "Позвонить",
+      "icon": "phone",
+      "display": "+7 999 000-00-04",
+      "href": "tel:+79990000004"
+    },
+    {
+      "kind": "telegram",
+      "label": "Telegram",
+      "action": "Написать в Telegram",
+      "icon": "telegram",
+      "display": "@severnaya_gavan",
+      "href": "https://t.me/severnaya_gavan"
+    },
+    {
+      "kind": "email",
+      "label": "Почта",
+      "action": "Написать на почту",
+      "icon": "mail",
+      "display": "events@example.org",
+      "href": "mailto:events@example.org"
+    }
+  ],
+  "htmlContacts": [
+    "tel:+79990000004",
+    "https://t.me/severnaya_gavan",
+    "mailto:events@example.org",
+    "tel:+79990000004",
+    "https://t.me/severnaya_gavan"
+  ],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Гостиничный комплекс «Северная гавань»",
+    "description": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+    "telephone": "+79990000004",
+    "email": "events@example.org",
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "https://schema.org/Monday",
+          "https://schema.org/Tuesday",
+          "https://schema.org/Wednesday",
+          "https://schema.org/Thursday",
+          "https://schema.org/Friday",
+          "https://schema.org/Saturday",
+          "https://schema.org/Sunday"
+        ],
+        "opens": "07:00",
+        "closes": "23:00"
+      }
+    ],
+    "review": [
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Ирина"
+        },
+        "reviewBody": "Чистый номер, тихо, завтрак вкусный. Персонал помог с трансфером.",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 5,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      },
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Павел"
+        },
+        "reviewBody": "Сауна отличная, но Wi-Fi в коттедже работал медленно.",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 4,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      },
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Ольга"
+        },
+        "reviewBody": "Очень удобно с детьми: кроватку принесли сразу, парковка бесплатная.",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 5,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      }
+    ],
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": 4.7,
+      "reviewCount": 3,
+      "bestRating": 5,
+      "worstRating": 1
+    },
+    "amenityFeature": [
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Бесплатная парковка — на 6 мест",
+        "value": "на 6 мест"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Бесплатный Wi-Fi — на всей территории",
+        "value": "на всей территории"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Мангальная зона — бесплатно",
+        "value": "бесплатно"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Детская кроватка — 300 ₽/ночь",
+        "value": "300 ₽/ночь"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Прачечная — 400 ₽ за цикл",
+        "value": "400 ₽ за цикл"
+      }
+    ],
+    "sameAs": [
+      "https://t.me/severnaya_gavan"
+    ]
+  },
+  "services": [
+    {
+      "title": "«Стандарт»",
+      "price": "5200 ₽/ночь",
+      "description": "до 2 гостей, двуспальная кровать, душ, Wi-Fi"
+    },
+    {
+      "title": "«Комфорт»",
+      "price": "6800 ₽/ночь",
+      "description": "до 3 гостей, две комнаты, балкон, кондиционер"
+    },
+    {
+      "title": "«Семейный люкс»",
+      "price": "9400 ₽/ночь",
+      "description": "до 5 гостей, две спальни, кухня, терраса; завтрак включён"
+    },
+    {
+      "title": "«Коттедж у озера»",
+      "price": "12800 ₽/ночь",
+      "description": "до 6 гостей, три спальни, сауна, камин, терраса; завтрак включён"
+    },
+    {
+      "title": "Завтрак",
+      "price": "450 ₽ с человека",
+      "description": "для «Стандарта» и «Комфорта» оплачивается отдельно; в «Семейном люксе» и «Коттедже у озера» включён. Подают с 8:00 до 10:30"
+    },
+    {
+      "title": "Баня",
+      "price": "2500 ₽ за два часа",
+      "description": "по предварительной записи, ежедневно с 10:00 до 22:00"
+    },
+    {
+      "title": "Прокат велосипеда",
+      "price": "500 ₽/день",
+      "description": "только с 1 мая по 30 сентября"
+    },
+    {
+      "title": "Трансфер из Сортавалы",
+      "price": "1200 ₽ за поездку",
+      "description": "для группы до 4 человек"
+    },
+    {
+      "title": "Детская кроватка",
+      "price": "300 ₽/ночь"
+    },
+    {
+      "title": "Прачечная",
+      "price": "400 ₽ за цикл"
+    },
+    {
+      "title": "Мангальная зона",
+      "price": "бесплатно",
+      "description": "дрова 300 ₽ за комплект"
+    },
+    {
+      "title": "Доплата за собаку",
+      "price": "400 ₽ за весь период",
+      "description": "собаки до 8 кг, только в коттедже"
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "services",
+    "hours",
+    "reviews",
+    "accordion",
+    "amenities",
+    "contacts"
+  ]
+}

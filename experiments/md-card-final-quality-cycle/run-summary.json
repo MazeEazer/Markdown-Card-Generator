@@ -1,0 +1,172 @@
+{
+  "counts": {
+    "logical": 23,
+    "oauth": 1,
+    "count": 23,
+    "chat": 23,
+    "grossTokens": 58912
+  },
+  "stopped": "",
+  "progress": [
+    {
+      "id": "hotel",
+      "cohort": "dev",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "hotel",
+      "cohort": "dev",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "forest",
+      "cohort": "dev",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "recovered",
+      "calls": 4,
+      "firstAccepted": false,
+      "selected": 2
+    },
+    {
+      "id": "forest",
+      "cohort": "dev",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "recovered",
+      "calls": 4,
+      "firstAccepted": false,
+      "selected": 4
+    },
+    {
+      "id": "coffee",
+      "cohort": "dev",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "coffee",
+      "cohort": "dev",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "contradictions",
+      "cohort": "dev",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "recovered",
+      "calls": 2,
+      "firstAccepted": false,
+      "selected": 2
+    },
+    {
+      "id": "contradictions",
+      "cohort": "dev",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "crux",
+      "cohort": "holdout",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "crux",
+      "cohort": "holdout",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "keys",
+      "cohort": "holdout",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "keys",
+      "cohort": "holdout",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "museum",
+      "cohort": "holdout",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "museum",
+      "cohort": "holdout",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "digitize",
+      "cohort": "holdout",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "digitize",
+      "cohort": "holdout",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    }
+  ]
+}

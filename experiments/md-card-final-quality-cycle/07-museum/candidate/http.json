@@ -1,0 +1,8 @@
+{
+  "status": 200,
+  "runId": "4ed7172d-308c-41be-b8ce-8786ea634707",
+  "outcome": "success",
+  "dsl": ":::header{theme=\"vercel\" accent=\"#000\"}\n# Бюро музейной графики «Экспликация»\n\nУдалённая работа из Томска\n:::\n\n:::text[О бюро]\nБюро музейной графики «Экспликация» работает удалённо из Томска.\n\nЗа техническим заданием обращайтесь на brief@example.org.\n:::\n\n:::services[Услуги и цены]\n| Название | Цена |\n| --- | --- |\n| Система этикеток | от 25000 ₽ за выставку |\n:::\n\n:::cards[Портфолио]\n::card[Проект «Каменный век»]{icon=\"link\" url=\"https://example.org/expo/stone\"}\n> Навигация временной выставки.\n\n::card[Проект «Письма домой»]{icon=\"link\" url=\"https://example.org/expo\"}\n> Этикетки для личных архивов.\n:::\n\n:::contacts[Контакты]{email=\"brief@example.org\"}\n:::\n",
+  "message": null,
+  "attempts": 1
+}

@@ -1,0 +1,91 @@
+{
+  "round": "round-1",
+  "id": "coffee",
+  "version": "candidate",
+  "stable": true,
+  "maps": [
+    "Казань, улица Баумана, 25"
+  ],
+  "links": [
+    "Казань, улица Баумана, 25",
+    "Казань, улица Баумана, 25"
+  ],
+  "contacts": [],
+  "htmlContacts": [],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Кофейня «Тёплый угол»",
+    "description": "Казань, улица Баумана, 25",
+    "address": "Казань, улица Баумана, 25",
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "https://schema.org/Monday",
+          "https://schema.org/Tuesday",
+          "https://schema.org/Wednesday",
+          "https://schema.org/Thursday",
+          "https://schema.org/Friday",
+          "https://schema.org/Saturday",
+          "https://schema.org/Sunday"
+        ],
+        "opens": "09:00",
+        "closes": "21:00"
+      }
+    ],
+    "amenityFeature": [
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Wi-Fi — бесплатно",
+        "value": "бесплатно"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Розетки — возле столиков",
+        "value": "возле столиков"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Питьевая вода — бесплатно",
+        "value": "бесплатно"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Детские стульчики",
+        "value": true
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Летняя терраса — с мая по сентябрь",
+        "value": "с мая по сентябрь"
+      }
+    ]
+  },
+  "services": [
+    {
+      "title": "Капучино",
+      "price": "250 ₽"
+    },
+    {
+      "title": "Латте",
+      "price": "280 ₽"
+    },
+    {
+      "title": "Эспрессо",
+      "price": "150 ₽"
+    },
+    {
+      "title": "Чизкейк",
+      "price": "320 ₽"
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "amenities",
+    "text",
+    "map"
+  ]
+}

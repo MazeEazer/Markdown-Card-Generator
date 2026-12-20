@@ -1,0 +1,3309 @@
+[
+  {
+    "round": "round-1",
+    "id": "hotel",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "links": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 999 000-00-04",
+        "href": "tel:+79990000004"
+      },
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@severnaya_gavan",
+        "href": "https://t.me/severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "events@example.org",
+        "href": "mailto:events@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan",
+      "mailto:events@example.org",
+      "mailto:events@example.org",
+      "mailto:docs@example.org",
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Гостиничный комплекс «Северная гавань»",
+      "description": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "telephone": "+79990000004",
+      "email": "events@example.org",
+      "address": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ирина"
+          },
+          "reviewBody": "Чистый номер, тихо, завтрак вкусный. Персонал помог с трансфером.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Павел"
+          },
+          "reviewBody": "Сауна отличная, но Wi-Fi в коттедже работал медленно.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ольга"
+          },
+          "reviewBody": "Очень удобно с детьми: кроватку принесли сразу, парковка бесплатная.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.7,
+        "reviewCount": 3,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 6 мест",
+          "value": "на 6 мест"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатный Wi-Fi — на всей территории",
+          "value": "на всей территории"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона — бесплатно",
+          "value": "бесплатно"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/severnaya_gavan"
+      ]
+    },
+    "services": [
+      {
+        "title": "«Стандарт»",
+        "price": "5200 ₽/ночь",
+        "description": "до 2 гостей, двуспальная кровать, душ, Wi-Fi"
+      },
+      {
+        "title": "«Комфорт»",
+        "price": "6800 ₽/ночь",
+        "description": "до 3 гостей, две комнаты, балкон, кондиционер"
+      },
+      {
+        "title": "«Семейный люкс»",
+        "price": "9400 ₽/ночь",
+        "description": "до 5 гостей, две спальни, кухня, терраса; завтрак включён"
+      },
+      {
+        "title": "«Коттедж у озера»",
+        "price": "12800 ₽/ночь",
+        "description": "до 6 гостей, три спальни, сауна, камин, терраса; завтрак включён"
+      },
+      {
+        "title": "Завтрак",
+        "price": "450 ₽ с человека",
+        "description": "с 8:00 до 10:30; в «Семейном люксе» и «Коттедже у озера» включён"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "по предварительной записи, ежедневно с 10:00 до 22:00"
+      },
+      {
+        "title": "Прокат велосипеда",
+        "price": "500 ₽/день",
+        "description": "только с 1 мая по 30 сентября"
+      },
+      {
+        "title": "Трансфер из Сортавалы",
+        "price": "1200 ₽ за поездку",
+        "description": "для группы до 4 человек"
+      },
+      {
+        "title": "Детская кроватка",
+        "price": "300 ₽/ночь"
+      },
+      {
+        "title": "Прачечная",
+        "price": "400 ₽ за цикл"
+      },
+      {
+        "title": "Дрова для мангала",
+        "price": "300 ₽ за комплект"
+      },
+      {
+        "title": "Доплата за собаку",
+        "price": "400 ₽ за весь период",
+        "description": "собаки до 8 кг, только в коттедже"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "amenities",
+      "reviews",
+      "accordion",
+      "map",
+      "contacts",
+      "text"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "hotel",
+    "version": "candidate",
+    "stable": true,
+    "maps": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "links": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 999 000-00-04",
+        "href": "tel:+79990000004"
+      },
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@severnaya_gavan",
+        "href": "https://t.me/severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "events@example.org",
+        "href": "mailto:events@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan",
+      "mailto:events@example.org",
+      "mailto:events@example.org",
+      "mailto:docs@example.org",
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Гостиничный комплекс «Северная гавань»",
+      "description": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "telephone": "+79990000004",
+      "email": "events@example.org",
+      "address": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ирина"
+          },
+          "reviewBody": "Чистый номер, тихо, завтрак вкусный. Персонал помог с трансфером.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Павел"
+          },
+          "reviewBody": "Сауна отличная, но Wi-Fi в коттедже работал медленно.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ольга"
+          },
+          "reviewBody": "Очень удобно с детьми: кроватку принесли сразу, парковка бесплатная.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.7,
+        "reviewCount": 3,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 6 мест",
+          "value": "на 6 мест"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатный Wi-Fi — на всей территории",
+          "value": "на всей территории"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона — бесплатно",
+          "value": "бесплатно"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/severnaya_gavan"
+      ]
+    },
+    "services": [
+      {
+        "title": "«Стандарт»",
+        "price": "5200 ₽/ночь",
+        "description": "до 2 гостей, двуспальная кровать, душ, Wi-Fi"
+      },
+      {
+        "title": "«Комфорт»",
+        "price": "6800 ₽/ночь",
+        "description": "до 3 гостей, две комнаты, балкон, кондиционер"
+      },
+      {
+        "title": "«Семейный люкс»",
+        "price": "9400 ₽/ночь",
+        "description": "до 5 гостей, две спальни, кухня, терраса; завтрак включён"
+      },
+      {
+        "title": "«Коттедж у озера»",
+        "price": "12800 ₽/ночь",
+        "description": "до 6 гостей, три спальни, сауна, камин, терраса; завтрак включён"
+      },
+      {
+        "title": "Завтрак",
+        "price": "450 ₽ с человека",
+        "description": "с 8:00 до 10:30; в «Семейном люксе» и «Коттедже у озера» включён"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "по предварительной записи, ежедневно с 10:00 до 22:00"
+      },
+      {
+        "title": "Прокат велосипеда",
+        "price": "500 ₽/день",
+        "description": "только с 1 мая по 30 сентября"
+      },
+      {
+        "title": "Трансфер из Сортавалы",
+        "price": "1200 ₽ за поездку",
+        "description": "для группы до 4 человек"
+      },
+      {
+        "title": "Детская кроватка",
+        "price": "300 ₽/ночь"
+      },
+      {
+        "title": "Прачечная",
+        "price": "400 ₽ за цикл"
+      },
+      {
+        "title": "Дрова для мангала",
+        "price": "300 ₽ за комплект"
+      },
+      {
+        "title": "Доплата за собаку",
+        "price": "400 ₽ за весь период",
+        "description": "собаки до 8 кг, только в коттедже"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "amenities",
+      "reviews",
+      "accordion",
+      "contacts",
+      "text",
+      "map"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "forest",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Загородный комплекс «Тихий лес»"
+    ],
+    "links": [
+      "Загородный комплекс «Тихий лес»",
+      "Загородный комплекс «Тихий лес»"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Загородный комплекс «Тихий лес»",
+      "description": "Уютные дома для отдыха на природе",
+      "address": "Загородный комплекс «Тихий лес»",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Мария"
+          },
+          "reviewBody": "Очень чисто и тихо",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Александр"
+          },
+          "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.5,
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 15 автомобилей",
+          "value": "на 15 автомобилей"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Прокат велосипедов — бесплатно, летом",
+          "value": "бесплатно, летом"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Индивидуальные шкафчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — только в доме «Кедр»",
+          "value": "только в доме «Кедр»"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Дом «Сосна»",
+        "price": "6000 ₽ за сутки",
+        "description": "Вместимость до 4 гостей"
+      },
+      {
+        "title": "Дом «Кедр»",
+        "price": "11000 ₽ за сутки",
+        "description": "Вместимость до 8 гостей"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "Требуется предварительное бронирование"
+      },
+      {
+        "title": "Проживание с собакой",
+        "price": "700 ₽ за весь период",
+        "description": "Для собак весом до 10 кг"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "amenities",
+      "reviews",
+      "map"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "forest",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Загородный комплекс «Тихий лес»",
+      "description": "Уютные дома для отдыха на природе",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Мария"
+          },
+          "reviewBody": "Очень чисто и тихо.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Александр"
+          },
+          "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.5,
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 15 автомобилей",
+          "value": "на 15 автомобилей"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Прокат велосипедов — бесплатно, летом",
+          "value": "бесплатно, летом"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Индивидуальные шкафчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — только в доме «Кедр»",
+          "value": "только в доме «Кедр»"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Баня",
+        "price": "2500 ₽",
+        "duration": "2 часа",
+        "description": "Необходимо бронировать заранее."
+      },
+      {
+        "title": "Проживание с собакой",
+        "price": "700 ₽",
+        "duration": "весь период",
+        "description": "Для собак весом до 10 кг."
+      }
+    ],
+    "sections": [
+      "text",
+      "text",
+      "services",
+      "amenities",
+      "reviews",
+      "text"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "coffee",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Казань, улица Баумана, 25"
+    ],
+    "links": [
+      "Казань, улица Баумана, 25",
+      "Казань, улица Баумана, 25"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Кофейня «Тёплый угол»",
+      "description": "Казань, улица Баумана, 25",
+      "address": "Казань, улица Баумана, 25",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday",
+            "https://schema.org/Saturday",
+            "https://schema.org/Sunday"
+          ],
+          "opens": "09:00",
+          "closes": "21:00"
+        }
+      ],
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — бесплатный",
+          "value": "бесплатный"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Розетки — возле столиков",
+          "value": "возле столиков"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Питьевая вода — бесплатно",
+          "value": "бесплатно"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Детские стульчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Летняя терраса — работает с мая по сентябрь",
+          "value": "работает с мая по сентябрь"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Капучино",
+        "price": "250 ₽"
+      },
+      {
+        "title": "Латте",
+        "price": "280 ₽"
+      },
+      {
+        "title": "Эспрессо",
+        "price": "150 ₽"
+      },
+      {
+        "title": "Чизкейк",
+        "price": "320 ₽"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "amenities",
+      "text",
+      "map"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "coffee",
+    "version": "candidate",
+    "stable": true,
+    "maps": [
+      "Казань, улица Баумана, 25"
+    ],
+    "links": [
+      "Казань, улица Баумана, 25",
+      "Казань, улица Баумана, 25"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Кофейня «Тёплый угол»",
+      "description": "Казань, улица Баумана, 25",
+      "address": "Казань, улица Баумана, 25",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday",
+            "https://schema.org/Saturday",
+            "https://schema.org/Sunday"
+          ],
+          "opens": "09:00",
+          "closes": "21:00"
+        }
+      ],
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — бесплатно",
+          "value": "бесплатно"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Розетки — возле столиков",
+          "value": "возле столиков"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Питьевая вода — бесплатно",
+          "value": "бесплатно"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Детские стульчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Летняя терраса — с мая по сентябрь",
+          "value": "с мая по сентябрь"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Капучино",
+        "price": "250 ₽"
+      },
+      {
+        "title": "Латте",
+        "price": "280 ₽"
+      },
+      {
+        "title": "Эспрессо",
+        "price": "150 ₽"
+      },
+      {
+        "title": "Чизкейк",
+        "price": "320 ₽"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "amenities",
+      "text",
+      "map"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "contradictions",
+    "version": "baseline",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@mayak_help",
+        "href": "https://t.me/mayak_help"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "sales@example.org",
+        "href": "mailto:sales@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "https://t.me/mayak_help",
+      "mailto:sales@example.org",
+      "https://t.me/mayak_help"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Маяк",
+      "description": "Консультационная студия в Самаре",
+      "email": "sales@example.org",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday",
+            "https://schema.org/Saturday"
+          ],
+          "opens": "10:00",
+          "closes": "20:00"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/mayak_help"
+      ]
+    },
+    "services": [
+      {
+        "title": "Консультация",
+        "price": "2000 ₽ за час",
+        "duration": "1 час",
+        "description": "Проводится только онлайн."
+      },
+      {
+        "title": "Стратегическая сессия",
+        "price": "8000 ₽",
+        "duration": "3 часа",
+        "description": "Проводится только онлайн."
+      },
+      {
+        "title": "Сопровождение",
+        "price": "По согласованию",
+        "description": "Стоимость зависит от объёма работ."
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "contradictions",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@mayak_help",
+        "href": "https://t.me/mayak_help"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "sales@example.org",
+        "href": "mailto:sales@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "https://t.me/mayak_help",
+      "mailto:sales@example.org",
+      "https://t.me/mayak_help"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Маяк",
+      "description": "Консультационная студия в Самаре",
+      "email": "sales@example.org",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday",
+            "https://schema.org/Saturday"
+          ],
+          "opens": "10:00",
+          "closes": "20:00"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/mayak_help"
+      ]
+    },
+    "services": [
+      {
+        "title": "Консультация",
+        "price": "2000 ₽",
+        "duration": "1 час",
+        "description": "Проводится онлайн."
+      },
+      {
+        "title": "Стратегическая сессия",
+        "price": "8000 ₽",
+        "duration": "3 часа",
+        "description": "Проводится онлайн."
+      },
+      {
+        "title": "Сопровождение",
+        "price": "По согласованию",
+        "description": "Стоимость зависит от объёма работ."
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "crux",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Пермь"
+    ],
+    "links": [
+      "Пермь",
+      "Пермь"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Скалолазный клуб «Гранитный шаг»",
+      "description": "Пермь",
+      "address": "Пермь",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday"
+          ],
+          "opens": "10:00",
+          "closes": "21:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Saturday",
+            "https://schema.org/Sunday"
+          ],
+          "opens": "11:00",
+          "closes": "19:00"
+        }
+      ],
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Индивидуальные шкафчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Питьевая вода — бесплатно",
+          "value": "бесплатно"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Зарядная станция для телефонов",
+          "value": true
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Вводное занятие",
+        "price": "1100 ₽ за человека",
+        "duration": "50 минут"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "amenities",
+      "map"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "crux",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Скалолазный клуб «Гранитный шаг»",
+      "description": "Пермь",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday"
+          ],
+          "opens": "10:00",
+          "closes": "21:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Saturday",
+            "https://schema.org/Sunday"
+          ],
+          "opens": "11:00",
+          "closes": "19:00"
+        }
+      ],
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Индивидуальные шкафчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Питьевая вода — бесплатно",
+          "value": "бесплатно"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Зарядная станция для телефонов",
+          "value": true
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Вводное занятие",
+        "price": "1100 ₽ за человека",
+        "duration": "50 минут"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "amenities",
+      "text"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "keys",
+    "version": "baseline",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 920 123-45-67",
+        "href": "tel:+79201234567"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+79201234567",
+      "tel:+79201234567"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Точный паз",
+      "description": "Мастерская ключей в Туле",
+      "telephone": "+79201234567",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday"
+          ],
+          "opens": "09:00",
+          "closes": "18:00"
+        }
+      ],
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Пандус на входе",
+          "value": true
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Дубликат обычного ключа",
+        "price": "450 ₽ за штуку",
+        "description": "При наличии оригинала"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "amenities",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "keys",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 920 123-45-67",
+        "href": "tel:+79201234567"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+79201234567",
+      "tel:+79201234567"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Точный паз",
+      "description": "Мастерская ключей в Туле",
+      "telephone": "+79201234567",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday"
+          ],
+          "opens": "09:00",
+          "closes": "18:00"
+        }
+      ],
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Пандус на входе",
+          "value": true
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Дубликат обычного ключа",
+        "price": "450 ₽ за штуку",
+        "description": "При наличии оригинала"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "amenities",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "museum",
+    "version": "baseline",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "brief@example.org",
+        "href": "mailto:brief@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "mailto:brief@example.org",
+      "mailto:brief@example.org"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Бюро музейной графики «Экспликация»",
+      "description": "Удалённая работа из Томска",
+      "email": "brief@example.org"
+    },
+    "services": [
+      {
+        "title": "Система этикеток",
+        "price": "от 25000 ₽ за выставку"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "cards",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "museum",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "brief@example.org",
+        "href": "mailto:brief@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "mailto:brief@example.org",
+      "mailto:brief@example.org"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Бюро музейной графики «Экспликация»",
+      "description": "Удалённая работа из Томска",
+      "email": "brief@example.org"
+    },
+    "services": [
+      {
+        "title": "Система этикеток",
+        "price": "от 25000 ₽ за выставку"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "cards",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "digitize",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Вологда, улица Мира, 12"
+    ],
+    "links": [
+      "Вологда, улица Мира, 12",
+      "Вологда, улица Мира, 12"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Лаборатория оцифровки «Кадр»",
+      "description": "Вологда, улица Мира, 12",
+      "address": "Вологда, улица Мира, 12",
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Световой стол — для предварительного просмотра",
+          "value": "для предварительного просмотра"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Перчатки — бесплатно",
+          "value": "бесплатно"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Сканирование",
+        "price": "30 ₽ за кадр",
+        "description": "от 100 кадров"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "amenities",
+      "map"
+    ]
+  },
+  {
+    "round": "round-1",
+    "id": "digitize",
+    "version": "candidate",
+    "stable": true,
+    "maps": [
+      "Вологда, улица Мира, 12"
+    ],
+    "links": [
+      "Вологда, улица Мира, 12",
+      "Вологда, улица Мира, 12"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Лаборатория оцифровки «Кадр»",
+      "description": "Вологда, улица Мира, 12",
+      "address": "Вологда, улица Мира, 12",
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Световой стол — для предварительного просмотра",
+          "value": "для предварительного просмотра"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Перчатки — бесплатно",
+          "value": "бесплатно"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Сканирование",
+        "price": "от 30 ₽ за кадр",
+        "description": "При заказе от 100 кадров"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "amenities",
+      "map"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "hotel",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "links": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 999 000-00-04",
+        "href": "tel:+79990000004"
+      },
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@severnaya_gavan",
+        "href": "https://t.me/severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "events@example.org",
+        "href": "mailto:events@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan",
+      "mailto:events@example.org",
+      "mailto:events@example.org",
+      "mailto:docs@example.org",
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Гостиничный комплекс «Северная гавань»",
+      "description": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "telephone": "+79990000004",
+      "email": "events@example.org",
+      "address": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ирина"
+          },
+          "reviewBody": "Чистый номер, тихо, завтрак вкусный. Персонал помог с трансфером.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Павел"
+          },
+          "reviewBody": "Сауна отличная, но Wi-Fi в коттедже работал медленно.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ольга"
+          },
+          "reviewBody": "Очень удобно с детьми: кроватку принесли сразу, парковка бесплатная.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.7,
+        "reviewCount": 3,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 6 мест",
+          "value": "на 6 мест"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатный Wi-Fi — на всей территории",
+          "value": "на всей территории"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона — бесплатно",
+          "value": "бесплатно"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/severnaya_gavan"
+      ]
+    },
+    "services": [
+      {
+        "title": "«Стандарт»",
+        "price": "5200 ₽/ночь",
+        "description": "до 2 гостей, двуспальная кровать, душ, Wi-Fi"
+      },
+      {
+        "title": "«Комфорт»",
+        "price": "6800 ₽/ночь",
+        "description": "до 3 гостей, две комнаты, балкон, кондиционер"
+      },
+      {
+        "title": "«Семейный люкс»",
+        "price": "9400 ₽/ночь",
+        "description": "до 5 гостей, две спальни, кухня, терраса; завтрак включён"
+      },
+      {
+        "title": "«Коттедж у озера»",
+        "price": "12800 ₽/ночь",
+        "description": "до 6 гостей, три спальни, сауна, камин, терраса; завтрак включён"
+      },
+      {
+        "title": "Завтрак",
+        "price": "450 ₽ с человека",
+        "description": "Подают с 8:00 до 10:30. В «Семейном люксе» и «Коттедже у озера» входит в стоимость"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "По предварительной записи, ежедневно с 10:00 до 22:00"
+      },
+      {
+        "title": "Прокат велосипеда",
+        "price": "500 ₽/день",
+        "description": "Только с 1 мая по 30 сентября"
+      },
+      {
+        "title": "Трансфер из Сортавалы",
+        "price": "1200 ₽ за поездку",
+        "description": "Для группы до 4 человек"
+      },
+      {
+        "title": "Детская кроватка",
+        "price": "300 ₽/ночь"
+      },
+      {
+        "title": "Прачечная",
+        "price": "400 ₽ за цикл"
+      },
+      {
+        "title": "Дрова для мангала",
+        "price": "300 ₽ за комплект"
+      },
+      {
+        "title": "Доплата за собаку",
+        "price": "400 ₽ за весь период",
+        "description": "Только в коттедже, собаки до 8 кг"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "amenities",
+      "hours",
+      "reviews",
+      "accordion",
+      "map",
+      "contacts",
+      "text"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "hotel",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 999 000-00-04",
+        "href": "tel:+79990000004"
+      },
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@severnaya_gavan",
+        "href": "https://t.me/severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "events@example.org",
+        "href": "mailto:events@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan",
+      "mailto:events@example.org",
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Гостиничный комплекс «Северная гавань»",
+      "description": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "telephone": "+79990000004",
+      "email": "events@example.org",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday",
+            "https://schema.org/Saturday",
+            "https://schema.org/Sunday"
+          ],
+          "opens": "07:00",
+          "closes": "23:00"
+        }
+      ],
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ирина"
+          },
+          "reviewBody": "Чистый номер, тихо, завтрак вкусный. Персонал помог с трансфером.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Павел"
+          },
+          "reviewBody": "Сауна отличная, но Wi-Fi в коттедже работал медленно.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ольга"
+          },
+          "reviewBody": "Очень удобно с детьми: кроватку принесли сразу, парковка бесплатная.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.7,
+        "reviewCount": 3,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 6 мест",
+          "value": "на 6 мест"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатный Wi-Fi — на всей территории",
+          "value": "на всей территории"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона — бесплатно",
+          "value": "бесплатно"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Детская кроватка — 300 ₽/ночь",
+          "value": "300 ₽/ночь"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Прачечная — 400 ₽ за цикл",
+          "value": "400 ₽ за цикл"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/severnaya_gavan"
+      ]
+    },
+    "services": [
+      {
+        "title": "«Стандарт»",
+        "price": "5200 ₽/ночь",
+        "description": "до 2 гостей, двуспальная кровать, душ, Wi-Fi"
+      },
+      {
+        "title": "«Комфорт»",
+        "price": "6800 ₽/ночь",
+        "description": "до 3 гостей, две комнаты, балкон, кондиционер"
+      },
+      {
+        "title": "«Семейный люкс»",
+        "price": "9400 ₽/ночь",
+        "description": "до 5 гостей, две спальни, кухня, терраса; завтрак включён"
+      },
+      {
+        "title": "«Коттедж у озера»",
+        "price": "12800 ₽/ночь",
+        "description": "до 6 гостей, три спальни, сауна, камин, терраса; завтрак включён"
+      },
+      {
+        "title": "Завтрак",
+        "price": "450 ₽ с человека",
+        "description": "для «Стандарта» и «Комфорта» оплачивается отдельно; в «Семейном люксе» и «Коттедже у озера» включён. Подают с 8:00 до 10:30"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "по предварительной записи, ежедневно с 10:00 до 22:00"
+      },
+      {
+        "title": "Прокат велосипеда",
+        "price": "500 ₽/день",
+        "description": "только с 1 мая по 30 сентября"
+      },
+      {
+        "title": "Трансфер из Сортавалы",
+        "price": "1200 ₽ за поездку",
+        "description": "для группы до 4 человек"
+      },
+      {
+        "title": "Детская кроватка",
+        "price": "300 ₽/ночь"
+      },
+      {
+        "title": "Прачечная",
+        "price": "400 ₽ за цикл"
+      },
+      {
+        "title": "Мангальная зона",
+        "price": "бесплатно",
+        "description": "дрова 300 ₽ за комплект"
+      },
+      {
+        "title": "Доплата за собаку",
+        "price": "400 ₽ за весь период",
+        "description": "собаки до 8 кг, только в коттедже"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "hours",
+      "reviews",
+      "accordion",
+      "amenities",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "forest",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Загородный комплекс «Тихий лес»"
+    ],
+    "links": [
+      "Загородный комплекс «Тихий лес»",
+      "Загородный комплекс «Тихий лес»"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Загородный комплекс «Тихий лес»",
+      "description": "Уютные дома для отдыха на природе",
+      "address": "Загородный комплекс «Тихий лес»",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Мария"
+          },
+          "reviewBody": "Очень чисто и тихо",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Александр"
+          },
+          "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.5,
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 15 автомобилей",
+          "value": "на 15 автомобилей"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Прокат велосипедов — бесплатно, летом",
+          "value": "бесплатно, летом"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Индивидуальные шкафчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — только в доме «Кедр»",
+          "value": "только в доме «Кедр»"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Дом «Сосна»",
+        "price": "6000 ₽ за сутки",
+        "description": "Вместимость до 4 гостей"
+      },
+      {
+        "title": "Дом «Кедр»",
+        "price": "11000 ₽ за сутки",
+        "description": "Вместимость до 8 гостей"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "Требуется предварительное бронирование"
+      },
+      {
+        "title": "Проживание с собакой",
+        "price": "700 ₽ за весь период",
+        "description": "Для собак весом до 10 кг"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "amenities",
+      "reviews",
+      "map"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "forest",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Загородный комплекс «Тихий лес»",
+      "description": "Уютные дома для отдыха на природе",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Мария"
+          },
+          "reviewBody": "Очень чисто и тихо",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Александр"
+          },
+          "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.5,
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 15 автомобилей",
+          "value": "на 15 автомобилей"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Прокат велосипедов — бесплатно, летом",
+          "value": "бесплатно, летом"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Индивидуальные шкафчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — только в доме «Кедр»",
+          "value": "только в доме «Кедр»"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Дом «Сосна»",
+        "price": "6000 ₽ за сутки",
+        "description": "на 4 гостей"
+      },
+      {
+        "title": "Дом «Кедр»",
+        "price": "11000 ₽ за сутки",
+        "description": "на 8 гостей"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "необходимо бронировать заранее"
+      },
+      {
+        "title": "Проживание с собакой",
+        "price": "700 ₽ за весь период",
+        "description": "для собак до 10 кг"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "amenities",
+      "reviews"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "digitize",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Вологда, улица Мира, 12"
+    ],
+    "links": [
+      "Вологда, улица Мира, 12",
+      "Вологда, улица Мира, 12"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Лаборатория оцифровки «Кадр»",
+      "description": "Вологда",
+      "address": "Вологда, улица Мира, 12",
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Световой стол — для предварительного просмотра",
+          "value": "для предварительного просмотра"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Перчатки — бесплатно",
+          "value": "бесплатно"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Сканирование",
+        "price": "30 ₽ за кадр",
+        "description": "от 100 кадров"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "amenities",
+      "map"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "digitize",
+    "version": "candidate",
+    "stable": true,
+    "maps": [
+      "Вологда, улица Мира, 12"
+    ],
+    "links": [
+      "Вологда, улица Мира, 12",
+      "Вологда, улица Мира, 12"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Лаборатория оцифровки «Кадр»",
+      "description": "Вологда, улица Мира, 12",
+      "address": "Вологда, улица Мира, 12",
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Световой стол — для предварительного просмотра",
+          "value": "для предварительного просмотра"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Перчатки — бесплатно",
+          "value": "бесплатно"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Сканирование",
+        "price": "30 ₽ за кадр",
+        "description": "от 100 кадров"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "amenities",
+      "text",
+      "map"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "contradictions",
+    "version": "baseline",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@mayak_help",
+        "href": "https://t.me/mayak_help"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "sales@example.org",
+        "href": "mailto:sales@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "https://t.me/mayak_help",
+      "mailto:sales@example.org",
+      "mailto:sales@example.org",
+      "https://t.me/mayak_help"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Маяк",
+      "description": "Консультационная студия в Самаре",
+      "email": "sales@example.org",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday",
+            "https://schema.org/Saturday"
+          ],
+          "opens": "10:00",
+          "closes": "20:00"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/mayak_help"
+      ]
+    },
+    "services": [
+      {
+        "title": "Консультация",
+        "price": "2000 ₽ за час"
+      },
+      {
+        "title": "Стратегическая сессия",
+        "price": "8000 ₽",
+        "duration": "3 часа"
+      },
+      {
+        "title": "Сопровождение",
+        "price": "По согласованию",
+        "description": "Стоимость зависит от объёма работ."
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "contacts",
+      "text"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "contradictions",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@mayak_help",
+        "href": "https://t.me/mayak_help"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "sales@example.org",
+        "href": "mailto:sales@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "https://t.me/mayak_help",
+      "mailto:sales@example.org",
+      "https://t.me/mayak_help"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Маяк",
+      "description": "Консультационная студия в Самаре",
+      "email": "sales@example.org",
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday",
+            "https://schema.org/Saturday"
+          ],
+          "opens": "10:00",
+          "closes": "20:00"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/mayak_help"
+      ]
+    },
+    "services": [
+      {
+        "title": "Консультация",
+        "price": "2000 ₽ за час"
+      },
+      {
+        "title": "Стратегическая сессия",
+        "price": "8000 ₽",
+        "duration": "3 часа"
+      },
+      {
+        "title": "Сопровождение",
+        "price": "По согласованию",
+        "description": "Стоимость зависит от объёма работ"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "kayaks",
+    "version": "baseline",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "whatsapp",
+        "label": "WhatsApp",
+        "action": "Написать в WhatsApp",
+        "icon": "whatsapp",
+        "display": "+7 917 123-45-67",
+        "href": "https://wa.me/79171234567"
+      }
+    ],
+    "htmlContacts": [
+      "https://wa.me/79171234567",
+      "https://wa.me/79171234567"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Тихая протока",
+      "description": "Прокат каяков в Астрахани",
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Душевые — с 12:00 до 19:00",
+          "value": "с 12:00 до 19:00"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Двухместный каяк",
+        "price": "900 ₽ за час",
+        "description": "Жилеты включены"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "hours",
+      "amenities",
+      "contacts",
+      "text"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "kayaks",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "whatsapp",
+        "label": "WhatsApp",
+        "action": "Написать в WhatsApp",
+        "icon": "whatsapp",
+        "display": "+7 917 123-45-67",
+        "href": "https://wa.me/79171234567"
+      }
+    ],
+    "htmlContacts": [
+      "https://wa.me/79171234567",
+      "https://wa.me/79171234567"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Прокат каяков «Тихая протока»",
+      "description": "Астрахань",
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Душевые — доступны с 12:00 до 19:00",
+          "value": "доступны с 12:00 до 19:00"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Двухместный каяк",
+        "price": "900 ₽ за час",
+        "description": "Жилеты включены"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "amenities",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "theatre",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Рязань"
+    ],
+    "links": [
+      "Рязань",
+      "Рязань"
+    ],
+    "contacts": [
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@ryazan_stage_demo",
+        "href": "https://t.me/ryazan_stage_demo"
+      }
+    ],
+    "htmlContacts": [
+      "https://t.me/ryazan_stage_demo",
+      "mailto:press@example.org",
+      "https://t.me/ryazan_stage_demo"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Камерный театр «Второй звонок»",
+      "description": "Рязань",
+      "address": "Рязань",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Мария"
+          },
+          "reviewBody": "Слышно каждое слово.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Илья"
+          },
+          "reviewBody": "Сцена очень близко.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.5,
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Доступная среда — по телефону +7 4912 12-34-56",
+          "value": "по телефону +7 4912 12-34-56"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/ryazan_stage_demo"
+      ]
+    },
+    "services": [],
+    "sections": [
+      "text",
+      "contacts",
+      "text",
+      "reviews",
+      "amenities",
+      "map"
+    ]
+  },
+  {
+    "round": "round-2",
+    "id": "theatre",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 491 212-34-56",
+        "href": "tel:+74912123456"
+      },
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@ryazan_stage_demo",
+        "href": "https://t.me/ryazan_stage_demo"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "press@example.org",
+        "href": "mailto:press@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+74912123456",
+      "https://t.me/ryazan_stage_demo",
+      "mailto:press@example.org",
+      "mailto:press@example.org",
+      "tel:+74912123456",
+      "https://t.me/ryazan_stage_demo"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Камерный театр «Второй звонок»",
+      "description": "Рязань",
+      "telephone": "+74912123456",
+      "email": "press@example.org",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Мария"
+          },
+          "reviewBody": "«Слышно каждое слово».",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Илья"
+          },
+          "reviewBody": "«Сцена очень близко».",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.5,
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Доступная среда — для вопросов звоните +7 4912 12-34-56",
+          "value": "для вопросов звоните +7 4912 12-34-56"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/ryazan_stage_demo"
+      ]
+    },
+    "services": [],
+    "sections": [
+      "text",
+      "contacts",
+      "reviews",
+      "amenities",
+      "text"
+    ]
+  },
+  {
+    "round": "round-3",
+    "id": "hotel",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "links": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 999 000-00-04",
+        "href": "tel:+79990000004"
+      },
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@severnaya_gavan",
+        "href": "https://t.me/severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "events@example.org",
+        "href": "mailto:events@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan",
+      "mailto:events@example.org",
+      "mailto:events@example.org",
+      "mailto:docs@example.org",
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Гостиничный комплекс «Северная гавань»",
+      "description": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "telephone": "+79990000004",
+      "email": "events@example.org",
+      "address": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ирина"
+          },
+          "reviewBody": "Чистый номер, тихо, завтрак вкусный. Персонал помог с трансфером.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Павел"
+          },
+          "reviewBody": "Сауна отличная, но Wi-Fi в коттедже работал медленно.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ольга"
+          },
+          "reviewBody": "Очень удобно с детьми: кроватку принесли сразу, парковка бесплатная.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.7,
+        "reviewCount": 3,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 6 мест",
+          "value": "на 6 мест"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатный Wi-Fi — на всей территории",
+          "value": "на всей территории"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона — бесплатно",
+          "value": "бесплатно"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/severnaya_gavan"
+      ]
+    },
+    "services": [
+      {
+        "title": "«Стандарт»",
+        "price": "5200 ₽/ночь",
+        "description": "до 2 гостей, двуспальная кровать, душ, Wi-Fi"
+      },
+      {
+        "title": "«Комфорт»",
+        "price": "6800 ₽/ночь",
+        "description": "до 3 гостей, две комнаты, балкон, кондиционер"
+      },
+      {
+        "title": "«Семейный люкс»",
+        "price": "9400 ₽/ночь",
+        "description": "до 5 гостей, две спальни, кухня, терраса; завтрак включён"
+      },
+      {
+        "title": "«Коттедж у озера»",
+        "price": "12800 ₽/ночь",
+        "description": "до 6 гостей, три спальни, сауна, камин, терраса; завтрак включён"
+      },
+      {
+        "title": "Завтрак",
+        "price": "450 ₽ с человека",
+        "description": "с 8:00 до 10:30; для «Стандарта» и «Комфорта» оплачивается отдельно"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "по предварительной записи, ежедневно с 10:00 до 22:00"
+      },
+      {
+        "title": "Прокат велосипеда",
+        "price": "500 ₽/день",
+        "description": "только с 1 мая по 30 сентября"
+      },
+      {
+        "title": "Трансфер из Сортавалы",
+        "price": "1200 ₽ за поездку",
+        "description": "для группы до 4 человек"
+      },
+      {
+        "title": "Детская кроватка",
+        "price": "300 ₽/ночь"
+      },
+      {
+        "title": "Прачечная",
+        "price": "400 ₽ за цикл"
+      },
+      {
+        "title": "Дрова для мангала",
+        "price": "300 ₽ за комплект"
+      },
+      {
+        "title": "Доплата за собаку",
+        "price": "400 ₽ за весь период",
+        "description": "только в коттедже, собаки до 8 кг"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "hours",
+      "amenities",
+      "map",
+      "reviews",
+      "accordion",
+      "contacts",
+      "text",
+      "text"
+    ]
+  },
+  {
+    "round": "round-3",
+    "id": "hotel",
+    "version": "candidate",
+    "stable": true,
+    "maps": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "links": [
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "Республика Карелия, г. Сортавала, ул. Озёрная 12"
+    ],
+    "contacts": [
+      {
+        "kind": "phone",
+        "label": "Телефон",
+        "action": "Позвонить",
+        "icon": "phone",
+        "display": "+7 999 000-00-04",
+        "href": "tel:+79990000004"
+      },
+      {
+        "kind": "telegram",
+        "label": "Telegram",
+        "action": "Написать в Telegram",
+        "icon": "telegram",
+        "display": "@severnaya_gavan",
+        "href": "https://t.me/severnaya_gavan"
+      },
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "events@example.org",
+        "href": "mailto:events@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan",
+      "mailto:events@example.org",
+      "tel:+79990000004",
+      "https://t.me/severnaya_gavan"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Гостиничный комплекс «Северная гавань»",
+      "description": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "telephone": "+79990000004",
+      "email": "events@example.org",
+      "address": "Республика Карелия, г. Сортавала, ул. Озёрная 12",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ирина"
+          },
+          "reviewBody": "Чистый номер, тихо, завтрак вкусный. Персонал помог с трансфером.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Павел"
+          },
+          "reviewBody": "Сауна отличная, но Wi-Fi в коттедже работал медленно.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Ольга"
+          },
+          "reviewBody": "Очень удобно с детьми: кроватку принесли сразу, парковка бесплатная.",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.7,
+        "reviewCount": 3,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 6 мест",
+          "value": "на 6 мест"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатный Wi-Fi — на всей территории",
+          "value": "на всей территории"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона — бесплатно",
+          "value": "бесплатно"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/severnaya_gavan"
+      ]
+    },
+    "services": [
+      {
+        "title": "«Стандарт»",
+        "price": "5200 ₽/ночь",
+        "description": "до 2 гостей, двуспальная кровать, душ, Wi-Fi"
+      },
+      {
+        "title": "«Комфорт»",
+        "price": "6800 ₽/ночь",
+        "description": "до 3 гостей, две комнаты, балкон, кондиционер"
+      },
+      {
+        "title": "«Семейный люкс»",
+        "price": "9400 ₽/ночь",
+        "description": "до 5 гостей, две спальни, кухня, терраса; завтрак включён"
+      },
+      {
+        "title": "«Коттедж у озера»",
+        "price": "12800 ₽/ночь",
+        "description": "до 6 гостей, три спальни, сауна, камин, терраса; завтрак включён"
+      },
+      {
+        "title": "Завтрак",
+        "price": "450 ₽ с человека",
+        "description": "с 8:00 до 10:30; для «Стандарта» и «Комфорта» оплачивается отдельно"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "по предварительной записи, ежедневно с 10:00 до 22:00"
+      },
+      {
+        "title": "Прокат велосипеда",
+        "price": "500 ₽/день",
+        "description": "только с 1 мая по 30 сентября"
+      },
+      {
+        "title": "Трансфер из Сортавалы",
+        "price": "1200 ₽ за поездку",
+        "description": "для группы до 4 человек"
+      },
+      {
+        "title": "Детская кроватка",
+        "price": "300 ₽/ночь"
+      },
+      {
+        "title": "Прачечная",
+        "price": "400 ₽ за цикл"
+      },
+      {
+        "title": "Мангальная зона",
+        "price": "бесплатно",
+        "description": "дрова 300 ₽ за комплект"
+      },
+      {
+        "title": "Проживание с собакой",
+        "price": "400 ₽ за весь период",
+        "description": "только в коттедже, собаки до 8 кг"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "text",
+      "reviews",
+      "accordion",
+      "amenities",
+      "map",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-3",
+    "id": "forest",
+    "version": "baseline",
+    "stable": true,
+    "maps": [
+      "Загородный комплекс «Тихий лес»"
+    ],
+    "links": [
+      "Загородный комплекс «Тихий лес»",
+      "Загородный комплекс «Тихий лес»"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Загородный комплекс «Тихий лес»",
+      "description": "Уютные дома для отдыха на природе",
+      "address": "Загородный комплекс «Тихий лес»",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Мария"
+          },
+          "reviewBody": "Очень чисто и тихо",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Александр"
+          },
+          "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.5,
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 15 автомобилей",
+          "value": "на 15 автомобилей"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Прокат велосипедов — бесплатно, летом",
+          "value": "бесплатно, летом"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Индивидуальные шкафчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — только в доме «Кедр»",
+          "value": "только в доме «Кедр»"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Дом «Сосна»",
+        "price": "6000 ₽ за сутки",
+        "description": "Вместимость: 4 гостей"
+      },
+      {
+        "title": "Дом «Кедр»",
+        "price": "11000 ₽ за сутки",
+        "description": "Вместимость: 8 гостей"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "Требуется предварительное бронирование"
+      },
+      {
+        "title": "Проживание с собакой до 10 кг",
+        "price": "700 ₽ за весь период",
+        "description": "Доплата за весь период проживания"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "amenities",
+      "reviews",
+      "map"
+    ]
+  },
+  {
+    "round": "round-3",
+    "id": "forest",
+    "version": "candidate",
+    "stable": true,
+    "maps": [
+      "Загородный комплекс «Тихий лес»"
+    ],
+    "links": [
+      "Загородный комплекс «Тихий лес»",
+      "Загородный комплекс «Тихий лес»"
+    ],
+    "contacts": [],
+    "htmlContacts": [],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Загородный комплекс «Тихий лес»",
+      "description": "Аренда домов и отдых на природе",
+      "address": "Загородный комплекс «Тихий лес»",
+      "review": [
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Мария"
+          },
+          "reviewBody": "Очень чисто и тихо",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 5,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        },
+        {
+          "@type": "Review",
+          "author": {
+            "@type": "Person",
+            "name": "Александр"
+          },
+          "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов",
+          "reviewRating": {
+            "@type": "Rating",
+            "ratingValue": 4,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": 4.5,
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Бесплатная парковка — на 15 автомобилей",
+          "value": "на 15 автомобилей"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Мангальная зона",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Прокат велосипедов — бесплатно, летом",
+          "value": "бесплатно, летом"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Индивидуальные шкафчики",
+          "value": true
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — только в доме «Кедр»",
+          "value": "только в доме «Кедр»"
+        }
+      ]
+    },
+    "services": [
+      {
+        "title": "Дом «Сосна»",
+        "price": "6000 ₽ за сутки",
+        "description": "Вместимость до 4 гостей"
+      },
+      {
+        "title": "Дом «Кедр»",
+        "price": "11000 ₽ за сутки",
+        "description": "Вместимость до 8 гостей"
+      },
+      {
+        "title": "Баня",
+        "price": "2500 ₽ за два часа",
+        "description": "Требуется предварительное бронирование"
+      },
+      {
+        "title": "Проживание с собакой до 10 кг",
+        "price": "700 ₽ за весь период",
+        "description": "Доплата за весь период проживания"
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "services",
+      "amenities",
+      "reviews",
+      "map"
+    ]
+  },
+  {
+    "round": "round-3",
+    "id": "bindery",
+    "version": "baseline",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "print@example.org",
+        "href": "mailto:print@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "mailto:print@example.org"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Переплётная мастерская «Корешок»",
+      "description": "Ярославль",
+      "email": "print@example.org"
+    },
+    "services": [
+      {
+        "title": "Тканевый переплёт",
+        "price": "от 1600 ₽ за экземпляр",
+        "duration": "5 рабочих дней",
+        "description": "Срок изготовления после утверждения макета."
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "text",
+      "contacts"
+    ]
+  },
+  {
+    "round": "round-3",
+    "id": "bindery",
+    "version": "candidate",
+    "stable": true,
+    "maps": [],
+    "links": [],
+    "contacts": [
+      {
+        "kind": "email",
+        "label": "Почта",
+        "action": "Написать на почту",
+        "icon": "mail",
+        "display": "print@example.org",
+        "href": "mailto:print@example.org"
+      }
+    ],
+    "htmlContacts": [
+      "mailto:print@example.org",
+      "mailto:print@example.org"
+    ],
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Переплётная мастерская «Корешок»",
+      "description": "Ярославль",
+      "email": "print@example.org"
+    },
+    "services": [
+      {
+        "title": "Тканевый переплёт",
+        "price": "от 1600 ₽ за экземпляр",
+        "duration": "5 рабочих дней",
+        "description": "Срок изготовления после утверждения макета."
+      }
+    ],
+    "sections": [
+      "text",
+      "services",
+      "contacts"
+    ]
+  }
+]

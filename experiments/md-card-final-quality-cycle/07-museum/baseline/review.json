@@ -1,0 +1,41 @@
+{
+  "round": "round-1",
+  "id": "museum",
+  "version": "baseline",
+  "stable": true,
+  "maps": [],
+  "links": [],
+  "contacts": [
+    {
+      "kind": "email",
+      "label": "Почта",
+      "action": "Написать на почту",
+      "icon": "mail",
+      "display": "brief@example.org",
+      "href": "mailto:brief@example.org"
+    }
+  ],
+  "htmlContacts": [
+    "mailto:brief@example.org",
+    "mailto:brief@example.org"
+  ],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Бюро музейной графики «Экспликация»",
+    "description": "Удалённая работа из Томска",
+    "email": "brief@example.org"
+  },
+  "services": [
+    {
+      "title": "Система этикеток",
+      "price": "от 25000 ₽ за выставку"
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "cards",
+    "contacts"
+  ]
+}

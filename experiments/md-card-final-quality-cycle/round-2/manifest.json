@@ -1,0 +1,85 @@
+{
+  "model": "GigaChat-3-Ultra",
+  "expectedModel": "GigaChat-3-Ultra:32.9.16.9",
+  "temperature": 0.2,
+  "maxTokens": 4000,
+  "caps": {
+    "chat": 37,
+    "oauth": 1,
+    "count": 37,
+    "grossTokens": 461088
+  },
+  "maxIterations": 3,
+  "promptSha256": {
+    "baseline": "54d6d12f50d879460840326070029db641134bfa322bf712e24f00f307b599fa",
+    "candidate": "208448dfa5a8462a1b45c91454d66a7f05620022987678c97afa49fbac7ae940"
+  },
+  "cases": [
+    {
+      "id": "hotel",
+      "dir": "01-hotel",
+      "cohort": "dev",
+      "sha256": "18933e15330f5d07b6e20c9b16149281c3d16ec7bcb850ed8502c1d44cbc44f0",
+      "source": "experiments/md-card-final-quality-cycle/01-hotel/description.md",
+      "order": [
+        "candidate",
+        "baseline"
+      ]
+    },
+    {
+      "id": "forest",
+      "dir": "02-forest",
+      "cohort": "dev",
+      "sha256": "61b2b2a062dc1ffb823e97964971a124c6cdbbeac79ca59edfd0fe00063062c2",
+      "source": "experiments/md-card-final-quality-cycle/02-forest/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    {
+      "id": "digitize",
+      "dir": "03-digitize",
+      "cohort": "dev",
+      "sha256": "f0ed49c036666d3b88643a9759ec6865e82a013da60bbbdf828e98e5b6c8f9d2",
+      "source": "experiments/md-card-final-quality-cycle/08-digitize/description.md",
+      "order": [
+        "candidate",
+        "baseline"
+      ]
+    },
+    {
+      "id": "contradictions",
+      "dir": "04-contradictions",
+      "cohort": "dev",
+      "sha256": "a5d62da9516e45b473d249508423e2e991b33c22337787adc9f4ec4cc485c682",
+      "source": "experiments/md-card-final-quality-cycle/04-contradictions/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    {
+      "id": "kayaks",
+      "dir": "05-kayaks",
+      "cohort": "holdout",
+      "sha256": "ace695b8745e1142af058a5f0bba9a94826843f355ac56f7ae9b17cceb33195d",
+      "source": "experiments/md-card-quality-holdout/05-kayaks/v17/description.md",
+      "order": [
+        "candidate",
+        "baseline"
+      ]
+    },
+    {
+      "id": "theatre",
+      "dir": "06-theatre",
+      "cohort": "holdout",
+      "sha256": "6da79480aff2dc6db12b63b4c28b80a2d7158bd5ad3f4584e9b3ce20856b08c7",
+      "source": "experiments/md-card-quality-holdout/07-theatre/v17/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    }
+  ]
+}

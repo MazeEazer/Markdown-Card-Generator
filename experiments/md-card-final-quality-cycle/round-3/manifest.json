@@ -1,0 +1,52 @@
+{
+  "model": "GigaChat-3-Ultra",
+  "expectedModel": "GigaChat-3-Ultra:32.9.16.9",
+  "temperature": 0.2,
+  "maxTokens": 4000,
+  "caps": {
+    "chat": 15,
+    "oauth": 1,
+    "count": 15,
+    "grossTokens": 401646
+  },
+  "maxIterations": 3,
+  "promptSha256": {
+    "baseline": "54d6d12f50d879460840326070029db641134bfa322bf712e24f00f307b599fa",
+    "candidate": "57f18951f36eb28cf03d8e9a3d23e13a0ac8b1141c8a148d048908ef59f98fe8"
+  },
+  "cases": [
+    {
+      "id": "hotel",
+      "dir": "01-hotel",
+      "cohort": "dev",
+      "sha256": "18933e15330f5d07b6e20c9b16149281c3d16ec7bcb850ed8502c1d44cbc44f0",
+      "source": "experiments/md-card-final-quality-cycle/01-hotel/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    {
+      "id": "forest",
+      "dir": "02-forest",
+      "cohort": "dev",
+      "sha256": "61b2b2a062dc1ffb823e97964971a124c6cdbbeac79ca59edfd0fe00063062c2",
+      "source": "experiments/md-card-final-quality-cycle/02-forest/description.md",
+      "order": [
+        "candidate",
+        "baseline"
+      ]
+    },
+    {
+      "id": "bindery",
+      "dir": "03-bindery",
+      "cohort": "holdout",
+      "sha256": "3e04aff727dc275d9be2690c026fd70f86cb127b958e4261b82e80727fbdbe81",
+      "source": "experiments/md-card-quality-holdout/03-bindery/v17/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    }
+  ]
+}

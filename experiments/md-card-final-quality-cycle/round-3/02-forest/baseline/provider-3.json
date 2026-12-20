@@ -1,0 +1,1 @@
+{"choices":[{"message":{"content":":::contacts[Контакты]\n:::","role":"assistant"},"index":0,"finish_reason":"stop"}],"created":1797803244,"model":"GigaChat-3-Ultra:32.9.16.9","object":"chat.completions","usage":{"prompt_tokens":19,"completion_tokens":10,"total_tokens":29,"precached_prompt_tokens":2304}}

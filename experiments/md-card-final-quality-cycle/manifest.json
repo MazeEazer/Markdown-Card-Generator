@@ -1,0 +1,107 @@
+{
+  "model": "GigaChat-3-Ultra",
+  "expectedModel": "GigaChat-3-Ultra:32.9.16.9",
+  "temperature": 0.2,
+  "maxTokens": 4000,
+  "caps": {
+    "chat": 60,
+    "oauth": 1,
+    "count": 60,
+    "grossTokens": 520000
+  },
+  "maxIterations": 3,
+  "promptSha256": {
+    "baseline": "54d6d12f50d879460840326070029db641134bfa322bf712e24f00f307b599fa",
+    "candidate": "adc48b0f9363ea5d4cca6d4ab977d3a04d73f00e6b1af311b5306a9b7d017726"
+  },
+  "cases": [
+    {
+      "id": "hotel",
+      "dir": "01-hotel",
+      "cohort": "dev",
+      "sha256": "18933e15330f5d07b6e20c9b16149281c3d16ec7bcb850ed8502c1d44cbc44f0",
+      "source": "experiments/md-card-dsl-v18-v19-final/03-B08-max-load/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    {
+      "id": "forest",
+      "dir": "02-forest",
+      "cohort": "dev",
+      "sha256": "61b2b2a062dc1ffb823e97964971a124c6cdbbeac79ca59edfd0fe00063062c2",
+      "source": "experiments/md-card-dsl-v18-v19-final/06-02-forest/description.md",
+      "order": [
+        "candidate",
+        "baseline"
+      ]
+    },
+    {
+      "id": "coffee",
+      "dir": "03-coffee",
+      "cohort": "dev",
+      "sha256": "d8107f0ae4450a168d590df18684f12f3d8a80266a7dd38b992e1b0a49fca2a8",
+      "source": "experiments/md-card-dsl-v18-v19-final/02-01-coffee/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    {
+      "id": "contradictions",
+      "dir": "04-contradictions",
+      "cohort": "dev",
+      "sha256": "a5d62da9516e45b473d249508423e2e991b33c22337787adc9f4ec4cc485c682",
+      "source": "experiments/md-card-dsl-v18-v19-final/10-B07-contradictions/description.md",
+      "order": [
+        "candidate",
+        "baseline"
+      ]
+    },
+    {
+      "id": "crux",
+      "dir": "05-crux",
+      "cohort": "holdout",
+      "sha256": "f691ed4b99fa7d53c650b8d272f359b915a2af845f0be5123242eebcb4f60735",
+      "source": "experiments/md-card-quality-holdout/01-crux/v17/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    {
+      "id": "keys",
+      "dir": "06-keys",
+      "cohort": "holdout",
+      "sha256": "5ba72bea61ae66a11a611f64609bab27d7bc33082fac85b03b4df1bbadc51001",
+      "source": "experiments/md-card-quality-holdout/02-keys/v17/description.md",
+      "order": [
+        "candidate",
+        "baseline"
+      ]
+    },
+    {
+      "id": "museum",
+      "dir": "07-museum",
+      "cohort": "holdout",
+      "sha256": "0089cef89cf7b61c6ea253108c508ff4cb78fee29caa21396b98438590ca94b2",
+      "source": "experiments/md-card-quality-holdout/06-museum/v17/description.md",
+      "order": [
+        "baseline",
+        "candidate"
+      ]
+    },
+    {
+      "id": "digitize",
+      "dir": "08-digitize",
+      "cohort": "holdout",
+      "sha256": "f0ed49c036666d3b88643a9759ec6865e82a013da60bbbdf828e98e5b6c8f9d2",
+      "source": "experiments/md-card-quality-holdout/08-digitize/v17/description.md",
+      "order": [
+        "candidate",
+        "baseline"
+      ]
+    }
+  ]
+}

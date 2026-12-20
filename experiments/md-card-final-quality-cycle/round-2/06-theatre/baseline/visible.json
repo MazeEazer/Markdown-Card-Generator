@@ -1,0 +1,32 @@
+{
+  "title": "Камерный театр «Второй звонок» — Рязань",
+  "pageWidth": 390,
+  "scrollWidth": 375,
+  "main": "КТ\nКамерный театр «Второй звонок»\n\nРязань\n\n> О ТЕАТРЕ\n\nКамерный театр в Рязани. Билет 850 ₽ за человека. Опоздавших пускаем только в антракте.\n\n> КОНТАКТЫ\nTelegram\n@ryazan_stage_demo\n> НАЗНАЧЕНИЕ КОНТАКТОВ\nТелефон +7 4912 12-34-56 — только для вопросов доступности.\nEmail press@example.org — только для запросов прессы.\n> ОТЗЫВЫ\n4,5\n★★★★★\n2 отзыва\n★★★★★\n\nСлышно каждое слово.\n\nМария · 15 ноября 2025\n★★★★☆\n\nСцена очень близко.\n\nИлья\n> УДОБСТВА\nДоступная среда — по телефону +7 4912 12-34-56\n> КАК ДОБРАТЬСЯ\nРязань\nЯндекс Карты\n2ГИС\nКамерный театр «Второй звонок» · 2026\nTelegram",
+  "links": [
+    [
+      "Telegram\n@ryazan_stage_demo",
+      "https://t.me/ryazan_stage_demo"
+    ],
+    [
+      "press@example.org",
+      "mailto:press@example.org"
+    ],
+    [
+      "Яндекс Карты",
+      "https://yandex.ru/maps/?text=%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C"
+    ],
+    [
+      "2ГИС",
+      "https://2gis.ru/search/%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C"
+    ],
+    [
+      "Telegram",
+      "https://t.me/ryazan_stage_demo"
+    ]
+  ],
+  "faq": [],
+  "mapSources": [
+    "https://yandex.ru/map-widget/v1/?text=%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C&z=16"
+  ]
+}

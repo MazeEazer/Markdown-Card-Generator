@@ -1,0 +1,105 @@
+{
+  "round": "round-2",
+  "id": "theatre",
+  "version": "candidate",
+  "stable": true,
+  "maps": [],
+  "links": [],
+  "contacts": [
+    {
+      "kind": "phone",
+      "label": "Телефон",
+      "action": "Позвонить",
+      "icon": "phone",
+      "display": "+7 491 212-34-56",
+      "href": "tel:+74912123456"
+    },
+    {
+      "kind": "telegram",
+      "label": "Telegram",
+      "action": "Написать в Telegram",
+      "icon": "telegram",
+      "display": "@ryazan_stage_demo",
+      "href": "https://t.me/ryazan_stage_demo"
+    },
+    {
+      "kind": "email",
+      "label": "Почта",
+      "action": "Написать на почту",
+      "icon": "mail",
+      "display": "press@example.org",
+      "href": "mailto:press@example.org"
+    }
+  ],
+  "htmlContacts": [
+    "tel:+74912123456",
+    "https://t.me/ryazan_stage_demo",
+    "mailto:press@example.org",
+    "mailto:press@example.org",
+    "tel:+74912123456",
+    "https://t.me/ryazan_stage_demo"
+  ],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Камерный театр «Второй звонок»",
+    "description": "Рязань",
+    "telephone": "+74912123456",
+    "email": "press@example.org",
+    "review": [
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Мария"
+        },
+        "reviewBody": "«Слышно каждое слово».",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 5,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      },
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Илья"
+        },
+        "reviewBody": "«Сцена очень близко».",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 4,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      }
+    ],
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": 4.5,
+      "reviewCount": 2,
+      "bestRating": 5,
+      "worstRating": 1
+    },
+    "amenityFeature": [
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Доступная среда — для вопросов звоните +7 4912 12-34-56",
+        "value": "для вопросов звоните +7 4912 12-34-56"
+      }
+    ],
+    "sameAs": [
+      "https://t.me/ryazan_stage_demo"
+    ]
+  },
+  "services": [],
+  "sections": [
+    "text",
+    "contacts",
+    "reviews",
+    "amenities",
+    "text"
+  ]
+}

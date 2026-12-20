@@ -1,0 +1,72 @@
+{
+  "counts": {
+    "logical": 15,
+    "oauth": 1,
+    "count": 15,
+    "chat": 15,
+    "grossTokens": 45089
+  },
+  "stopped": "",
+  "progress": [
+    {
+      "id": "hotel",
+      "cohort": "dev",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "hotel",
+      "cohort": "dev",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 4,
+      "firstAccepted": false,
+      "selected": 4
+    },
+    {
+      "id": "forest",
+      "cohort": "dev",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 4,
+      "firstAccepted": false,
+      "selected": 4
+    },
+    {
+      "id": "forest",
+      "cohort": "dev",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 4,
+      "firstAccepted": false,
+      "selected": 4
+    },
+    {
+      "id": "bindery",
+      "cohort": "holdout",
+      "v": "baseline",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    },
+    {
+      "id": "bindery",
+      "cohort": "holdout",
+      "v": "candidate",
+      "status": 200,
+      "outcome": "success",
+      "calls": 1,
+      "firstAccepted": true,
+      "selected": 1
+    }
+  ]
+}

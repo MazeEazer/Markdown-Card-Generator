@@ -1,0 +1,48 @@
+{
+  "round": "round-2",
+  "id": "digitize",
+  "version": "candidate",
+  "stable": true,
+  "maps": [
+    "Вологда, улица Мира, 12"
+  ],
+  "links": [
+    "Вологда, улица Мира, 12",
+    "Вологда, улица Мира, 12"
+  ],
+  "contacts": [],
+  "htmlContacts": [],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Лаборатория оцифровки «Кадр»",
+    "description": "Вологда, улица Мира, 12",
+    "address": "Вологда, улица Мира, 12",
+    "amenityFeature": [
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Световой стол — для предварительного просмотра",
+        "value": "для предварительного просмотра"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Перчатки — бесплатно",
+        "value": "бесплатно"
+      }
+    ]
+  },
+  "services": [
+    {
+      "title": "Сканирование",
+      "price": "30 ₽ за кадр",
+      "description": "от 100 кадров"
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "amenities",
+    "text",
+    "map"
+  ]
+}

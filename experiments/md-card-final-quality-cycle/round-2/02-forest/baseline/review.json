@@ -1,0 +1,116 @@
+{
+  "round": "round-2",
+  "id": "forest",
+  "version": "baseline",
+  "stable": true,
+  "maps": [
+    "Загородный комплекс «Тихий лес»"
+  ],
+  "links": [
+    "Загородный комплекс «Тихий лес»",
+    "Загородный комплекс «Тихий лес»"
+  ],
+  "contacts": [],
+  "htmlContacts": [],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Загородный комплекс «Тихий лес»",
+    "description": "Уютные дома для отдыха на природе",
+    "address": "Загородный комплекс «Тихий лес»",
+    "review": [
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Мария"
+        },
+        "reviewBody": "Очень чисто и тихо",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 5,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      },
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Александр"
+        },
+        "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 4,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      }
+    ],
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": 4.5,
+      "reviewCount": 2,
+      "bestRating": 5,
+      "worstRating": 1
+    },
+    "amenityFeature": [
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Бесплатная парковка — на 15 автомобилей",
+        "value": "на 15 автомобилей"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Мангальная зона",
+        "value": true
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Прокат велосипедов — бесплатно, летом",
+        "value": "бесплатно, летом"
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Индивидуальные шкафчики",
+        "value": true
+      },
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Wi-Fi — только в доме «Кедр»",
+        "value": "только в доме «Кедр»"
+      }
+    ]
+  },
+  "services": [
+    {
+      "title": "Дом «Сосна»",
+      "price": "6000 ₽ за сутки",
+      "description": "Вместимость до 4 гостей"
+    },
+    {
+      "title": "Дом «Кедр»",
+      "price": "11000 ₽ за сутки",
+      "description": "Вместимость до 8 гостей"
+    },
+    {
+      "title": "Баня",
+      "price": "2500 ₽ за два часа",
+      "description": "Требуется предварительное бронирование"
+    },
+    {
+      "title": "Проживание с собакой",
+      "price": "700 ₽ за весь период",
+      "description": "Для собак весом до 10 кг"
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "services",
+    "amenities",
+    "reviews",
+    "map"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "round": "round-2",
+  "id": "contradictions",
+  "version": "candidate",
+  "stable": true,
+  "maps": [],
+  "links": [],
+  "contacts": [
+    {
+      "kind": "telegram",
+      "label": "Telegram",
+      "action": "Написать в Telegram",
+      "icon": "telegram",
+      "display": "@mayak_help",
+      "href": "https://t.me/mayak_help"
+    },
+    {
+      "kind": "email",
+      "label": "Почта",
+      "action": "Написать на почту",
+      "icon": "mail",
+      "display": "sales@example.org",
+      "href": "mailto:sales@example.org"
+    }
+  ],
+  "htmlContacts": [
+    "https://t.me/mayak_help",
+    "mailto:sales@example.org",
+    "https://t.me/mayak_help"
+  ],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Маяк",
+    "description": "Консультационная студия в Самаре",
+    "email": "sales@example.org",
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "https://schema.org/Monday",
+          "https://schema.org/Tuesday",
+          "https://schema.org/Wednesday",
+          "https://schema.org/Thursday",
+          "https://schema.org/Friday",
+          "https://schema.org/Saturday"
+        ],
+        "opens": "10:00",
+        "closes": "20:00"
+      }
+    ],
+    "sameAs": [
+      "https://t.me/mayak_help"
+    ]
+  },
+  "services": [
+    {
+      "title": "Консультация",
+      "price": "2000 ₽ за час"
+    },
+    {
+      "title": "Стратегическая сессия",
+      "price": "8000 ₽",
+      "duration": "3 часа"
+    },
+    {
+      "title": "Сопровождение",
+      "price": "По согласованию",
+      "description": "Стоимость зависит от объёма работ"
+    }
+  ],
+  "sections": [
+    "text",
+    "services",
+    "hours",
+    "contacts"
+  ]
+}

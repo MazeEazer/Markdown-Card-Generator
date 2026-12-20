@@ -1,0 +1,91 @@
+{
+  "round": "round-2",
+  "id": "theatre",
+  "version": "baseline",
+  "stable": true,
+  "maps": [
+    "Рязань"
+  ],
+  "links": [
+    "Рязань",
+    "Рязань"
+  ],
+  "contacts": [
+    {
+      "kind": "telegram",
+      "label": "Telegram",
+      "action": "Написать в Telegram",
+      "icon": "telegram",
+      "display": "@ryazan_stage_demo",
+      "href": "https://t.me/ryazan_stage_demo"
+    }
+  ],
+  "htmlContacts": [
+    "https://t.me/ryazan_stage_demo",
+    "mailto:press@example.org",
+    "https://t.me/ryazan_stage_demo"
+  ],
+  "jsonLd": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "Камерный театр «Второй звонок»",
+    "description": "Рязань",
+    "address": "Рязань",
+    "review": [
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Мария"
+        },
+        "reviewBody": "Слышно каждое слово.",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 5,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      },
+      {
+        "@type": "Review",
+        "author": {
+          "@type": "Person",
+          "name": "Илья"
+        },
+        "reviewBody": "Сцена очень близко.",
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": 4,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      }
+    ],
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": 4.5,
+      "reviewCount": 2,
+      "bestRating": 5,
+      "worstRating": 1
+    },
+    "amenityFeature": [
+      {
+        "@type": "LocationFeatureSpecification",
+        "name": "Доступная среда — по телефону +7 4912 12-34-56",
+        "value": "по телефону +7 4912 12-34-56"
+      }
+    ],
+    "sameAs": [
+      "https://t.me/ryazan_stage_demo"
+    ]
+  },
+  "services": [],
+  "sections": [
+    "text",
+    "contacts",
+    "text",
+    "reviews",
+    "amenities",
+    "map"
+  ]
+}
