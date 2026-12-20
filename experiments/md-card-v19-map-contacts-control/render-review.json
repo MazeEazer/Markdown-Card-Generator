@@ -1,0 +1,815 @@
+[
+  {
+    "id": "irina",
+    "rep": 1,
+    "version": "baseline",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"test-tutor@example.com\"}"
+    ],
+    "diagnosticCodes": [
+      "accent-low-contrast"
+    ],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Ирина, репетитор",
+        "description": "Казань",
+        "email": "test-tutor@example.com"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:test-tutor@example.com"
+      ]
+    }
+  },
+  {
+    "id": "irina",
+    "rep": 1,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"test-tutor@example.com\"}"
+    ],
+    "diagnosticCodes": [
+      "accent-low-contrast"
+    ],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Ирина, репетитор",
+        "description": "Казань",
+        "email": "test-tutor@example.com"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:test-tutor@example.com"
+      ]
+    }
+  },
+  {
+    "id": "irina",
+    "rep": 2,
+    "version": "baseline",
+    "accepted": false,
+    "mapHead": [
+      ":::map[Как добраться]"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"test-tutor@example.com\"}"
+    ],
+    "diagnosticCodes": [
+      "dsl-schema"
+    ]
+  },
+  {
+    "id": "irina",
+    "rep": 2,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"test-tutor@example.com\"}"
+    ],
+    "diagnosticCodes": [
+      "accent-low-contrast"
+    ],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Репетитор Ирина",
+        "description": "Казань",
+        "email": "test-tutor@example.com"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:test-tutor@example.com"
+      ]
+    }
+  },
+  {
+    "id": "forest",
+    "rep": 1,
+    "version": "baseline",
+    "accepted": true,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Загородный комплекс «Тихий лес»\"}"
+    ],
+    "contactsHead": [],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Загородный комплекс «Тихий лес»",
+        "description": "Заезд с 15:00, выезд до 12:00. Питание не предоставляется.",
+        "address": "Загородный комплекс «Тихий лес»",
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "Мария"
+            },
+            "reviewBody": "Очень чисто и тихо.",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": 5,
+              "bestRating": 5,
+              "worstRating": 1
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "Александр"
+            },
+            "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов.",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": 4,
+              "bestRating": 5,
+              "worstRating": 1
+            }
+          }
+        ],
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.5,
+          "reviewCount": 2,
+          "bestRating": 5,
+          "worstRating": 1
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Бесплатная парковка — на 15 автомобилей",
+            "value": "на 15 автомобилей"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Мангальная зона",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Прокат велосипедов — бесплатно, летом",
+            "value": "бесплатно, летом"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Индивидуальные шкафчики",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Wi-Fi — только в доме «Кедр»",
+            "value": "только в доме «Кедр»"
+          }
+        ]
+      },
+      "mapQueries": [
+        "Загородный комплекс «Тихий лес»"
+      ],
+      "mapLinks": [
+        "Загородный комплекс «Тихий лес»",
+        "Загородный комплекс «Тихий лес»"
+      ],
+      "contacts": []
+    }
+  },
+  {
+    "id": "forest",
+    "rep": 1,
+    "version": "candidate",
+    "accepted": false,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Загородный комплекс «Тихий лес»\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]"
+    ],
+    "diagnosticCodes": [
+      "dsl-schema"
+    ]
+  },
+  {
+    "id": "forest",
+    "rep": 2,
+    "version": "baseline",
+    "accepted": false,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Загородный комплекс «Тихий лес»\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]"
+    ],
+    "diagnosticCodes": [
+      "dsl-syntax"
+    ]
+  },
+  {
+    "id": "forest",
+    "rep": 2,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Загородный комплекс «Тихий лес»\"}"
+    ],
+    "contactsHead": [],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Загородный комплекс «Тихий лес»",
+        "description": "Загородный комплекс «Тихий лес». Заезд с 15:00, выезд до 12:00. Питание не предоставляется.",
+        "address": "Загородный комплекс «Тихий лес»",
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "Мария"
+            },
+            "reviewBody": "Очень чисто и тихо",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": 5,
+              "bestRating": 5,
+              "worstRating": 1
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "Александр"
+            },
+            "reviewBody": "Хорошие дома, но хотелось бы больше велосипедов",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": 4,
+              "bestRating": 5,
+              "worstRating": 1
+            }
+          }
+        ],
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.5,
+          "reviewCount": 2,
+          "bestRating": 5,
+          "worstRating": 1
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Бесплатная парковка — на 15 автомобилей",
+            "value": "на 15 автомобилей"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Мангальная зона",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Прокат велосипедов — бесплатно, летом",
+            "value": "бесплатно, летом"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Индивидуальные шкафчики",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Wi-Fi — только в доме «Кедр»",
+            "value": "только в доме «Кедр»"
+          }
+        ]
+      },
+      "mapQueries": [
+        "Загородный комплекс «Тихий лес»"
+      ],
+      "mapLinks": [
+        "Загородный комплекс «Тихий лес»",
+        "Загородный комплекс «Тихий лес»"
+      ],
+      "contacts": []
+    }
+  },
+  {
+    "id": "mobile",
+    "rep": 1,
+    "version": "baseline",
+    "accepted": false,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"service@example.org\"}"
+    ],
+    "diagnosticCodes": [
+      "dsl-schema"
+    ]
+  },
+  {
+    "id": "mobile",
+    "rep": 1,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"service@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Точный ход",
+        "description": "Выездная веломастерская в Перми и Пермском крае",
+        "email": "service@example.org"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:service@example.org"
+      ]
+    }
+  },
+  {
+    "id": "mobile",
+    "rep": 2,
+    "version": "baseline",
+    "accepted": false,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"service@example.org\"}"
+    ],
+    "diagnosticCodes": [
+      "dsl-schema"
+    ]
+  },
+  {
+    "id": "mobile",
+    "rep": 2,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"service@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Точный ход",
+        "description": "Выездная веломастерская в Перми и Пермском крае",
+        "email": "service@example.org"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:service@example.org"
+      ]
+    }
+  },
+  {
+    "id": "postal-online",
+    "rep": 1,
+    "version": "baseline",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"edit@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Бюро «Линия текста»",
+        "description": "Редактура и работа с текстами онлайн",
+        "email": "edit@example.org"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:edit@example.org"
+      ]
+    }
+  },
+  {
+    "id": "postal-online",
+    "rep": 1,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"edit@example.org\"}"
+    ],
+    "diagnosticCodes": [
+      "accent-low-contrast"
+    ],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Бюро «Линия текста»",
+        "description": "Редактура и работа с текстами",
+        "email": "edit@example.org"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:edit@example.org"
+      ]
+    }
+  },
+  {
+    "id": "postal-online",
+    "rep": 2,
+    "version": "baseline",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"edit@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Бюро «Линия текста»",
+        "description": "Редактура и работа с текстом",
+        "email": "edit@example.org"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:edit@example.org"
+      ]
+    }
+  },
+  {
+    "id": "postal-online",
+    "rep": 2,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"edit@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Бюро «Линия текста»",
+        "description": "Редактура и работа с текстами онлайн",
+        "email": "edit@example.org"
+      },
+      "mapQueries": [],
+      "mapLinks": [],
+      "contacts": [
+        "mailto:edit@example.org"
+      ]
+    }
+  },
+  {
+    "id": "hybrid",
+    "rep": 1,
+    "version": "baseline",
+    "accepted": true,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Самара, ул. Мира, 15\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"class@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Студия рисования «Штрих»",
+        "description": "Занятия онлайн и очно",
+        "email": "class@example.org",
+        "address": "Самара, ул. Мира, 15"
+      },
+      "mapQueries": [
+        "Самара, ул. Мира, 15"
+      ],
+      "mapLinks": [
+        "Самара, ул. Мира, 15",
+        "Самара, ул. Мира, 15"
+      ],
+      "contacts": [
+        "mailto:class@example.org"
+      ]
+    }
+  },
+  {
+    "id": "hybrid",
+    "rep": 1,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Самара, ул. Мира, 15\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"class@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Студия рисования «Штрих»",
+        "description": "Занятия онлайн и очно",
+        "email": "class@example.org",
+        "address": "Самара, ул. Мира, 15"
+      },
+      "mapQueries": [
+        "Самара, ул. Мира, 15"
+      ],
+      "mapLinks": [
+        "Самара, ул. Мира, 15",
+        "Самара, ул. Мира, 15"
+      ],
+      "contacts": [
+        "mailto:class@example.org"
+      ]
+    }
+  },
+  {
+    "id": "hybrid",
+    "rep": 2,
+    "version": "baseline",
+    "accepted": true,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Самара, ул. Мира, 15\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"class@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Студия рисования «Штрих»",
+        "description": "Занятия онлайн и очно",
+        "email": "class@example.org",
+        "address": "Самара, ул. Мира, 15"
+      },
+      "mapQueries": [
+        "Самара, ул. Мира, 15"
+      ],
+      "mapLinks": [
+        "Самара, ул. Мира, 15",
+        "Самара, ул. Мира, 15"
+      ],
+      "contacts": [
+        "mailto:class@example.org"
+      ]
+    }
+  },
+  {
+    "id": "hybrid",
+    "rep": 2,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Самара, ул. Мира, 15\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]{email=\"class@example.org\"}"
+    ],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Студия рисования «Штрих»",
+        "description": "Занятия рисованием онлайн и очно",
+        "email": "class@example.org",
+        "address": "Самара, ул. Мира, 15"
+      },
+      "mapQueries": [
+        "Самара, ул. Мира, 15"
+      ],
+      "mapLinks": [
+        "Самара, ул. Мира, 15",
+        "Самара, ул. Мира, 15"
+      ],
+      "contacts": [
+        "mailto:class@example.org"
+      ]
+    }
+  },
+  {
+    "id": "coffee",
+    "rep": 1,
+    "version": "baseline",
+    "accepted": true,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Казань, улица Баумана, 25\"}"
+    ],
+    "contactsHead": [],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Кофейня «Тёплый угол»",
+        "description": "Казань, улица Баумана, 25",
+        "address": "Казань, улица Баумана, 25",
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday",
+              "https://schema.org/Saturday",
+              "https://schema.org/Sunday"
+            ],
+            "opens": "09:00",
+            "closes": "21:00"
+          }
+        ],
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Wi-Fi — бесплатный",
+            "value": "бесплатный"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Розетки — возле столиков",
+            "value": "возле столиков"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Питьевая вода — бесплатно",
+            "value": "бесплатно"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Детские стульчики",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Летняя терраса — работает с мая по сентябрь",
+            "value": "работает с мая по сентябрь"
+          }
+        ]
+      },
+      "mapQueries": [
+        "Казань, улица Баумана, 25"
+      ],
+      "mapLinks": [
+        "Казань, улица Баумана, 25",
+        "Казань, улица Баумана, 25"
+      ],
+      "contacts": []
+    }
+  },
+  {
+    "id": "coffee",
+    "rep": 1,
+    "version": "candidate",
+    "accepted": false,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Казань, улица Баумана, 25\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]"
+    ],
+    "diagnosticCodes": [
+      "dsl-schema"
+    ]
+  },
+  {
+    "id": "coffee",
+    "rep": 2,
+    "version": "baseline",
+    "accepted": false,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Казань, улица Баумана, 25\"}"
+    ],
+    "contactsHead": [
+      ":::contacts[Контакты]"
+    ],
+    "diagnosticCodes": [
+      "dsl-schema"
+    ]
+  },
+  {
+    "id": "coffee",
+    "rep": 2,
+    "version": "candidate",
+    "accepted": true,
+    "mapHead": [
+      ":::map[Как добраться]{address=\"Казань, улица Баумана, 25\"}"
+    ],
+    "contactsHead": [],
+    "diagnosticCodes": [],
+    "render": {
+      "stable": true,
+      "jsonLd": {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Кофейня «Тёплый угол»",
+        "description": "Казань, улица Баумана, 25",
+        "address": "Казань, улица Баумана, 25",
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday",
+              "https://schema.org/Saturday",
+              "https://schema.org/Sunday"
+            ],
+            "opens": "09:00",
+            "closes": "21:00"
+          }
+        ],
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Wi-Fi — бесплатный",
+            "value": "бесплатный"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Розетки — возле столиков",
+            "value": "возле столиков"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Питьевая вода — бесплатно",
+            "value": "бесплатно"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Детские стульчики",
+            "value": true
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Летняя терраса — работает с мая по сентябрь",
+            "value": "работает с мая по сентябрь"
+          }
+        ]
+      },
+      "mapQueries": [
+        "Казань, улица Баумана, 25"
+      ],
+      "mapLinks": [
+        "Казань, улица Баумана, 25",
+        "Казань, улица Баумана, 25"
+      ],
+      "contacts": []
+    }
+  }
+]

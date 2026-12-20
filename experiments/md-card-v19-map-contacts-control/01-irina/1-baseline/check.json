@@ -1,0 +1,19 @@
+{
+  "id": "irina",
+  "rep": 1,
+  "version": "baseline",
+  "finishReason": "stop",
+  "tokensIn": 1921,
+  "tokensOut": 76,
+  "tokensPrecached": 0,
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "accepted": true,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #3d78bc.",
+      "field": "accent"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "coffee",
+  "rep": 1,
+  "version": "candidate",
+  "accepted": false,
+  "mapHead": [
+    ":::map[Как добраться]{address=\"Казань, улица Баумана, 25\"}"
+  ],
+  "contactsHead": [
+    ":::contacts[Контакты]"
+  ],
+  "diagnosticCodes": [
+    "dsl-schema"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "postal-online",
+  "rep": 1,
+  "version": "baseline",
+  "accepted": true,
+  "mapHead": [],
+  "contactsHead": [
+    ":::contacts[Контакты]{email=\"edit@example.org\"}"
+  ],
+  "diagnosticCodes": [],
+  "render": {
+    "stable": true,
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Бюро «Линия текста»",
+      "description": "Редактура и работа с текстами онлайн",
+      "email": "edit@example.org"
+    },
+    "mapQueries": [],
+    "mapLinks": [],
+    "contacts": [
+      "mailto:edit@example.org"
+    ]
+  }
+}

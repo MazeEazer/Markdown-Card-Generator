@@ -1,0 +1,18 @@
+{
+  "id": "mobile",
+  "rep": 1,
+  "version": "baseline",
+  "finishReason": "stop",
+  "tokensIn": 1926,
+  "tokensOut": 128,
+  "tokensPrecached": 0,
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "accepted": false,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "dsl-schema",
+      "message": "sections[3].address: Укажите адрес для карты."
+    }
+  ]
+}

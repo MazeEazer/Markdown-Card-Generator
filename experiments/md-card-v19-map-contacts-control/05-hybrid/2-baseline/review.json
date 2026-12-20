@@ -1,0 +1,34 @@
+{
+  "id": "hybrid",
+  "rep": 2,
+  "version": "baseline",
+  "accepted": true,
+  "mapHead": [
+    ":::map[Как добраться]{address=\"Самара, ул. Мира, 15\"}"
+  ],
+  "contactsHead": [
+    ":::contacts[Контакты]{email=\"class@example.org\"}"
+  ],
+  "diagnosticCodes": [],
+  "render": {
+    "stable": true,
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Студия рисования «Штрих»",
+      "description": "Занятия онлайн и очно",
+      "email": "class@example.org",
+      "address": "Самара, ул. Мира, 15"
+    },
+    "mapQueries": [
+      "Самара, ул. Мира, 15"
+    ],
+    "mapLinks": [
+      "Самара, ул. Мира, 15",
+      "Самара, ул. Мира, 15"
+    ],
+    "contacts": [
+      "mailto:class@example.org"
+    ]
+  }
+}

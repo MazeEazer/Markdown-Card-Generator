@@ -1,0 +1,18 @@
+{
+  "id": "forest",
+  "rep": 2,
+  "version": "baseline",
+  "finishReason": "stop",
+  "tokensIn": 2086,
+  "tokensOut": 402,
+  "tokensPrecached": 0,
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "accepted": false,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "dsl-syntax",
+      "message": "Строка 11: Проверьте столбцы таблицы услуг. Название обязательно."
+    }
+  ]
+}

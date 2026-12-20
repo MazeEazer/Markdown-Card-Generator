@@ -1,0 +1,18 @@
+{
+  "name": "Ирина, репетитор",
+  "title": "Казань",
+  "theme": "minimal",
+  "accent": "#4A90E2",
+  "sections": [
+    {
+      "type": "text",
+      "title": "Обо мне",
+      "content": "Провожу занятия только в онлайн-формате. Домашний адрес не публикую."
+    },
+    {
+      "type": "contacts",
+      "title": "Контакты",
+      "email": "test-tutor@example.com"
+    }
+  ]
+}

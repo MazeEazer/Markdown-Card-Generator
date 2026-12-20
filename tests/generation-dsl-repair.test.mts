@@ -47,18 +47,22 @@ test('v16 меняет только строку об удобствах в то
   assert.deepEqual(withoutAmenities(v16), withoutAmenities(v13))
 })
 
-test('v19 сохраняет незатронутые инструкции и примеры точного v18', () => {
+test('финальный промпт совпадает с принятым кандидатом и сохраняет незатронутые инструкции v18', () => {
   const v16 = readFileSync(new URL('../experiments/md-card-v16-amenities/prompt-v16.md', import.meta.url), 'utf8')
   const v18 = readFileSync(new URL('../experiments/md-card-v18-amenity-names/prompt-v18.md', import.meta.url), 'utf8')
   assert.equal(createHash('sha256').update(v18).digest('hex'), '34b49c9eee3efac78037fe400381f97ab91005a3cb1a8d96ca2865125e51ff15')
   const withoutAmenities = (prompt: string) => prompt.replace(/^- amenities:.*$/m, '').replace(/:::amenities\[Удобства\]\n[\s\S]*?\n:::/, '')
   assert.equal(withoutAmenities(v18), withoutAmenities(v16))
   const unchanged = (prompt: string) => prompt
-    .replace(/^(- Начни с :::header|- Одной строкой ::channels|- В открывающей строке одной секции :::contacts|- Добавь :::map|:::header\{|::channels\{|:::contacts\[|:::map\[).*$/gm, '')
+    .replace(/^(- Начни с :::header|- Одной строкой ::channels|- Создавай одну секцию :::contacts|- Добавь :::map|:::header\{|::channels\{|:::contacts\[|:::map\[).*$/gm, '')
     .replace(/ business укажи только при точном соответствии категории\./, '')
     .replace(/\n{3,}/g, '\n\n').replace(/\n\n:::\n/g, '\n:::\n')
-  assert.equal(unchanged(buildSystemPrompt()), unchanged(v18))
-  assert.doesNotMatch(buildSystemPrompt(), /::channels|primary|currency/)
+  const candidate = readFileSync(new URL('../experiments/md-card-v19-map-contacts-control/candidate-prompt.md', import.meta.url), 'utf8')
+  const prompt = buildSystemPrompt()
+  assert.equal(createHash('sha256').update(candidate).digest('hex'), '54d6d12f50d879460840326070029db641134bfa322bf712e24f00f307b599fa')
+  assert.equal(prompt, candidate)
+  assert.equal(unchanged(prompt), unchanged(v18))
+  assert.doesNotMatch(prompt, /::channels|primary|currency/)
 })
 
 test('пример подстановки контактов и окончания документа валиден', () => {
@@ -87,7 +91,8 @@ test('системный промпт сохраняет правила факт
     'Сохрани суммы, валюту, единицы, приблизительность, сроки, гарантии, ограничения и отрицания',
     'Не добавляй неподтверждённые реквизиты, услуги, тарифы, удобства, бесплатность, режим и доставку',
     'Если звонки запрещены, опусти phone и действие звонка',
-    'Если публичных реквизитов нет, опусти секцию.',
+    'только при наличии хотя бы одного явно указанного публичного контактного реквизита',
+    'Атрибут address в contacts недопустим.',
     'напиши его словами в text или в описании соответствующей услуги, назвав канал и назначение',
     'кнопка или ссылка его не заменяют',
     'Оформляй проекты в cards: сохрани название, описание и фото каждого проекта вместе в отдельной карточке',
@@ -97,8 +102,9 @@ test('системный промпт сохраняет правила факт
     '«Длительность» заполняй только при отдельно указанной продолжительности услуги',
     'Не превращай условие в отдельную услугу',
     '«По согласованию» и «договорная» используй только по описанию',
-    'только для первой точки посещения с явно указанным публичным адресом',
-    'Одного города или региона для карты недостаточно',
+    'только для первой явно указанной публичной физической точки, куда могут прийти посетители',
+    'Город, регион, зона обслуживания и место проживания сами по себе не являются основанием для карты',
+    'При исключительно дистанционной работе или запрете показа опусти карту',
     'Исключи закрытые значения из всего документа',
     'Пожелания к виду сайта не превращай в факты о бизнесе',
     'не более одного абзаца подзаголовка',

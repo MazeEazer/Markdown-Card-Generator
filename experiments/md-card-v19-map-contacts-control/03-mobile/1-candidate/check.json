@@ -1,0 +1,12 @@
+{
+  "id": "mobile",
+  "rep": 1,
+  "version": "candidate",
+  "finishReason": "stop",
+  "tokensIn": 1956,
+  "tokensOut": 121,
+  "tokensPrecached": 0,
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "accepted": true,
+  "diagnostics": []
+}

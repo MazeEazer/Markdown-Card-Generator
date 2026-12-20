@@ -1,0 +1,197 @@
+{
+  "counts": {
+    "oauth": 1,
+    "count": 12,
+    "chat": 12,
+    "grossTokens": 28054
+  },
+  "stopped": "",
+  "progress": [
+    {
+      "id": "forest",
+      "rep": 1,
+      "version": "baseline",
+      "finishReason": "stop",
+      "tokensIn": 2116,
+      "tokensOut": 405,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "sections[6]: Укажите хотя бы один контакт."
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "rep": 1,
+      "version": "candidate",
+      "finishReason": "stop",
+      "tokensIn": 2137,
+      "tokensOut": 390,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": true,
+      "diagnostics": []
+    },
+    {
+      "id": "forest",
+      "rep": 2,
+      "version": "candidate",
+      "finishReason": "stop",
+      "tokensIn": 2137,
+      "tokensOut": 386,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "sections[5]: Укажите хотя бы один контакт."
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "rep": 2,
+      "version": "baseline",
+      "finishReason": "stop",
+      "tokensIn": 2116,
+      "tokensOut": 390,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-syntax",
+          "message": "Строка 39: Проверьте открывающую и закрывающую строки блока."
+        }
+      ]
+    },
+    {
+      "id": "hybrid",
+      "rep": 1,
+      "version": "candidate",
+      "finishReason": "stop",
+      "tokensIn": 1988,
+      "tokensOut": 148,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": true,
+      "diagnostics": []
+    },
+    {
+      "id": "hybrid",
+      "rep": 1,
+      "version": "baseline",
+      "finishReason": "stop",
+      "tokensIn": 1967,
+      "tokensOut": 146,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": true,
+      "diagnostics": []
+    },
+    {
+      "id": "hybrid",
+      "rep": 2,
+      "version": "baseline",
+      "finishReason": "stop",
+      "tokensIn": 1967,
+      "tokensOut": 152,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": true,
+      "diagnostics": []
+    },
+    {
+      "id": "hybrid",
+      "rep": 2,
+      "version": "candidate",
+      "finishReason": "stop",
+      "tokensIn": 1988,
+      "tokensOut": 151,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": true,
+      "diagnostics": []
+    },
+    {
+      "id": "coffee",
+      "rep": 1,
+      "version": "baseline",
+      "finishReason": "stop",
+      "tokensIn": 2040,
+      "tokensOut": 313,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "sections[6]: Укажите хотя бы один контакт."
+        }
+      ]
+    },
+    {
+      "id": "coffee",
+      "rep": 1,
+      "version": "candidate",
+      "finishReason": "stop",
+      "tokensIn": 2061,
+      "tokensOut": 303,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "sections[6]: Укажите хотя бы один контакт."
+        }
+      ]
+    },
+    {
+      "id": "coffee",
+      "rep": 2,
+      "version": "candidate",
+      "finishReason": "stop",
+      "tokensIn": 2061,
+      "tokensOut": 338,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "sections[6]: Укажите хотя бы один контакт."
+        }
+      ]
+    },
+    {
+      "id": "coffee",
+      "rep": 2,
+      "version": "baseline",
+      "finishReason": "stop",
+      "tokensIn": 2040,
+      "tokensOut": 314,
+      "tokensPrecached": 0,
+      "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+      "accepted": false,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "sections[6]: Укажите хотя бы один контакт."
+        }
+      ]
+    }
+  ]
+}

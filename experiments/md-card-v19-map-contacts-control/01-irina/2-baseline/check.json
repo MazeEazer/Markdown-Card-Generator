@@ -1,0 +1,18 @@
+{
+  "id": "irina",
+  "rep": 2,
+  "version": "baseline",
+  "finishReason": "stop",
+  "tokensIn": 1921,
+  "tokensOut": 85,
+  "tokensPrecached": 0,
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "accepted": false,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "dsl-schema",
+      "message": "sections[2].address: Invalid input: expected string, received undefined"
+    }
+  ]
+}

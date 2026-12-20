@@ -1,0 +1,15 @@
+{
+  "id": "mobile",
+  "rep": 2,
+  "version": "baseline",
+  "accepted": false,
+  "mapHead": [
+    ":::map[Как добраться]{address=\"\"}"
+  ],
+  "contactsHead": [
+    ":::contacts[Контакты]{email=\"service@example.org\"}"
+  ],
+  "diagnosticCodes": [
+    "dsl-schema"
+  ]
+}

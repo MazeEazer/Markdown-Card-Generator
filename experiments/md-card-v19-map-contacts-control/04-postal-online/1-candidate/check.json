@@ -1,0 +1,19 @@
+{
+  "id": "postal-online",
+  "rep": 1,
+  "version": "candidate",
+  "finishReason": "stop",
+  "tokensIn": 1985,
+  "tokensOut": 150,
+  "tokensPrecached": 0,
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "accepted": true,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #3d78bc.",
+      "field": "accent"
+    }
+  ]
+}

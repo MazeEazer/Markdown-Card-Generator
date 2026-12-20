@@ -1,0 +1,15 @@
+{
+  "id": "irina",
+  "rep": 2,
+  "version": "baseline",
+  "accepted": false,
+  "mapHead": [
+    ":::map[Как добраться]"
+  ],
+  "contactsHead": [
+    ":::contacts[Контакты]{email=\"test-tutor@example.com\"}"
+  ],
+  "diagnosticCodes": [
+    "dsl-schema"
+  ]
+}

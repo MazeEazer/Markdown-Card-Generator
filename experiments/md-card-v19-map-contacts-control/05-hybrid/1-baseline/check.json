@@ -1,0 +1,12 @@
+{
+  "id": "hybrid",
+  "rep": 1,
+  "version": "baseline",
+  "finishReason": "stop",
+  "tokensIn": 1937,
+  "tokensOut": 152,
+  "tokensPrecached": 0,
+  "responseModel": "GigaChat-3-Ultra:32.9.16.9",
+  "accepted": true,
+  "diagnostics": []
+}

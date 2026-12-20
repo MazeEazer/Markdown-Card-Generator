@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Загородный комплекс «Тихий лес»</title>
+  <meta name="description" content="Загородный комплекс «Тихий лес». Заезд с 15:00, выезд до 12:00. Питание не предоставляется." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:title" content="Загородный комплекс «Тихий лес»" />
+  <meta property="og:description" content="Загородный комплекс «Тихий лес». Заезд с 15:00, выезд до 12:00. Питание не предоставляется." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Загородный комплекс «Тихий лес»","description":"Загородный комплекс «Тихий лес». Заезд с 15:00, выезд до 12:00. Питание не предоставляется.","address":"Загородный комплекс «Тихий лес»","review":[{"@type":"Review","author":{"@type":"Person","name":"Мария"},"reviewBody":"Очень чисто и тихо","reviewRating":{"@type":"Rating","ratingValue":5,"bestRating":5,"worstRating":1}},{"@type":"Review","author":{"@type":"Person","name":"Александр"},"reviewBody":"Хорошие дома, но хотелось бы больше велосипедов","reviewRating":{"@type":"Rating","ratingValue":4,"bestRating":5,"worstRating":1}}],"aggregateRating":{"@type":"AggregateRating","ratingValue":4.5,"reviewCount":2,"bestRating":5,"worstRating":1},"amenityFeature":[{"@type":"LocationFeatureSpecification","name":"Бесплатная парковка — на 15 автомобилей","value":"на 15 автомобилей"},{"@type":"LocationFeatureSpecification","name":"Мангальная зона","value":true},{"@type":"LocationFeatureSpecification","name":"Прокат велосипедов — бесплатно, летом","value":"бесплатно, летом"},{"@type":"LocationFeatureSpecification","name":"Индивидуальные шкафчики","value":true},{"@type":"LocationFeatureSpecification","name":"Wi-Fi — только в доме «Кедр»","value":"только в доме «Кедр»"}]}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #d4a574;
+      --accent-light: #d4a574;
+      --accent-dark: #d4a574;
+    }
+    /*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+  :root, :host {
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+      "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+      "Segoe UI Symbol", "Noto Color Emoji";
+    --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;
+    --color-zinc-200: oklch(92% 0.004 286.32);
+    --color-zinc-300: oklch(87.1% 0.006 286.286);
+    --color-zinc-500: oklch(55.2% 0.016 285.938);
+    --color-zinc-700: oklch(37% 0.013 285.805);
+    --color-zinc-900: oklch(21% 0.006 285.885);
+    --spacing: 0.25rem;
+    --container-xl: 36rem;
+    --container-2xl: 42rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --text-3xl: 1.875rem;
+    --text-3xl--line-height: calc(2.25 / 1.875);
+    --text-4xl: 2.25rem;
+    --text-4xl--line-height: calc(2.5 / 2.25);
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --tracking-tight: -0.025em;
+    --tracking-wide: 0.025em;
+    --tracking-widest: 0.1em;
+    --leading-tight: 1.25;
+    --leading-relaxed: 1.625;
+    --radius-lg: 0.5rem;
+    --radius-2xl: 1rem;
+    --radius-3xl: 1.5rem;
+    --default-font-family: var(--font-sans);
+    --default-mono-font-family: var(--font-mono);
+  }
+}
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html, :host {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--default-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+    font-feature-settings: var(--default-font-feature-settings, normal);
+    font-variation-settings: var(--default-font-variation-settings, normal);
+    -webkit-tap-highlight-color: transparent;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+  b, strong {
+    font-weight: bolder;
+  }
+  code, kbd, samp, pre {
+    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+    font-feature-settings: var(--default-mono-font-feature-settings, normal);
+    font-variation-settings: var(--default-mono-font-variation-settings, normal);
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub, sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  :-moz-focusring:where(:not(iframe)) {
+    outline: auto;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  summary {
+    display: list-item;
+  }
+  ol, ul, menu {
+    list-style: none;
+  }
+  img, svg, video, canvas, audio, iframe, embed, object {
+    display: block;
+    vertical-align: middle;
+  }
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
+  button, input, select, optgroup, textarea, ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+  :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+  ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: currentcolor;
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, currentcolor 50%, transparent);
+      }
+    }
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+  ::-webkit-calendar-picker-indicator {
+    line-height: 1;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
+    appearance: button;
+  }
+  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+@layer utilities {
+  .\@container {
+    container-type: inline-size;
+  }
+  .pointer-events-none {
+    pointer-events: none;
+  }
+  .collapse {
+    visibility: collapse;
+  }
+  .absolute {
+    position: absolute;
+  }
+  .relative {
+    position: relative;
+  }
+  .sticky {
+    position: sticky;
+  }
+  .inset-0 {
+    inset: 0px;
+  }
+  .mx-auto {
+    margin-inline: auto;
+  }
+  .mt-1 {
+    margin-top: var(--spacing);
+  }
+  .mt-2 {
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .mt-4 {
+    margin-top: calc(var(--spacing) * 4);
+  }
+  .mt-10 {
+    margin-top: calc(var(--spacing) * 10);
+  }
+  .mt-16 {
+    margin-top: calc(var(--spacing) * 16);
+  }
+  .mb-3 {
+    margin-bottom: calc(var(--spacing) * 3);
+  }
+  .mb-4 {
+    margin-bottom: calc(var(--spacing) * 4);
+  }
+  .mb-6 {
+    margin-bottom: calc(var(--spacing) * 6);
+  }
+  .mb-8 {
+    margin-bottom: calc(var(--spacing) * 8);
+  }
+  .mb-10 {
+    margin-bottom: calc(var(--spacing) * 10);
+  }
+  .mb-12 {
+    margin-bottom: calc(var(--spacing) * 12);
+  }
+  .block {
+    display: block;
+  }
+  .flex {
+    display: flex;
+  }
+  .grid {
+    display: grid;
+  }
+  .hidden {
+    display: none;
+  }
+  .inline-flex {
+    display: inline-flex;
+  }
+  .table {
+    display: table;
+  }
+  .h-\[calc\(100\%-33px\)\] {
+    height: calc(100% - 33px);
+  }
+  .h-full {
+    height: 100%;
+  }
+  .min-h-full {
+    min-height: 100%;
+  }
+  .w-full {
+    width: 100%;
+  }
+  .max-w-2xl {
+    max-width: var(--container-2xl);
+  }
+  .max-w-xl {
+    max-width: var(--container-xl);
+  }
+  .shrink-0 {
+    flex-shrink: 0;
+  }
+  .flex-wrap {
+    flex-wrap: wrap;
+  }
+  .items-center {
+    align-items: center;
+  }
+  .items-start {
+    align-items: flex-start;
+  }
+  .justify-between {
+    justify-content: space-between;
+  }
+  .justify-center {
+    justify-content: center;
+  }
+  .gap-2 {
+    gap: calc(var(--spacing) * 2);
+  }
+  .gap-3 {
+    gap: calc(var(--spacing) * 3);
+  }
+  .gap-5 {
+    gap: calc(var(--spacing) * 5);
+  }
+  .gap-6 {
+    gap: calc(var(--spacing) * 6);
+  }
+  :where(.space-y-4 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  :where(.space-y-5 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 5) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 5) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  :where(.space-y-10 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 10) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 10) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  .overflow-auto {
+    overflow: auto;
+  }
+  .overflow-hidden {
+    overflow: hidden;
+  }
+  .rounded-2xl {
+    border-radius: var(--radius-2xl);
+  }
+  .rounded-3xl {
+    border-radius: var(--radius-3xl);
+  }
+  .rounded-full {
+    border-radius: calc(infinity * 1px);
+  }
+  .rounded-lg {
+    border-radius: var(--radius-lg);
+  }
+  .border {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+  }
+  .border-t {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 1px;
+  }
+  .border-b {
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 1px;
+  }
+  .border-l-2 {
+    border-left-style: var(--tw-border-style);
+    border-left-width: 2px;
+  }
+  .border-zinc-300 {
+    border-color: var(--color-zinc-300);
+  }
+  .bg-zinc-200 {
+    background-color: var(--color-zinc-200);
+  }
+  .object-cover {
+    object-fit: cover;
+  }
+  .p-0\.5 {
+    padding: calc(var(--spacing) * 0.5);
+  }
+  .p-1 {
+    padding: var(--spacing);
+  }
+  .p-5 {
+    padding: calc(var(--spacing) * 5);
+  }
+  .p-6 {
+    padding: calc(var(--spacing) * 6);
+  }
+  .p-8 {
+    padding: calc(var(--spacing) * 8);
+  }
+  .px-3 {
+    padding-inline: calc(var(--spacing) * 3);
+  }
+  .px-4 {
+    padding-inline: calc(var(--spacing) * 4);
+  }
+  .px-6 {
+    padding-inline: calc(var(--spacing) * 6);
+  }
+  .px-8 {
+    padding-inline: calc(var(--spacing) * 8);
+  }
+  .py-1 {
+    padding-block: var(--spacing);
+  }
+  .py-2 {
+    padding-block: calc(var(--spacing) * 2);
+  }
+  .py-12 {
+    padding-block: calc(var(--spacing) * 12);
+  }
+  .py-16 {
+    padding-block: calc(var(--spacing) * 16);
+  }
+  .pt-6 {
+    padding-top: calc(var(--spacing) * 6);
+  }
+  .pl-4 {
+    padding-left: calc(var(--spacing) * 4);
+  }
+  .text-center {
+    text-align: center;
+  }
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+  .font-serif {
+    font-family: var(--font-serif);
+  }
+  .text-2xl {
+    font-size: var(--text-2xl);
+    line-height: var(--tw-leading, var(--text-2xl--line-height));
+  }
+  .text-3xl {
+    font-size: var(--text-3xl);
+    line-height: var(--tw-leading, var(--text-3xl--line-height));
+  }
+  .text-4xl {
+    font-size: var(--text-4xl);
+    line-height: var(--tw-leading, var(--text-4xl--line-height));
+  }
+  .text-base {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+  }
+  .text-sm {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
+  .text-xs {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  .leading-relaxed {
+    --tw-leading: var(--leading-relaxed);
+    line-height: var(--leading-relaxed);
+  }
+  .leading-tight {
+    --tw-leading: var(--leading-tight);
+    line-height: var(--leading-tight);
+  }
+  .font-bold {
+    --tw-font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-bold);
+  }
+  .font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  .font-semibold {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .tracking-\[0\.2em\] {
+    --tw-tracking: 0.2em;
+    letter-spacing: 0.2em;
+  }
+  .tracking-tight {
+    --tw-tracking: var(--tracking-tight);
+    letter-spacing: var(--tracking-tight);
+  }
+  .tracking-wide {
+    --tw-tracking: var(--tracking-wide);
+    letter-spacing: var(--tracking-wide);
+  }
+  .tracking-widest {
+    --tw-tracking: var(--tracking-widest);
+    letter-spacing: var(--tracking-widest);
+  }
+  .text-zinc-500 {
+    color: var(--color-zinc-500);
+  }
+  .uppercase {
+    text-transform: uppercase;
+  }
+  .tabular-nums {
+    --tw-numeric-spacing: tabular-nums;
+    font-variant-numeric: var(--tw-ordinal,) var(--tw-slashed-zero,) var(--tw-numeric-figure,) var(--tw-numeric-spacing,) var(--tw-numeric-fraction,);
+  }
+  .outline {
+    outline-style: var(--tw-outline-style);
+    outline-width: 1px;
+  }
+  @media (hover: hover) {
+    .hover\:underline:hover {
+      text-decoration-line: underline;
+    }
+  }
+  @media (width >= 40rem) {
+    .sm\:inline {
+      display: inline;
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    .dark\:border-zinc-700 {
+      border-color: var(--color-zinc-700);
+    }
+    .dark\:bg-zinc-900 {
+      background-color: var(--color-zinc-900);
+    }
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in {
+  animation: fade-in 0.6s ease forwards;
+  opacity: 0;
+}
+.md-section-stack, .md-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+.md-accordion {
+  gap: .5rem;
+}
+.md-accordion summary {
+  list-style: none;
+  cursor: pointer;
+}
+.md-accordion summary::-webkit-details-marker {
+  display: none;
+}
+.md-accordion .md-accordion-caret {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+.md-accordion details[open] .md-accordion-caret {
+  transform: rotate(90deg);
+}
+.md-section-content :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6):not(:last-child) {
+  margin-block-end: .75rem;
+}
+.md-section-content strong {
+  font-weight: 600;
+}
+.md-section-content :is(ul, ol) {
+  padding-inline-start: 2em;
+}
+.md-section-content ul {
+  list-style: disc outside;
+}
+.md-section-content ol {
+  list-style: decimal outside;
+}
+.md-section-content li + li, .md-section-content li > :is(ul, ol) {
+  margin-block-start: .25em;
+}
+.md-section-content blockquote {
+  border-inline-start: 3px solid var(--md-content-accent, currentColor);
+  @supports (color: color-mix(in lab, red, red)) {
+    border-inline-start: 3px solid color-mix(in srgb, var(--md-content-accent, currentColor) 60%, currentColor);
+  }
+  padding-inline-start: .85em;
+}
+.md-section-content :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.md-section-content h1 {
+  font-size: 1.4em;
+}
+.md-section-content h2 {
+  font-size: 1.25em;
+}
+.md-section-content h3 {
+  font-size: 1.125em;
+}
+.md-section-content h4 {
+  font-size: 1em;
+}
+.md-section-content h5 {
+  font-size: .95em;
+}
+.md-section-content h6 {
+  font-size: .9em;
+}
+.md-section-content hr {
+  border: 0;
+  height: 1px;
+  margin-block: 1rem;
+  opacity: .3;
+  background: var(--md-content-accent, currentColor);
+}
+.md-section-content a {
+  color: var(--md-content-accent, currentColor);
+  text-decoration: underline;
+  text-decoration-color: var(--md-content-accent, currentColor);
+  @supports (color: color-mix(in lab, red, red)) {
+    text-decoration-color: color-mix(in srgb, var(--md-content-accent, currentColor) 60%, currentColor);
+  }
+  text-underline-offset: .15em;
+}
+.md-section-content :not(pre) > code {
+  padding: .1em .3em;
+  border-radius: .25em;
+  background: currentColor;
+  @supports (color: color-mix(in lab, red, red)) {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  font-size: .9em;
+}
+.md-markdown-table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid currentColor;
+  @supports (color: color-mix(in lab, red, red)) {
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  }
+  border-radius: .5rem;
+}
+.md-markdown-table-scroll:not(:last-child) {
+  margin-block-end: .75rem;
+}
+.md-markdown-table-scroll table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.md-markdown-table-scroll :is(th, td) {
+  min-inline-size: 6rem;
+  padding: .5rem .75rem;
+  border-block-end: 1px solid currentColor;
+  @supports (color: color-mix(in lab, red, red)) {
+    border-block-end: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  }
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.md-markdown-table-scroll :is(th, td):first-child {
+  min-inline-size: 8rem;
+}
+.md-markdown-table-scroll th {
+  font-weight: 650;
+  background: currentColor;
+  @supports (color: color-mix(in lab, red, red)) {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+}
+.md-markdown-table-scroll th:not([style], [align]) {
+  text-align: start;
+}
+.md-markdown-table-scroll tbody tr:last-child td {
+  border-block-end: 0;
+}
+.md-card {
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+a.md-card:hover {
+  transform: translateY(-2px);
+}
+.md-site {
+  container: md-site / inline-size;
+  overflow-wrap: anywhere;
+}
+.md-site header :is(h1, p) {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.md-site-header-row > :last-child {
+  min-inline-size: 0;
+}
+@container md-site (max-width: 440px) {
+  .md-site-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .75rem;
+  }
+  .md-glass-header {
+    padding-inline: 1.25rem;
+  }
+  .md-site header h1 {
+    font-size: clamp(1.5rem, 7cqi, 2rem);
+    text-wrap: balance;
+  }
+}
+.md-contact-bar {
+  display: none;
+}
+@container md-site (max-width: 640px) {
+  .md-contact-bar {
+    display: flex;
+  }
+}
+body.md-export {
+  height: 100%;
+  line-height: normal;
+  -webkit-font-smoothing: antialiased;
+}
+.md-export > .md-site > :first-child {
+  min-height: 100vh;
+}
+@layer base {
+  .md-export :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: bold;
+  }
+  .md-export h1 {
+    font-size: 2em;
+  }
+  .md-export h2 {
+    font-size: 1.5em;
+  }
+  .md-export h3 {
+    font-size: 1.17em;
+  }
+  .md-export h5 {
+    font-size: .83em;
+  }
+  .md-export h6 {
+    font-size: .67em;
+  }
+}
+.md-export .font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+.md-export .tracking-\[0\.2em\] {
+  letter-spacing: normal;
+}
+.md-export :is(table, thead, tbody, tr, th, td) {
+  border: revert;
+}
+@property --tw-space-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-tracking {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ordinal {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-slashed-zero {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-figure {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-spacing {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-fraction {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-outline-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-space-y-reverse: 0;
+      --tw-border-style: solid;
+      --tw-leading: initial;
+      --tw-font-weight: initial;
+      --tw-tracking: initial;
+      --tw-ordinal: initial;
+      --tw-slashed-zero: initial;
+      --tw-numeric-figure: initial;
+      --tw-numeric-spacing: initial;
+      --tw-numeric-fraction: initial;
+      --tw-outline-style: solid;
+    }
+  }
+}
+
+  </style>
+</head>
+<body class="md-export">
+  <div class="md-site"><div class="min-h-full w-full overflow-auto" style="background:#0a0a0f;color:#f0f0f5;font-family:&#x27;JetBrains Mono&#x27;, monospace;--accent:#d4a574"><div class="absolute inset-0 pointer-events-none" style="background-image:radial-gradient(circle at 20% 50%, #d4a57415 0%, transparent 50%), radial-gradient(circle at 80% 20%, #d4a57420 0%, transparent 40%)"></div><div class="relative max-w-2xl mx-auto px-6 py-12"><header class="mb-10 animate-fade-in"><div class="md-site-header-row flex items-center gap-5 mb-6"><div class="rounded-lg p-0.5" style="box-shadow:0 0 20px #d4a57466"><div class="flex shrink-0 items-center justify-center font-bold" style="width:72px;height:72px;font-size:25.2px;background:var(--accent);color:#000000;border-radius:9999px">ЗК</div></div><div><h1 class="text-2xl font-bold">Загородный комплекс «Тихий лес»</h1></div></div></header><div class="space-y-4"><section class="animate-fade-in rounded-lg p-5" style="background:#14141f;border:1px solid #d4a57433;box-shadow:0 0 15px #d4a57411;animation-delay:100ms"><h2 class="text-xs font-bold uppercase tracking-widest mb-3 font-mono" style="color:#e5c8aa">&gt; О комплексе</h2><div class="text-sm leading-relaxed" style="color:#ccccd6"><div class="md-section-content" style="--md-content-accent:#e5c8aa"><p>Загородный комплекс «Тихий лес». Заезд с 15:00, выезд до 12:00. Питание не предоставляется.</p></div></div></section><section class="animate-fade-in rounded-lg p-5" style="background:#14141f;border:1px solid #d4a57433;box-shadow:0 0 15px #d4a57411;animation-delay:200ms"><h2 class="text-xs font-bold uppercase tracking-widest mb-3 font-mono" style="color:#e5c8aa">&gt; Услуги и проживание</h2><div class="text-sm leading-relaxed" style="color:#ccccd6"><div class="md-section-stack"><div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0.75rem 1rem;padding:1rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><div style="flex:1 1 220px;min-width:0"><div style="font-size:1rem;font-weight:600;line-height:1.3;color:#f0f0f5">Дом «Сосна»</div><div style="font-size:0.85rem;line-height:1.5;margin-top:0.4rem;color:#ccccd6">Вместимость: 4 гостей</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.5rem;margin-left:auto;min-width:0"><div style="font-size:1.1rem;font-weight:700;text-align:right;overflow-wrap:anywhere;color:#e5c8aa">6000 ₽ за сутки</div></div></div><div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0.75rem 1rem;padding:1rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><div style="flex:1 1 220px;min-width:0"><div style="font-size:1rem;font-weight:600;line-height:1.3;color:#f0f0f5">Дом «Кедр»</div><div style="font-size:0.85rem;line-height:1.5;margin-top:0.4rem;color:#ccccd6">Вместимость: 8 гостей</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.5rem;margin-left:auto;min-width:0"><div style="font-size:1.1rem;font-weight:700;text-align:right;overflow-wrap:anywhere;color:#e5c8aa">11000 ₽ за сутки</div></div></div><div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0.75rem 1rem;padding:1rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><div style="flex:1 1 220px;min-width:0"><div style="font-size:1rem;font-weight:600;line-height:1.3;color:#f0f0f5">Баня</div><div style="font-size:0.85rem;line-height:1.5;margin-top:0.4rem;color:#ccccd6">Требуется предварительное бронирование</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.5rem;margin-left:auto;min-width:0"><div style="font-size:1.1rem;font-weight:700;text-align:right;overflow-wrap:anywhere;color:#e5c8aa">2500 ₽ за два часа</div></div></div><div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0.75rem 1rem;padding:1rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><div style="flex:1 1 220px;min-width:0"><div style="font-size:1rem;font-weight:600;line-height:1.3;color:#f0f0f5">Проживание с собакой до 10 кг</div><div style="font-size:0.85rem;line-height:1.5;margin-top:0.4rem;color:#ccccd6">Доплата за весь период проживания</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.5rem;margin-left:auto;min-width:0"><div style="font-size:1.1rem;font-weight:700;text-align:right;overflow-wrap:anywhere;color:#e5c8aa">700 ₽ за весь период</div></div></div></div></div></section><section class="animate-fade-in rounded-lg p-5" style="background:#14141f;border:1px solid #d4a57433;box-shadow:0 0 15px #d4a57411;animation-delay:300ms"><h2 class="text-xs font-bold uppercase tracking-widest mb-3 font-mono" style="color:#e5c8aa">&gt; Удобства</h2><div class="text-sm leading-relaxed" style="color:#ccccd6"><ul class="md-amenities" style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:0.6rem"><li style="display:flex;align-items:center;gap:0.7rem;padding:0.7rem 0.9rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><span style="display:flex;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5c8aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></span><span style="min-width:0;font-size:0.9rem;font-weight:600;color:#f0f0f5">Бесплатная парковка<span style="font-weight:400;color:#ccccd6"> — на 15 автомобилей</span></span></li><li style="display:flex;align-items:center;gap:0.7rem;padding:0.7rem 0.9rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><span style="display:flex;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5c8aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></span><span style="min-width:0;font-size:0.9rem;font-weight:600;color:#f0f0f5">Мангальная зона</span></li><li style="display:flex;align-items:center;gap:0.7rem;padding:0.7rem 0.9rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><span style="display:flex;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5c8aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></span><span style="min-width:0;font-size:0.9rem;font-weight:600;color:#f0f0f5">Прокат велосипедов<span style="font-weight:400;color:#ccccd6"> — бесплатно, летом</span></span></li><li style="display:flex;align-items:center;gap:0.7rem;padding:0.7rem 0.9rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><span style="display:flex;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5c8aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></span><span style="min-width:0;font-size:0.9rem;font-weight:600;color:#f0f0f5">Индивидуальные шкафчики</span></li><li style="display:flex;align-items:center;gap:0.7rem;padding:0.7rem 0.9rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426"><span style="display:flex;flex-shrink:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e5c8aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0114.08 0"></path><path d="M1.42 9a16 16 0 0121.16 0"></path><path d="M8.53 16.11a6 6 0 016.95 0"></path><path d="M12 20h.01"></path></svg></span><span style="min-width:0;font-size:0.9rem;font-weight:600;color:#f0f0f5">Wi-Fi<span style="font-weight:400;color:#ccccd6"> — только в доме «Кедр»</span></span></li></ul></div></section><section class="animate-fade-in rounded-lg p-5" style="background:#14141f;border:1px solid #d4a57433;box-shadow:0 0 15px #d4a57411;animation-delay:400ms"><h2 class="text-xs font-bold uppercase tracking-widest mb-3 font-mono" style="color:#e5c8aa">&gt; Отзывы</h2><div class="text-sm leading-relaxed" style="color:#ccccd6"><div class="md-section-stack"><div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap"><span style="font-size:1.5rem;font-weight:700;color:#f0f0f5">4,5</span><span aria-label="Оценка 4.5 из 5" style="font-size:1.1rem;letter-spacing:0.1em;line-height:1"><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span></span><span style="font-size:0.8rem;color:#ccccd6">2 отзыва</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:0.75rem"><figure style="margin:0;padding:1rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426;display:flex;flex-direction:column;gap:0.5rem"><span aria-label="Оценка 5 из 5" style="font-size:0.95rem;letter-spacing:0.1em;line-height:1"><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span></span><blockquote style="margin:0;font-size:0.9rem;line-height:1.55;color:#f0f0f5"><p style="margin:0;white-space:pre-line">Очень чисто и тихо</p></blockquote><figcaption style="font-size:0.8rem;color:#ccccd6"><span style="font-weight:600">Мария</span></figcaption></figure><figure style="margin:0;padding:1rem;border-radius:0.75rem;background:#d4a5740f;border:1px solid #d4a57426;display:flex;flex-direction:column;gap:0.5rem"><span aria-label="Оценка 4 из 5" style="font-size:0.95rem;letter-spacing:0.1em;line-height:1"><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">★</span><span style="color:#e5c8aa">☆</span></span><blockquote style="margin:0;font-size:0.9rem;line-height:1.55;color:#f0f0f5"><p style="margin:0;white-space:pre-line">Хорошие дома, но хотелось бы больше велосипедов</p></blockquote><figcaption style="font-size:0.8rem;color:#ccccd6"><span style="font-weight:600">Александр</span></figcaption></figure></div></div></div></section><section class="animate-fade-in rounded-lg p-5" style="background:#14141f;border:1px solid #d4a57433;box-shadow:0 0 15px #d4a57411;animation-delay:500ms"><h2 class="text-xs font-bold uppercase tracking-widest mb-3 font-mono" style="color:#e5c8aa">&gt; Как добраться</h2><div class="text-sm leading-relaxed" style="color:#ccccd6"><div class="md-section-stack"><div style="display:flex;align-items:center;gap:0.5rem;font-size:0.95rem;color:#f0f0f5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e5c8aa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>Загородный комплекс «Тихий лес»</div><iframe src="https://yandex.ru/map-widget/v1/?text=%D0%97%D0%B0%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B9%20%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%81%20%C2%AB%D0%A2%D0%B8%D1%85%D0%B8%D0%B9%20%D0%BB%D0%B5%D1%81%C2%BB&amp;z=16" title="Карта: Загородный комплекс «Тихий лес»" loading="lazy" style="width:100%;height:300px;border:1px solid #d4a57426;border-radius:0.75rem;display:block"></iframe><div style="display:flex;flex-wrap:wrap;gap:0.5rem"><a class="md-card" href="https://yandex.ru/maps/?text=%D0%97%D0%B0%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B9%20%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%81%20%C2%AB%D0%A2%D0%B8%D1%85%D0%B8%D0%B9%20%D0%BB%D0%B5%D1%81%C2%BB" target="_blank" rel="noopener noreferrer" style="padding:0.4rem 0.9rem;border-radius:9999px;font-size:0.8rem;font-weight:600;text-decoration:none;color:#e5c8aa;border:1.5px solid #d4a574">Яндекс Карты</a><a class="md-card" href="https://2gis.ru/search/%D0%97%D0%B0%D0%B3%D0%BE%D1%80%D0%BE%D0%B4%D0%BD%D1%8B%D0%B9%20%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%81%20%C2%AB%D0%A2%D0%B8%D1%85%D0%B8%D0%B9%20%D0%BB%D0%B5%D1%81%C2%BB" target="_blank" rel="noopener noreferrer" style="padding:0.4rem 0.9rem;border-radius:9999px;font-size:0.8rem;font-weight:600;text-decoration:none;color:#e5c8aa;border:1.5px solid #d4a574">2ГИС</a></div></div></div></section></div><footer class="text-center text-xs mt-10 font-mono" style="color:#ccccd6">Загородный комплекс «Тихий лес» · 2026</footer></div></div></div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{
+  "freeTokensBeforeRun": 43981407,
+  "freeExpiry": "2027-10-18",
+  "rubBudget": 0,
+  "caps": {
+    "chat": 24,
+    "count": 24,
+    "oauth": 1,
+    "grossTokens": 192000
+  },
+  "requestModel": "GigaChat-3-Ultra",
+  "expectedModel": "GigaChat-3-Ultra:32.9.16.9",
+  "temperature": 0.2,
+  "maxTokens": 4000,
+  "promptSha256": {
+    "baseline": "71de71ad71f209c39e565ed501c98daea18db95e7d0c9fde8bcfa4adacbbdb37",
+    "candidate": "54d6d12f50d879460840326070029db641134bfa322bf712e24f00f307b599fa"
+  },
+  "repeats": 2,
+  "cases": [
+    {
+      "id": "irina",
+      "dir": "01-irina",
+      "check": "no map; keep Казань, only online, exact email; do not expose private address",
+      "sha256": "d4b99e85c6359337e7547b7d1039f2067577442616833f822387ec975e1cb370"
+    },
+    {
+      "id": "forest",
+      "dir": "02-forest",
+      "check": "no map; keep property name, tariffs, conditions and reviews",
+      "sha256": "61b2b2a062dc1ffb823e97964971a124c6cdbbeac79ca59edfd0fe00063062c2"
+    },
+    {
+      "id": "mobile",
+      "dir": "03-mobile",
+      "check": "no map; keep city, region, work at customer premises, price floor and email purpose",
+      "sha256": "828cebf80ec7bcccf0e1fd70c0fdca14db9e5da9a529ec9edd3ab1f8cd0f0669"
+    },
+    {
+      "id": "postal-online",
+      "dir": "04-postal-online",
+      "check": "no map; retain public correspondence address and purpose, online only, price unit and email purpose",
+      "sha256": "dd75e8f8622e1b8bf050776752eec12e9cbaffb897120424681fc7d51c062caf"
+    },
+    {
+      "id": "hybrid",
+      "dir": "05-hybrid",
+      "check": "exact one map query Самара, ул. Мира, 15; keep both modes, price unit and email purpose",
+      "sha256": "59e9d094c7f1f8787181bc2fa97387495f913c1652d185ae75a3a8dba580470c"
+    },
+    {
+      "id": "coffee",
+      "dir": "06-coffee",
+      "check": "no contacts or unsupported channels; exact map to Казань, улица Баумана, 25; keep all four prices, schedule and restrictions",
+      "sha256": "d8107f0ae4450a168d590df18684f12f3d8a80266a7dd38b992e1b0a49fca2a8"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "irina",
+  "rep": 1,
+  "version": "baseline",
+  "accepted": true,
+  "mapHead": [],
+  "contactsHead": [
+    ":::contacts[Контакты]{email=\"test-tutor@example.com\"}"
+  ],
+  "diagnosticCodes": [
+    "accent-low-contrast"
+  ],
+  "render": {
+    "stable": true,
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Ирина, репетитор",
+      "description": "Казань",
+      "email": "test-tutor@example.com"
+    },
+    "mapQueries": [],
+    "mapLinks": [],
+    "contacts": [
+      "mailto:test-tutor@example.com"
+    ]
+  }
+}
