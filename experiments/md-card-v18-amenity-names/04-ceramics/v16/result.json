@@ -1,0 +1,27 @@
+{
+  "scenario": "04-ceramics",
+  "version": "v16",
+  "calls": 2,
+  "outcome": "success",
+  "selectedAttempt": 2,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    },
+    {
+      "severity": "warning",
+      "code": "contact-origin-unconfirmed",
+      "field": "phone",
+      "message": "Удалён реквизит, который не подтверждается исходным описанием."
+    },
+    {
+      "severity": "warning",
+      "code": "contact-origin-unconfirmed",
+      "field": "contacts.primary",
+      "message": "Удалён реквизит, который не подтверждается исходным описанием."
+    }
+  ]
+}

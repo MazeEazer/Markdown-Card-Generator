@@ -1,0 +1,25 @@
+{
+  "scenario": "02-forest",
+  "version": "v16",
+  "calls": 2,
+  "outcome": "recovered",
+  "selectedAttempt": 2,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "recovery-syntax",
+      "message": "Шапка: В каждом пункте шапки укажите одну ссылку."
+    },
+    {
+      "severity": "warning",
+      "code": "default-name",
+      "message": "Название отсутствовало. Использовано «Новый сайт»."
+    },
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    }
+  ]
+}

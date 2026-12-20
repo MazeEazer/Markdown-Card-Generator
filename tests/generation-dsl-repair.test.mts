@@ -33,19 +33,27 @@ test('пример системного промпта разбирается и
   assert.equal(services.items[1].duration, '45 мин')
   assert.match(prompt, /::review\{author="Имя" rating="5" date="Дата"\}/)
   assert.deepEqual(document.sections.find((section) => section.type === 'amenities'), {
-    type: 'amenities', title: 'Удобства', items: [{ key: 'wifi', text: 'в зале ожидания' }],
+    type: 'amenities', title: 'Удобства', items: [{ key: 'Wi-Fi', text: 'в зале ожидания' }, { key: 'Индивидуальные шкафчики' }],
   })
   assert.doesNotMatch(prompt, /header \{name:/)
 })
 
 test('v16 меняет только строку об удобствах в точном промпте v13', () => {
   const v13 = readFileSync(new URL('../experiments/md-card-v15-contact-control/prompt-v13.md', import.meta.url), 'utf8')
-  const v16 = buildSystemPrompt()
+  const v16 = readFileSync(new URL('../experiments/md-card-v16-amenities/prompt-v16.md', import.meta.url), 'utf8')
   assert.equal(createHash('sha256').update(v13).digest('hex'), 'a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660')
   assert.equal(createHash('sha256').update(v16).digest('hex'), '814697c12683a2ab60c554edbd52ff7c5420c3fa4f184728f1cb6b6d6ef7a4f8')
-  assert.equal(v16, readFileSync(new URL('../experiments/md-card-v16-amenities/prompt-v16.md', import.meta.url), 'utf8'))
   const withoutAmenities = (prompt: string) => prompt.split('\n').filter(line => !line.startsWith('- amenities:'))
   assert.deepEqual(withoutAmenities(v16), withoutAmenities(v13))
+})
+
+test('рабочий v18 совпадает с проверенным промптом и меняет только инструкции и пример удобств', () => {
+  const v16 = readFileSync(new URL('../experiments/md-card-v16-amenities/prompt-v16.md', import.meta.url), 'utf8')
+  const v18 = buildSystemPrompt()
+  assert.equal(createHash('sha256').update(v18).digest('hex'), '34b49c9eee3efac78037fe400381f97ab91005a3cb1a8d96ca2865125e51ff15')
+  assert.equal(v18, readFileSync(new URL('../experiments/md-card-v18-amenity-names/prompt-v18.md', import.meta.url), 'utf8'))
+  const withoutAmenities = (prompt: string) => prompt.replace(/^- amenities:.*$/m, '').replace(/:::amenities\[Удобства\]\n[\s\S]*?\n:::/, '')
+  assert.equal(withoutAmenities(v18), withoutAmenities(v16))
 })
 
 test('пример подстановки контактов и окончания документа валиден', () => {
@@ -92,9 +100,9 @@ test('системный промпт сохраняет правила факт
     'Дополнительные описания помести в text',
     'Явно перечисленные общие удобства для посетителей записывай в amenities, а не в text или services',
     'и не дублируй их в других секциях',
-    'amenities: список - :amenity[ключ]{text="уточнение"}',
-    'или человекочитаемое название удобства из описания',
-    'Новые машинные ключи не создавай',
+    'amenities: список - :amenity[Название удобства]{text="уточнение"}',
+    'В квадратных скобках пиши естественное русскоязычное название из описания',
+    'Машинные ключи не используй',
     'В text записывай только сведения, которых ещё нет в названии',
     'Если уточнения нет, опусти text',
     'Сохраняй условия, ограничения, сезонность, стоимость и привязку к объекту',

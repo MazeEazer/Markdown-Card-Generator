@@ -1,0 +1,253 @@
+{
+  "logical": 16,
+  "posts": 16,
+  "oauth": 1,
+  "rows": [
+    {
+      "scenario": "01-coffee",
+      "version": "v16",
+      "calls": 2,
+      "outcome": "success",
+      "selectedAttempt": 2,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "amenity-unknown",
+          "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+          "field": "key",
+          "section": 3
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.website",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.primary",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        }
+      ]
+    },
+    {
+      "scenario": "01-coffee",
+      "version": "v18",
+      "calls": 2,
+      "outcome": "success",
+      "selectedAttempt": 2,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.website",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.primary",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        }
+      ]
+    },
+    {
+      "scenario": "02-forest",
+      "version": "v18",
+      "calls": 2,
+      "outcome": "success",
+      "selectedAttempt": 2,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "contacts-block-empty",
+          "message": "Добавьте контакты или адрес в шапку.",
+          "section": 6
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "phone",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.primary",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "links[0]",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        }
+      ]
+    },
+    {
+      "scenario": "02-forest",
+      "version": "v16",
+      "calls": 2,
+      "outcome": "recovered",
+      "selectedAttempt": 2,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "recovery-syntax",
+          "message": "Шапка: В каждом пункте шапки укажите одну ссылку."
+        },
+        {
+          "severity": "warning",
+          "code": "default-name",
+          "message": "Название отсутствовало. Использовано «Новый сайт»."
+        },
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        }
+      ]
+    },
+    {
+      "scenario": "03-library",
+      "version": "v16",
+      "calls": 2,
+      "outcome": "success",
+      "selectedAttempt": 2,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "contacts-block-empty",
+          "message": "Добавьте контакты или адрес в шапку.",
+          "section": 5
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.website",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.primary",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        }
+      ]
+    },
+    {
+      "scenario": "03-library",
+      "version": "v18",
+      "calls": 2,
+      "outcome": "success",
+      "selectedAttempt": 2,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "contacts-block-empty",
+          "message": "Добавьте контакты или адрес в шапку.",
+          "section": 5
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.website",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.primary",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        }
+      ]
+    },
+    {
+      "scenario": "04-ceramics",
+      "version": "v18",
+      "calls": 2,
+      "outcome": "success",
+      "selectedAttempt": 2,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "phone",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.primary",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        }
+      ]
+    },
+    {
+      "scenario": "04-ceramics",
+      "version": "v16",
+      "calls": 2,
+      "outcome": "success",
+      "selectedAttempt": 2,
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "phone",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        },
+        {
+          "severity": "warning",
+          "code": "contact-origin-unconfirmed",
+          "field": "contacts.primary",
+          "message": "Удалён реквизит, который не подтверждается исходным описанием."
+        }
+      ]
+    }
+  ],
+  "endedAt": "2026-12-20T08:14:52.952Z"
+}

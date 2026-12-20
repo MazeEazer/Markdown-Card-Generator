@@ -1,0 +1,33 @@
+{
+  "scenario": "03-library",
+  "version": "v16",
+  "calls": 2,
+  "outcome": "success",
+  "selectedAttempt": 2,
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    },
+    {
+      "severity": "warning",
+      "code": "contacts-block-empty",
+      "message": "Добавьте контакты или адрес в шапку.",
+      "section": 5
+    },
+    {
+      "severity": "warning",
+      "code": "contact-origin-unconfirmed",
+      "field": "contacts.website",
+      "message": "Удалён реквизит, который не подтверждается исходным описанием."
+    },
+    {
+      "severity": "warning",
+      "code": "contact-origin-unconfirmed",
+      "field": "contacts.primary",
+      "message": "Удалён реквизит, который не подтверждается исходным описанием."
+    }
+  ]
+}

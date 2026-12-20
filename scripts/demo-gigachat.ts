@@ -30,8 +30,8 @@ try {
     await askGigaChat('GigaChat-3-Ultra', '', '', 15_000)
     console.log('OAuth-токен получен. Запрос к модели не отправлен.')
   } else {
-    const [, system, description, timeout] = await new Response(Deno.stdin.readable).json()
-    const reply = await askGigaChat('GigaChat-3-Ultra', system, description, timeout)
+    const [model, system, description, timeout]: Parameters<typeof askGigaChat> = await new Response(Deno.stdin.readable).json()
+    const reply = await askGigaChat(model, system, description, timeout)
     console.log(JSON.stringify({ reply }))
   }
 } catch (error) {
