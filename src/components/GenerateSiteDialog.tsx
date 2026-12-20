@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { DEFAULT_MODEL, DESCRIPTION_LIMITS } from '../document/generation/generate'
 import type { CreateSite, Site } from '../hooks/useSites'
 import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
 
 interface GenerateSiteDialogProps {
   createSite: CreateSite
-  onCreated: (site: Site, recoveryDetails?: string[]) => void
+  onCreated: (site: Site, recovered?: boolean) => void
   onClose: () => void
   /** Текст, с которого начать (вписали описание в поле названия формы шаблона) */
   initialDescription?: string
@@ -19,33 +19,38 @@ const PLACEHOLDER =
 export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDescription = '' }: GenerateSiteDialogProps) {
   const [description, setDescription] = useState(initialDescription)
   const { generateSite, status, elapsed, cancel } = useGeneration()
+  const [pending, setPending] = useState<{ id: string; dsl: string; recovered: boolean } | null>(null)
+  const saveInProgress = useRef(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const busy = status !== null || saving
   const tooShort = description.trim().length < DESCRIPTION_LIMITS.min
 
   async function handleGenerate() {
-    if (tooShort || busy) return
+    if (tooShort || busy || pending) return
     setError(null)
     const run = await generateSite({ description: description.trim(), model: DEFAULT_MODEL })
     if (!run) return
     const result = run.response
-    const details = result?.diagnostics?.map(({ message }) => message) ?? []
     if (!result?.dsl) {
       setError(run.error ?? result?.message ?? 'Не получилось составить сайт по описанию. Попробуйте описать бизнес подробнее')
       return
     }
 
-    await saveGenerated(result.dsl, result.outcome === 'recovered' ? details : undefined)
+    const generated = { id: crypto.randomUUID(), dsl: result.dsl, recovered: result.outcome === 'recovered' }
+    setPending(generated)
+    await saveGenerated(generated)
   }
 
-  async function saveGenerated(dsl: string, recoveryDetails?: string[]) {
+  async function saveGenerated({ id, dsl, recovered }: NonNullable<typeof pending>) {
+    if (saveInProgress.current) return
+    saveInProgress.current = true
     setError(null)
     setSaving(true)
-    const saveError = 'Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз'
+    const saveError = 'Сайт составлен, но не сохранился. Повторите сохранение готового сайта.'
     let data: Site | null
     try {
-      const saved = await createSite(dsl)
+      const saved = await createSite(dsl, id)
       if (saved.error || !saved.data) {
         setError(saveError)
         return
@@ -55,9 +60,11 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
       setError(saveError)
       return
     } finally {
+      saveInProgress.current = false
       setSaving(false)
     }
-    onCreated(data, recoveryDetails)
+    setPending(null)
+    onCreated(data, recovered)
   }
 
   function handleCancel() {
@@ -81,7 +88,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
         placeholder={PLACEHOLDER}
         maxLength={DESCRIPTION_LIMITS.max}
         rows={5}
-        disabled={busy}
+        disabled={busy || Boolean(pending)}
         autoFocus
         className="ui-field mb-4 break-all"
       />
@@ -99,11 +106,11 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
 
       <div className="flex flex-wrap gap-2">
         <button
-          onClick={handleGenerate}
-          disabled={busy || tooShort}
+          onClick={() => pending ? void saveGenerated(pending) : void handleGenerate()}
+          disabled={busy || (!pending && tooShort)}
           className="ui-btn-primary"
         >
-          {saving ? 'Сохраняем…' : status ? 'Составляем…' : 'Создать сайт'}
+          {saving ? 'Сохраняем…' : status ? 'Составляем…' : pending ? 'Повторить сохранение' : 'Создать сайт'}
         </button>
         <button
           onClick={handleCancel}

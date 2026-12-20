@@ -1,0 +1,11 @@
+{
+  "httpStatus": 200,
+  "wallMs": 5662,
+  "runId": "5e943f07-3617-4c72-ae49-f950b4fdacd1",
+  "outcome": "success",
+  "message": null,
+  "failureReason": null,
+  "code": null,
+  "responseAttempts": 2,
+  "diagnostics": null
+}

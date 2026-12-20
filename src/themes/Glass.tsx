@@ -16,7 +16,7 @@ export function GlassTheme({ data, colors }: ThemeProps) {
     >
       <div className="max-w-2xl mx-auto px-6 py-12 space-y-5">
         <header
-          className="rounded-3xl p-8 text-center animate-fade-in"
+          className="md-glass-header rounded-3xl p-8 text-center animate-fade-in"
           style={{
             background: 'rgba(255,255,255,0.25)',
             backdropFilter: 'blur(20px)',

@@ -23,7 +23,7 @@ export function NoirTheme({ data, colors }: ThemeProps) {
 
       <div className="relative max-w-2xl mx-auto px-6 py-12">
         <header className="mb-10 animate-fade-in">
-          <div className="flex items-center gap-5 mb-6">
+          <div className="md-site-header-row flex items-center gap-5 mb-6">
             <div
               className="rounded-lg p-0.5"
               style={{ boxShadow: `0 0 20px ${colors.accent}66` }}
@@ -31,9 +31,6 @@ export function NoirTheme({ data, colors }: ThemeProps) {
               <Avatar src={data.avatar} name={data.name} size={72} textColor={colors.textOnAccent} />
             </div>
             <div>
-              <p className="text-xs uppercase tracking-widest mb-1" style={{ color: colors.accentText }}>
-                // profile
-              </p>
               <h1 className="text-2xl font-bold">{data.name}</h1>
               {data.title && (
                 <p className="text-sm mt-1" style={{ color: colors.textMuted }}>
@@ -57,9 +54,9 @@ export function NoirTheme({ data, colors }: ThemeProps) {
             bodyClass="text-sm leading-relaxed" />
         </div>
 
-        <p className="text-center text-xs mt-10 font-mono" style={{ color: `${colors.textMuted}` }}>
-          {'/*'} generated with md-card {'*/'}
-        </p>
+        <footer className="text-center text-xs mt-10 font-mono" style={{ color: colors.textMuted }}>
+          {data.name} · {new Date().getFullYear()}
+        </footer>
       </div>
     </div>
   )

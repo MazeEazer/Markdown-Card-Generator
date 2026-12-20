@@ -2,6 +2,7 @@
 interface AmenityDefinition {
   label: string
   promptLabel?: string
+  canonicalKey?: string
 }
 
 export const AMENITIES = {
@@ -30,7 +31,7 @@ export type AmenityKey = keyof typeof AMENITIES
 
 export const AMENITY_KEYS = Object.keys(AMENITIES) as [AmenityKey, ...AmenityKey[]]
 
-// Распространённые машинные ключи из сохранённых документов.
+// Машинные ключи для отображения сохранённых документов.
 const AMENITY_ALIASES = {
   outlets: AMENITIES.sockets,
   power_outlets: AMENITIES.sockets,
@@ -39,6 +40,7 @@ const AMENITY_ALIASES = {
   online_lessons: { label: 'Онлайн-занятия' },
   installment: { label: 'Рассрочка' },
   'dog-friendly': { label: 'Можно с собакой' },
+  dogs_allowed: { label: 'Можно с собакой', canonicalKey: 'pets' },
   terrace: { label: 'Веранда' },
   veranda: { label: 'Веранда' },
   shower: { label: 'Душ' },
@@ -52,11 +54,15 @@ const AMENITY_ALIASES = {
   kitchen: { label: 'Кухня' },
   takeaway: { label: 'Навынос' },
   helmet: { label: 'Шлем' },
+  sauna: { label: 'Сауна' },
+  'bike-rental': { label: 'Прокат велосипедов' },
+  bicycle: { label: 'Прокат велосипедов', canonicalKey: 'bike-rental' },
 } satisfies Record<string, AmenityDefinition>
 
-const amenity = (key: string): AmenityDefinition | undefined =>
-  (AMENITIES as Record<string, AmenityDefinition>)[key] ??
-  (AMENITY_ALIASES as Record<string, AmenityDefinition>)[key]
+function amenity(key: string): AmenityDefinition | undefined {
+  if (Object.hasOwn(AMENITIES, key)) return AMENITIES[key as AmenityKey]
+  if (Object.hasOwn(AMENITY_ALIASES, key)) return AMENITY_ALIASES[key as keyof typeof AMENITY_ALIASES]
+}
 
 /** «parking — Парковка, wifi — Wi-Fi, …» для справки и промпта. */
 export const AMENITY_LIST = AMENITY_KEYS.map((key) => {
@@ -67,6 +73,7 @@ export const AMENITY_LIST = AMENITY_KEYS.map((key) => {
 const normalize = (value: string) => value.trim().toLowerCase().replace(/ё/g, 'е')
 
 const aliasTarget = (name: string, alias: AmenityDefinition): string => {
+  if (alias.canonicalKey) return alias.canonicalKey
   for (const [key, amenity] of Object.entries(AMENITIES) as [AmenityKey, AmenityDefinition][]) {
     if (amenity === alias || normalize(amenity.label) === normalize(alias.label)) return key
   }
@@ -110,19 +117,22 @@ export interface AmenityDisplay {
 
 /**
  * Что показать в блоке удобств. Известное получает свою подпись и иконку.
- * Произвольное название остаётся названием, а машинный ключ показываем как есть,
- * не переводя его и не подменяя уточнением. Повтор названия в уточнении опускаем.
+ * Неизвестный ключ остаётся подписью рядом с уточнением.
+ * Исходные поля удобства сохраняются, очевидный повтор в подписи опускается.
  */
 export function amenityDisplay(item: { key: string; text?: string }): AmenityDisplay {
   const key = canonicalAmenityKey(item.key)
-  const known = amenity(key)
+  const known = amenity(item.key.trim()) ?? amenity(key)
   const note = item.text?.trim() || undefined
   if (known) {
-    const duplicate = note !== undefined && [known.label, key].some((value) => normalize(value) === normalize(note))
+    const normalizedNote = note && normalize(note)
+    const duplicate = normalizedNote === normalize(known.label) || normalizedNote === normalize(key) ||
+      (key === 'card' && /^принимаем оплату картой[.!]?$/.test(normalizedNote ?? ''))
     if (!note || duplicate) return { key, label: known.label }
     // При уточнении подпись обозначает тему, а разрешение формулирует сам текст.
-    return { key, label: known.label.replace(/^Можно /, 'Посещение '), note }
+    const detail = key === 'sockets' ? note.replace(/^розетки\s+/i, '') : note
+    return { key, label: known.label.replace(/^Можно /, 'Посещение '), note: detail }
   }
-  const duplicate = note !== undefined && normalize(note) === normalize(key)
-  return !note || duplicate ? { key, label: key } : { key, label: key, note }
+  if (!note || normalize(note) === normalize(key)) return { key, label: key }
+  return { key, label: key, note }
 }

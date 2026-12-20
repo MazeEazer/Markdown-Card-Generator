@@ -1,23 +1,25 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { z } from 'zod'
 import { toCardData } from '../scripts/legacy/cardData.ts'
 import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, generateSite } from '../src/document/generation/generate.ts'
 import type { Diagnostic } from '../src/document/validate.ts'
-import { countDiagnostics } from '../src/document/generation/journal.ts'
+import { buildGenerationRun, countDiagnostics } from '../src/document/generation/journal.ts'
 import { buildSystemPrompt, getJsonSchema } from '../src/document/generation/prompt.ts'
 import { parseMarkdown } from '../scripts/legacy/parser.ts'
 import { serializeChecked } from '../scripts/legacy/serialize.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { documentSchema, type DocumentJson } from '../src/document/schema/document.ts'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
-import { amenityDisplay } from '../src/document/schema/amenities.ts'
+import { amenityDisplay, canonicalAmenityKey, isKnownAmenity } from '../src/document/schema/amenities.ts'
 import { BUSINESS_NAMES } from '../src/document/schema/header.ts'
 import { documentToMarkdown } from '../src/lib/documentMarkdown.ts'
 
@@ -313,6 +315,18 @@ test('известные ключи и алиасы удобств получа�
   assert.deepEqual(amenityDisplay({ key: 'power_outlets' }), { key: 'sockets', label: 'Розетки' })
   assert.deepEqual(amenityDisplay({ key: 'outlets' }), { key: 'sockets', label: 'Розетки' })
   assert.deepEqual(amenityDisplay({ key: 'card_payment' }), { key: 'card', label: 'Оплата картой' })
+  assert.deepEqual(amenityDisplay({ key: 'card_payment', text: 'Принимаем оплату картой' }), { key: 'card', label: 'Оплата картой' })
+  assert.deepEqual(amenityDisplay({ key: 'card', text: 'принимаем оплату картой.' }), { key: 'card', label: 'Оплата картой' })
+  for (const text of ['Принимаем оплату картой от 300 ₽', 'Только по выходным', 'Комиссия 2%']) {
+    assert.deepEqual(amenityDisplay({ key: 'card_payment', text }), { key: 'card', label: 'Оплата картой', note: text })
+  }
+  assert.equal(canonicalAmenityKey('dogs_allowed'), 'pets')
+  assert.equal(isKnownAmenity('dogs_allowed'), true)
+  assert.deepEqual(amenityDisplay({ key: 'dogs_allowed', text: 'можно с собакой' }), { key: 'pets', label: 'Можно с собакой' })
+  assert.deepEqual(amenityDisplay({ key: 'dogs_allowed', text: 'только на веранде' }),
+    { key: 'pets', label: 'Посещение с собакой', note: 'только на веранде' })
+  assert.deepEqual(amenityDisplay({ key: 'power_outlets', text: 'розетки у столиков' }),
+    { key: 'sockets', label: 'Розетки', note: 'у столиков' })
   assert.deepEqual(amenityDisplay({ key: 'terrace', text: 'летом' }), { key: 'terrace', label: 'Веранда', note: 'летом' })
   assert.deepEqual(amenityDisplay({ key: 'parking', text: 'парковка' }), { key: 'parking', label: 'Парковка' })
   assert.deepEqual(amenityDisplay({ key: 'Wi-Fi' }), { key: 'wifi', label: 'Wi-Fi' })
@@ -354,6 +368,12 @@ test('неизвестный машинный ключ удобства даёт
   assert.equal(result.attempts.length, 1)
   assert(result.diagnostics.some(({ code, severity }) => code === 'amenity-unknown' && severity === 'warning'))
   assert.equal(result.diagnostics.some(({ severity }) => severity === 'error'), false)
+  const run = buildGenerationRun(result, {
+    runId: 'offline', userId: 'offline', siteId: null, model: DEFAULT_MODEL, business: null,
+    prompt: 'Студия. Есть уточнение.', promptVersion: 'offline', promptBaseVersion: 'offline', params: {},
+  })
+  assert(run.attempts.some(({ stage, diagnostics }) => stage === 'autofix' &&
+    diagnostics.some(({ code, severity }) => code === 'amenity-unknown' && severity === 'warning')))
 })
 
 test('power_outlet отображается как «Розетки» с тематической иконкой в HTML, JSON-LD и Markdown', async () => {
@@ -384,7 +404,7 @@ test('power_outlet отображается как «Розетки» с тем�
     }
     const { html } = exportHtml(unknown, resolveTheme(unknown))
     const body = html.split('<body class="md-export">')[1].replace(/<[^>]+>/g, '')
-    assert.match(body, /unknown_key\s*—\s*уточнение/)
+    assert.match(body, /unknown_key — уточнение/)
     assert.match(body, /Подставки/)
     const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
     assert.deepEqual(json.amenityFeature.map(({ name, value }: { name: string; value: unknown }) => ({ name, value })), [
@@ -394,6 +414,94 @@ test('power_outlet отображается как «Розетки» с тем�
     assert.match(documentToMarkdown(unknown), /- unknown\\_key — уточнение/)
   } finally {
     await vite.close()
+  }
+})
+
+test('уточнения удобств одинаково видны в предпросмотре и HTML, исходные ключи сохраняются', async (t) => {
+  const vite = await createServer({ root, server: { middlewareMode: true, ws: false } })
+  t.after(() => vite.close())
+  const { PreviewPane } = await vite.ssrLoadModule('/src/components/PreviewPane.tsx')
+  const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const items = [
+    { key: 'wifi', text: 'бесплатный' },
+    { key: 'power_outlets', text: 'рядом со столиками' },
+    { key: 'dogs_allowed', text: 'можно с собакой' },
+    { key: 'card_payment', text: 'принимаем оплату картой' },
+    { key: 'summer_terrace', text: 'Летняя веранда' },
+    { key: 'unknown_key' },
+  ]
+  const document: DocumentJson = {
+    name: 'Кофейня', sections: [{ type: 'amenities', title: 'Удобства', items }],
+  }
+  const resolved = resolveTheme(document)
+  const preview = renderToStaticMarkup(createElement(PreviewPane, { data: document, resolved }))
+  const exported = exportHtml(document, resolved).html
+  const amenities = (html: string) => {
+    const list = /<ul class="md-amenities"[^>]*>([\s\S]*?)<\/ul>/.exec(html)?.[1]
+    assert(list)
+    return Array.from(list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g), (match) => match[1].replace(/<[^>]+>/g, ''))
+  }
+  assert.deepEqual(amenities(preview), [
+    'Wi-Fi — бесплатный', 'Розетки — рядом со столиками', 'Можно с собакой', 'Оплата картой',
+    'summer_terrace — Летняя веранда', 'unknown_key',
+  ])
+  assert.deepEqual(amenities(exported), amenities(preview))
+  assert.deepEqual(parseDsl(serializeDsl(document)).document.sections, document.sections)
+  assert.equal(validateDocument(document).filter(({ code }) => code === 'amenity-unknown').length, 2)
+
+  const rentalDsl = `:::header
+# Удобства
+:::
+
+:::amenities[Удобства]
+- :amenity[wifi]{text="бесплатный"}
+- :amenity[power_outlets]{text="рядом со столиками"}
+- :amenity[dogs_allowed]{text="можно с собакой"}
+- :amenity[card_payment]{text="принимаем оплату картой"}
+- :amenity[sauna]{text="3000 ₽ за два часа"}
+- :amenity[bike-rental]{text="Бесплатно, только в летний сезон"}
+- :amenity[Детская комната]{text="Будни 17:00–21:00"}
+- :amenity[Индивидуальные шкафчики]
+:::`
+  const rental = parseDsl(rentalDsl).document
+  const rentalResolved = resolveTheme(rental)
+  const expected = [
+    'Wi-Fi — бесплатный', 'Розетки — рядом со столиками', 'Можно с собакой', 'Оплата картой',
+    'Сауна — 3000 ₽ за два часа', 'Прокат велосипедов — Бесплатно, только в летний сезон',
+    'Детская комната — Будни 17:00–21:00', 'Индивидуальные шкафчики',
+  ]
+  assert.deepEqual(amenities(renderToStaticMarkup(createElement(PreviewPane, { data: rental, resolved: rentalResolved }))), expected)
+  assert.deepEqual(amenities(exportHtml(rental, rentalResolved).html), expected)
+  assert.deepEqual(amenityDisplay({ key: 'bicycle', text: 'Бесплатно летом' }), {
+    key: 'bike-rental', label: 'Прокат велосипедов', note: 'Бесплатно летом',
+  })
+  assert.deepEqual(parseDsl(serializeDsl(rental)).document.sections, rental.sections)
+  assert.equal(validateDocument(rental).filter(({ code }) => code === 'amenity-unknown').length, 0)
+
+  for (const [archive, expectedItems] of [
+    ['md-card-recovery-live-control', [
+      'Wi-Fi — только в домике «Семейный»', 'Парковка — бесплатная',
+      'barbecue — общая мангальная зона, бесплатная',
+    ]],
+    ['md-card-v13-manual-seven', [
+      'Парковка — бесплатная для всех гостей', 'bbq — общая мангальная зона, бесплатная',
+      'pet_friendly — собаки до 10 кг, доплата 700 ₽ за весь период', 'Wi-Fi — только в домике «Семейный»',
+    ]],
+    ['md-card-v14-manual-seven', [
+      'Парковка — Бесплатная парковка для всех гостей', 'grill — Общая бесплатная мангальная зона',
+      'Гардероб — Место для хранения велосипедов', 'Wi-Fi — Доступен только в домике «Семейный»',
+      'Посещение с животными — Можно с собаками до 10 кг, по предварительному согласованию',
+      'bikes — Бесплатный прокат велосипедов в летний сезон',
+    ]],
+  ] as const) {
+    const source = readFileSync(join(root, 'experiments', archive, '06-north-shore/final.md'), 'utf8')
+    const archived = parseDsl(source).document
+    const theme = resolveTheme(archived)
+    const preview = renderToStaticMarkup(createElement(PreviewPane, { data: archived, resolved: theme }))
+    assert.deepEqual(amenities(preview), expectedItems, archive)
+    assert.deepEqual(amenities(exportHtml(archived, theme).html), expectedItems, archive)
+    assert.deepEqual(parseDsl(serializeDsl(archived)).document, archived, archive)
   }
 })
 

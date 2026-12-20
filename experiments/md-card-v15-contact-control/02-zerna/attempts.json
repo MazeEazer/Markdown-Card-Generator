@@ -1,0 +1,91 @@
+{
+  "modelAttempts": [
+    {
+      "attempt": 1,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 1993,
+      "tokens_out": 338,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 2661,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "contacts.website: Invalid URL"
+        }
+      ],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    },
+    {
+      "attempt": 2,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 445,
+      "tokens_out": 314,
+      "precached_prompt_tokens": 1983,
+      "latency_ms": 2272,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "primary-unknown",
+          "message": "Заполните контакт для главной кнопки.",
+          "field": "contacts.primary"
+        },
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "amenity-unknown",
+          "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+          "field": "key",
+          "section": 3
+        }
+      ],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    }
+  ],
+  "autofixStages": [
+    {
+      "attempt": 2,
+      "fixed_codes": [
+        "partial-recovery"
+      ],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "recovery-loss",
+          "field": "header.contacts.primary",
+          "message": "Не восстановлено поле или элемент: header.contacts.primary."
+        },
+        {
+          "severity": "warning",
+          "code": "no-contacts",
+          "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+          "field": "contacts"
+        },
+        {
+          "severity": "warning",
+          "code": "amenity-unknown",
+          "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+          "field": "key",
+          "section": 3
+        }
+      ],
+      "errors_count": 0,
+      "warnings_count": 3
+    }
+  ],
+  "selected_attempt": 2,
+  "failure_reason": "invalid-document"
+}

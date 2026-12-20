@@ -1,0 +1,63 @@
+{
+  "modelAttempts": [
+    {
+      "attempt": 1,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 1993,
+      "tokens_out": 313,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 2550,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "contacts.website: Invalid URL"
+        }
+      ],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    },
+    {
+      "attempt": 2,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 420,
+      "tokens_out": 310,
+      "precached_prompt_tokens": 1983,
+      "latency_ms": 2471,
+      "diagnostics": [],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    }
+  ],
+  "autofixStages": [
+    {
+      "attempt": 2,
+      "fixed_codes": [],
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "code": "invalid-value",
+          "message": "Проверьте имя пользователя.",
+          "field": "instagram"
+        },
+        {
+          "severity": "warning",
+          "code": "amenity-unknown",
+          "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+          "field": "key",
+          "section": 3
+        }
+      ],
+      "errors_count": 0,
+      "warnings_count": 2
+    }
+  ],
+  "selected_attempt": 2,
+  "failure_reason": null
+}

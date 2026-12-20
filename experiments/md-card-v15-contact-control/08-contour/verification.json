@@ -1,0 +1,144 @@
+{
+  "scenario": "08-contour",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "56cde9a52ada28b171929141216d77312112d34d2919621334bb1f6cd5c0469e",
+  "descriptionChars": 325,
+  "systemPromptSha256": "884e756a378109cb96ef963c173022808163445ebee472965f288b484f169fb4",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11328,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "884e756a3781",
+  "promptBaseVersion": "884e756a3781",
+  "outcome": "recovered",
+  "failureReason": "invalid-dsl",
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 7793,
+    "runId": "d75f7d32-4876-496c-969a-605223824273",
+    "outcome": "recovered",
+    "message": "Сайт восстановлен частично. Проверьте содержимое перед публикацией",
+    "failureReason": "invalid-dsl",
+    "code": null,
+    "responseAttempts": 4,
+    "diagnostics": null
+  },
+  "modelCalls": 4,
+  "primaryRequests": 1,
+  "blockRepairs": 2,
+  "fullRetries": 1,
+  "recoverySource": {
+    "outcome": "recovered",
+    "selectedAttempt": 4,
+    "fixedCodes": [
+      "partial-recovery"
+    ],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "recovery-syntax",
+        "message": "Строка 18: Проверьте тело секции contacts."
+      },
+      {
+        "severity": "warning",
+        "code": "no-contacts",
+        "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+        "field": "contacts"
+      },
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #757575.",
+        "field": "accent"
+      }
+    ],
+    "partialRecovery": true,
+    "blockRepair": false,
+    "sectionDowngraded": false,
+    "defaultName": false,
+    "recoveryLoss": []
+  },
+  "tokensIn": 6587,
+  "tokensOut": 437,
+  "tokensCached": 1855,
+  "modelLatencyMs": 7771,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop",
+    "stop",
+    "stop",
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": false,
+    "reason": "invalid-dsl",
+    "diagnostics": [
+      {
+        "severity": "error",
+        "code": "dsl-syntax",
+        "message": "Строка 18: Проверьте тело секции contacts."
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    },
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #757575.",
+      "field": "accent"
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 2,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "38480e8214e12ce256ba56037a68fb526780ecf83559a601e9c4d1e34677e9bd",
+    "bytes": 23560,
+    "theme": "minimal",
+    "accent": "#ffffff"
+  },
+  "offlineReplay": {
+    "outcome": "recovered",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": true,
+    "replayAttempts": 4,
+    "recordedAttempts": 4,
+    "requestsMatched": true,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "text"
+  ],
+  "amenities": [],
+  "hours": [],
+  "reviewDates": []
+}

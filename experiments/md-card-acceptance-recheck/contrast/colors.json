@@ -1,0 +1,50 @@
+[
+  {
+    "name": "glass-0a0a0a",
+    "accent": "#0a0a0a",
+    "effective": "#0a0a0a",
+    "foreground": "#0a0a0a"
+  },
+  {
+    "name": "glass-fffafa",
+    "accent": "#fffafa",
+    "effective": "#fffafa",
+    "foreground": "#666464"
+  },
+  {
+    "name": "minimal-0a0a0a",
+    "accent": "#0a0a0a",
+    "effective": "#0a0a0a",
+    "foreground": "#0a0a0a"
+  },
+  {
+    "name": "minimal-fffafa",
+    "accent": "#fffafa",
+    "effective": "#fffafa",
+    "foreground": "#636262"
+  },
+  {
+    "name": "noir-0a0a0a",
+    "accent": "#0a0a0a",
+    "effective": "#0a0a0a",
+    "foreground": "#969696"
+  },
+  {
+    "name": "noir-fffafa",
+    "accent": "#fffafa",
+    "effective": "#fffafa",
+    "foreground": "#fffafa"
+  },
+  {
+    "name": "vercel-0a0a0a",
+    "accent": "#0a0a0a",
+    "effective": "#ffffff",
+    "foreground": "#ffffff"
+  },
+  {
+    "name": "vercel-fffafa",
+    "accent": "#fffafa",
+    "effective": "#ffffff",
+    "foreground": "#ffffff"
+  }
+]

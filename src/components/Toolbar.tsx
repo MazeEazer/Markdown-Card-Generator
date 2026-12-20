@@ -19,6 +19,8 @@ interface ToolbarProps {
   onThemeChange: (theme: ThemeName | 'auto') => void
   onLoadTemplate: () => void
   onExportHtml: () => void
+  onExportMarkdown: () => void
+  exportBlock: string | null
   parseError: string | null
   onSignOut: () => void
   userEmail: string | null | undefined
@@ -43,6 +45,8 @@ export function Toolbar({
   onThemeChange,
   onLoadTemplate,
   onExportHtml,
+  onExportMarkdown,
+  exportBlock,
   parseError,
   onSignOut,
   userEmail,
@@ -101,7 +105,7 @@ export function Toolbar({
                 type="button"
                 onClick={onPublish}
                 disabled={publishing || saving || dirty || Boolean(parseError)}
-                title={dirty ? 'Сначала сохраните изменения' : 'Опубликовать сайт'}
+                title={exportBlock ?? (dirty ? 'Сначала сохраните изменения' : 'Опубликовать сайт')}
                 className="text-sm px-4 py-1.5 rounded-lg font-medium transition-colors bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed"
               >
                 {publishing ? 'Публикация...' : publishUrl ? 'Обновить' : 'Опубликовать'}
@@ -180,9 +184,21 @@ export function Toolbar({
             <button
               type="button"
               onClick={onExportHtml}
+              disabled={Boolean(exportBlock)}
+              title={exportBlock ?? undefined}
               className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             >
               Экспорт HTML
+            </button>
+
+            <button
+              type="button"
+              onClick={onExportMarkdown}
+              disabled={Boolean(exportBlock)}
+              title={exportBlock ?? 'Скачать обычный Markdown без директив DSL'}
+              className="text-sm px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            >
+              Экспорт Markdown
             </button>
 
             <button
@@ -196,6 +212,7 @@ export function Toolbar({
         </div>
       </div>
 
+      {exportBlock && <p className="text-xs text-zinc-600 dark:text-zinc-300">{exportBlock}</p>}
       {parseError && (
         <div role="alert" className="text-xs whitespace-pre-wrap px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
           {parseError}

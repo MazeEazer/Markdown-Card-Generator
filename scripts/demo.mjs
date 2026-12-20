@@ -98,15 +98,20 @@ const vite = await createServer({
           if (url.pathname === '/auth/v1/logout') return json({})
           if (url.pathname === '/rest/v1/generation_runs') return json(runs.get(url.searchParams.get('run_id')?.slice(3)) ?? null)
           if (url.pathname === '/rest/v1/sites') {
-            if (req.method === 'GET') return json(db.prepare('SELECT payload FROM sites ORDER BY rowid DESC').all().map(({ payload }) => JSON.parse(payload)))
             const id = url.searchParams.get('id')?.slice(3)
+            if (req.method === 'GET') {
+              const sites = id ? [get(id)].filter(Boolean)
+                : db.prepare('SELECT payload FROM sites ORDER BY rowid DESC').all().map(({ payload }) => JSON.parse(payload))
+              return json(sites)
+            }
             if (req.method === 'DELETE') {
               db.prepare('DELETE FROM sites WHERE id=?').run(id)
               return json({ id })
             }
             const values = await read(req)
             if (req.method === 'POST') {
-              const site = { ...fixture, ...values, id: crypto.randomUUID() }
+              const site = { ...fixture, ...values, id: values.id ?? crypto.randomUUID() }
+              if (get(site.id)) return json({ code: '23505', message: 'Сайт уже существует' }, 409)
               await save(site)
               return json(site, 201)
             }

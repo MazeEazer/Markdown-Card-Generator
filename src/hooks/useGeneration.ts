@@ -18,7 +18,6 @@ const generatedSiteSchema = z.object({
   dsl: z.string().nullable(),
   message: z.string().nullable(),
   attempts: z.number(),
-  diagnostics: z.array(z.object({ message: z.string() })).optional(),
 })
 const responseSchema = generatedSiteSchema.or(z.object({ error: z.string(), code: z.string().optional() }))
 export type GenerateResponse = z.infer<typeof generatedSiteSchema> & { document: ReturnType<typeof parseDsl>['document'] | null }

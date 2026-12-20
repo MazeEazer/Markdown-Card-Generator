@@ -28,7 +28,7 @@ export function VercelTheme({ data, colors }: ThemeProps) {
 
       <div className="relative max-w-2xl mx-auto px-6 py-16">
         <header className="mb-12 animate-fade-in">
-          <div className="flex items-center gap-5 mb-6">
+          <div className="md-site-header-row flex items-center gap-5 mb-6">
             <div
               style={{
                 padding: 4,
@@ -40,12 +40,11 @@ export function VercelTheme({ data, colors }: ThemeProps) {
               <Avatar src={data.avatar} name={data.name} size={72} shape="square" textColor={colors.textOnAccent} />
             </div>
             <div>
-              <p
-                className="text-xs uppercase tracking-widest mb-2"
-                style={{ fontFamily: MONO, color: colors.accentText }}
-              >
-                ▲ {data.location || 'profile'}
-              </p>
+              {data.location && (
+                <p className="text-xs uppercase tracking-widest mb-2" style={{ fontFamily: MONO, color: colors.accentText }}>
+                  ▲ {data.location}
+                </p>
+              )}
               <h1 className="text-4xl font-semibold tracking-tight">{data.name}</h1>
               {data.title && (
                 <p className="text-base mt-2" style={{ color: colors.textMuted }}>

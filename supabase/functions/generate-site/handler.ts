@@ -12,6 +12,8 @@ import {
   generateSite,
   outcomeMessage,
 } from '../../../src/document/generation/generate.ts'
+import { checkModelDsl } from '../../../src/document/generation/decode.ts'
+import { verifyGeneratedHeader } from './contactProvenance.ts'
 import { buildGenerationRun, type GenerationRun } from '../../../src/document/generation/journal.ts'
 import { serializeDsl } from '../../../src/document/dsl.ts'
 import { buildSystemPrompt } from '../../../src/document/generation/prompt.ts'
@@ -135,6 +137,21 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
       minAttemptMs: MIN_ATTEMPT_MS,
     })
 
+    if (result.outcome !== 'error') {
+      const verified = verifyGeneratedHeader(result.document, input.description)
+      if (verified.diagnostics.length) {
+        const checked = checkModelDsl(serializeDsl(verified.document))
+        if (!checked.ok) throw new Error('Проверка реквизитов нарушила структуру документа')
+        result.document = checked.document
+        result.diagnostics = [
+          ...result.diagnostics.filter(({ code }) =>
+            code === 'recovery-loss' || code === 'recovery-syntax' || code === 'default-name' || code === 'section-downgraded'),
+          ...checked.diagnostics, ...verified.diagnostics,
+        ]
+        result.fixedCodes = [...result.fixedCodes, 'unconfirmed-header-contacts-removed']
+      }
+    }
+
     const run = buildGenerationRun(result, {
       runId,
       userId,
@@ -163,7 +180,6 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
       runId,
       outcome: result.outcome,
       dsl: result.document ? serializeDsl(result.document) : null,
-      ...(result.outcome === 'recovered' ? { diagnostics: result.diagnostics } : {}),
       message: outcomeMessage(result.outcome, result.failureReason),
       ...(result.failureReason ? { failureReason: result.failureReason } : {}),
       attempts: result.attempts.length,

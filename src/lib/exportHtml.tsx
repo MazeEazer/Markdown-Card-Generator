@@ -4,6 +4,7 @@ import type { DocumentJson } from '../document/schema/document'
 import siteCss from '../themes/render.css?inline'
 import { Site } from '../themes/Site'
 import { hoursScript } from './hoursScript'
+import { exportFilename } from './documentMarkdown'
 import { headTags } from './structuredData'
 
 export function exportHtml(data: DocumentJson, resolved: ResolvedTheme): { html: string; filename: string } {
@@ -34,6 +35,5 @@ export function exportHtml(data: DocumentJson, resolved: ResolvedTheme): { html:
 </body>
 </html>`
 
-  const slug = data.name.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').slice(0, 40)
-  return { html, filename: `card-${slug || 'card'}.html` }
+  return { html, filename: exportFilename(data.name, 'html') }
 }

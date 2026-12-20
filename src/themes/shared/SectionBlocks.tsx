@@ -217,7 +217,7 @@ function CardGridBlock({ cards, colors }: { cards: Extract<SectionJson, { type: 
           <>
             {card.icon && (
               <div style={{ marginBottom: '0.6rem', lineHeight: 0 }}>
-                <Icon icon={card.icon} color={colors.accent} size={22} />
+                <Icon icon={card.icon} color={colors.accentText} size={22} />
               </div>
             )}
 
@@ -348,7 +348,7 @@ export function ContactsBlock({ links, address, colors }: { links: ContactLink[]
     <div className="md-section-stack">
       {phone && (
         <ContactAnchor link={phone} style={box}>
-          <Icon icon={phone.icon} color={colors.accent} size={22} />
+          <Icon icon={phone.icon} color={colors.accentText} size={22} />
           <div>
             <div style={{ fontSize: '1.15rem', fontWeight: 700, lineHeight: 1.3, color: colors.text }}>{phone.display}</div>
             <div style={muted}>{phone.href ? phone.action : phone.label}</div>
@@ -358,7 +358,7 @@ export function ContactsBlock({ links, address, colors }: { links: ContactLink[]
 
       {address && (
         <div style={{ ...box, background: 'transparent' }}>
-          <Icon icon="map-pin" color={colors.accent} size={22} />
+          <Icon icon="map-pin" color={colors.accentText} size={22} />
           <div style={{ fontSize: '0.95rem', lineHeight: 1.4, color: colors.text }}>{address}</div>
         </div>
       )}
@@ -367,7 +367,7 @@ export function ContactsBlock({ links, address, colors }: { links: ContactLink[]
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
           {others.map((link) => (
             <ContactAnchor key={link.kind} link={link} style={box}>
-              <Icon icon={link.icon} color={colors.accent} size={20} />
+              <Icon icon={link.icon} color={colors.accentText} size={20} />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '0.9rem', fontWeight: 600, lineHeight: 1.3, color: colors.text }}>{link.label}</div>
                 <div style={muted}>{link.display}</div>
@@ -504,8 +504,8 @@ function Stars({ rating, colors, size = '0.95rem' }: { rating: number; colors: T
   return (
     <span aria-label={`Оценка ${rating} из 5`} style={{ fontSize: size, letterSpacing: '0.1em', lineHeight: 1 }}>
       {[1, 2, 3, 4, 5].map((star) => (
-        <span key={star} style={{ color: star <= Math.round(rating) ? colors.accent : `${colors.textMuted}55` }}>
-          ★
+        <span key={star} style={{ color: colors.accentText }}>
+          {star <= Math.round(rating) ? '★' : '☆'}
         </span>
       ))}
     </span>
@@ -585,7 +585,7 @@ function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; color
             }}
           >
             <span style={{ display: 'flex', flexShrink: 0 }}>
-              <AmenityIcon amenity={key} color={colors.accent} />
+              <AmenityIcon amenity={key} color={colors.accentText} />
             </span>
             <span style={{ minWidth: 0, fontSize: '0.9rem', fontWeight: 600, color: colors.text }}>
               {label}{note && <span style={{ fontWeight: 400, color: colors.textMuted }}> — {note}</span>}
@@ -615,7 +615,7 @@ function MapBlock({ address, card, colors }: { address?: string; card: DocumentJ
   return (
     <div className="md-section-stack">
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', color: colors.text }}>
-        <Icon icon="map-pin" color={colors.accent} size={20} />
+        <Icon icon="map-pin" color={colors.accentText} size={20} />
         {query}
       </div>
       <iframe

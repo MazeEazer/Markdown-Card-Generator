@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { saveAs } from 'file-saver'
 import { DEFAULT_TEMPLATE } from './data/templates'
+import { documentToMarkdown, exportFilename } from './lib/documentMarkdown'
 import { exportHtml } from './lib/exportHtml'
 import { parseDsl, serializeDsl, serializeHeader } from './document/dsl'
 import { validateDocument } from './document/validate'
@@ -39,7 +40,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
   const { sites, createSite, saveSite, deleteSite, updatePublishedUrl } = useSites(user.id)
   const [url, setUrl] = useState(() => new URL(window.location.href))
   const [description, setDescription] = useState('')
-  const [recoveryDetails, setRecoveryDetails] = useState<string[]>()
+  const [showRecovery, setShowRecovery] = useState(false)
   const dirtyEditor = useRef(false)
   const siteId = url.searchParams.get('site')
   const site = sites?.find((item) => item.id === siteId)
@@ -54,7 +55,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
       return
     }
     setUrl(next)
-    setRecoveryDetails(undefined)
+    setShowRecovery(false)
     setDescription('')
   })
 
@@ -76,15 +77,15 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
     ids: import.meta.env.VITE_PLAYGROUND_USER_IDS,
   })
 
-  function navigate(path: string, details?: string[]) {
-    setRecoveryDetails(details)
+  function navigate(path: string, recovered = false) {
+    setShowRecovery(recovered)
     window.history.pushState(null, '', path)
     setUrl(new URL(window.location.href))
     setDescription('')
   }
 
-  function openSite(selected: Site, details?: string[]) {
-    navigate(`/?site=${encodeURIComponent(selected.id)}`, details)
+  function openSite(selected: Site, recovered = false) {
+    navigate(`/?site=${encodeURIComponent(selected.id)}`, recovered)
   }
 
   function openPanel(next: StartIntent | null, initialDescription = '') {
@@ -104,8 +105,8 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
       <SiteEditor
         key={site.id}
         site={site}
-        recoveryDetails={recoveryDetails}
-        onDismissRecovery={() => setRecoveryDetails(undefined)}
+        showRecovery={showRecovery}
+        onDismissRecovery={() => setShowRecovery(false)}
         dirtyEditor={dirtyEditor}
         saveSite={saveSite}
         updatePublishedUrl={updatePublishedUrl}
@@ -133,7 +134,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
 }
 
 interface SiteEditorProps {
-  recoveryDetails?: string[]
+  showRecovery: boolean
   onDismissRecovery: () => void
   site: Site
   dirtyEditor: { current: boolean }
@@ -166,7 +167,7 @@ function readDraft(source: string, previous?: Partial<ReturnType<typeof parseDsl
   }
 }
 
-function SiteEditor({ site, recoveryDetails, onDismissRecovery, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
+function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
   const [savedSource, setSavedSource] = useState(site.dsl ?? '')
   const [draft, setDraft] = useState(() => readDraft(savedSource))
   const { document, parts, error: parseError } = draft
@@ -231,10 +232,19 @@ function SiteEditor({ site, recoveryDetails, onDismissRecovery, dirtyEditor, sav
     }
   }, [dirty, dirtyEditor])
 
+  const exportBlock = parseError ? 'Исправьте ошибки DSL перед экспортом.'
+    : formDirty ? 'Примените или отмените правки в форме перед экспортом.'
+      : !document ? 'Нет документа для экспорта.' : null
+
   function handleExportHtml() {
-    if (!document) return
+    if (exportBlock || !document) return
     const { html, filename } = exportHtml(document, resolved)
     saveAs(new Blob([html], { type: 'text/html;charset=utf-8' }), filename)
+  }
+
+  function handleExportMarkdown() {
+    if (exportBlock || !document) return
+    saveAs(new Blob([documentToMarkdown(document)], { type: 'text/markdown;charset=utf-8' }), exportFilename(document.name, 'md'))
   }
 
   function confirmLeave() {
@@ -296,6 +306,8 @@ function SiteEditor({ site, recoveryDetails, onDismissRecovery, dirtyEditor, sav
           }
         }}
         onExportHtml={handleExportHtml}
+        onExportMarkdown={handleExportMarkdown}
+        exportBlock={exportBlock}
         parseError={parseError}
         onSignOut={() => { if (confirmLeave()) void onSignOut() }}
         userEmail={userEmail}
@@ -310,17 +322,11 @@ function SiteEditor({ site, recoveryDetails, onDismissRecovery, dirtyEditor, sav
         publishUrl={site.public_url}
         publishing={publishing}
       />
-      {recoveryDetails && <aside aria-label="Восстановление сайта" className="shrink-0 max-h-[30vh] overflow-auto border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+      {showRecovery && <aside aria-label="Восстановление сайта" className="shrink-0 max-h-[30vh] overflow-auto border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
         <div className="flex items-start justify-between gap-3">
           <p role="status">Сайт восстановлен частично. Проверьте содержимое перед публикацией</p>
           <button type="button" className="shrink-0 rounded px-2 underline" onClick={onDismissRecovery}>Закрыть</button>
         </div>
-        {recoveryDetails.length > 0 && <details className="mt-1">
-          <summary className="cursor-pointer">Подробности</summary>
-          <ul className="list-disc pl-5">
-            {recoveryDetails.map((detail, index) => <li key={index}>{detail}</li>)}
-          </ul>
-        </details>}
       </aside>}
       <div className="editor-mobile-tabs border-b border-zinc-200 dark:border-zinc-800 shrink-0">
         {(['editor', 'preview'] as MobileTab[]).map((tab) => (

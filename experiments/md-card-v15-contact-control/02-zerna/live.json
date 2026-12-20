@@ -1,0 +1,11 @@
+{
+  "httpStatus": 200,
+  "wallMs": 4981,
+  "runId": "0dc426de-2980-4928-9480-d8438af3e548",
+  "outcome": "recovered",
+  "message": "Сайт восстановлен частично. Проверьте содержимое перед публикацией",
+  "failureReason": "invalid-document",
+  "code": null,
+  "responseAttempts": 2,
+  "diagnostics": null
+}

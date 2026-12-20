@@ -1,0 +1,25 @@
+{
+  "externalTargets": [
+    "https://example.org/forma-portfolio",
+    "https://example.org/projects/forest-house",
+    "https://example.org/projects/white-shore",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+    "https://fonts.gstatic.com",
+    "mailto:studio@example.org"
+  ],
+  "jsonLd": [
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Архитектурная студия «Форма»",
+      "description": "Проектирование интерьеров квартир и загородных домов — Москва",
+      "email": "studio@example.org",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Москва",
+        "addressCountry": "RU"
+      }
+    }
+  ]
+}

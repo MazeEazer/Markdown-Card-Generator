@@ -1,0 +1,122 @@
+{
+  "records": [
+    {
+      "id": "manual-create-empty",
+      "result": "pass"
+    },
+    {
+      "id": "header-photo",
+      "result": "pass"
+    },
+    {
+      "id": "section-add",
+      "result": "pass"
+    },
+    {
+      "id": "section-move-buttons",
+      "result": "pass"
+    },
+    {
+      "id": "section-drag-drop",
+      "result": "pass"
+    },
+    {
+      "id": "section-delete",
+      "result": "pass"
+    },
+    {
+      "id": "themes-accent",
+      "result": "pass"
+    },
+    {
+      "id": "long-and-invalid-dsl",
+      "result": "pass"
+    },
+    {
+      "id": "save-reopen-photo",
+      "result": "pass"
+    },
+    {
+      "id": "switch-and-edit-again",
+      "result": "pass"
+    },
+    {
+      "id": "html-download",
+      "result": "pass"
+    },
+    {
+      "id": "dirty-navigation-cancel",
+      "result": "pass"
+    },
+    {
+      "id": "edit-save-retry",
+      "result": "pass"
+    },
+    {
+      "id": "mobile-editor",
+      "result": "pass"
+    },
+    {
+      "id": "invalid-dsl-export-guard",
+      "result": "pass"
+    },
+    {
+      "id": "markdown-export-ui",
+      "result": "pass"
+    },
+    {
+      "id": "unapplied-form-blocks-exports-and-publish",
+      "result": "pass"
+    },
+    {
+      "id": "generation-minimum-and-limit",
+      "result": "pass"
+    },
+    {
+      "id": "api-unavailable",
+      "result": "pass",
+      "detail": {
+        "message": "Модель временно недоступна."
+      }
+    },
+    {
+      "id": "invalid-response",
+      "result": "pass",
+      "detail": {
+        "message": "Сервер вернул некорректный Markdown DSL."
+      }
+    },
+    {
+      "id": "generation-error",
+      "result": "pass",
+      "detail": {
+        "message": "Генерация не удалась."
+      }
+    },
+    {
+      "id": "cancel-generation",
+      "result": "pass"
+    },
+    {
+      "id": "recovery-opens-editor",
+      "result": "pass"
+    },
+    {
+      "id": "generation-save-retry-1",
+      "result": "pass"
+    },
+    {
+      "id": "generation-save-retry-3",
+      "result": "pass"
+    },
+    {
+      "id": "cancel-after-save-failure",
+      "result": "pass"
+    },
+    {
+      "id": "lost-save-response-no-duplicate",
+      "result": "pass"
+    }
+  ],
+  "exceptions": []
+}

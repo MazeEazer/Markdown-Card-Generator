@@ -11,6 +11,8 @@ import { ContactBar } from './shared/ContactBar'
 
 const themes = { glass: GlassTheme, minimal: MinimalTheme, noir: NoirTheme, vercel: VercelTheme }
 
+const words = (value = '') => value.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? ''
+
 /**
  * Сайт целиком: тема и панель связи. Панель — снаружи темы: корни тем прокручиваемые (overflow: auto),
  * и закреплённая внутри них панель прилипала бы к концу страницы, а не к низу экрана.
@@ -18,8 +20,10 @@ const themes = { glass: GlassTheme, minimal: MinimalTheme, noir: NoirTheme, verc
  */
 export function Site({ data, resolved }: { data: DocumentJson; resolved: ResolvedTheme }) {
   const Theme = themes[resolved.theme]
-  const category = data.business && data.business !== 'other' ? BUSINESSES[data.business].split(', ')[0] : ''
-  const showCategory = category && ![data.name, data.title].some((value) => value?.trim().toLowerCase() === category)
+  const categories = data.business && data.business !== 'other' ? BUSINESSES[data.business].split(', ') : []
+  const [category] = categories
+  const showCategory = category && ![data.name, data.title].some((value) =>
+    categories.some((label) => ` ${words(value)} `.includes(` ${words(label)} `)))
   const displayData = showCategory ? { ...data, title: [data.title, category].filter(Boolean).join(' · ') } : data
   return (
     <div className="md-site">

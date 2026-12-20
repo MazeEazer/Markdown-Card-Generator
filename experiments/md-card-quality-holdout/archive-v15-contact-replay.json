@@ -1,0 +1,113 @@
+[
+  {
+    "id": "md-card-v15-contact-control/01-zerna",
+    "same": true,
+    "removed": [
+      "contacts.website",
+      "contacts.primary"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.website",
+      "contacts.primary"
+    ]
+  },
+  {
+    "id": "md-card-v15-contact-control/02-zerna",
+    "same": true,
+    "removed": [],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/03-zerna",
+    "same": true,
+    "removed": [
+      "contacts.instagram",
+      "contacts.website",
+      "contacts.primary"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.instagram",
+      "contacts.website",
+      "contacts.primary"
+    ]
+  },
+  {
+    "id": "md-card-v15-contact-control/04-lepestok",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "phone",
+        "tel:+79001234567"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "phone",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/05-ekaterina-email",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:photo@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/06-gran",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/gran_barber_demo"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/07-forma",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:studio@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [
+      "https://example.org/projects/white-shore",
+      "https://example.org/projects/forest-house"
+    ],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/08-contour",
+    "same": true,
+    "removed": [],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  }
+]

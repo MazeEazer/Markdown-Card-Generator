@@ -202,6 +202,74 @@ test('категория видна в шапке каждой темы и со�
     assert.equal(structured(barber)['@type'], 'HairSalon')
     assert.equal(header(render({ ...themeData, name: 'Фотограф', business: 'photographer' })).match(/фотограф/gi)?.length, 1)
     assert.equal(header(render({ ...themeData, title: 'Фотограф', business: 'photographer' })).match(/фотограф/gi)?.length, 1)
+    for (const data of [
+      { ...themeData, name: 'Екатерина, фотограф', title: 'Семейные портреты', business: 'photographer' },
+      { ...themeData, title: 'ФОТОГРАФ — семейные портреты', business: 'photographer' },
+    ] as const) {
+      assert.equal(header(render(data)).match(/фотограф/gi)?.length, 1)
+    }
+    assert.doesNotMatch(header(render({ ...themeData, name: 'Парикмахерская «Контур»', business: 'barbershop' })), /барбершоп/)
+    assert.match(header(render({ ...themeData, title: 'Фотографирование семейных событий', business: 'photographer' })), / · фотограф/)
+    assert.doesNotMatch(header(photo), /profile/i)
+    assert.doesNotMatch(photo.split('<body class="md-export">')[1], /generated with md-card/i)
     assert.doesNotMatch(header(render({ ...themeData, title: 'Семейные портреты', business: 'other' })), /другое/i)
+  }
+})
+
+
+test('обычная GFM-таблица сохраняет заголовки, форматирование и ячейки в предпросмотре и HTML', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { PreviewPane } = await vite.ssrLoadModule('/src/components/PreviewPane.tsx')
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const data = {
+    ...themeData,
+    sections: [{
+      type: 'text' as const,
+      title: 'Меню',
+      content: '| Блюдо | Порция | Цена |\n| --- | ---: | ---: |\n| **Средиземноморский салат** | 270 г | 540 ₽ за порцию |',
+    }],
+  }
+  for (const theme of themes) {
+    const resolved = resolveTheme(data, theme)
+    const preview = renderToStaticMarkup(createElement(PreviewPane, { data, resolved }))
+    const { html } = exportHtml(data, resolved)
+    const table = (source: string) => source.match(/<div class="md-markdown-table-scroll"[^>]*><table>[\s\S]*?<\/table><\/div>/)?.[0]
+    const markup = table(preview)
+    assert(markup)
+    assert.equal(table(html), markup)
+    assert.match(markup, /role="region" aria-label="Таблица" tabindex="0"/)
+    assert.match(markup, /<th[^>]*>Порция<\/th>/)
+    assert.match(markup, /<strong>Средиземноморский салат<\/strong>/)
+    assert.match(markup, /<td[^>]*>270 г<\/td>\s*<td[^>]*>540 ₽ за порцию<\/td>/)
+  }
+})
+
+test('звёзды и иконки используют читаемый акцент во всех темах, экспорт сохраняет русское имя', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const { PreviewPane } = await vite.ssrLoadModule('/src/components/PreviewPane.tsx')
+  const { documentToMarkdown, exportFilename } = await vite.ssrLoadModule('/src/lib/documentMarkdown.ts')
+  for (const theme of themes) for (const accent of ['#0a0a0a', '#fffafa']) {
+    const data = {
+      name: 'Литера — Кострома', accent, phone: '+7 900 123-45-67', sections: [
+        { type: 'reviews' as const, title: 'Отзывы', items: [{ text: 'Чёткая печать.', author: 'Нина', rating: '4' }] },
+        { type: 'amenities' as const, title: 'Удобства', items: [{ key: 'wifi' }] },
+      ],
+    }
+    const resolved = resolveTheme(data, theme)
+    const { colors } = resolved
+    const { html, filename } = exportHtml(data, resolved)
+    const preview = renderToStaticMarkup(createElement(PreviewPane, { data, resolved }))
+    for (const markup of [html, preview]) {
+      assert(markup.includes(`color:${colors.accentText}">★`))
+      assert(markup.includes(`color:${colors.accentText}">☆`))
+      assert(markup.includes(`stroke="${colors.accentText}"`))
+    }
+    assert.equal(filename, 'card-литера-кострома.html')
+    assert.equal(exportFilename(data.name, 'md'), 'card-литера-кострома.md')
+    assert.match(documentToMarkdown(data), /Чёткая печать/)
+    assert.equal(data.accent, accent)
   }
 })

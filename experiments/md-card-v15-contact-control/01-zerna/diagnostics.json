@@ -1,0 +1,20 @@
+{
+  "responseDiagnostics": null,
+  "finalDocumentDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 3
+    }
+  ],
+  "finalErrors": 0,
+  "finalWarnings": 2
+}

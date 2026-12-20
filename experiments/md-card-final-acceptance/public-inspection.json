@@ -1,0 +1,805 @@
+[
+  {
+    "id": "01-umbrellas",
+    "kind": "desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "heading": "Мастерская «Под куполом»",
+    "theme": "md-site",
+    "headings": [
+      "О МАСТЕРСКОЙ",
+      "УСЛУГИ",
+      "РАСПИСАНИЕ",
+      "КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Мастерская «Под куполом»",
+        "description": "Ремонтирую зонты в Брянске",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Брянск",
+          "addressCountry": "RU"
+        }
+      }
+    ]
+  },
+  {
+    "id": "01-umbrellas",
+    "kind": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "heading": "Мастерская «Под куполом»",
+    "theme": "md-site",
+    "headings": [
+      "О МАСТЕРСКОЙ",
+      "УСЛУГИ",
+      "РАСПИСАНИЕ",
+      "КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Мастерская «Под куполом»",
+        "description": "Ремонтирую зонты в Брянске",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Брянск",
+          "addressCountry": "RU"
+        }
+      }
+    ]
+  },
+  {
+    "id": "02-translator",
+    "kind": "desktop",
+    "width": 1440,
+    "documentWidth": 1440,
+    "heading": "Алина",
+    "theme": "md-site",
+    "headings": [
+      "О РАБОТЕ"
+    ],
+    "actions": [],
+    "external": [],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Алина",
+        "description": "Перевод инструкций к бытовой технике с немецкого на русский"
+      }
+    ]
+  },
+  {
+    "id": "02-translator",
+    "kind": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "heading": "Алина",
+    "theme": "md-site",
+    "headings": [
+      "О РАБОТЕ"
+    ],
+    "actions": [],
+    "external": [],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Алина",
+        "description": "Перевод инструкций к бытовой технике с немецкого на русский"
+      }
+    ]
+  },
+  {
+    "id": "03-cheese",
+    "kind": "desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "heading": "Сырная лавка «Молочная слобода»",
+    "theme": "md-site",
+    "headings": [
+      "О ЛАВКЕ",
+      "СЫРЫ",
+      "РАСПИСАНИЕ",
+      "УДОБСТВА",
+      "КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [
+      "tel:+79002345678"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Сырная лавка «Молочная слобода»",
+        "description": "Местные мягкие и выдержанные сыры — Владимир",
+        "telephone": "+79002345678",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "улица Горького, 34",
+          "addressLocality": "Владимир",
+          "addressCountry": "RU"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday",
+              "https://schema.org/Saturday",
+              "https://schema.org/Sunday"
+            ],
+            "opens": "11:00",
+            "closes": "19:00"
+          }
+        ],
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Самовывоз",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "03-cheese",
+    "kind": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "heading": "Сырная лавка «Молочная слобода»",
+    "theme": "md-site",
+    "headings": [
+      "О ЛАВКЕ",
+      "СЫРЫ",
+      "РАСПИСАНИЕ",
+      "УДОБСТВА",
+      "КОНТАКТЫ"
+    ],
+    "actions": [
+      [
+        "Позвонить",
+        "tel:+79002345678"
+      ]
+    ],
+    "external": [
+      "tel:+79002345678"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Сырная лавка «Молочная слобода»",
+        "description": "Местные мягкие и выдержанные сыры — Владимир",
+        "telephone": "+79002345678",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "улица Горького, 34",
+          "addressLocality": "Владимир",
+          "addressCountry": "RU"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday",
+              "https://schema.org/Saturday",
+              "https://schema.org/Sunday"
+            ],
+            "opens": "11:00",
+            "closes": "19:00"
+          }
+        ],
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Самовывоз",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "04-flutes",
+    "kind": "desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "heading": "Студия флейты «Первый звук»",
+    "theme": "md-site",
+    "headings": [
+      "УСЛОВИЯ",
+      "УСЛУГИ",
+      "ФОРМАТ",
+      "УДОБСТВА",
+      "КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [
+      "mailto:flute@example.org"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Студия флейты «Первый звук»",
+        "description": "Обучение игре на флейте для взрослых начинающих — Воронеж",
+        "email": "flute@example.org",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Воронеж",
+          "addressCountry": "RU"
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Онлайн-формат — дистанционные занятия",
+            "value": "дистанционные занятия"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "04-flutes",
+    "kind": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "heading": "Студия флейты «Первый звук»",
+    "theme": "md-site",
+    "headings": [
+      "УСЛОВИЯ",
+      "УСЛУГИ",
+      "ФОРМАТ",
+      "УДОБСТВА",
+      "КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [
+      "mailto:flute@example.org"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Студия флейты «Первый звук»",
+        "description": "Обучение игре на флейте для взрослых начинающих — Воронеж",
+        "email": "flute@example.org",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Воронеж",
+          "addressCountry": "RU"
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Онлайн-формат — дистанционные занятия",
+            "value": "дистанционные занятия"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "05-atelier",
+    "kind": "desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "heading": "Ателье театральных костюмов «Кулиса»",
+    "theme": "md-site",
+    "headings": [
+      "О НАС",
+      "УСЛУГИ",
+      "УДОБСТВА",
+      "ПОРТФОЛИО",
+      "КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [
+      "https://example.org/kulisa-portfolio",
+      "https://t.me/kulisa_ufa_demo"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Ателье театральных костюмов «Кулиса»",
+        "description": "Шью костюмы для школьных спектаклей по меркам — Уфа",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Уфа",
+          "addressCountry": "RU"
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Выезд к клиенту — примерка по предварительной записи",
+            "value": "примерка по предварительной записи"
+          }
+        ],
+        "sameAs": [
+          "https://t.me/kulisa_ufa_demo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "05-atelier",
+    "kind": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "heading": "Ателье театральных костюмов «Кулиса»",
+    "theme": "md-site",
+    "headings": [
+      "О НАС",
+      "УСЛУГИ",
+      "УДОБСТВА",
+      "ПОРТФОЛИО",
+      "КОНТАКТЫ"
+    ],
+    "actions": [
+      [
+        "Telegram",
+        "https://t.me/kulisa_ufa_demo"
+      ]
+    ],
+    "external": [
+      "https://example.org/kulisa-portfolio",
+      "https://t.me/kulisa_ufa_demo"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Ателье театральных костюмов «Кулиса»",
+        "description": "Шью костюмы для школьных спектаклей по меркам — Уфа",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Уфа",
+          "addressCountry": "RU"
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Выезд к клиенту — примерка по предварительной записи",
+            "value": "примерка по предварительной записи"
+          }
+        ],
+        "sameAs": [
+          "https://t.me/kulisa_ufa_demo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "06-print",
+    "kind": "desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "heading": "Литера",
+    "theme": "md-site",
+    "headings": [
+      "> О МАСТЕРСКОЙ",
+      "> УСЛУГИ И ЦЕНЫ",
+      "> РАСПИСАНИЕ",
+      "> ДОСТАВКА И ПОЛУЧЕНИЕ",
+      "> ОТЗЫВЫ",
+      "> УДОБСТВА",
+      "> КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [
+      "https://t.me/litera_maket_demo",
+      "mailto:print-litera@example.org"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Литера",
+        "description": "Мастерская высокой печати — Кострома",
+        "email": "print-litera@example.org",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "улица Советская, 26",
+          "addressLocality": "Кострома",
+          "addressCountry": "RU"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Tuesday",
+              "https://schema.org/Thursday"
+            ],
+            "opens": "12:00",
+            "closes": "19:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Saturday"
+            ],
+            "opens": "10:00",
+            "closes": "15:00"
+          }
+        ],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "Нина"
+            },
+            "reviewBody": "Бумага плотная, цвет как на пробнике.",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": 5,
+              "bestRating": 5,
+              "worstRating": 1
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "Павел"
+            },
+            "reviewBody": "Приглашения забрал вовремя.",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": 4,
+              "bestRating": 5,
+              "worstRating": 1
+            }
+          }
+        ],
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.5,
+          "reviewCount": 2,
+          "bestRating": 5,
+          "worstRating": 1
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Выезд к клиенту — самовывоз по адресу",
+            "value": "самовывоз по адресу"
+          }
+        ],
+        "sameAs": [
+          "https://t.me/litera_maket_demo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "06-print",
+    "kind": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "heading": "Литера",
+    "theme": "md-site",
+    "headings": [
+      "> О МАСТЕРСКОЙ",
+      "> УСЛУГИ И ЦЕНЫ",
+      "> РАСПИСАНИЕ",
+      "> ДОСТАВКА И ПОЛУЧЕНИЕ",
+      "> ОТЗЫВЫ",
+      "> УДОБСТВА",
+      "> КОНТАКТЫ"
+    ],
+    "actions": [
+      [
+        "Telegram",
+        "https://t.me/litera_maket_demo"
+      ]
+    ],
+    "external": [
+      "https://t.me/litera_maket_demo",
+      "mailto:print-litera@example.org"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Литера",
+        "description": "Мастерская высокой печати — Кострома",
+        "email": "print-litera@example.org",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "улица Советская, 26",
+          "addressLocality": "Кострома",
+          "addressCountry": "RU"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Tuesday",
+              "https://schema.org/Thursday"
+            ],
+            "opens": "12:00",
+            "closes": "19:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Saturday"
+            ],
+            "opens": "10:00",
+            "closes": "15:00"
+          }
+        ],
+        "review": [
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "Нина"
+            },
+            "reviewBody": "Бумага плотная, цвет как на пробнике.",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": 5,
+              "bestRating": 5,
+              "worstRating": 1
+            }
+          },
+          {
+            "@type": "Review",
+            "author": {
+              "@type": "Person",
+              "name": "Павел"
+            },
+            "reviewBody": "Приглашения забрал вовремя.",
+            "reviewRating": {
+              "@type": "Rating",
+              "ratingValue": 4,
+              "bestRating": 5,
+              "worstRating": 1
+            }
+          }
+        ],
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": 4.5,
+          "reviewCount": 2,
+          "bestRating": 5,
+          "worstRating": 1
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Выезд к клиенту — самовывоз по адресу",
+            "value": "самовывоз по адресу"
+          }
+        ],
+        "sameAs": [
+          "https://t.me/litera_maket_demo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "07-observatory",
+    "kind": "desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "heading": "Частная обсерватория «Малый меридиан»",
+    "theme": "md-site",
+    "headings": [
+      "> УСЛОВИЯ ПОСЕЩЕНИЯ",
+      "> НАБЛЮДЕНИЯ",
+      "> ПРОШЕДШИЕ СОБЫТИЯ",
+      "> НА ПЛОЩАДКЕ",
+      "> ЗАПИСЬ И КОНТАКТЫ",
+      "> КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [
+      "https://example.org/moon-aug",
+      "https://wa.me/79102345678"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Частная обсерватория «Малый меридиан»",
+        "description": "Вечерние наблюдения в пригороде Калуги — Калуга",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Калуга",
+          "addressCountry": "RU"
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Пледы — бесплатно",
+            "value": "бесплатно"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Красные фонарики",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "07-observatory",
+    "kind": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "heading": "Частная обсерватория «Малый меридиан»",
+    "theme": "md-site",
+    "headings": [
+      "> УСЛОВИЯ ПОСЕЩЕНИЯ",
+      "> НАБЛЮДЕНИЯ",
+      "> ПРОШЕДШИЕ СОБЫТИЯ",
+      "> НА ПЛОЩАДКЕ",
+      "> ЗАПИСЬ И КОНТАКТЫ",
+      "> КОНТАКТЫ"
+    ],
+    "actions": [
+      [
+        "WhatsApp",
+        "https://wa.me/79102345678"
+      ]
+    ],
+    "external": [
+      "https://example.org/moon-aug",
+      "https://wa.me/79102345678"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Частная обсерватория «Малый меридиан»",
+        "description": "Вечерние наблюдения в пригороде Калуги — Калуга",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Калуга",
+          "addressCountry": "RU"
+        },
+        "amenityFeature": [
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Пледы — бесплатно",
+            "value": "бесплатно"
+          },
+          {
+            "@type": "LocationFeatureSpecification",
+            "name": "Красные фонарики",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "08-bags",
+    "kind": "desktop",
+    "width": 1440,
+    "documentWidth": 1425,
+    "heading": "Шов да дело",
+    "theme": "md-site",
+    "headings": [
+      "О МАСТЕРСКОЙ",
+      "УСЛУГИ",
+      "ПРИЁМ ВЕЩЕЙ",
+      "КАК ДОБРАТЬСЯ",
+      "КОНТАКТЫ"
+    ],
+    "actions": [],
+    "external": [
+      "https://t.me/shov_izh_demo",
+      "https://yandex.ru/maps/?text=%D0%98%D0%B6%D0%B5%D0%B2%D1%81%D0%BA%2C%20%D1%83%D0%BB.%20%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D1%81%D0%BA%D0%B0%D1%8F%2C%2091",
+      "https://2gis.ru/search/%D0%98%D0%B6%D0%B5%D0%B2%D1%81%D0%BA%2C%20%D1%83%D0%BB.%20%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D1%81%D0%BA%D0%B0%D1%8F%2C%2091"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Шов да дело",
+        "description": "Мастерская по ремонту сумок и рюкзаков — Ижевск",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Ижевск",
+          "addressCountry": "RU"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ],
+            "opens": "14:00",
+            "closes": "19:00"
+          }
+        ],
+        "sameAs": [
+          "https://t.me/shov_izh_demo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "08-bags",
+    "kind": "mobile",
+    "width": 390,
+    "documentWidth": 390,
+    "heading": "Шов да дело",
+    "theme": "md-site",
+    "headings": [
+      "О МАСТЕРСКОЙ",
+      "УСЛУГИ",
+      "ПРИЁМ ВЕЩЕЙ",
+      "КАК ДОБРАТЬСЯ",
+      "КОНТАКТЫ"
+    ],
+    "actions": [
+      [
+        "Telegram",
+        "https://t.me/shov_izh_demo"
+      ]
+    ],
+    "external": [
+      "https://t.me/shov_izh_demo",
+      "https://yandex.ru/maps/?text=%D0%98%D0%B6%D0%B5%D0%B2%D1%81%D0%BA%2C%20%D1%83%D0%BB.%20%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D1%81%D0%BA%D0%B0%D1%8F%2C%2091",
+      "https://2gis.ru/search/%D0%98%D0%B6%D0%B5%D0%B2%D1%81%D0%BA%2C%20%D1%83%D0%BB.%20%D0%9F%D1%83%D1%88%D0%BA%D0%B8%D0%BD%D1%81%D0%BA%D0%B0%D1%8F%2C%2091"
+    ],
+    "jsonLd": [
+      {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": "Шов да дело",
+        "description": "Мастерская по ремонту сумок и рюкзаков — Ижевск",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Ижевск",
+          "addressCountry": "RU"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "https://schema.org/Monday",
+              "https://schema.org/Tuesday",
+              "https://schema.org/Wednesday",
+              "https://schema.org/Thursday",
+              "https://schema.org/Friday"
+            ],
+            "opens": "14:00",
+            "closes": "19:00"
+          }
+        ],
+        "sameAs": [
+          "https://t.me/shov_izh_demo"
+        ]
+      }
+    ]
+  }
+]

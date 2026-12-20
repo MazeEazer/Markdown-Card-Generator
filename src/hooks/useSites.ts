@@ -17,7 +17,7 @@ export interface Site {
   public_url: string | null
 }
 
-export type CreateSite = (document: DocumentJson | string) => Promise<{ data: Site | null; error: { message: string } | null }>
+export type CreateSite = (document: DocumentJson | string, id?: string) => Promise<{ data: Site | null; error: { message: string } | null }>
 
 function siteName(source: string) {
   try {
@@ -46,20 +46,25 @@ export function useSites(userId: string) {
     return () => request.abort()
   }, [userId])
 
-  const createSite: CreateSite = async (document) => {
+  const createSite: CreateSite = async (document, id) => {
     const checked = typeof document === 'string' ? null : storedDocumentSchema.safeParse(document)
     const dsl = typeof document === 'string' ? document : checked?.success ? serializeDsl(checked.data) : ''
     const name = siteName(dsl)
     if (!name) return { data: null, error: { message: 'Проверьте данные сайта.' } }
-    const result = await supabase
+    const inserted = await supabase
       .from('sites')
-      .insert({ user_id: userId, name, dsl, theme: 'auto' })
+      .insert({ ...(id ? { id } : {}), user_id: userId, name, dsl, theme: 'auto' })
       .select(siteColumns)
       .single<Site>()
 
+    // Повтор после потерянного ответа на INSERT возвращает уже созданный сайт.
+    const result = id && inserted.error?.code === '23505'
+      ? await supabase.from('sites').select(siteColumns).eq('id', id).eq('user_id', userId).maybeSingle<Site>()
+      : inserted
+
     if (result.data) {
       const site = result.data
-      setSites((previous) => [site, ...(previous ?? [])])
+      setSites((previous) => [site, ...(previous ?? []).filter(({ id }) => id !== site.id)])
     }
     return result
   }

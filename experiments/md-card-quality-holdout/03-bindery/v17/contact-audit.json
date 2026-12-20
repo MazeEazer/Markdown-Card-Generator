@@ -1,0 +1,12 @@
+{
+  "removed": [],
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 1
+    }
+  ]
+}

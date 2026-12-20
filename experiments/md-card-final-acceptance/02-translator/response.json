@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "body": {
+    "runId": "7f14d7ef-61d6-4dc5-ac3f-094f472a3b39",
+    "outcome": "success",
+    "dsl": ":::header{theme=\"minimal\" accent=\"#4A90E2\" business=\"other\"}\n# Алина\n\nПеревод инструкций к бытовой технике с немецкого на русский\n:::\n\n:::text[О работе]\nРаботаю удалённо.\n:::\n\n:::contacts[Контакты]\n:::\n",
+    "message": null,
+    "attempts": 2
+  }
+}

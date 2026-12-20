@@ -1,0 +1,754 @@
+diff --git a/docs/GENERATION.md b/docs/GENERATION.md
+index c333654..c8e269e 100644
+--- a/docs/GENERATION.md
++++ b/docs/GENERATION.md
+@@ -61,11 +61,17 @@ flowchart TD
+ 
+ Обход включает полные ответы и целые DSL после проверенных подстановок. Источник с одним названием пропускается. Локальное восстановление сохраняет поля шапки и допустимые элементы, переносит лишние абзацы шапки в текст, снимает ссылку `primary` на отсутствующий канал и восстанавливает отзывы с однозначной границей. Обрезка сохраняет только пригодные части. Перед выдачей восстановленный документ сериализуется и снова проходит строгий разбор и проверку. При отсутствии полезного содержимого возвращается ошибка. Нейтральное имя применяется только к восстановленному содержимому. Исходное описание хранится в журнале. Явный отказ запрещает выдачу любого запаса. Проверки валюты, авторизации, владельца и квоты сохраняются.
+ 
++## Происхождение контактов
++
++После выбора пригодного документа генератор один раз сверяет телефон, каналы связи и ссылки шапки с исходным описанием. Правило применяется после первичного ответа, ремонта, полного повтора и восстановления. Оно сопоставляет целые адресаты с учётом формата номера, платформы аккаунта и компонентов URL. Подтверждённые поля сохраняют исходное представление и подписи. Неподтверждённые поля и заглушки удаляются, затем итоговый DSL проходит строгую проверку. Если удалён канал, указанный в `primary`, это поле очищается. Выбор главной кнопки среди оставшихся каналов выполняется по прежнему правилу.
++
++Проверка подтверждает наличие реквизита в описании. Она не устанавливает принадлежность ресурса бизнесу или разрешение на публикацию. Ссылки в карточках, фото и свободный текст находятся вне её области. Ручное редактирование использует обычную валидацию DSL. Предупреждения о снятых реквизитах записываются в журнал, сырой ответ сохраняется. [Офлайн-аудит](../experiments/MD_CARD_CONTACT_PROVENANCE_AUDIT.md)
++
+ ## API, редактор и журнал
+ 
+-HTTP принимает `POST { description, business?, model?, siteId? }` с Bearer JWT. Допустимая длина описания — 10–3000 символов. Ответ содержит `runId`, `outcome`, `dsl`, `message`, `attempts`. Исходы — `success`, `recovered`, `error`. Для восстановленного результата доступна диагностика. Замена специализированной секции текстом получает `recovered`. Занятость без достижения модели даёт HTTP 503 `busy` для очереди клиента. Квота даёт HTTP 429 `limit`.
++HTTP принимает `POST { description, business?, model?, siteId? }` с Bearer JWT. Допустимая длина описания — 10–3000 символов. Ответ содержит `runId`, `outcome`, `dsl`, `message`, `attempts`. Исходы — `success`, `recovered`, `error`. Для восстановленного результата показывается общее уведомление, техническая диагностика остаётся в журнале. Замена специализированной секции текстом получает `recovered`. Занятость без достижения модели даёт HTTP 503 `busy` для очереди клиента. Квота даёт HTTP 429 `limit`.
+ 
+-Именованный DSL сохраняет клиент. После записи он открывает редактор. Для восстановления видны закрываемое предупреждение и доступная диагностика. При ошибке сохранения форма остаётся открытой. Публикация запускается отдельной командой.
++Именованный DSL сохраняет клиент. После записи он открывает редактор. Для восстановления видно закрываемое предупреждение. При ошибке сохранения форма остаётся открытой. Публикация запускается отдельной командой.
+ 
+ В одной строке `generation_runs` записываются попытки с запросами, сырыми ответами, диагностикой, токенами, временем, причиной отказа и итоговым DSL. Фактический системный промпт и номер попытки-источника хранятся в `params`. Квота списывается только при наличии попытки, дошедшей до модели. Сбой записи журнала не блокирует выдачу сайта. Запись доступна `service_role`, чтение ограничено владельцем через RLS. Старые журналы сохраняют исходные статусы и версию.
+ 
+diff --git a/src/App.tsx b/src/App.tsx
+index ebf57d3..e94d0ad 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -39,7 +39,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
+   const { sites, createSite, saveSite, deleteSite, updatePublishedUrl } = useSites(user.id)
+   const [url, setUrl] = useState(() => new URL(window.location.href))
+   const [description, setDescription] = useState('')
+-  const [recoveryDetails, setRecoveryDetails] = useState<string[]>()
++  const [showRecovery, setShowRecovery] = useState(false)
+   const dirtyEditor = useRef(false)
+   const siteId = url.searchParams.get('site')
+   const site = sites?.find((item) => item.id === siteId)
+@@ -54,7 +54,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
+       return
+     }
+     setUrl(next)
+-    setRecoveryDetails(undefined)
++    setShowRecovery(false)
+     setDescription('')
+   })
+ 
+@@ -76,15 +76,15 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
+     ids: import.meta.env.VITE_PLAYGROUND_USER_IDS,
+   })
+ 
+-  function navigate(path: string, details?: string[]) {
+-    setRecoveryDetails(details)
++  function navigate(path: string, recovered = false) {
++    setShowRecovery(recovered)
+     window.history.pushState(null, '', path)
+     setUrl(new URL(window.location.href))
+     setDescription('')
+   }
+ 
+-  function openSite(selected: Site, details?: string[]) {
+-    navigate(`/?site=${encodeURIComponent(selected.id)}`, details)
++  function openSite(selected: Site, recovered = false) {
++    navigate(`/?site=${encodeURIComponent(selected.id)}`, recovered)
+   }
+ 
+   function openPanel(next: StartIntent | null, initialDescription = '') {
+@@ -104,8 +104,8 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
+       <SiteEditor
+         key={site.id}
+         site={site}
+-        recoveryDetails={recoveryDetails}
+-        onDismissRecovery={() => setRecoveryDetails(undefined)}
++        showRecovery={showRecovery}
++        onDismissRecovery={() => setShowRecovery(false)}
+         dirtyEditor={dirtyEditor}
+         saveSite={saveSite}
+         updatePublishedUrl={updatePublishedUrl}
+@@ -133,7 +133,7 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
+ }
+ 
+ interface SiteEditorProps {
+-  recoveryDetails?: string[]
++  showRecovery: boolean
+   onDismissRecovery: () => void
+   site: Site
+   dirtyEditor: { current: boolean }
+@@ -166,7 +166,7 @@ function readDraft(source: string, previous?: Partial<ReturnType<typeof parseDsl
+   }
+ }
+ 
+-function SiteEditor({ site, recoveryDetails, onDismissRecovery, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
++function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
+   const [savedSource, setSavedSource] = useState(site.dsl ?? '')
+   const [draft, setDraft] = useState(() => readDraft(savedSource))
+   const { document, parts, error: parseError } = draft
+@@ -310,17 +310,11 @@ function SiteEditor({ site, recoveryDetails, onDismissRecovery, dirtyEditor, sav
+         publishUrl={site.public_url}
+         publishing={publishing}
+       />
+-      {recoveryDetails && <aside aria-label="Восстановление сайта" className="shrink-0 max-h-[30vh] overflow-auto border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
++      {showRecovery && <aside aria-label="Восстановление сайта" className="shrink-0 max-h-[30vh] overflow-auto border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+         <div className="flex items-start justify-between gap-3">
+           <p role="status">Сайт восстановлен частично. Проверьте содержимое перед публикацией</p>
+           <button type="button" className="shrink-0 rounded px-2 underline" onClick={onDismissRecovery}>Закрыть</button>
+         </div>
+-        {recoveryDetails.length > 0 && <details className="mt-1">
+-          <summary className="cursor-pointer">Подробности</summary>
+-          <ul className="list-disc pl-5">
+-            {recoveryDetails.map((detail, index) => <li key={index}>{detail}</li>)}
+-          </ul>
+-        </details>}
+       </aside>}
+       <div className="editor-mobile-tabs border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+         {(['editor', 'preview'] as MobileTab[]).map((tab) => (
+diff --git a/src/components/GenerateSiteDialog.tsx b/src/components/GenerateSiteDialog.tsx
+index 27223b0..ea68273 100644
+--- a/src/components/GenerateSiteDialog.tsx
++++ b/src/components/GenerateSiteDialog.tsx
+@@ -5,7 +5,7 @@ import { GENERATION_STATUS_TEXT, useGeneration } from '../hooks/useGeneration'
+ 
+ interface GenerateSiteDialogProps {
+   createSite: CreateSite
+-  onCreated: (site: Site, recoveryDetails?: string[]) => void
++  onCreated: (site: Site, recovered?: boolean) => void
+   onClose: () => void
+   /** Текст, с которого начать (вписали описание в поле названия формы шаблона) */
+   initialDescription?: string
+@@ -30,16 +30,15 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
+     const run = await generateSite({ description: description.trim(), model: DEFAULT_MODEL })
+     if (!run) return
+     const result = run.response
+-    const details = result?.diagnostics?.map(({ message }) => message) ?? []
+     if (!result?.dsl) {
+       setError(run.error ?? result?.message ?? 'Не получилось составить сайт по описанию. Попробуйте описать бизнес подробнее')
+       return
+     }
+ 
+-    await saveGenerated(result.dsl, result.outcome === 'recovered' ? details : undefined)
++    await saveGenerated(result.dsl, result.outcome === 'recovered')
+   }
+ 
+-  async function saveGenerated(dsl: string, recoveryDetails?: string[]) {
++  async function saveGenerated(dsl: string, recovered?: boolean) {
+     setError(null)
+     setSaving(true)
+     const saveError = 'Сайт составлен, но не сохранился. Проверьте интернет и попробуйте ещё раз'
+@@ -57,7 +56,7 @@ export function GenerateSiteDialog({ createSite, onCreated, onClose, initialDesc
+     } finally {
+       setSaving(false)
+     }
+-    onCreated(data, recoveryDetails)
++    onCreated(data, recovered)
+   }
+ 
+   function handleCancel() {
+diff --git a/src/components/PlaygroundPage.tsx b/src/components/PlaygroundPage.tsx
+index 0456956..d78d24f 100644
+--- a/src/components/PlaygroundPage.tsx
++++ b/src/components/PlaygroundPage.tsx
+@@ -254,9 +254,6 @@ function VariantView({
+       </div>
+       {createError && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{createError}</p>}
+ 
+-      {response?.diagnostics?.length ? <ul className="list-disc pl-5">
+-        {response.diagnostics.map(({ message }, index) => <li key={index}>{message}</li>)}
+-      </ul> : null}
+       <SummaryCard variant={variant} />
+ 
+       {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+@@ -296,7 +293,6 @@ function SummaryCard({ variant }: { variant: Variant }) {
+     ['Модель', request.model],
+     ['Ниша', request.business ? BUSINESSES[request.business] : 'не выбрана'],
+     ['Исход', response?.outcome ?? 'нет ответа'],
+-    ...(response?.failureReason ? [['Причина резервного результата', response.failureReason] as [string, string]] : []),
+     ['Попыток', response ? String(response.attempts) : '—'],
+     ['Ждали', `${(waitedMs / 1000).toFixed(1)} с`],
+   ]
+@@ -309,6 +305,10 @@ function SummaryCard({ variant }: { variant: Variant }) {
+     rows.push(['Ошибок / предупреждений', `${summary.errors} / ${summary.warnings}`])
+   }
+   if (response) rows.push(['run_id', response.runId])
++  const fixedCodes = typeof summary === 'object' ? summary.fixedCodes.filter(({ code }) =>
++    code !== 'unconfirmed-header-contacts-removed') : []
++  const filteredContacts = typeof summary === 'object' &&
++    summary.fixedCodes.some(({ code }) => code === 'unconfirmed-header-contacts-removed')
+ 
+   return (
+     <div className="bg-white dark:bg-zinc-900 rounded-lg p-4 border border-zinc-200 dark:border-zinc-800 text-sm">
+@@ -329,18 +329,18 @@ function SummaryCard({ variant }: { variant: Variant }) {
+           {summary === 'unavailable' && <p className="text-zinc-500">Журнал запуска недоступен (запись не нашлась в generation_runs).</p>}
+           {typeof summary === 'object' && (
+             <>
+-              {summary.fixedCodes.length === 0 ? (
+-                <p className="text-zinc-500">Автоисправлений нет (fixed_codes пуст).</p>
++              {fixedCodes.length === 0 ? (
++                <p className="text-zinc-500">Нет сведений для показа.</p>
+               ) : (
+                 <ul className="list-disc pl-5 space-y-0.5">
+-                  {summary.fixedCodes.map((fixed) => (
++                  {fixedCodes.map((fixed) => (
+                     <li key={fixed.code}>
+-                      <code>{fixed.code}</code>{fixed.count > 1 ? ` ×${fixed.count}` : ''} — {fixed.label}
++                      {fixed.count > 1 ? ` ×${fixed.count}` : ''} — {fixed.label}
+                     </li>
+                   ))}
+                 </ul>
+               )}
+-              {summary.removedLines.length > 0 && (
++              {!filteredContacts && summary.removedLines.length > 0 && (
+                 <div className="mt-2">
+                   <p className="text-zinc-500">Строки ответа модели, которых нет в итоге (убраны или изменены):</p>
+                   <pre className="mt-1 p-2 rounded bg-zinc-100 dark:bg-zinc-800 text-xs overflow-auto whitespace-pre-wrap">{summary.removedLines.join('\n')}</pre>
+diff --git a/src/components/SitesList.tsx b/src/components/SitesList.tsx
+index 4c31bd8..2cb641c 100644
+--- a/src/components/SitesList.tsx
++++ b/src/components/SitesList.tsx
+@@ -15,7 +15,7 @@ interface SitesListProps {
+   panel: StartIntent | null
+   initialDescription: string
+   onPanelChange: (panel: StartIntent | null, description?: string) => void
+-  onEditSite: (site: Site, recoveryDetails?: string[]) => void
++  onEditSite: (site: Site, recovered?: boolean) => void
+   onSignOut: () => void
+   /** Есть — в шапке появляется пункт «Песочница» (только в dev или для VITE_PLAYGROUND_USER_IDS) */
+   onOpenPlayground?: () => void
+diff --git a/src/document/generation/generate.ts b/src/document/generation/generate.ts
+index 84c4eac..682b042 100644
+--- a/src/document/generation/generate.ts
++++ b/src/document/generation/generate.ts
+@@ -2,7 +2,9 @@
+ 
+ import { applyBlockRepair, buildBlockRepairRequest, inspectDsl } from './blocks.ts'
+ import { buildRepairRequest, recoverSources, checkModelDsl } from './decode.ts'
++import { verifyGeneratedHeader } from './contactProvenance.ts'
+ import { buildSystemPrompt } from './prompt.ts'
++import { serializeDsl } from '../dsl.ts'
+ import { namesForeignCurrency } from '../domain/price.ts'
+ import type { DocumentJson } from '../schema/document.ts'
+ import type { BusinessName } from '../schema/header.ts'
+@@ -160,7 +162,7 @@ export async function generateSite({
+     return checked
+   }
+ 
+-  function accepted(document: DocumentJson, diagnostics: Diagnostic[], fixedCodes: string[] = []): GenerationResult {
++  function accepted(document: DocumentJson, diagnostics: Diagnostic[], fixedCodes: string[] = []): Exclude<GenerationResult, { outcome: 'error' }> {
+     const downgraded = fixedCodes.includes('section-downgraded')
+     const common = { ...trace, document, fixedCodes, selectedAttempt: attempts.length }
+     if (!downgraded) return { ...common, outcome: 'success', diagnostics }
+@@ -169,6 +171,21 @@ export async function generateSite({
+     }] }
+   }
+ 
++  function finalize(result: Exclude<GenerationResult, { outcome: 'error' }>): GenerationResult {
++    const verified = verifyGeneratedHeader(result.document, description)
++    if (!verified.diagnostics.length) return result
++    const checked = checkModelDsl(serializeDsl(verified.document))
++    if (!checked.ok) throw new Error('Проверка реквизитов нарушила структуру документа')
++    return {
++      ...result,
++      document: checked.document,
++      diagnostics: [...result.diagnostics.filter(({ code }) =>
++        code === 'recovery-loss' || code === 'recovery-syntax' || code === 'default-name' || code === 'section-downgraded'),
++      ...checked.diagnostics, ...verified.diagnostics],
++      fixedCodes: [...result.fixedCodes, 'unconfirmed-header-contacts-removed'],
++    }
++  }
++
+   full: for (let index = 0; index < MAX_ATTEMPTS; index++) {
+     const call = await ask(request)
+     if (call?.reason === 'refused') return error('refused')
+@@ -183,7 +200,7 @@ export async function generateSite({
+       reason = 'length'
+       break
+     }
+-    if (first.ok) return accepted(first.document, first.diagnostics)
++    if (first.ok) return finalize(accepted(first.document, first.diagnostics))
+ 
+     reason = first.reason
+     const plan = inspectDsl(first.source)
+@@ -206,14 +223,14 @@ export async function generateSite({
+         continue
+       }
+       const repaired = check(repair.attempt, applied.source)
+-      if (repaired.ok) return accepted(repaired.document, repaired.diagnostics,
+-        applied.downgraded ? ['block-repaired', 'section-downgraded'] : ['block-repaired'])
++      if (repaired.ok) return finalize(accepted(repaired.document, repaired.diagnostics,
++        applied.downgraded ? ['block-repaired', 'section-downgraded'] : ['block-repaired']))
+     }
+     request = buildRepairRequest(description, first.source, first.diagnostics.filter(({ severity }) => severity === 'error'))
+   }
+ 
+   const recovered = recoverSources(attempts.map(({ source }, index) => ({ source, index: index + 1 })))
+   return recovered
+-    ? { ...trace, ...recovered, outcome: 'recovered', failureReason: reason }
++    ? finalize({ ...trace, ...recovered, outcome: 'recovered', failureReason: reason })
+     : error(reason)
+ }
+diff --git a/src/hooks/useGeneration.ts b/src/hooks/useGeneration.ts
+index 9e61225..2db3c16 100644
+--- a/src/hooks/useGeneration.ts
++++ b/src/hooks/useGeneration.ts
+@@ -18,7 +18,6 @@ const generatedSiteSchema = z.object({
+   dsl: z.string().nullable(),
+   message: z.string().nullable(),
+   attempts: z.number(),
+-  diagnostics: z.array(z.object({ message: z.string() })).optional(),
+ })
+ const responseSchema = generatedSiteSchema.or(z.object({ error: z.string(), code: z.string().optional() }))
+ export type GenerateResponse = z.infer<typeof generatedSiteSchema> & { document: ReturnType<typeof parseDsl>['document'] | null }
+diff --git a/supabase/functions/generate-site/handler.ts b/supabase/functions/generate-site/handler.ts
+index a1bb9c9..7a67dc5 100644
+--- a/supabase/functions/generate-site/handler.ts
++++ b/supabase/functions/generate-site/handler.ts
+@@ -163,7 +163,6 @@ export async function handleGenerate(req: Request, services: GenerateServices):
+       runId,
+       outcome: result.outcome,
+       dsl: result.document ? serializeDsl(result.document) : null,
+-      ...(result.outcome === 'recovered' ? { diagnostics: result.diagnostics } : {}),
+       message: outcomeMessage(result.outcome, result.failureReason),
+       ...(result.failureReason ? { failureReason: result.failureReason } : {}),
+       attempts: result.attempts.length,
+diff --git a/tests/generate-api.test.mts b/tests/generate-api.test.mts
+index 1d27c03..6f7153d 100644
+--- a/tests/generate-api.test.mts
++++ b/tests/generate-api.test.mts
+@@ -257,14 +257,17 @@ test('нейтральное имя сохраняет восстановлен
+ })
+ 
+ test('обрезанный ответ сохраняет закрытые секции', async () => {
++  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
+   const result = await (await post({ description }, 'local-test', {
+     askGigaChat: async () => ({ text: correctAnswer + '\n:::services[Незаконченный раздел]\n| Название |', finishReason: 'length' }),
++    insertLogs: async (run) => { runs.push(run) },
+   })).json()
+   assert.equal(result.outcome, 'recovered')
+   assert.equal(result.failureReason, 'length')
+   assert.equal(result.attempts, 1)
+   assert.equal(result.dsl, correctAnswer)
+-  assert(result.diagnostics.some(({ code }) => code === 'recovery-syntax'))
++  assert.equal(result.diagnostics, undefined)
++  assert(runs[0].attempts.find(a => a.is_final)?.diagnostics.some(({ code }) => code === 'recovery-syntax'))
+ })
+ 
+ test('точечный ремонт заменяет повреждённую таблицу текстом и сохраняет исправные секции', async () => {
+@@ -420,10 +423,12 @@ test('адаптер GigaChat сохраняет параметры запрос
+ })
+ 
+ test('восстановление удаляет только повреждённое поле и элемент вложенного списка', async () => {
++  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
+   const raw = ':::header\n# Лингва\n\n::channels{email="lingva@example.org" fax="+7 925 111-22-33"}\n:::\n\n' +
+     ':::cards[Занятия]\n::card[Групповое занятие]\n> 1200\n\n::card[]\n> 2800\n\n::card[Индивидуальное занятие]{unknown="true"}\n:::'
+-  const result = await (await post({ description }, 'local-test', {
++  const result = await (await post({ description: 'Языковой центр. Почта lingva@example.org.' }, 'local-test', {
+     askGigaChat: async () => ({ text: raw }),
++    insertLogs: async (run) => { runs.push(run) },
+   })).json()
+   assert.equal(result.outcome, 'recovered')
+   const document = checkDraft(result.dsl)
+@@ -432,7 +437,7 @@ test('восстановление удаляет только повреждё
+     { title: 'Групповое занятие', description: '1200' },
+     { title: 'Индивидуальное занятие' },
+   ] })
+-  assert.deepEqual(result.diagnostics.filter(({ code }) => code === 'recovery-loss').map(({ field }) => field), [
++  assert.deepEqual(runs[0].attempts.find(a => a.is_final)?.diagnostics.filter(({ code }) => code === 'recovery-loss').map(({ field }) => field), [
+     'header.contacts.fax', 'sections[0].items[2].unknown', 'sections[0].items[1]',
+   ])
+ })
+diff --git a/tests/generation-dsl-repair.test.mts b/tests/generation-dsl-repair.test.mts
+index 4323b7f..30b8f01 100644
+--- a/tests/generation-dsl-repair.test.mts
++++ b/tests/generation-dsl-repair.test.mts
+@@ -123,7 +123,7 @@ test('лишние абзацы шапки восстанавливаются в
+ 
+   const requests: string[] = []
+   const result = await generateSite({
+-    description: 'Мастерская ремонтирует туристическое снаряжение.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
++    description: 'Мастерская ремонтирует туристическое снаряжение. https://example.invalid/projects, workshop@example.invalid и Telegram @public_profile.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+     askGigaChat: async (_model, _prompt, request) => {
+       requests.push(request)
+       return { text: source }
+@@ -242,7 +242,7 @@ test('незаполненный primary отправляет шапку на п
+   const source = header.replace('\n:::', '\n\n- [Telegram](https://t.me/public_profile)\n\n::channels{primary="telegram" email="desk@example.org"}\n:::')
+   const requests: string[] = []
+   const result = await generateSite({
+-    description: 'Почта desk@example.org и Telegram.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
++    description: 'Почта desk@example.org и Telegram https://t.me/public_profile.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+     askGigaChat: async (_model, _prompt, request) => {
+       requests.push(request)
+       return { text: source }
+diff --git a/src/document/generation/contactProvenance.ts b/src/document/generation/contactProvenance.ts
+new file mode 100644
+index 0000000..62eefa9
+--- /dev/null
++++ b/src/document/generation/contactProvenance.ts
+@@ -0,0 +1,189 @@
++/** Сверяет структурированные реквизиты с исходным описанием только при AI-генерации. */
++
++import { markdown } from '../dsl.ts'
++import { contactLinks, usernameFromLink, USERNAME_CONTACTS, type ContactKind } from '../domain/contactLinks.ts'
++import type { DocumentJson } from '../schema/document.ts'
++import { CONTACT_NAMES } from '../schema/header.ts'
++import { hasMissingPrimary, type Diagnostic } from '../validate.ts'
++
++const PLATFORMS = {
++  telegram: 'telegram|телеграм',
++  vk: 'vk|вк|вконтакте',
++  instagram: 'instagram|инстаграм',
++}
++const WEB_TOKEN = /(?:https?:\/\/[^\s<>"'«»]+|(?<![@\p{L}\d./-])(?:[\p{L}\d-]+\.)+[\p{L}]{2,}(?::\d+)?(?:[/?#][^\s<>"'«»]*)?)/giu
++const EMAIL_TOKEN = /[\w.!#$%&'*+/=?^_{|}~-]+@[\w-]+(?:\.[\w-]+)+/gi
++const PHONE_TOKEN = /(?<![\p{L}\d])\+?(?:\(\d{2,4}\)|\d)[\d ().\u00a0\u202f-]{7,}\d(?![\p{L}\d])/gu
++
++// URL доступен в браузере, Node и Deno. Этому модулю достаточно его интерфейса без типов DOM.
++interface ParsedUrl {
++  href: string
++  host: string
++  hostname: string
++  pathname: string
++  search: string
++  hash: string
++  username: string
++  password: string
++  searchParams: { get(name: string): string | null }
++}
++
++declare const URL: new (input: string) => ParsedUrl
++
++function webUrl(value: string) {
++  const text = value.trim()
++  const explicit = /^https?:\/\//i.test(text)
++  if (!explicit && !/^(?:[\p{L}\d-]+\.)+[\p{L}]{2,}(?:[:/?#]|$)/iu.test(text)) return
++  try {
++    const url = new URL(explicit ? text : 'https://' + text)
++    if (!url.username && !url.password) return url
++  } catch {
++    // Значение в описании может оказаться оборванным URL.
++  }
++}
++
++const webKey = (url: ParsedUrl) => url.host + url.pathname + url.search + url.hash
++const mailKey = (value: string) => value.replace(/@[^@]+$/, (domain) => domain.toLowerCase())
++
++function endpoint(kind: ContactKind, value: string) {
++  return contactLinks(kind === 'phone' ? { phone: value } : { contacts: { [kind]: value } })[0]?.href
++}
++
++function phoneKey(kind: 'phone' | 'whatsapp', value: string) {
++  const href = endpoint(kind, value)
++  const digits = href?.replace(/^(?:tel:\+|https:\/\/wa\.me\/)/, '')
++  return digits && /^[1-9]\d{7,14}$/.test(digits) ? digits : undefined
++}
++
++function whatsappNumber(url: ParsedUrl) {
++  const digits = url.hostname === 'wa.me' ? url.pathname.slice(1)
++    : url.hostname === 'api.whatsapp.com' && url.pathname === '/send' ? url.searchParams.get('phone') : null
++  return digits && /^[1-9]\d{7,14}$/.test(digits) ? phoneKey('whatsapp', '+' + digits) : undefined
++}
++
++function evidence(description: string) {
++  const urls = new Set<string>()
++  const emails = new Set<string>()
++  const phones = new Set<string>()
++  const whatsapp = new Set<string>()
++  const accounts = new Map(USERNAME_CONTACTS.map((kind) => [kind, new Set<string>()]))
++  function recordUrl(value: string) {
++    if (/^mailto:/i.test(value)) {
++      emails.add(mailKey(value.slice(7)))
++      return
++    }
++    const tel = /^tel:/i.test(value) && phoneKey('phone', value.slice(4))
++    if (tel) phones.add(tel)
++    const url = webUrl(value)
++    if (!url) return
++    urls.add(webKey(url))
++    const number = whatsappNumber(url)
++    if (number) whatsapp.add(number)
++    for (const [kind, names] of accounts) {
++      const account = usernameFromLink(kind, url.href)
++      if (account) names.add(account.toLowerCase())
++    }
++  }
++
++  type Node = ReturnType<typeof markdown.parse>['children'][number]
++  const ranges: [number, number][] = []
++  function readLinks(node: Node) {
++    if ('url' in node && (node.type === 'link' || node.type === 'definition')) {
++      recordUrl(node.url)
++      const { start, end } = node.position ?? {}
++      if (start?.offset !== undefined && end?.offset !== undefined) ranges.push([start.offset, end.offset])
++    } else if ('children' in node) {
++      for (const child of node.children) readLinks(child as Node)
++    }
++  }
++  for (const node of markdown.parse(description).children) readLinks(node)
++  let text = description
++  for (const [start, end] of ranges.reverse()) {
++    text = text.slice(0, start) + text.slice(start, end).replace(/[^\r\n]/g, '\0') + text.slice(end)
++  }
++  for (const [kind, platform] of Object.entries(PLATFORMS)) {
++    const name = '@?[a-z\\d_][a-z\\d_.]*'
++    const marker = '(?<!\\p{L})(?:' + platform + ')(?!\\p{L})'
++    const patterns = [
++      marker + '[ \\t]*[:—-][ \\t]*(' + name + ')',
++      marker + '[ \\t]+(@[a-z\\d_.]+)',
++      '(' + name + ')[ \\t]*\\([ \\t]*(?:' + platform + ')[ \\t]*\\)',
++    ]
++    for (const pattern of patterns) for (const match of text.matchAll(new RegExp(pattern + '(?![\\p{L}\\p{N}_.@:/-])', 'giu'))) {
++      accounts.get(kind as keyof typeof PLATFORMS)?.add(match[1].replace(/^@|\.$/g, '').toLowerCase())
++    }
++  }
++  text = text.replace(WEB_TOKEN, (value) => {
++    let url = value.replace(/[.,;!?]+$/, '')
++    while (url.endsWith(')') && url.split(')').length > url.split('(').length) url = url.slice(0, -1)
++    recordUrl(url)
++    return '\0'.repeat(value.length)
++  }).replace(EMAIL_TOKEN, (value) => {
++    emails.add(mailKey(value))
++    return '\0'.repeat(value.length)
++  })
++  for (const match of text.matchAll(PHONE_TOKEN)) {
++    const number = phoneKey('phone', match[0])
++    if (!number) continue
++    const before = text.slice(0, match.index)
++    const after = text.slice(match.index + match[0].length)
++    const isWhatsApp = /(?:whatsapp|ватсап)[ \t]*[:—-]?[ \t]*$/iu.test(before) ||
++      /^[ \t]*(?:\([ \t]*)?(?:whatsapp|ватсап)(?!\p{L})/iu.test(after)
++    const numbers = isWhatsApp ? whatsapp : phones
++    numbers.add(number)
++  }
++  return { urls, emails, phones, whatsapp, accounts }
++}
++
++export function verifyGeneratedHeader(document: DocumentJson, description: string) {
++  const diagnostics: Diagnostic[] = []
++  if (!document.phone && !document.links?.length && !document.contacts) return { document, diagnostics }
++  const supplied = evidence(description)
++  const warned = (field: string) => diagnostics.push({
++    severity: 'warning', code: 'contact-origin-unconfirmed', field,
++    message: 'Удалён реквизит, который не подтверждается исходным описанием.',
++  })
++  function confirmedLink(value: string) {
++    if (/^tel:/i.test(value)) return supplied.phones.has(phoneKey('phone', value.slice(4)) ?? '')
++    if (/^mailto:/i.test(value)) return supplied.emails.has(mailKey(value.slice(7)))
++    const url = webUrl(value)
++    if (!url) return false
++    if (supplied.urls.has(webKey(url))) return true
++    if (url.search || url.hash) return false
++    if (url.hostname === 'wa.me') return supplied.whatsapp.has(whatsappNumber(url) ?? '')
++    return USERNAME_CONTACTS.some((kind) => {
++      const account = usernameFromLink(kind, url.href)
++      return account && supplied.accounts.get(kind)?.has(account.toLowerCase())
++    })
++  }
++  const checked = { ...document, contacts: document.contacts && { ...document.contacts } }
++  if (checked.phone && !supplied.phones.has(phoneKey('phone', checked.phone) ?? '')) {
++    delete checked.phone
++    warned('phone')
++  }
++  if (checked.contacts) for (const kind of CONTACT_NAMES) {
++    const value = checked.contacts[kind]
++    if (value === undefined) continue
++    const href = endpoint(kind, value)
++    const confirmed = kind === 'whatsapp' ? supplied.whatsapp.has(phoneKey(kind, value) ?? '')
++      : href && confirmedLink(href)
++    if (!confirmed) {
++      delete checked.contacts[kind]
++      warned('contacts.' + kind)
++    }
++  }
++  if (checked.contacts && hasMissingPrimary(checked)) {
++    delete checked.contacts.primary
++    warned('contacts.primary')
++  }
++  if (checked.contacts && !Object.keys(checked.contacts).length) delete checked.contacts
++  if (document.links?.length) {
++    checked.links = document.links.filter(({ url }, index) => {
++      if (confirmedLink(url.trim())) return true
++      warned('links[' + index + ']')
++      return false
++    })
++    if (!checked.links.length) delete checked.links
++  }
++  return { document: diagnostics.length ? checked : document, diagnostics }
++}
+diff --git a/tests/contact-provenance.test.mts b/tests/contact-provenance.test.mts
+new file mode 100644
+index 0000000..d50da94
+--- /dev/null
++++ b/tests/contact-provenance.test.mts
+@@ -0,0 +1,131 @@
++import assert from 'node:assert/strict'
++import { test } from 'node:test'
++import { createElement } from 'react'
++import { renderToStaticMarkup } from 'react-dom/server'
++import { createServer } from 'vite'
++import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
++import { primaryLink } from '../src/document/domain/contactLinks.ts'
++import { verifyGeneratedHeader } from '../src/document/generation/contactProvenance.ts'
++import { DEFAULT_MODEL, generateSite } from '../src/document/generation/generate.ts'
++import { buildGenerationRun } from '../src/document/generation/journal.ts'
++import type { DocumentJson } from '../src/document/schema/document.ts'
++
++const header = ':::header\n# Кофейня «Зёрна»\n\n- [Сайт](#)\n\n::channels{instagram="https://instagram.com/zerna_coffee" website="https://zerna-coffee.ru" primary="website"}\n:::'
++const document = (fields: Partial<DocumentJson> = {}): DocumentJson => ({ name: 'Пробный сайт', sections: [], ...fields })
++
++test('российский номер подтверждается целиком и с учётом канала', () => {
++  const original = document({ phone: '+79991234567', contacts: { whatsapp: '8 (999) 123-45-67', primary: 'whatsapp' } })
++  const raw = 'Позвонить: 8 (999) 123-45-67.'
++  const verified = verifyGeneratedHeader(original, raw)
++  assert.equal(verified.document.phone, original.phone)
++  assert.deepEqual(verified.diagnostics.map(({ field }) => field), ['contacts.whatsapp', 'contacts.primary'])
++  assert.equal(primaryLink(verified.document)?.href, 'tel:+79991234567')
++  for (const supplied of ['Телефон +7 999 123-45-68.', 'Номер +799912345670.', 'Номер 1999 123 45 67 0.']) {
++    assert.equal(verifyGeneratedHeader(original, supplied).document.phone, undefined)
++  }
++  for (const supplied of ['WhatsApp: 8 (999) 123-45-67.', 'Пишите в https://wa.me/79991234567.']) {
++    const wa = document({ contacts: original.contacts })
++    assert.equal(verifyGeneratedHeader(wa, supplied).document, wa)
++  }
++})
++
++test('адреса сверяются по целому адресу и назначению ссылки', () => {
++  const dsl = document({
++    contacts: { email: 'orders@EXAMPLE.ORG', website: 'https://example.org/book?day=1#time', primary: 'email' },
++    links: [
++      { label: 'Наше портфолио', url: 'https://example.org/works/(new)' },
++      { label: 'Заказы', url: 'mailto:orders@example.org' },
++      { label: 'Иная запись', url: 'https://example.org/book?day=10#time' },
++      { label: 'Другая секция', url: 'https://example.org/book?day=1#other' },
++      { label: 'Другой домен', url: 'https://example.org.evil/book?day=1#time' },
++      { label: 'Другая почта', url: 'mailto:preorders@example.org' },
++      { label: 'Сайт', url: '#' },
++    ],
++  })
++  const source = 'Почта orders@example.org. Бронь: (https://example.org/book?day=1#time). [Посмотрите проекты](https://example.org/works/(new)).'
++  const result = verifyGeneratedHeader(dsl, source)
++  assert.deepEqual(result.document.contacts, dsl.contacts)
++  assert.deepEqual(result.document.links, dsl.links?.slice(0, 2))
++  assert.deepEqual(result.diagnostics.map(({ field }) => field), ['links[2]', 'links[3]', 'links[4]', 'links[5]', 'links[6]'])
++  const bare = document({ links: [{ label: 'Портфолио', url: 'https://example.org/case' }] })
++  assert.equal(verifyGeneratedHeader(bare, 'Работы (example.org/case).').document, bare)
++  assert.deepEqual(verifyGeneratedHeader(document({ links: [{ label: 'Сайт', url: 'https://example.org' }] }),
++    'https://example.org.evil/path').document.links, undefined)
++})
++
++test('аккаунт подтверждает только указанную платформу и точное имя', () => {
++  const dsl = document({ contacts: {
++    telegram: 'public_name', vk: 'public_name', instagram: 'public_name', max: 'https://max.ru/u/AbC', primary: 'vk',
++  } })
++  const source = 'Telegram: @PUBLIC_NAME. ВК vk.ru/public_name. Ссылка MAX: https://max.ru/u/AbC.'
++  assert.deepEqual(verifyGeneratedHeader(dsl, source).document.contacts, {
++    telegram: 'public_name', vk: 'public_name', max: 'https://max.ru/u/AbC', primary: 'vk',
++  })
++  for (const source of ['Ник @public_name.', 'Telegram: @public_name_extra.', 'Telegram: @public_name-other.', 'Telegram: https://t.me/different_name public_name.']) {
++    assert.equal(verifyGeneratedHeader(dsl, source).document.contacts, undefined)
++  }
++  const instagram = document({ contacts: { instagram: 'public.name' } })
++  assert.equal(verifyGeneratedHeader(instagram, 'Instagram https://instagram.com/public.name/?igsh=abc.').document, instagram)
++  assert.equal(verifyGeneratedHeader(instagram, 'Instagram: public.name.').document, instagram)
++  assert.equal(verifyGeneratedHeader(instagram, 'Instagram: public.name@example.org.').document.contacts, undefined)
++  const blank = document()
++  assert.equal(verifyGeneratedHeader(blank, 'Нет реквизитов.').document, blank)
++})
++
++test('ручной DSL и экспорт принимают заданные редактором реквизиты, AI убирает их из всех представлений', async (t) => {
++  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
++  t.after(() => vite.close())
++  const { PreviewPane } = await vite.ssrLoadModule('/src/components/PreviewPane.tsx')
++  const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
++  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
++  const raw = header
++  const manual = parseDsl(raw).document
++  assert.deepEqual(parseDsl(serializeDsl(manual)).document, manual)
++  assert.match(exportHtml(manual, resolveTheme(manual)).html, /zerna-coffee\.ru/)
++  const result = await generateSite({
++    description: 'Кофейня «Зёрна». Готовим кофе и печём круассаны.',
++    model: DEFAULT_MODEL, deadlineMs: 120_000, askGigaChat: async () => ({ text: raw }),
++  })
++  assert.equal(result.outcome, 'success')
++  const d = result.document
++  assert(d)
++  const resolved = resolveTheme(d)
++  assert.equal(primaryLink(d), null)
++  for (const html of [renderToStaticMarkup(createElement(PreviewPane, { data: d, resolved })), exportHtml(d, resolved).html]) {
++    assert.doesNotMatch(html, /zerna[-_]coffee/)
++    assert.doesNotMatch(html, /href="#"/)
++  }
++  assert.equal(result.attempts[0].reply?.text, raw)
++})
++
++test('все четыре завершения генерации сверяют реквизиты после выбора результата', async () => {
++  const full = header + '\n\n:::text[О нас]\nКофейня.\n:::'
++  const brokenSection = header + '\n\n:::map[Адрес]\nНедопустимый текст.\n:::'
++  const description = 'Кофейня «Зёрна», готовим кофе.'
++  for (const [responses, outcome, fixed] of [
++    [[full], 'success', []],
++    [[brokenSection, ':::map[Адрес]\n:::'], 'success', ['block-repaired']],
++    [[full + '\n\nПосторонняя строка', full], 'success', []],
++    [[full + '\n\nПосторонняя строка', ''], 'recovered', ['partial-recovery']],
++  ] as const) {
++    let calls = 0
++    const result = await generateSite({
++      description, model: DEFAULT_MODEL, deadlineMs: 120_000,
++      askGigaChat: async () => ({ text: responses[calls++] ?? assert.fail('Лишняя попытка') }),
++    })
++    assert.equal(result.outcome, outcome)
++    assert.equal(calls, responses.length)
++    assert(result.document)
++    assert.equal(result.selectedAttempt, outcome === 'recovered' ? 1 : calls)
++    assert.deepEqual(result.fixedCodes, [...fixed, 'unconfirmed-header-contacts-removed'])
++    const run = buildGenerationRun(result, {
++      runId: 'offline', userId: 'offline', siteId: null, model: DEFAULT_MODEL, business: null,
++      prompt: description, promptVersion: 'offline', promptBaseVersion: 'offline', params: {},
++    })
++    assert.equal(run.attempts[0].output, responses[0])
++    const final = run.attempts.find(a => a.is_final)
++    assert.deepEqual(final?.diagnostics.filter(d => d.code === 'contact-origin-unconfirmed').map(d => d.field),
++      ['contacts.instagram', 'contacts.website', 'contacts.primary', 'links[0]'])
++    assert.doesNotMatch(final?.output ?? assert.fail('Нет итогового DSL'), /zerna[-_]coffee|::channels|<#[>]/)
++  }
++})
+diff --git a/experiments/MD_CARD_CONTACT_PROVENANCE_AUDIT.md b/experiments/MD_CARD_CONTACT_PROVENANCE_AUDIT.md
+new file mode 100644
+index 0000000..bb4028d
+--- /dev/null
++++ b/experiments/MD_CARD_CONTACT_PROVENANCE_AUDIT.md
+@@ -0,0 +1,27 @@
++# Офлайн-аудит происхождения контактов
++
++Проверка выполнялась на сохранённых входах и ответах модели. Новых обращений к GigaChat не было. Общий этап завершения генерации сверяет реквизиты с исходным описанием после выбора документа. В настоящем коде проверки прошли 19 документов предыдущего аудита и ещё один документ с предоставленной последней шапкой «Зёрен». Для него использованы сохранённые секции кофейни и буквально предоставленная директива каналов. Это контрольный вход, полный сырой ответ последней ручной генерации недоступен.
++
++| Набор | Документы | Реквизиты и ссылки шапки до → после | URL в карточках, сохранено |
++|---|---:|---:|---:|
++| Предыдущий аудит | 19 | 38 → 36 | 6 |
++| Последняя шапка «Зёрен» | 1 | 2 → 0 | 0 |
++| Дополнительно v12–v14 | 21 | 44 → 43 | 6 |
++| Всего | 41 | 84 → 79 | 12 |
++
++В 15 воспроизводимых цепочках подставлялись ответы только на точный сохранённый текст запроса. Совпали тексты и количество — 22 логических вызова подменённого адаптера. Финальные DSL совпали с сохранёнными после применения того же правила проверки. Проверены первичный успех, точечная замена, полный повтор и восстановление. Все 41 результата проверены строгим повторным разбором и предметным валидатором. Секции, включая карточки, совпали с исходными.
++
++## Все удаления
++
++| Документ | Удалено | Основание |
++|---|---|---|
++| «Зёрна», архив v12 | Instagram со значением `link` и `primary="instagram"` | В описании нет Instagram. Снято указание на отсутствующий канал. |
++| «Зёрна», сохранённый DSL | Ссылка «Сайт» с адресом `#` | Заглушка без подтверждённого адресата. |
++| «Зёрна», последняя ручная шапка | `https://instagram.com/zerna_coffee`, `https://zerna-coffee.ru`, `primary="website"` | В описании нет контактов и ссылок. Снято указание на отсутствующий канал. |
++| «Тихий лист», v14 | «Официальный сайт» с адресом `https://quiet-leaf.example.org` | В описании есть Telegram и email, адрес официального сайта отсутствует. |
++
++Ложных удалений в проверенных артефактах не обнаружено. «Лепесток» сохранил форматированный телефон и ссылку для звонка. В исторических результатах сохранились переданные пользователем ссылки на портфолио, бронирование и заказ, включая контактные подписи. Удаления перечислены по уникальным полям, указатели `primary` не входят в счётчик реквизитов и ссылок.
++
++Тесты сравнили разные форматы российского номера, номера с похожими цифрами, разрешённый и неподтверждённый WhatsApp, почту, профильные ссылки, совпадающие имена на разных платформах, схожие домены и URL с путями, параметрами и фрагментами. В отдельной проверке React-предпросмотра и HTML, включая JSON-LD, неподтверждённые адресаты и основная кнопка отсутствуют. Такой же DSL, созданный вручную, проходит штатный разбор и экспорт. При `recovered` интерфейс показывает общее уведомление. Подробности и снятые значения можно изучить по этапам журнала.
++
++Проверка не устанавливает принадлежность ресурса бизнесу и не определяет, разрешено ли публиковать реквизит. Неоднозначные формы, например имя аккаунта без платформы или URL с изменённым путём, могут не подтвердиться. Подтверждение не распространяется на свободный текст и URL карточек. Результаты экспериментов, на которых проведена сверка, сохранены отдельно.

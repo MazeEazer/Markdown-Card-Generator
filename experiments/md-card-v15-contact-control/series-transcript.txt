@@ -1,0 +1,18 @@
+origin=http://127.0.0.1:55215 promptSha=884e756a378109cb96ef963c173022808163445ebee472965f288b484f169fb4 promptChars=6944
+01-zerna: отправка (422 симв.)
+01-zerna: success, calls=1, blockRepairs=0, fullRetries=0, wallMs=3127, first=true, sectionTypes=text,services,hours,amenities,map
+02-zerna: отправка (422 симв.)
+02-zerna: recovered, calls=2, blockRepairs=0, fullRetries=1, wallMs=4981, first=false, sectionTypes=text,services,hours,amenities,map,contacts
+03-zerna: отправка (422 симв.)
+03-zerna: success, calls=2, blockRepairs=0, fullRetries=1, wallMs=5042, first=false, sectionTypes=text,services,hours,amenities,map
+04-lepestok: отправка (314 симв.)
+04-lepestok: success, calls=1, blockRepairs=0, fullRetries=0, wallMs=2733, first=true, sectionTypes=text,services,hours,amenities,map,contacts
+05-ekaterina-email: отправка (825 симв.)
+05-ekaterina-email: success, calls=1, blockRepairs=0, fullRetries=0, wallMs=2908, first=true, sectionTypes=text,services,reviews,accordion,amenities,contacts
+06-gran: отправка (655 симв.)
+06-gran: success, calls=1, blockRepairs=0, fullRetries=0, wallMs=3046, first=true, sectionTypes=text,services,hours,amenities,map,contacts
+07-forma: отправка (916 симв.)
+07-forma: success, calls=2, blockRepairs=0, fullRetries=1, wallMs=5662, first=false, sectionTypes=text,services,cards,accordion,contacts
+08-contour: отправка (325 симв.)
+08-contour: recovered, calls=4, blockRepairs=2, fullRetries=1, wallMs=7793, first=false, sectionTypes=text,services,text
+Готово

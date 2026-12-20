@@ -1,0 +1,61 @@
+{
+  "externalTargets": [
+    "https://2gis.ru/search/%D0%95%D0%BA%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%BD%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9B%D0%B5%D0%BD%D0%B8%D0%BD%D0%B0%2C%2042",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+    "https://fonts.gstatic.com",
+    "https://t.me/gran_barber_demo",
+    "https://yandex.ru/map-widget/v1/?text=%D0%95%D0%BA%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%BD%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9B%D0%B5%D0%BD%D0%B8%D0%BD%D0%B0%2C%2042&z=16",
+    "https://yandex.ru/maps/?text=%D0%95%D0%BA%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%BD%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9B%D0%B5%D0%BD%D0%B8%D0%BD%D0%B0%2C%2042"
+  ],
+  "jsonLd": [
+    {
+      "@context": "https://schema.org",
+      "@type": "HairSalon",
+      "name": "Барбершоп «Грань»",
+      "description": "Мужские и детские стрижки, оформление бороды и камуфляж седины. — Екатеринбург",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "улица Ленина, 42",
+        "addressLocality": "Екатеринбург",
+        "addressCountry": "RU"
+      },
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday",
+            "https://schema.org/Saturday",
+            "https://schema.org/Sunday"
+          ],
+          "opens": "10:00",
+          "closes": "21:00"
+        }
+      ],
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — Бесплатный Wi-Fi",
+          "value": "Бесплатный Wi-Fi"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Напитки для гостей — Бесплатный кофе",
+          "value": "Бесплатный кофе"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Зона ожидания",
+          "value": "Зона ожидания"
+        }
+      ],
+      "sameAs": [
+        "https://t.me/gran_barber_demo"
+      ]
+    }
+  ]
+}

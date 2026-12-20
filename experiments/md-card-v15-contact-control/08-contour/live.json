@@ -1,0 +1,11 @@
+{
+  "httpStatus": 200,
+  "wallMs": 7793,
+  "runId": "d75f7d32-4876-496c-969a-605223824273",
+  "outcome": "recovered",
+  "message": "Сайт восстановлен частично. Проверьте содержимое перед публикацией",
+  "failureReason": "invalid-dsl",
+  "code": null,
+  "responseAttempts": 4,
+  "diagnostics": null
+}

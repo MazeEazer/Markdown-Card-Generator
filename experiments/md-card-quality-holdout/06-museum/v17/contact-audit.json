@@ -1,0 +1,11 @@
+{
+  "removed": [],
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "contacts-block-empty",
+      "message": "Добавьте контакты или адрес в шапку.",
+      "section": 3
+    }
+  ]
+}

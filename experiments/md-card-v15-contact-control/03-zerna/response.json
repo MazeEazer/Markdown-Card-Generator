@@ -1,0 +1,7 @@
+{
+  "runId": "4260ecd1-7e1e-4a24-ad3d-bb92b0d6b17e",
+  "outcome": "success",
+  "dsl": ":::header{theme=\"glass\" accent=\"#8B5E3C\" address=\"улица Мира, 18\" city=\"Санкт-Петербург\" currency=\"RUB\"}\n# Кофейня «Зёрна»\n\nГотовим кофе и печём круассаны\n\n::channels{instagram=\"ссылка_на_инстаграм\" website=\"https://zerna-coffee.ru\" primary=\"website\"}\n:::\n\n:::text[О нас]\nВ зале деревянные столы и большие окна.\n:::\n\n:::services[Меню]\n| Название | Цена |\n| --- | --- |\n| Капучино | 250 ₽ |\n| Фильтр-кофе | 190 ₽ |\n| Круассан с миндалём | 290 ₽ |\n:::\n\n:::hours[Часы работы]\n- Будни: 08:00–20:00\n- Выходные: 10:00–21:00\n:::\n\n:::amenities[Удобства]\n- :amenity[wifi]{text=\"бесплатный\"}\n- :amenity[power&#95;outlet]{text=\"рядом со столиками\"}\n- :amenity[dog&#95;friendly]{text=\"можно с собакой\"}\n- :amenity[card&#95;payment]{text=\"принимаем оплату картой\"}\n:::\n\n:::map[Как добраться]{address=\"Санкт-Петербург, улица Мира, 18\"}\n:::\n",
+  "message": null,
+  "attempts": 2
+}

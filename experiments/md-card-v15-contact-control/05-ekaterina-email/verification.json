@@ -1,0 +1,165 @@
+{
+  "scenario": "05-ekaterina-email",
+  "descriptionFile": "description.md",
+  "descriptionSha256": "7f14ea9c3fb885d804ccaa01d537f4a33a6b4cd974cef63b195faeca237100b1",
+  "descriptionChars": 825,
+  "systemPromptSha256": "884e756a378109cb96ef963c173022808163445ebee472965f288b484f169fb4",
+  "systemPromptChars": 6944,
+  "systemPromptBytes": 11328,
+  "model": "GigaChat-3-Ultra",
+  "paramsActual": {
+    "temperature": 0.2,
+    "maxTokens": 4000
+  },
+  "business": null,
+  "pipelineVersion": "mdcard-markdown-dsl-recovery",
+  "promptVersion": "884e756a3781",
+  "promptBaseVersion": "884e756a3781",
+  "outcome": "success",
+  "failureReason": null,
+  "live": {
+    "httpStatus": 200,
+    "wallMs": 2908,
+    "runId": "f00ed16b-91df-4b73-91b8-77a75416b4a2",
+    "outcome": "success",
+    "message": null,
+    "failureReason": null,
+    "code": null,
+    "responseAttempts": 1,
+    "diagnostics": null
+  },
+  "modelCalls": 1,
+  "primaryRequests": 1,
+  "blockRepairs": 0,
+  "fullRetries": 0,
+  "recoverySource": {
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "fixedCodes": [],
+    "autofixDiagnostics": [
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #846f91.",
+        "field": "accent"
+      },
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 4
+      }
+    ],
+    "partialRecovery": false,
+    "blockRepair": false,
+    "sectionDowngraded": false,
+    "defaultName": false,
+    "recoveryLoss": []
+  },
+  "tokensIn": 2080,
+  "tokensOut": 371,
+  "tokensCached": 0,
+  "modelLatencyMs": 2895,
+  "responseModels": [
+    "GigaChat-3-Ultra:32.9.16.9"
+  ],
+  "finishReasons": [
+    "stop"
+  ],
+  "firstReply": {
+    "finishReason": "stop",
+    "valid": true,
+    "reason": null,
+    "diagnostics": [
+      {
+        "severity": "warning",
+        "code": "accent-low-contrast",
+        "message": "Акцентный цвет плохо читается. Попробуйте #846f91.",
+        "field": "accent"
+      },
+      {
+        "severity": "warning",
+        "code": "amenity-unknown",
+        "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+        "field": "key",
+        "section": 4
+      }
+    ]
+  },
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "accent-low-contrast",
+      "message": "Акцентный цвет плохо читается. Попробуйте #846f91.",
+      "field": "accent"
+    },
+    {
+      "severity": "warning",
+      "code": "amenity-unknown",
+      "message": "Неизвестный машинный ключ удобства. Используйте известный ключ или русское название.",
+      "field": "key",
+      "section": 4
+    }
+  ],
+  "diagnosticsErrors": 0,
+  "diagnosticsWarnings": 2,
+  "technical": {
+    "parsedOk": true,
+    "schemaOk": true,
+    "validationErrors": 0,
+    "roundTrip": true
+  },
+  "rendered": {
+    "file": "rendered.html",
+    "filename": "card--.html",
+    "sha256": "4be9f8d3641c0323ad0f1dc283bf551d7b47fed3c5cdd33b613ef79837ba3143",
+    "bytes": 31624,
+    "theme": "minimal",
+    "accent": "#a389b3"
+  },
+  "offlineReplay": {
+    "outcome": "success",
+    "matchedOutcome": true,
+    "matchedDocument": true,
+    "matchedDsl": true,
+    "systemPromptMatched": true,
+    "promptMatched": true,
+    "replayAttempts": 1,
+    "recordedAttempts": 1,
+    "requestsMatched": true,
+    "unusedReplies": 0,
+    "selectedAttemptMatched": true,
+    "fixedCodesMatched": true,
+    "roundTrip": true
+  },
+  "sections": [
+    "text",
+    "services",
+    "reviews",
+    "accordion",
+    "amenities",
+    "contacts"
+  ],
+  "amenities": [
+    [
+      {
+        "key": "no-address",
+        "text": "Постоянного адреса для посещения нет"
+      }
+    ]
+  ],
+  "hours": [],
+  "reviewDates": [
+    {
+      "author": "Ольга",
+      "rating": "5",
+      "date": null
+    },
+    {
+      "author": "Дмитрий",
+      "rating": "4",
+      "date": null
+    }
+  ]
+}

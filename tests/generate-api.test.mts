@@ -74,6 +74,36 @@ test('generate-site возвращает ответ для редактора и
   assert.equal(stampGenerationRun({ ...run, attempts: logs.map((stage) => ({ ...stage, reached_model: false })) }, createdAt).charged_at, null)
 })
 
+test('сверка контактов применяется только на выходе API и сохраняет сырой ответ', async () => {
+  const raw = modelDsl({
+    ...answer,
+    phone: '+7 900 123-45-67',
+    contacts: { website: 'https://unsupplied.example.org', primary: 'website' },
+    links: [{ label: 'Сайт', url: '#' }, { label: 'Работы', url: 'https://example.org/works' }],
+  })
+  const prompt = description + ' Телефон 8 (900) 123-45-67. Работы https://example.org/works.'
+  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
+  const response = await post({ description: prompt }, 'local-test', {
+    askGigaChat: async () => ({ text: raw }),
+    insertLogs: async (run) => { runs.push(run) },
+  })
+  assert.equal(response.status, 200)
+  const reply = await response.json()
+  assert.equal(reply.outcome, 'success')
+  assert.equal(reply.attempts, 1)
+  const checked = checkDraft(reply.dsl)
+  assert.equal(checked.phone, '+7 900 123-45-67')
+  assert.equal(checked.contacts, undefined)
+  assert.deepEqual(checked.links?.map(({ url }) => url), ['https://example.org/works'])
+  const [run] = runs
+  assert.equal(run.params.selected_attempt, 1)
+  assert.equal(run.attempts[0].output, raw)
+  const final = run.attempts.find(({ is_final }) => is_final)
+  assert.equal(final?.output, reply.dsl)
+  assert.deepEqual(final?.diagnostics.map(({ field }) => field), ['contacts.website', 'contacts.primary', 'links[0]'])
+  assert.equal(checkDraft(raw).contacts?.website, 'https://unsupplied.example.org')
+})
+
 test('синтаксис DSL и несоответствие Zod запускают ровно одну попытку исправления', async () => {
   for (const [invalid, code] of [['{', 'dsl-syntax'], [':::header\nБез имени\n:::', 'dsl-schema']]) {
     const requests: string[] = []
@@ -257,14 +287,17 @@ test('нейтральное имя сохраняет восстановлен�
 })
 
 test('обрезанный ответ сохраняет закрытые секции', async () => {
+  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
   const result = await (await post({ description }, 'local-test', {
     askGigaChat: async () => ({ text: correctAnswer + '\n:::services[Незаконченный раздел]\n| Название |', finishReason: 'length' }),
+    insertLogs: async (run) => { runs.push(run) },
   })).json()
   assert.equal(result.outcome, 'recovered')
   assert.equal(result.failureReason, 'length')
   assert.equal(result.attempts, 1)
   assert.equal(result.dsl, correctAnswer)
-  assert(result.diagnostics.some(({ code }) => code === 'recovery-syntax'))
+  assert.equal(result.diagnostics, undefined)
+  assert(runs[0].attempts.find(a => a.is_final)?.diagnostics.some(({ code }) => code === 'recovery-syntax'))
 })
 
 test('точечный ремонт заменяет повреждённую таблицу текстом и сохраняет исправные секции', async () => {
@@ -420,10 +453,12 @@ test('адаптер GigaChat сохраняет параметры запрос
 })
 
 test('восстановление удаляет только повреждённое поле и элемент вложенного списка', async () => {
+  const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
   const raw = ':::header\n# Лингва\n\n::channels{email="lingva@example.org" fax="+7 925 111-22-33"}\n:::\n\n' +
     ':::cards[Занятия]\n::card[Групповое занятие]\n> 1200\n\n::card[]\n> 2800\n\n::card[Индивидуальное занятие]{unknown="true"}\n:::'
-  const result = await (await post({ description }, 'local-test', {
+  const result = await (await post({ description: 'Языковой центр. Почта lingva@example.org.' }, 'local-test', {
     askGigaChat: async () => ({ text: raw }),
+    insertLogs: async (run) => { runs.push(run) },
   })).json()
   assert.equal(result.outcome, 'recovered')
   const document = checkDraft(result.dsl)
@@ -432,7 +467,7 @@ test('восстановление удаляет только повреждё�
     { title: 'Групповое занятие', description: '1200' },
     { title: 'Индивидуальное занятие' },
   ] })
-  assert.deepEqual(result.diagnostics.filter(({ code }) => code === 'recovery-loss').map(({ field }) => field), [
+  assert.deepEqual(runs[0].attempts.find(a => a.is_final)?.diagnostics.filter(({ code }) => code === 'recovery-loss').map(({ field }) => field), [
     'header.contacts.fax', 'sections[0].items[2].unknown', 'sections[0].items[1]',
   ])
 })

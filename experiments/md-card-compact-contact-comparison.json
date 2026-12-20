@@ -1,0 +1,977 @@
+[
+  {
+    "id": "md-card-v15-contact-control/01-zerna",
+    "same": true,
+    "removed": [
+      "contacts.website",
+      "contacts.primary"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.website",
+      "contacts.primary"
+    ]
+  },
+  {
+    "id": "md-card-v15-contact-control/02-zerna",
+    "same": true,
+    "removed": [],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/03-zerna",
+    "same": true,
+    "removed": [
+      "contacts.instagram",
+      "contacts.website",
+      "contacts.primary"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.instagram",
+      "contacts.website",
+      "contacts.primary"
+    ]
+  },
+  {
+    "id": "md-card-v15-contact-control/04-lepestok",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "phone",
+        "tel:+79001234567"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "phone",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/05-ekaterina-email",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:photo@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/06-gran",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/gran_barber_demo"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/07-forma",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:studio@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [
+      "https://example.org/projects/white-shore",
+      "https://example.org/projects/forest-house"
+    ],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v15-contact-control/08-contour",
+    "same": true,
+    "removed": [],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v13-manual-seven/01-quiet-leaf",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/quiet_leaf_demo"
+      ],
+      [
+        "email",
+        "mailto:tea@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v13-manual-seven/02-pause",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:pause@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v13-manual-seven/03-gran",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/gran_barber_demo"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v13-manual-seven/04-ekaterina",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/ekaterina_photo_demo"
+      ],
+      [
+        "email",
+        "mailto:photo@example.org"
+      ]
+    ],
+    "links": [
+      "https://example.org/ekaterina-portfolio"
+    ],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v13-manual-seven/05-forma",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:studio@example.org"
+      ]
+    ],
+    "links": [
+      "https://example.org/forma-portfolio"
+    ],
+    "projects": [
+      "https://example.org/projects/white-shore",
+      "https://example.org/projects/forest-house"
+    ],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v13-manual-seven/06-north-shore",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/north_shore_demo"
+      ],
+      [
+        "email",
+        "mailto:booking@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v13-manual-seven/07-contact",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/contact_repair_demo"
+      ],
+      [
+        "email",
+        "mailto:partner@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v12-manual-seven/01-quiet-leaf",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/quiet_leaf_demo"
+      ],
+      [
+        "email",
+        "mailto:tea@example.org"
+      ]
+    ],
+    "links": [
+      "https://t.me/quiet_leaf_demo",
+      "mailto:tea@example.org"
+    ],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v12-manual-seven/02-pause",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:pause@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v12-manual-seven/03-gran",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/gran_barber_demo"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v12-manual-seven/04-ekaterina",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/ekaterina_photo_demo"
+      ],
+      [
+        "email",
+        "mailto:photo@example.org"
+      ]
+    ],
+    "links": [
+      "https://example.org/ekaterina-portfolio"
+    ],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v12-manual-seven/05-forma",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:studio@example.org"
+      ]
+    ],
+    "links": [
+      "https://example.org/forma-portfolio"
+    ],
+    "projects": [
+      "https://example.org/projects/white-shore",
+      "https://example.org/projects/forest-house"
+    ],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v12-manual-seven/06-north-shore",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/north_shore_demo"
+      ],
+      [
+        "email",
+        "mailto:booking@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v12-manual-seven/07-contact",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/contact_repair_demo"
+      ],
+      [
+        "email",
+        "mailto:partner@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v14-manual-seven/01-quiet-leaf",
+    "same": true,
+    "removed": [
+      "links[0]"
+    ],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/quiet_leaf_demo"
+      ],
+      [
+        "email",
+        "mailto:tea@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": [
+      "links[0]"
+    ]
+  },
+  {
+    "id": "md-card-v14-manual-seven/02-pause",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:pause@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v14-manual-seven/03-gran",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/gran_barber_demo"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v14-manual-seven/04-ekaterina",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/ekaterina_photo_demo"
+      ],
+      [
+        "email",
+        "mailto:photo@example.org"
+      ]
+    ],
+    "links": [
+      "https://example.org/ekaterina-portfolio"
+    ],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v14-manual-seven/05-forma",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:studio@example.org"
+      ]
+    ],
+    "links": [
+      "https://example.org/forma-portfolio"
+    ],
+    "projects": [
+      "https://example.org/projects/white-shore",
+      "https://example.org/projects/forest-house"
+    ],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v14-manual-seven/06-north-shore",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/north_shore_demo"
+      ],
+      [
+        "email",
+        "mailto:booking@example.org"
+      ]
+    ],
+    "links": [
+      "https://t.me/north_shore_demo",
+      "mailto:booking@example.org"
+    ],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-v14-manual-seven/07-contact",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/contact_repair_demo"
+      ],
+      [
+        "email",
+        "mailto:partner@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-live-control/01-quiet-leaf",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/quiet_leaf_demo"
+      ],
+      [
+        "email",
+        "mailto:tea@example.org"
+      ]
+    ],
+    "links": [
+      "https://t.me/quiet_leaf_demo",
+      "mailto:tea@example.org"
+    ],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-live-control/02-pause",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:pause@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-live-control/03-gran",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/gran_barber_demo"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-live-control/04-ekaterina",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/ekaterina_photo_demo"
+      ],
+      [
+        "email",
+        "mailto:photo@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-live-control/05-forma",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "email",
+        "mailto:studio@example.org"
+      ]
+    ],
+    "links": [
+      "https://example.org/forma-portfolio"
+    ],
+    "projects": [
+      "https://example.org/projects/white-shore",
+      "https://example.org/projects/forest-house"
+    ],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-live-control/06-north-shore",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/north_shore_demo"
+      ],
+      [
+        "email",
+        "mailto:booking@example.org"
+      ]
+    ],
+    "links": [
+      "https://t.me/north_shore_demo",
+      "mailto:booking@example.org"
+    ],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-live-control/07-contact",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/contact_repair_demo"
+      ],
+      [
+        "email",
+        "mailto:partner@example.org"
+      ]
+    ],
+    "links": [
+      "https://t.me/contact_repair_demo",
+      "mailto:partner@example.org"
+    ],
+    "projects": [],
+    "primary": "telegram",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-stress-live/B01-special-chars",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "phone",
+        "tel:+79990000005"
+      ],
+      [
+        "email",
+        "mailto:frame@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [
+      "https://example.org/works?frame=classic&size=40x50&view=full"
+    ],
+    "primary": "phone",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-stress-live/B02-multi-paragraph",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/tri_istorii"
+      ],
+      [
+        "email",
+        "mailto:hello@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "email",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-stress-live/B03-complex-reviews",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "phone",
+        "tel:+79990000006"
+      ],
+      [
+        "email",
+        "mailto:help@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "phone",
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-stress-live/B04-code-after-dollar-fix",
+    "same": true,
+    "removed": [],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-stress-live/B05-minimal-info",
+    "same": true,
+    "removed": [],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-stress-live/B06-unsupported",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "phone",
+        "tel:+79990000002"
+      ],
+      [
+        "email",
+        "mailto:order@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-stress-live/B07-contradictions",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/mayak_help"
+      ],
+      [
+        "email",
+        "mailto:sales@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "md-card-recovery-stress-live/B08-max-load",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "phone",
+        "tel:+79990000004"
+      ],
+      [
+        "telegram",
+        "https://t.me/severnaya_gavan"
+      ],
+      [
+        "email",
+        "mailto:events@example.org"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "phone",
+    "oldRemoved": []
+  },
+  {
+    "id": "v12/Зёрна",
+    "same": true,
+    "removed": [
+      "contacts.instagram",
+      "contacts.primary"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.instagram",
+      "contacts.primary"
+    ]
+  },
+  {
+    "id": "v12 legacy/Лепесток",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "phone",
+        "tel:+79001234567"
+      ]
+    ],
+    "links": [
+      "tel:+79001234567"
+    ],
+    "projects": [],
+    "primary": "phone",
+    "oldRemoved": []
+  },
+  {
+    "id": "fixture/Зёрна #",
+    "same": true,
+    "removed": [
+      "links[0]"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "links[0]"
+    ]
+  },
+  {
+    "id": "fixture/Российские форматы",
+    "same": true,
+    "removed": [
+      "contacts.whatsapp",
+      "contacts.instagram",
+      "contacts.primary",
+      "links[1]",
+      "links[2]"
+    ],
+    "contactFields": [
+      [
+        "phone",
+        "tel:+79991234567"
+      ],
+      [
+        "telegram",
+        "https://t.me/SHOP_Orders"
+      ],
+      [
+        "email",
+        "mailto:orders@EXAMPLE.ORG"
+      ],
+      [
+        "website",
+        "https://EXAMPLE.org/catalog?q=1"
+      ]
+    ],
+    "links": [
+      "https://example.org/catalog?q=1"
+    ],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.whatsapp",
+      "contacts.instagram",
+      "contacts.primary",
+      "links[1]",
+      "links[2]"
+    ]
+  },
+  {
+    "id": "fixture/Портфолио в Markdown",
+    "same": true,
+    "removed": [],
+    "contactFields": [],
+    "links": [
+      "https://example.org/works/(new)",
+      "mailto:orders@example.org"
+    ],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "fixture/WA",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "whatsapp",
+        "https://wa.me/79991234567"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "primary": "whatsapp",
+    "oldRemoved": []
+  },
+  {
+    "id": "fixture/Unicode и аккаунт",
+    "same": true,
+    "removed": [],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/shop_orders"
+      ]
+    ],
+    "links": [
+      "https://пример.рф"
+    ],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "fixture/Аккаунт в скобках",
+    "same": true,
+    "removed": [
+      "contacts.telegram"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.telegram"
+    ]
+  },
+  {
+    "id": "fixture/Домен без схемы в шапке",
+    "same": false,
+    "removed": [
+      "links[0]"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "fixture/Скобки в голом URL",
+    "same": false,
+    "removed": [
+      "links[0]"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "fixture/Имя без @ после платформы",
+    "same": false,
+    "removed": [
+      "contacts.telegram"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": []
+  },
+  {
+    "id": "fixture/Невалидный WhatsApp",
+    "same": true,
+    "removed": [
+      "contacts.whatsapp"
+    ],
+    "contactFields": [],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.whatsapp"
+    ]
+  },
+  {
+    "id": "fixture/Аккаунт другой платформы",
+    "same": true,
+    "removed": [
+      "contacts.vk"
+    ],
+    "contactFields": [
+      [
+        "telegram",
+        "https://t.me/shop_orders"
+      ]
+    ],
+    "links": [],
+    "projects": [],
+    "oldRemoved": [
+      "contacts.vk"
+    ]
+  }
+]

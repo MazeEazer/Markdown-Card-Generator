@@ -1,0 +1,49 @@
+{
+  "modelAttempts": [
+    {
+      "attempt": 1,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 2096,
+      "tokens_out": 347,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 3066,
+      "diagnostics": [
+        {
+          "severity": "error",
+          "code": "dsl-schema",
+          "message": "avatar: Invalid URL"
+        }
+      ],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    },
+    {
+      "attempt": 2,
+      "reached_model": true,
+      "finish_reason": "stop",
+      "response_model": "GigaChat-3-Ultra:32.9.16.9",
+      "tokens_in": 2538,
+      "tokens_out": 345,
+      "precached_prompt_tokens": 0,
+      "latency_ms": 2573,
+      "diagnostics": [],
+      "fixed_codes": [],
+      "error": null,
+      "is_block_repair": false
+    }
+  ],
+  "autofixStages": [
+    {
+      "attempt": 2,
+      "fixed_codes": [],
+      "diagnostics": [],
+      "errors_count": 0,
+      "warnings_count": 0
+    }
+  ],
+  "selected_attempt": 2,
+  "failure_reason": null
+}

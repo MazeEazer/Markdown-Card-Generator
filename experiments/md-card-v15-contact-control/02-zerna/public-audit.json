@@ -1,0 +1,69 @@
+{
+  "externalTargets": [
+    "https://2gis.ru/search/%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2018",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+    "https://fonts.gstatic.com",
+    "https://yandex.ru/map-widget/v1/?text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2018&z=16",
+    "https://yandex.ru/maps/?text=%D0%A1%D0%B0%D0%BD%D0%BA%D1%82-%D0%9F%D0%B5%D1%82%D0%B5%D1%80%D0%B1%D1%83%D1%80%D0%B3%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2018"
+  ],
+  "jsonLd": [
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "name": "Кофейня «Зёрна»",
+      "description": "Готовим кофе и печём круассаны — Санкт-Петербург",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "улица Мира, 18",
+        "addressLocality": "Санкт-Петербург",
+        "addressCountry": "RU"
+      },
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Monday",
+            "https://schema.org/Tuesday",
+            "https://schema.org/Wednesday",
+            "https://schema.org/Thursday",
+            "https://schema.org/Friday"
+          ],
+          "opens": "08:00",
+          "closes": "20:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "https://schema.org/Saturday",
+            "https://schema.org/Sunday"
+          ],
+          "opens": "10:00",
+          "closes": "21:00"
+        }
+      ],
+      "amenityFeature": [
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Wi-Fi — бесплатный",
+          "value": "бесплатный"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Розетки — рядом со столиками",
+          "value": "рядом со столиками"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Можно с собакой",
+          "value": "можно с собакой"
+        },
+        {
+          "@type": "LocationFeatureSpecification",
+          "name": "Оплата картой",
+          "value": "принимаем оплату картой"
+        }
+      ]
+    }
+  ]
+}

@@ -57,7 +57,7 @@ export function ContactBar({ card, colors, font }: { card: DocumentJson; colors:
           textDecoration: 'none',
           color: filled ? colors.textOnAccent : colors.accentText,
           background: filled ? colors.accent : 'transparent',
-          border: `1.5px solid ${colors.accent}`,
+          border: `1.5px solid ${filled ? colors.accent : colors.accentText}`,
         }
         return (
           <a

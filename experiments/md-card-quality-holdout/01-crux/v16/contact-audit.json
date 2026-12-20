@@ -1,0 +1,17 @@
+{
+  "removed": [],
+  "finalDiagnostics": [
+    {
+      "severity": "warning",
+      "code": "no-contacts",
+      "message": "Добавьте телефон или мессенджер для связи с клиентами.",
+      "field": "contacts"
+    },
+    {
+      "severity": "warning",
+      "code": "contacts-block-empty",
+      "message": "Добавьте контакты или адрес в шапку.",
+      "section": 4
+    }
+  ]
+}

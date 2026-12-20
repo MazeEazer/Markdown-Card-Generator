@@ -98,6 +98,37 @@
   font-size: .9em;
 }
 
+.md-markdown-table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: .5rem;
+}
+
+.md-markdown-table-scroll:not(:last-child) { margin-block-end: .75rem; }
+
+.md-markdown-table-scroll table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.md-markdown-table-scroll :is(th, td) {
+  min-inline-size: 6rem;
+  padding: .5rem .75rem;
+  border-block-end: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.md-markdown-table-scroll :is(th, td):first-child { min-inline-size: 8rem; }
+.md-markdown-table-scroll th {
+  font-weight: 650;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.md-markdown-table-scroll th:not([style], [align]) { text-align: start; }
+.md-markdown-table-scroll tbody tr:last-child td { border-block-end: 0; }
+
 /* Карточка проекта со ссылкой. */
 .md-card {
   transition: transform 0.2s ease, filter 0.2s ease;
@@ -112,6 +143,27 @@ a.md-card:hover {
   container: md-site / inline-size;
   /* Сплошной текст без пробелов (длинная ссылка, «ааааа…») переносится, а не вылезает за блок */
   overflow-wrap: anywhere;
+}
+
+.md-site header :is(h1, p) {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.md-site-header-row > :last-child { min-inline-size: 0; }
+
+@container md-site (max-width: 440px) {
+  .md-site-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .75rem;
+  }
+
+  .md-glass-header { padding-inline: 1.25rem; }
+  .md-site header h1 {
+    font-size: clamp(1.5rem, 7cqi, 2rem);
+    text-wrap: balance;
+  }
 }
 
 .md-contact-bar {

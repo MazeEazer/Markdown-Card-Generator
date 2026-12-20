@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { contactLinks } from '../src/document/domain/contactLinks.ts'
@@ -16,7 +17,6 @@ test('пример системного промпта разбирается и
   assert.deepEqual(document.sections.map(({ type }) => type).sort(), sectionTypes.sort())
   const prompt = buildSystemPrompt()
   assert(prompt.includes(DSL_EXAMPLE))
-  assert.equal(createHash('sha256').update(prompt).digest('hex'), 'a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660')
   assert(!prompt.includes('"$schema"'))
   assert.deepEqual(validateDocument(document).filter(({ severity }) => severity === 'error'), [])
   const cards = document.sections.find((section) => section.type === 'cards')
@@ -36,6 +36,16 @@ test('пример системного промпта разбирается и
     type: 'amenities', title: 'Удобства', items: [{ key: 'wifi', text: 'в зале ожидания' }],
   })
   assert.doesNotMatch(prompt, /header \{name:/)
+})
+
+test('v16 меняет только строку об удобствах в точном промпте v13', () => {
+  const v13 = readFileSync(new URL('../experiments/md-card-v15-contact-control/prompt-v13.md', import.meta.url), 'utf8')
+  const v16 = buildSystemPrompt()
+  assert.equal(createHash('sha256').update(v13).digest('hex'), 'a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660')
+  assert.equal(createHash('sha256').update(v16).digest('hex'), '814697c12683a2ab60c554edbd52ff7c5420c3fa4f184728f1cb6b6d6ef7a4f8')
+  assert.equal(v16, readFileSync(new URL('../experiments/md-card-v16-amenities/prompt-v16.md', import.meta.url), 'utf8'))
+  const withoutAmenities = (prompt: string) => prompt.split('\n').filter(line => !line.startsWith('- amenities:'))
+  assert.deepEqual(withoutAmenities(v16), withoutAmenities(v13))
 })
 
 test('пример подстановки контактов и окончания документа валиден', () => {
@@ -83,8 +93,11 @@ test('системный промпт сохраняет правила факт
     'Явно перечисленные общие удобства для посетителей записывай в amenities, а не в text или services',
     'и не дублируй их в других секциях',
     'amenities: список - :amenity[ключ]{text="уточнение"}',
-    'укажи исходное название как ключ в квадратных скобках',
-    'В атрибуте {text="уточнение"} сохраняй условия, ограничения, сезонность, стоимость и привязку к объекту',
+    'или человекочитаемое название удобства из описания',
+    'Новые машинные ключи не создавай',
+    'В text записывай только сведения, которых ещё нет в названии',
+    'Если уточнения нет, опусти text',
+    'Сохраняй условия, ограничения, сезонность, стоимость и привязку к объекту',
     'Бесплатность указывай только у того удобства, для которого она явно названа',
     'Если условие нельзя точно передать в amenities, сохрани его в секцию text: смысл важнее типа секции',
     'Отрицание или отсутствие удобства передай словами в секцию text, не через :amenity',
@@ -123,7 +136,7 @@ test('лишние абзацы шапки восстанавливаются в
 
   const requests: string[] = []
   const result = await generateSite({
-    description: 'Мастерская ремонтирует туристическое снаряжение.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    description: 'Мастерская ремонтирует туристическое снаряжение. https://example.invalid/projects, workshop@example.invalid и Telegram @public_profile.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
     askGigaChat: async (_model, _prompt, request) => {
       requests.push(request)
       return { text: source }
@@ -242,7 +255,7 @@ test('незаполненный primary отправляет шапку на п
   const source = header.replace('\n:::', '\n\n- [Telegram](https://t.me/public_profile)\n\n::channels{primary="telegram" email="desk@example.org"}\n:::')
   const requests: string[] = []
   const result = await generateSite({
-    description: 'Почта desk@example.org и Telegram.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    description: 'Почта desk@example.org и Telegram https://t.me/public_profile.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
     askGigaChat: async (_model, _prompt, request) => {
       requests.push(request)
       return { text: source }

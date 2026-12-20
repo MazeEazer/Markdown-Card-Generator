@@ -1,0 +1,110 @@
+{
+  "records": [
+    {
+      "id": "01-umbrellas",
+      "ui": {
+        "siteId": null,
+        "title": null,
+        "error": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+        "banner": false
+      },
+      "wallMs": 3875,
+      "requestSent": true,
+      "outcome": "error",
+      "calls": 1
+    },
+    {
+      "id": "02-translator",
+      "ui": {
+        "siteId": null,
+        "title": null,
+        "error": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+        "banner": false
+      },
+      "wallMs": 298,
+      "requestSent": true,
+      "outcome": "error",
+      "calls": 1
+    },
+    {
+      "id": "03-cheese",
+      "ui": {
+        "siteId": null,
+        "title": null,
+        "error": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+        "banner": false
+      },
+      "wallMs": 321,
+      "requestSent": true,
+      "outcome": "error",
+      "calls": 1
+    },
+    {
+      "id": "04-flutes",
+      "ui": {
+        "siteId": null,
+        "title": null,
+        "error": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+        "banner": false
+      },
+      "wallMs": 299,
+      "requestSent": true,
+      "outcome": "error",
+      "calls": 1
+    },
+    {
+      "id": "05-atelier",
+      "ui": {
+        "siteId": null,
+        "title": null,
+        "error": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+        "banner": false
+      },
+      "wallMs": 298,
+      "requestSent": true,
+      "outcome": "error",
+      "calls": 1
+    },
+    {
+      "id": "06-print",
+      "ui": {
+        "siteId": null,
+        "title": null,
+        "error": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+        "banner": false
+      },
+      "wallMs": 299,
+      "requestSent": true,
+      "outcome": "error",
+      "calls": 1
+    },
+    {
+      "id": "07-observatory",
+      "ui": {
+        "siteId": null,
+        "title": null,
+        "error": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+        "banner": false
+      },
+      "wallMs": 297,
+      "requestSent": true,
+      "outcome": "error",
+      "calls": 1
+    },
+    {
+      "id": "08-bags",
+      "ui": {
+        "siteId": null,
+        "title": null,
+        "error": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+        "banner": false
+      },
+      "wallMs": 297,
+      "requestSent": true,
+      "outcome": "error",
+      "calls": 1
+    }
+  ],
+  "allowed": 8,
+  "exceptions": []
+}

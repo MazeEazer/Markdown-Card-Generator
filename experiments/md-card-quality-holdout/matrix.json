@@ -1,0 +1,1914 @@
+[
+  {
+    "dir": "01-crux/v16",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 2590,
+    "tokensIn": 2047,
+    "tokensOut": 254,
+    "removed": [],
+    "without": {
+      "contacts": [],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Скалолазный клуб «Гранитный шаг»",
+          "description": "Скалолазный клуб «Гранитный шаг» в Перми. Важные условия: - Детская зона доступна с 9 лет только в сопровождении инструктора. - Сайта, соцсетей и публичных к…",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Пермь",
+            "addressCountry": "RU"
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Monday",
+                "https://schema.org/Tuesday",
+                "https://schema.org/Wednesday",
+                "https://schema.org/Thursday",
+                "https://schema.org/Friday"
+              ],
+              "opens": "10:00",
+              "closes": "21:00"
+            },
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Saturday",
+                "https://schema.org/Sunday"
+              ],
+              "opens": "11:00",
+              "closes": "19:00"
+            }
+          ],
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Индивидуальные шкафчики",
+              "value": true
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Питьевая вода — бесплатно",
+              "value": "бесплатно"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Зарядная станция для телефонов",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "contacts"
+      ]
+    },
+    "with": {
+      "contacts": [],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Скалолазный клуб «Гранитный шаг»",
+          "description": "Скалолазный клуб «Гранитный шаг» в Перми. Важные условия: - Детская зона доступна с 9 лет только в сопровождении инструктора. - Сайта, соцсетей и публичных к…",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Пермь",
+            "addressCountry": "RU"
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Monday",
+                "https://schema.org/Tuesday",
+                "https://schema.org/Wednesday",
+                "https://schema.org/Thursday",
+                "https://schema.org/Friday"
+              ],
+              "opens": "10:00",
+              "closes": "21:00"
+            },
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Saturday",
+                "https://schema.org/Sunday"
+              ],
+              "opens": "11:00",
+              "closes": "19:00"
+            }
+          ],
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Индивидуальные шкафчики",
+              "value": true
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Питьевая вода — бесплатно",
+              "value": "бесплатно"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Зарядная станция для телефонов",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "01-crux/v17",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1943,
+    "tokensIn": 1751,
+    "tokensOut": 272,
+    "removed": [],
+    "without": {
+      "contacts": [],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://yandex.ru/map-widget/v1/?text=%D0%9F%D0%B5%D1%80%D0%BC%D1%8C&z=16",
+        "https://yandex.ru/maps/?text=%D0%9F%D0%B5%D1%80%D0%BC%D1%8C",
+        "https://2gis.ru/search/%D0%9F%D0%B5%D1%80%D0%BC%D1%8C"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Скалолазный клуб «Гранитный шаг»",
+          "description": "Пермь",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Пермь",
+            "addressCountry": "RU"
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Monday",
+                "https://schema.org/Tuesday",
+                "https://schema.org/Wednesday",
+                "https://schema.org/Thursday",
+                "https://schema.org/Friday"
+              ],
+              "opens": "10:00",
+              "closes": "21:00"
+            },
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Saturday",
+                "https://schema.org/Sunday"
+              ],
+              "opens": "11:00",
+              "closes": "19:00"
+            }
+          ],
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "lockers — индивидуальные шкафчики",
+              "value": "индивидуальные шкафчики"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "water — питьевая вода бесплатно",
+              "value": "питьевая вода бесплатно"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "charging — станция для телефонов",
+              "value": "станция для телефонов"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "map"
+      ]
+    },
+    "with": {
+      "contacts": [],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://yandex.ru/map-widget/v1/?text=%D0%9F%D0%B5%D1%80%D0%BC%D1%8C&z=16",
+        "https://yandex.ru/maps/?text=%D0%9F%D0%B5%D1%80%D0%BC%D1%8C",
+        "https://2gis.ru/search/%D0%9F%D0%B5%D1%80%D0%BC%D1%8C"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Скалолазный клуб «Гранитный шаг»",
+          "description": "Пермь",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Пермь",
+            "addressCountry": "RU"
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Monday",
+                "https://schema.org/Tuesday",
+                "https://schema.org/Wednesday",
+                "https://schema.org/Thursday",
+                "https://schema.org/Friday"
+              ],
+              "opens": "10:00",
+              "closes": "21:00"
+            },
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Saturday",
+                "https://schema.org/Sunday"
+              ],
+              "opens": "11:00",
+              "closes": "19:00"
+            }
+          ],
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "lockers — индивидуальные шкафчики",
+              "value": "индивидуальные шкафчики"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "water — питьевая вода бесплатно",
+              "value": "питьевая вода бесплатно"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "charging — станция для телефонов",
+              "value": "станция для телефонов"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "map"
+      ]
+    }
+  },
+  {
+    "dir": "02-keys/v16",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1605,
+    "tokensIn": 2041,
+    "tokensOut": 225,
+    "removed": [],
+    "without": {
+      "primary": "phone",
+      "contacts": [
+        [
+          "phone",
+          "tel:+79201234567"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "tel:+79201234567"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Мастерская ключей «Точный паз»",
+          "description": "Дубликаты ключей — Тула",
+          "telephone": "+79201234567",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Тула",
+            "addressCountry": "RU"
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Monday",
+                "https://schema.org/Tuesday",
+                "https://schema.org/Wednesday",
+                "https://schema.org/Thursday",
+                "https://schema.org/Friday"
+              ],
+              "opens": "09:00",
+              "closes": "18:00"
+            }
+          ],
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Доступная среда — пандус на входе",
+              "value": "пандус на входе"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "contacts"
+      ]
+    },
+    "with": {
+      "primary": "phone",
+      "contacts": [
+        [
+          "phone",
+          "tel:+79201234567"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "tel:+79201234567"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Мастерская ключей «Точный паз»",
+          "description": "Дубликаты ключей — Тула",
+          "telephone": "+79201234567",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Тула",
+            "addressCountry": "RU"
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Monday",
+                "https://schema.org/Tuesday",
+                "https://schema.org/Wednesday",
+                "https://schema.org/Thursday",
+                "https://schema.org/Friday"
+              ],
+              "opens": "09:00",
+              "closes": "18:00"
+            }
+          ],
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Доступная среда — пандус на входе",
+              "value": "пандус на входе"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "02-keys/v17",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1612,
+    "tokensIn": 1745,
+    "tokensOut": 252,
+    "removed": [],
+    "without": {
+      "primary": "phone",
+      "contacts": [
+        [
+          "phone",
+          "tel:+79201234567"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://yandex.ru/map-widget/v1/?text=%D0%A2%D1%83%D0%BB%D0%B0&z=16",
+        "https://yandex.ru/maps/?text=%D0%A2%D1%83%D0%BB%D0%B0",
+        "https://2gis.ru/search/%D0%A2%D1%83%D0%BB%D0%B0",
+        "tel:+79201234567"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Точный паз",
+          "description": "Мастерская ключей — Тула",
+          "telephone": "+79201234567",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Тула",
+            "addressCountry": "RU"
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Monday",
+                "https://schema.org/Tuesday",
+                "https://schema.org/Wednesday",
+                "https://schema.org/Thursday",
+                "https://schema.org/Friday"
+              ],
+              "opens": "09:00",
+              "closes": "18:00"
+            }
+          ],
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Доступная среда — пандус на входе",
+              "value": "пандус на входе"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "map"
+      ]
+    },
+    "with": {
+      "primary": "phone",
+      "contacts": [
+        [
+          "phone",
+          "tel:+79201234567"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://yandex.ru/map-widget/v1/?text=%D0%A2%D1%83%D0%BB%D0%B0&z=16",
+        "https://yandex.ru/maps/?text=%D0%A2%D1%83%D0%BB%D0%B0",
+        "https://2gis.ru/search/%D0%A2%D1%83%D0%BB%D0%B0",
+        "tel:+79201234567"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Точный паз",
+          "description": "Мастерская ключей — Тула",
+          "telephone": "+79201234567",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Тула",
+            "addressCountry": "RU"
+          },
+          "openingHoursSpecification": [
+            {
+              "@type": "OpeningHoursSpecification",
+              "dayOfWeek": [
+                "https://schema.org/Monday",
+                "https://schema.org/Tuesday",
+                "https://schema.org/Wednesday",
+                "https://schema.org/Thursday",
+                "https://schema.org/Friday"
+              ],
+              "opens": "09:00",
+              "closes": "18:00"
+            }
+          ],
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Доступная среда — пандус на входе",
+              "value": "пандус на входе"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "map"
+      ]
+    }
+  },
+  {
+    "dir": "03-bindery/v16",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1694,
+    "tokensIn": 2021,
+    "tokensOut": 208,
+    "removed": [],
+    "without": {
+      "primary": "email",
+      "contacts": [
+        [
+          "email",
+          "mailto:print@example.org"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "mailto:print@example.org"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Переплётная мастерская «Корешок»",
+          "description": "Тканевый переплёт книг и тиражей — Ярославль",
+          "email": "print@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Ярославль",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Оформление — светлое, с бордовым акцентом",
+              "value": "светлое, с бордовым акцентом"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities",
+        "contacts"
+      ]
+    },
+    "with": {
+      "primary": "email",
+      "contacts": [
+        [
+          "email",
+          "mailto:print@example.org"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "mailto:print@example.org"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Переплётная мастерская «Корешок»",
+          "description": "Тканевый переплёт книг и тиражей — Ярославль",
+          "email": "print@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Ярославль",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Оформление — светлое, с бордовым акцентом",
+              "value": "светлое, с бордовым акцентом"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "03-bindery/v17",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1296,
+    "tokensIn": 1725,
+    "tokensOut": 154,
+    "removed": [],
+    "without": {
+      "primary": "email",
+      "contacts": [
+        [
+          "email",
+          "mailto:print@example.org"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "mailto:print@example.org"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Корешок",
+          "description": "Переплётная мастерская — Ярославль",
+          "email": "print@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Ярославль",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "light — светлое оформление",
+              "value": "светлое оформление"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "amenities"
+      ]
+    },
+    "with": {
+      "primary": "email",
+      "contacts": [
+        [
+          "email",
+          "mailto:print@example.org"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "mailto:print@example.org"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Корешок",
+          "description": "Переплётная мастерская — Ярославль",
+          "email": "print@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Ярославль",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "light — светлое оформление",
+              "value": "светлое оформление"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "amenities"
+      ]
+    }
+  },
+  {
+    "dir": "04-clay/v16",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1539,
+    "tokensIn": 2068,
+    "tokensOut": 235,
+    "removed": [],
+    "without": {
+      "primary": "telegram",
+      "contacts": [
+        [
+          "telegram",
+          "https://t.me/omsk_clay_demo"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://t.me/omsk_clay_demo"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Школа керамики «Круг»",
+          "description": "Занятия по гончарному делу и лепке — Омск",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Омск",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Фартуки — выдаются бесплатно",
+              "value": "выдаются бесплатно"
+            }
+          ],
+          "sameAs": [
+            "https://t.me/omsk_clay_demo"
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities",
+        "contacts"
+      ]
+    },
+    "with": {
+      "primary": "telegram",
+      "contacts": [
+        [
+          "telegram",
+          "https://t.me/omsk_clay_demo"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://t.me/omsk_clay_demo"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Школа керамики «Круг»",
+          "description": "Занятия по гончарному делу и лепке — Омск",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Омск",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Фартуки — выдаются бесплатно",
+              "value": "выдаются бесплатно"
+            }
+          ],
+          "sameAs": [
+            "https://t.me/omsk_clay_demo"
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "04-clay/v17",
+    "outcome": "recovered",
+    "selectedAttempt": 2,
+    "calls": 4,
+    "http": 4,
+    "ms": 4611,
+    "tokensIn": 7910,
+    "tokensOut": 574,
+    "removed": [],
+    "without": {
+      "contacts": [],
+      "headerLinks": [
+        {
+          "label": "Запись в Telegram",
+          "url": "https://t.me/omsk_clay_demo",
+          "icon": "telegram"
+        }
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://t.me/omsk_clay_demo"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": [
+            "LocalBusiness",
+            "EducationalOrganization"
+          ],
+          "name": "Школа керамики «Круг»",
+          "description": "Обучение гончарному делу и лепке — Омск",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Омск",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "фартуки — выдаются бесплатно",
+              "value": "выдаются бесплатно"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities"
+      ]
+    },
+    "with": {
+      "contacts": [],
+      "headerLinks": [
+        {
+          "label": "Запись в Telegram",
+          "url": "https://t.me/omsk_clay_demo",
+          "icon": "telegram"
+        }
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://t.me/omsk_clay_demo"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": [
+            "LocalBusiness",
+            "EducationalOrganization"
+          ],
+          "name": "Школа керамики «Круг»",
+          "description": "Обучение гончарному делу и лепке — Омск",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Омск",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "фартуки — выдаются бесплатно",
+              "value": "выдаются бесплатно"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities"
+      ]
+    }
+  },
+  {
+    "dir": "05-kayaks/v16",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1966,
+    "tokensIn": 2041,
+    "tokensOut": 237,
+    "removed": [],
+    "without": {
+      "primary": "whatsapp",
+      "contacts": [
+        [
+          "whatsapp",
+          "https://wa.me/79171234567"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://wa.me/79171234567"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Прокат каяков «Тихая протока»",
+          "description": "Сезон работы: с мая по сентябрь. Выход на воду осуществляется только в сопровождении инструктора. При сильном ветре выезд отменяется. Звонки не принимаются;…",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Астрахань",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Душевые — с 12:00 до 19:00",
+              "value": "с 12:00 до 19:00"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "contacts"
+      ]
+    },
+    "with": {
+      "primary": "whatsapp",
+      "contacts": [
+        [
+          "whatsapp",
+          "https://wa.me/79171234567"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://wa.me/79171234567"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Прокат каяков «Тихая протока»",
+          "description": "Сезон работы: с мая по сентябрь. Выход на воду осуществляется только в сопровождении инструктора. При сильном ветре выезд отменяется. Звонки не принимаются;…",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Астрахань",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Душевые — с 12:00 до 19:00",
+              "value": "с 12:00 до 19:00"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "05-kayaks/v17",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1761,
+    "tokensIn": 145,
+    "tokensOut": 246,
+    "removed": [],
+    "without": {
+      "contacts": [
+        [
+          "whatsapp",
+          "https://wa.me/79171234567"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://wa.me/79171234567"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Тихая протока",
+          "description": "Прокат каяков в Астрахани — Астрахань",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Астрахань",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Душ — с 12:00 до 19:00",
+              "value": "с 12:00 до 19:00"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "contacts"
+      ]
+    },
+    "with": {
+      "contacts": [
+        [
+          "whatsapp",
+          "https://wa.me/79171234567"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://wa.me/79171234567"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Тихая протока",
+          "description": "Прокат каяков в Астрахани — Астрахань",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Астрахань",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Душ — с 12:00 до 19:00",
+              "value": "с 12:00 до 19:00"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "hours",
+        "amenities",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "06-museum/v16",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 2248,
+    "tokensIn": 2041,
+    "tokensOut": 313,
+    "removed": [],
+    "without": {
+      "primary": "email",
+      "contacts": [
+        [
+          "email",
+          "mailto:brief@example.org"
+        ]
+      ],
+      "headerLinks": [
+        {
+          "label": "Портфолио",
+          "url": "https://example.org/expo",
+          "icon": "link"
+        }
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://example.org/expo",
+        "https://example.org/expo/stone",
+        "mailto:brief@example.org"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Бюро музейной графики «Экспликация»",
+          "description": "Проектирование навигации и этикетажа для музеев и выставок — Томск",
+          "email": "brief@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Томск",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Онлайн-формат",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "cards",
+        "amenities",
+        "contacts"
+      ]
+    },
+    "with": {
+      "primary": "email",
+      "contacts": [
+        [
+          "email",
+          "mailto:brief@example.org"
+        ]
+      ],
+      "headerLinks": [
+        {
+          "label": "Портфолио",
+          "url": "https://example.org/expo",
+          "icon": "link"
+        }
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://example.org/expo",
+        "https://example.org/expo/stone",
+        "mailto:brief@example.org"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Бюро музейной графики «Экспликация»",
+          "description": "Проектирование навигации и этикетажа для музеев и выставок — Томск",
+          "email": "brief@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Томск",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Онлайн-формат",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "cards",
+        "amenities",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "06-museum/v17",
+    "outcome": "success",
+    "selectedAttempt": 3,
+    "calls": 3,
+    "http": 3,
+    "ms": 3260,
+    "tokensIn": 5833,
+    "tokensOut": 371,
+    "removed": [],
+    "without": {
+      "contacts": [],
+      "headerLinks": [
+        {
+          "label": "Портфолио",
+          "url": "https://example.org/expo",
+          "icon": "link"
+        },
+        {
+          "label": "Техническое задание",
+          "url": "mailto:brief@example.org",
+          "icon": "mail"
+        }
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://example.org/expo",
+        "mailto:brief@example.org",
+        "https://example.org/expo/stone"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Бюро музейной графики «Экспликация»",
+          "description": "Разработка музейной графики и навигации — Томск",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Томск",
+            "addressCountry": "RU"
+          }
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "cards",
+        "contacts"
+      ]
+    },
+    "with": {
+      "contacts": [],
+      "headerLinks": [
+        {
+          "label": "Портфолио",
+          "url": "https://example.org/expo",
+          "icon": "link"
+        },
+        {
+          "label": "Техническое задание",
+          "url": "mailto:brief@example.org",
+          "icon": "mail"
+        }
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://example.org/expo",
+        "mailto:brief@example.org",
+        "https://example.org/expo/stone"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Бюро музейной графики «Экспликация»",
+          "description": "Разработка музейной графики и навигации — Томск",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Томск",
+            "addressCountry": "RU"
+          }
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "cards",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "07-theatre/v16",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 2005,
+    "tokensIn": 2068,
+    "tokensOut": 285,
+    "removed": [],
+    "without": {
+      "contacts": [
+        [
+          "phone",
+          "tel:+74912123456"
+        ],
+        [
+          "telegram",
+          "https://t.me/ryazan_stage_demo"
+        ],
+        [
+          "email",
+          "mailto:press@example.org"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "mailto:press@example.org",
+        "tel:+74912123456",
+        "https://t.me/ryazan_stage_demo"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Камерный театр «Второй звонок»",
+          "description": "Камерный театр «Второй звонок» в Рязани. Билет 850 ₽ за человека. Опоздавших пускаем только в антракте. Каналы связи: - Telegram: главный канал для покупки б…",
+          "telephone": "+74912123456",
+          "email": "press@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Рязань",
+            "addressCountry": "RU"
+          },
+          "review": [
+            {
+              "@type": "Review",
+              "author": {
+                "@type": "Person",
+                "name": "Мария"
+              },
+              "reviewBody": "Слышно каждое слово.",
+              "reviewRating": {
+                "@type": "Rating",
+                "ratingValue": 5,
+                "bestRating": 5,
+                "worstRating": 1
+              }
+            },
+            {
+              "@type": "Review",
+              "author": {
+                "@type": "Person",
+                "name": "Илья"
+              },
+              "reviewBody": "Сцена очень близко.",
+              "reviewRating": {
+                "@type": "Rating",
+                "ratingValue": 4,
+                "bestRating": 5,
+                "worstRating": 1
+              }
+            }
+          ],
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": 4.5,
+            "reviewCount": 2,
+            "bestRating": 5,
+            "worstRating": 1
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Доступная среда — по телефону +7 4912 12-34-56",
+              "value": "по телефону +7 4912 12-34-56"
+            }
+          ],
+          "sameAs": [
+            "https://t.me/ryazan_stage_demo"
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "reviews",
+        "amenities",
+        "contacts"
+      ]
+    },
+    "with": {
+      "contacts": [
+        [
+          "phone",
+          "tel:+74912123456"
+        ],
+        [
+          "telegram",
+          "https://t.me/ryazan_stage_demo"
+        ],
+        [
+          "email",
+          "mailto:press@example.org"
+        ]
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "mailto:press@example.org",
+        "tel:+74912123456",
+        "https://t.me/ryazan_stage_demo"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Камерный театр «Второй звонок»",
+          "description": "Камерный театр «Второй звонок» в Рязани. Билет 850 ₽ за человека. Опоздавших пускаем только в антракте. Каналы связи: - Telegram: главный канал для покупки б…",
+          "telephone": "+74912123456",
+          "email": "press@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Рязань",
+            "addressCountry": "RU"
+          },
+          "review": [
+            {
+              "@type": "Review",
+              "author": {
+                "@type": "Person",
+                "name": "Мария"
+              },
+              "reviewBody": "Слышно каждое слово.",
+              "reviewRating": {
+                "@type": "Rating",
+                "ratingValue": 5,
+                "bestRating": 5,
+                "worstRating": 1
+              }
+            },
+            {
+              "@type": "Review",
+              "author": {
+                "@type": "Person",
+                "name": "Илья"
+              },
+              "reviewBody": "Сцена очень близко.",
+              "reviewRating": {
+                "@type": "Rating",
+                "ratingValue": 4,
+                "bestRating": 5,
+                "worstRating": 1
+              }
+            }
+          ],
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": 4.5,
+            "reviewCount": 2,
+            "bestRating": 5,
+            "worstRating": 1
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Доступная среда — по телефону +7 4912 12-34-56",
+              "value": "по телефону +7 4912 12-34-56"
+            }
+          ],
+          "sameAs": [
+            "https://t.me/ryazan_stage_demo"
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "reviews",
+        "amenities",
+        "contacts"
+      ]
+    }
+  },
+  {
+    "dir": "07-theatre/v17",
+    "outcome": "success",
+    "selectedAttempt": 2,
+    "calls": 2,
+    "http": 2,
+    "ms": 3247,
+    "tokensIn": 3887,
+    "tokensOut": 473,
+    "removed": [],
+    "without": {
+      "contacts": [
+        [
+          "phone",
+          "tel:+74912123456"
+        ],
+        [
+          "email",
+          "mailto:press@example.org"
+        ]
+      ],
+      "headerLinks": [
+        {
+          "label": "Telegram",
+          "url": "https://t.me/ryazan_stage_demo",
+          "icon": "telegram"
+        }
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://t.me/ryazan_stage_demo",
+        "mailto:press@example.org",
+        "https://yandex.ru/map-widget/v1/?text=%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C&z=16",
+        "https://yandex.ru/maps/?text=%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C",
+        "https://2gis.ru/search/%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C",
+        "tel:+74912123456"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Камерный театр «Второй звонок»",
+          "description": "Камерная сцена в центре города — Рязань",
+          "telephone": "+74912123456",
+          "email": "press@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Рязань",
+            "addressCountry": "RU"
+          },
+          "review": [
+            {
+              "@type": "Review",
+              "author": {
+                "@type": "Person",
+                "name": "Мария"
+              },
+              "reviewBody": "Слышно каждое слово.",
+              "reviewRating": {
+                "@type": "Rating",
+                "ratingValue": 5,
+                "bestRating": 5,
+                "worstRating": 1
+              }
+            },
+            {
+              "@type": "Review",
+              "author": {
+                "@type": "Person",
+                "name": "Илья"
+              },
+              "reviewBody": "Сцена очень близко.",
+              "reviewRating": {
+                "@type": "Rating",
+                "ratingValue": 4,
+                "bestRating": 5,
+                "worstRating": 1
+              }
+            }
+          ],
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": 4.5,
+            "reviewCount": 2,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "sections": [
+        "text",
+        "reviews",
+        "map"
+      ]
+    },
+    "with": {
+      "contacts": [
+        [
+          "phone",
+          "tel:+74912123456"
+        ],
+        [
+          "email",
+          "mailto:press@example.org"
+        ]
+      ],
+      "headerLinks": [
+        {
+          "label": "Telegram",
+          "url": "https://t.me/ryazan_stage_demo",
+          "icon": "telegram"
+        }
+      ],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://t.me/ryazan_stage_demo",
+        "mailto:press@example.org",
+        "https://yandex.ru/map-widget/v1/?text=%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C&z=16",
+        "https://yandex.ru/maps/?text=%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C",
+        "https://2gis.ru/search/%D0%A0%D1%8F%D0%B7%D0%B0%D0%BD%D1%8C",
+        "tel:+74912123456"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Камерный театр «Второй звонок»",
+          "description": "Камерная сцена в центре города — Рязань",
+          "telephone": "+74912123456",
+          "email": "press@example.org",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Рязань",
+            "addressCountry": "RU"
+          },
+          "review": [
+            {
+              "@type": "Review",
+              "author": {
+                "@type": "Person",
+                "name": "Мария"
+              },
+              "reviewBody": "Слышно каждое слово.",
+              "reviewRating": {
+                "@type": "Rating",
+                "ratingValue": 5,
+                "bestRating": 5,
+                "worstRating": 1
+              }
+            },
+            {
+              "@type": "Review",
+              "author": {
+                "@type": "Person",
+                "name": "Илья"
+              },
+              "reviewBody": "Сцена очень близко.",
+              "reviewRating": {
+                "@type": "Rating",
+                "ratingValue": 4,
+                "bestRating": 5,
+                "worstRating": 1
+              }
+            }
+          ],
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": 4.5,
+            "reviewCount": 2,
+            "bestRating": 5,
+            "worstRating": 1
+          }
+        }
+      ],
+      "sections": [
+        "text",
+        "reviews",
+        "map"
+      ]
+    }
+  },
+  {
+    "dir": "08-digitize/v16",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1541,
+    "tokensIn": 2027,
+    "tokensOut": 213,
+    "removed": [],
+    "without": {
+      "contacts": [],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://yandex.ru/map-widget/v1/?text=%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012&z=16",
+        "https://yandex.ru/maps/?text=%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012",
+        "https://2gis.ru/search/%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Лаборатория оцифровки «Кадр»",
+          "description": "Принимаем семейные фотоархивы только в бумажном виде. — Вологда",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "улица Мира, 12",
+            "addressLocality": "Вологда",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Световой стол — для предварительного просмотра",
+              "value": "для предварительного просмотра"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Перчатки — бесплатно",
+              "value": "бесплатно"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities",
+        "map"
+      ]
+    },
+    "with": {
+      "contacts": [],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://yandex.ru/map-widget/v1/?text=%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012&z=16",
+        "https://yandex.ru/maps/?text=%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012",
+        "https://2gis.ru/search/%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Лаборатория оцифровки «Кадр»",
+          "description": "Принимаем семейные фотоархивы только в бумажном виде. — Вологда",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "улица Мира, 12",
+            "addressLocality": "Вологда",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Световой стол — для предварительного просмотра",
+              "value": "для предварительного просмотра"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "Перчатки — бесплатно",
+              "value": "бесплатно"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities",
+        "map"
+      ]
+    }
+  },
+  {
+    "dir": "08-digitize/v17",
+    "outcome": "success",
+    "selectedAttempt": 1,
+    "calls": 1,
+    "http": 1,
+    "ms": 1681,
+    "tokensIn": 1731,
+    "tokensOut": 242,
+    "removed": [],
+    "without": {
+      "contacts": [],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://yandex.ru/map-widget/v1/?text=%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012&z=16",
+        "https://yandex.ru/maps/?text=%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012",
+        "https://2gis.ru/search/%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Лаборатория оцифровки «Кадр»",
+          "description": "Оцифровка бумажных фотоархивов — Вологда",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "улица Мира, 12",
+            "addressLocality": "Вологда",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "light table — световой стол для предварительного просмотра",
+              "value": "световой стол для предварительного просмотра"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "gloves — бесплатно",
+              "value": "бесплатно"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities",
+        "map"
+      ]
+    },
+    "with": {
+      "contacts": [],
+      "external": [
+        "https://fonts.googleapis.com",
+        "https://fonts.gstatic.com",
+        "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@700&display=swap",
+        "https://yandex.ru/map-widget/v1/?text=%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012&z=16",
+        "https://yandex.ru/maps/?text=%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012",
+        "https://2gis.ru/search/%D0%92%D0%BE%D0%BB%D0%BE%D0%B3%D0%B4%D0%B0%2C%20%D1%83%D0%BB%D0%B8%D1%86%D0%B0%20%D0%9C%D0%B8%D1%80%D0%B0%2C%2012"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          "name": "Лаборатория оцифровки «Кадр»",
+          "description": "Оцифровка бумажных фотоархивов — Вологда",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "улица Мира, 12",
+            "addressLocality": "Вологда",
+            "addressCountry": "RU"
+          },
+          "amenityFeature": [
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "light table — световой стол для предварительного просмотра",
+              "value": "световой стол для предварительного просмотра"
+            },
+            {
+              "@type": "LocationFeatureSpecification",
+              "name": "gloves — бесплатно",
+              "value": "бесплатно"
+            }
+          ]
+        }
+      ],
+      "sections": [
+        "text",
+        "services",
+        "amenities",
+        "map"
+      ]
+    }
+  }
+]

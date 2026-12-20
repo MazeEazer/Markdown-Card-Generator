@@ -254,9 +254,6 @@ function VariantView({
       </div>
       {createError && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{createError}</p>}
 
-      {response?.diagnostics?.length ? <ul className="list-disc pl-5">
-        {response.diagnostics.map(({ message }, index) => <li key={index}>{message}</li>)}
-      </ul> : null}
       <SummaryCard variant={variant} />
 
       {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
@@ -296,7 +293,6 @@ function SummaryCard({ variant }: { variant: Variant }) {
     ['Модель', request.model],
     ['Ниша', request.business ? BUSINESSES[request.business] : 'не выбрана'],
     ['Исход', response?.outcome ?? 'нет ответа'],
-    ...(response?.failureReason ? [['Причина резервного результата', response.failureReason] as [string, string]] : []),
     ['Попыток', response ? String(response.attempts) : '—'],
     ['Ждали', `${(waitedMs / 1000).toFixed(1)} с`],
   ]
@@ -309,6 +305,10 @@ function SummaryCard({ variant }: { variant: Variant }) {
     rows.push(['Ошибок / предупреждений', `${summary.errors} / ${summary.warnings}`])
   }
   if (response) rows.push(['run_id', response.runId])
+  const fixedCodes = typeof summary === 'object' ? summary.fixedCodes.filter(({ code }) =>
+    code !== 'unconfirmed-header-contacts-removed') : []
+  const filteredContacts = typeof summary === 'object' &&
+    summary.fixedCodes.some(({ code }) => code === 'unconfirmed-header-contacts-removed')
 
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-lg p-4 border border-zinc-200 dark:border-zinc-800 text-sm">
@@ -329,18 +329,18 @@ function SummaryCard({ variant }: { variant: Variant }) {
           {summary === 'unavailable' && <p className="text-zinc-500">Журнал запуска недоступен (запись не нашлась в generation_runs).</p>}
           {typeof summary === 'object' && (
             <>
-              {summary.fixedCodes.length === 0 ? (
-                <p className="text-zinc-500">Автоисправлений нет (fixed_codes пуст).</p>
+              {fixedCodes.length === 0 ? (
+                <p className="text-zinc-500">Нет сведений для показа.</p>
               ) : (
                 <ul className="list-disc pl-5 space-y-0.5">
-                  {summary.fixedCodes.map((fixed) => (
+                  {fixedCodes.map((fixed) => (
                     <li key={fixed.code}>
-                      <code>{fixed.code}</code>{fixed.count > 1 ? ` ×${fixed.count}` : ''} — {fixed.label}
+                      {fixed.count > 1 ? ` ×${fixed.count}` : ''} — {fixed.label}
                     </li>
                   ))}
                 </ul>
               )}
-              {summary.removedLines.length > 0 && (
+              {!filteredContacts && summary.removedLines.length > 0 && (
                 <div className="mt-2">
                   <p className="text-zinc-500">Строки ответа модели, которых нет в итоге (убраны или изменены):</p>
                   <pre className="mt-1 p-2 rounded bg-zinc-100 dark:bg-zinc-800 text-xs overflow-auto whitespace-pre-wrap">{summary.removedLines.join('\n')}</pre>

@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "body": {
+    "runId": "460c91c7-dc9b-45b5-a9bf-74b782ef836c",
+    "outcome": "error",
+    "dsl": null,
+    "message": "Не удалось получить ответ нейросети. Попробуйте ещё раз.",
+    "failureReason": "model-error",
+    "attempts": 1
+  }
+}

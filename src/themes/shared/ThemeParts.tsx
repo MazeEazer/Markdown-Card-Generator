@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { ThemeColors } from '../../lib/themeEngine'
 import type { DocumentJson } from '../../document/schema/document'
@@ -8,6 +8,14 @@ import { Icon } from './Icons'
 export interface ThemeProps {
   data: DocumentJson
   colors: ThemeColors
+}
+
+const markdownComponents: Components = {
+  table: ({ node: _node, ...props }) => (
+    <div className="md-markdown-table-scroll" role="region" aria-label="Таблица" tabIndex={0}>
+      <table {...props} />
+    </div>
+  ),
 }
 
 export function SectionContent({
@@ -24,7 +32,7 @@ export function SectionContent({
       className={className ? `md-section-content ${className}` : 'md-section-content'}
       style={{ '--md-content-accent': accent } as CSSProperties}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{content}</ReactMarkdown>
     </div>
   )
 }
@@ -85,7 +93,7 @@ export function LinksList({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg hover:underline"
           style={linkStyle}
         >
-          <Icon icon={link.icon} color={isOutline ? colors.text : colors.accent} />
+          <Icon icon={link.icon} color={isOutline ? colors.text : colors.accentText} />
           <span className="text-sm font-medium">{link.label}</span>
         </a>
       ))}

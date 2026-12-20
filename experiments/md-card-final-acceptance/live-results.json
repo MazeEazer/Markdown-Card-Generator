@@ -1,0 +1,110 @@
+{
+  "records": [
+    {
+      "id": "01-umbrellas",
+      "ui": {
+        "siteId": "c7ee0b11-a3ba-4a7e-80ee-7f3569e16b67",
+        "title": "Мастерская «Под куполом»",
+        "error": null,
+        "banner": false
+      },
+      "wallMs": 5894,
+      "requestSent": true,
+      "outcome": "success",
+      "calls": 2
+    },
+    {
+      "id": "02-translator",
+      "ui": {
+        "siteId": "d4a6546a-2164-4019-9f4c-73b3a9b9189b",
+        "title": "Алина",
+        "error": null,
+        "banner": false
+      },
+      "wallMs": 2719,
+      "requestSent": true,
+      "outcome": "success",
+      "calls": 2
+    },
+    {
+      "id": "03-cheese",
+      "ui": {
+        "siteId": "a92988ba-c24c-45ba-a879-c513e5ca420a",
+        "title": "Сырная лавка «Молочная слобода»",
+        "error": null,
+        "banner": false
+      },
+      "wallMs": 2430,
+      "requestSent": true,
+      "outcome": "success",
+      "calls": 1
+    },
+    {
+      "id": "04-flutes",
+      "ui": {
+        "siteId": "1b778912-c7eb-4958-b32d-4d9b50f20300",
+        "title": "Студия флейты «Первый звук»",
+        "error": null,
+        "banner": false
+      },
+      "wallMs": 2286,
+      "requestSent": true,
+      "outcome": "success",
+      "calls": 1
+    },
+    {
+      "id": "05-atelier",
+      "ui": {
+        "siteId": "4f332202-0a41-4095-a92d-5503534871e5",
+        "title": "Ателье театральных костюмов «Кулиса»",
+        "error": null,
+        "banner": false
+      },
+      "wallMs": 4287,
+      "requestSent": true,
+      "outcome": "success",
+      "calls": 2
+    },
+    {
+      "id": "06-print",
+      "ui": {
+        "siteId": "bc808ee5-9624-4861-9d00-9a0c2293982f",
+        "title": "Литера",
+        "error": null,
+        "banner": false
+      },
+      "wallMs": 3436,
+      "requestSent": true,
+      "outcome": "success",
+      "calls": 1
+    },
+    {
+      "id": "07-observatory",
+      "ui": {
+        "siteId": "8114dcc9-f4ab-48ae-a6e8-4fe1373d4cf3",
+        "title": "Частная обсерватория «Малый меридиан»",
+        "error": null,
+        "banner": false
+      },
+      "wallMs": 3855,
+      "requestSent": true,
+      "outcome": "success",
+      "calls": 1
+    },
+    {
+      "id": "08-bags",
+      "ui": {
+        "siteId": "03cc150f-70db-4572-b35c-294afa4c0a0d",
+        "title": "Шов да дело",
+        "error": null,
+        "banner": false
+      },
+      "wallMs": 2578,
+      "requestSent": true,
+      "outcome": "success",
+      "calls": 1
+    }
+  ],
+  "allowed": 8,
+  "exceptions": []
+}

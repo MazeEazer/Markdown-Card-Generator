@@ -60,3 +60,9 @@ export function documentToMarkdown(document: DocumentJson): string {
       .filter(Boolean).join('\n\n')),
   ].filter(Boolean).join('\n\n') + '\n'
 }
+
+export function exportFilename(name: string, extension: 'html' | 'md'): string {
+  const slug = name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '').slice(0, 60).replace(/-$/, '')
+  return `card-${slug || 'сайт'}.${extension}`
+}
