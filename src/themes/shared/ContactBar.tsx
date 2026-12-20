@@ -11,15 +11,13 @@ const BAR_KINDS: ContactKind[] = ['phone', 'telegram', 'whatsapp', 'max', 'vk']
 const SHORT_LABEL: Partial<Record<ContactKind, string>> = { phone: 'Позвонить' }
 
 /**
- * Панель связи на телефоне: до трёх кнопок, главный контакт (contacts.primary) — первым и залитым.
+ * Панель связи на телефоне: до трёх кнопок в порядке отображения каналов.
  * Видна только на узком экране — правило @container md-site в CSS (site.css),
  * поэтому работает и в узком превью редактора, и на опубликованном сайте.
  */
 export function ContactBar({ card, colors, font }: { card: DocumentJson; colors: ThemeColors; font: string }) {
-  const primary = card.contacts?.primary
-  const links = contactLinks(card)
+  const links = contactLinks(card.sections.find((section) => section.type === 'contacts'))
     .filter((link) => link.href && BAR_KINDS.includes(link.kind))
-    .sort((a, b) => Number(b.kind === primary) - Number(a.kind === primary))
     .slice(0, 3)
   if (!links.length) return null
 

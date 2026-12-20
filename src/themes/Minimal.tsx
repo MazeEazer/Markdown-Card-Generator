@@ -30,11 +30,6 @@ export function MinimalTheme({ data, colors }: ThemeProps) {
                   {data.title}
                 </p>
               )}
-              {data.location && (
-                <p className="text-sm mt-1" style={{ color: colors.textMuted }}>
-                  {data.location}
-                </p>
-              )}
             </div>
           </div>
           <LinksList links={data.links} colors={colors} />

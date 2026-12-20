@@ -39,11 +39,6 @@ export function GlassTheme({ data, colors }: ThemeProps) {
               {data.title}
             </p>
           )}
-          {data.location && (
-            <p className="text-sm mt-2" style={{ color: colors.textMuted }}>
-              {data.location}
-            </p>
-          )}
           <LinksList links={data.links} colors={colors} className="justify-center mt-4" />
         </header>
 

@@ -68,32 +68,29 @@ test('составная строка расписания из design-long вы
   assert.deepEqual(json.openingHoursSpecification.map(({ dayOfWeek }: { dayOfWeek: string[] }) => dayOfWeek), [['https://schema.org/Saturday']])
 })
 
-test('контакты видны во всех темах, а совпадающие адреса и ссылки в содержимом показаны один раз', async (t) => {
+test('контакты выводятся явно и сохраняют ссылки независимо от других блоков во всех темах', async (t) => {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
   t.after(() => vite.close())
   const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
   for (const theme of themes) {
-    const card = { ...themeData, city: 'Ижевск', address: 'ул. Примерная, 17', contacts: { email: 'site@example.org' } }
     const render = (data: Parameters<typeof resolveTheme>[0]) => exportHtml(data, resolveTheme(data, theme)).html
-    const fallback = render({ ...card, sections: [{ type: 'services', title: 'Услуги', items: [{ title: 'Лепка' }] }] })
-    assert(fallback.includes('Ижевск, ул. Примерная, 17'))
-    assert(fallback.includes('href="mailto:site@example.org"'))
-    const explicit = render({ ...card, sections: [
-      { type: 'map', title: 'Адрес' },
+    const noContacts = render({ ...themeData, sections: [{ type: 'services', title: 'Услуги', items: [{ title: 'Лепка' }] }] })
+    assert.doesNotMatch(noContacts.slice(noContacts.indexOf('<body')), /Контакты<\/h2>|md-contact-bar/)
+    const explicit = render({ ...themeData, sections: [
+      { type: 'map', title: 'Адрес', address: 'Ижевск, ул. Примерная, 17' },
       { type: 'text', title: 'Связь', content: 'Пишите на site@example.org.' },
-      { type: 'contacts', title: 'Контакты' },
+      { type: 'contacts', title: 'Контакты', phone: '+7 900 123-45-67', telegram: 'site_demo', email: 'site@example.org' },
     ] })
     const body = explicit.split('<body class="md-export">')[1]
     assert.equal(body.match(/Ижевск, ул\. Примерная, 17(?=<)/g)?.length, 1)
-    assert.equal(body.match(/href="mailto:site@example.org"/g)?.length, 1)
-    assert(!body.includes('>Контакты</h2>'))
-    const cityOnly = render({ ...card, address: undefined, sections: [{ type: 'map', title: 'Карта' }] })
-    assert(cityOnly.includes('>Ижевск</div>'))
-    assert(render({ ...card, city: 'Омск', address: 'ул. Томская, 2' }).includes('Омск, ул. Томская, 2'))
+    assert.equal(body.match(/href="mailto:site@example.org"/g)?.length, 2)
+    assert.match(body, /Контакты<\/h2>/)
+    const panel = body.slice(body.indexOf('class="md-contact-bar"'))
+    assert.match(panel, /tel:\+79001234567.*https:\/\/t.me\/site_demo/s)
   }
 })
 
-test('предпросмотр и экспорт всех тем скрывают пустые карты и сохраняют вид аватаров и отзывов', async (t) => {
+test('предпросмотр и экспорт всех тем показывают самостоятельные карты, аватары и отзывы', async (t) => {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
   t.after(() => vite.close())
   const { PreviewPane } = await vite.ssrLoadModule('/src/components/PreviewPane.tsx')
@@ -101,11 +98,9 @@ test('предпросмотр и экспорт всех тем скрываю�
   type Document = NonNullable<Parameters<typeof resolveTheme>[0]>
   const document: Document = {
     name: 'Сыроварня «Роса»',
-    city: 'Киров',
     sections: [
-      { type: 'map', title: 'Пустая карта' },
-      { type: 'map', title: 'Как добраться', address: 'ул. Садовая, 7' },
-      { type: 'map', title: 'Повтор карты', address: 'ул. Садовая, 7' },
+      { type: 'map', title: 'Как добраться', address: 'Киров, ул. Садовая, 7' },
+      { type: 'map', title: 'Вторая точка', address: 'Пермь, ул. Садовая, 7' },
       { type: 'reviews', title: 'Отзывы', items: [{ text: '"Очень вкусно"' }, { text: '«Вернусь»' }, { text: 'Спасибо!\n\nПриду ещё.' }] },
     ],
   }
@@ -115,9 +110,9 @@ test('предпросмотр и экспорт всех тем скрываю�
     const exported = (data: Document) => exportHtml(data, resolved).html
     for (const render of [preview, exported]) {
       const html = render(document)
-      assert.doesNotMatch(html, /(?:Пустая карта|Повтор карты)<\/h2>/, theme)
+      assert.match(html, /Вторая точка<\/h2>/, theme)
       assert.match(html, /Как добраться<\/h2>/, theme)
-      assert.equal(html.match(/<iframe\b/g)?.length, 1, theme)
+      assert.equal(html.match(/<iframe\b/g)?.length, 2, theme)
       assert.match(html, /class="flex shrink-0 items-center justify-center font-bold"[^>]*>СР</, theme)
       assert.match(html, /<blockquote[^>]*><p[^>]*>&quot;Очень вкусно&quot;<\/p><\/blockquote>/, theme)
       assert.match(html, /<blockquote[^>]*><p[^>]*>«Вернусь»<\/p><\/blockquote>/, theme)
@@ -125,7 +120,7 @@ test('предпросмотр и экспорт всех тем скрываю�
 
       const withPhoto = render({ ...document, avatar: 'https://example.org/avatar.png' })
       assert.match(withPhoto, /<img[^>]*class="shrink-0 object-cover"/, theme)
-      const addressOnly = render({ ...document, address: 'ул. Садовая, 7', sections: [] })
+      const addressOnly = render({ ...document, sections: [{ type: 'text', title: 'Адрес', content: 'Киров, ул. Садовая, 7' }] })
       assert.doesNotMatch(addressOnly, /<iframe\b/, theme)
       assert.match(addressOnly, /Киров, ул\. Садовая, 7/, theme)
     }
@@ -186,36 +181,23 @@ test('JSON-LD сохраняет текстовое уточнение удоб�
   assert(!body.includes('Раздевалка —'))
 })
 
-test('категория видна в шапке каждой темы и согласуется с JSON-LD', async (t) => {
+test('шапка сохраняет введённый подзаголовок, JSON-LD берёт адрес карты целиком', async (t) => {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
   t.after(() => vite.close())
   const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
   for (const theme of themes) {
-    const render = (data: Parameters<typeof resolveTheme>[0]) => exportHtml(data, resolveTheme(data, theme)).html
-    const header = (html: string) => html.match(/<header\b[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
-    const structured = (html: string) => JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
-    const photo = render({ ...themeData, title: 'Семейные портреты', business: 'photographer' })
-    assert.match(header(photo), /Семейные портреты · фотограф/)
-    assert.deepEqual(structured(photo).knowsAbout, ['Фотосъёмка'])
-    const barber = render({ ...themeData, business: 'barbershop' })
-    assert.match(header(barber), />барбершоп</)
-    assert.equal(structured(barber)['@type'], 'HairSalon')
-    assert.equal(header(render({ ...themeData, name: 'Фотограф', business: 'photographer' })).match(/фотограф/gi)?.length, 1)
-    assert.equal(header(render({ ...themeData, title: 'Фотограф', business: 'photographer' })).match(/фотограф/gi)?.length, 1)
-    for (const data of [
-      { ...themeData, name: 'Екатерина, фотограф', title: 'Семейные портреты', business: 'photographer' },
-      { ...themeData, title: 'ФОТОГРАФ — семейные портреты', business: 'photographer' },
-    ] as const) {
-      assert.equal(header(render(data)).match(/фотограф/gi)?.length, 1)
-    }
-    assert.doesNotMatch(header(render({ ...themeData, name: 'Парикмахерская «Контур»', business: 'barbershop' })), /барбершоп/)
-    assert.match(header(render({ ...themeData, title: 'Фотографирование семейных событий', business: 'photographer' })), / · фотограф/)
-    assert.doesNotMatch(header(photo), /profile/i)
-    assert.doesNotMatch(photo.split('<body class="md-export">')[1], /generated with md-card/i)
-    assert.doesNotMatch(header(render({ ...themeData, title: 'Семейные портреты', business: 'other' })), /другое/i)
+    const data = { ...themeData, title: 'Семейные портреты', sections: [
+      { type: 'map' as const, title: 'Студия', address: 'Самара, ул. Мира, 15' },
+    ] }
+    const { html } = exportHtml(data, resolveTheme(data, theme))
+    const header = html.match(/<header\b[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
+    assert.match(header, /Семейные портреты/)
+    assert.doesNotMatch(header, /фотограф|Самара/i)
+    const structured = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(html)![1])
+    assert.equal(structured['@type'], 'LocalBusiness')
+    assert.equal(structured.address, 'Самара, ул. Мира, 15')
   }
 })
-
 
 test('обычная GFM-таблица сохраняет заголовки, форматирование и ячейки в предпросмотре и HTML', async (t) => {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
@@ -253,7 +235,8 @@ test('звёзды и иконки используют читаемый акц�
   const { documentToMarkdown, exportFilename } = await vite.ssrLoadModule('/src/lib/documentMarkdown.ts')
   for (const theme of themes) for (const accent of ['#0a0a0a', '#fffafa']) {
     const data = {
-      name: 'Литера — Кострома', accent, phone: '+7 900 123-45-67', sections: [
+      name: 'Литера — Кострома', accent, sections: [
+        { type: 'contacts' as const, title: 'Контакты', phone: '+7 900 123-45-67' },
         { type: 'reviews' as const, title: 'Отзывы', items: [{ text: 'Чёткая печать.', author: 'Нина', rating: '4' }] },
         { type: 'amenities' as const, title: 'Удобства', items: [{ key: 'wifi' }] },
       ],

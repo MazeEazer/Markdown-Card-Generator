@@ -3,8 +3,8 @@ import { parseAccent } from '../../src/document/domain/color.ts'
 import { parseMarkdown, UNTITLED_SECTION_TITLE } from './parser.ts'
 import { normalizeRating } from '../../src/document/domain/rating.ts'
 import { BLOCKS } from '../../src/document/schema/blocks.ts'
-import type { DocumentJson, SectionJson } from '../../src/document/schema/document.ts'
-import { contactsSchema, headerSchema } from '../../src/document/schema/header.ts'
+import type { DocumentJson, SectionJson } from './schema.ts'
+import { contactsSchema, headerSchema } from './schema.ts'
 
 function oneLine(value: string): string {
   return value.replace(/\s*\r?\n\s*/g, ' ').trim()

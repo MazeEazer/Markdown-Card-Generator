@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { markdown, readDsl, recoverSectionText, serializeDsl } from '../dsl.ts'
 import { documentSchema, sectionSchema, type DocumentJson, type SectionJson } from '../schema/document.ts'
-import { hasMissingPrimary, validateDocument, validateSection, type Diagnostic } from '../validate.ts'
+import { validateDocument, validateSection, type Diagnostic } from '../validate.ts'
 
 type Decoded =
   | { ok: true; source: string; document: DocumentJson; diagnostics: Diagnostic[] }
@@ -56,8 +56,7 @@ export function checkModelDsl(output: string) {
   if (!decoded.ok) return { ...decoded, reason: 'invalid-dsl' } as const
   const document = decoded.document
   document.name = document.name.trim()
-  const diagnostics = validateDocument(document).map((issue): Diagnostic =>
-    issue.code === 'primary-unknown' ? { ...issue, severity: 'error' } : issue)
+  const diagnostics = validateDocument(document)
   return diagnostics.some(({ severity }) => severity === 'error')
     ? { ok: false, source: decoded.source, diagnostics, reason: 'invalid-document' } as const
     : { ...decoded, diagnostics }
@@ -164,8 +163,6 @@ function recoverSection(value: unknown, source: string, index: number, diagnosti
 export function recoverModelDsl(source: string) {
   if (unsupportedCurrency(source)) return
   const { raw: { sections, ...header }, errors, parts, losses } = readDsl(source, true)
-  // Явную неподдерживаемую валюту нельзя удалить и тем самым превратить цены в рубли.
-  if ('currency' in header && header.currency != null && header.currency !== 'RUB') return
   const diagnostics: Diagnostic[] = errors.map((message) => ({ severity: 'warning', code: 'recovery-syntax', message }))
   diagnostics.push(...losses.map((item): Diagnostic => ({ severity: 'warning', code: 'recovery-loss', ...item })))
   const kept = retain(recoverableHeader, header, ['header'], diagnostics)
@@ -178,15 +175,8 @@ export function recoverModelDsl(source: string) {
   const partial = partialDocumentSchema.safeParse({ ...(kept as Record<string, unknown> | undefined), sections: recoveredSections })
   if (!partial.success) return
   const value = partial.data
-  if (value.contacts && hasMissingPrimary(value)) {
-    delete value.contacts.primary
-    diagnostics.push(loss(['header', 'contacts', 'primary']))
-  }
   if (!value.name?.trim()) delete value.name
-  const content = recoveredSections.some((section) => section.type === 'map' ? Boolean(section.address) : section.type !== 'contacts') ||
-    value.title?.trim() || value.phone?.trim() || value.address?.trim() || value.city?.trim() ||
-    value.links?.length || value.contacts && Object.keys(value.contacts).some((key) => key !== 'primary')
-  if (!content) return
+  if (!recoveredSections.length && !value.title?.trim() && !value.links?.length) return
   if (!value.name) diagnostics.push({
     severity: 'warning', code: 'default-name', message: 'Название отсутствовало. Использовано «Новый сайт».',
   })
@@ -197,6 +187,7 @@ export function recoverModelDsl(source: string) {
   return { document: checked.document, diagnostics: [...diagnostics, ...checked.diagnostics] }
 }
 
+// У ответа старого формата нельзя отбросить валюту и принять числовые цены за рублёвые.
 function unsupportedCurrency(source: string) {
   const first = markdown.parse(source).children[0]
   return first?.type === 'containerDirective' && first.name === 'header' &&

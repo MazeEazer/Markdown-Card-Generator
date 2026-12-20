@@ -1,12 +1,10 @@
 import { contrast, MIN_TEXT_CONTRAST, parseAccent, readableAccent } from './domain/color.ts'
-import { contactLinks, MAX_LINK, telegramUsernameProblem, usernameFromLink } from './domain/contactLinks.ts'
+import { MAX_LINK, telegramUsernameProblem, usernameFromLink } from './domain/contactLinks.ts'
 import { parseHoursLine } from './domain/hours.ts'
-import { mapQuery } from './domain/mapLinks.ts'
 import { parseRussianPhone } from './domain/phone.ts'
 import { parseRating } from './domain/rating.ts'
 import { canonicalAmenityKey, isKnownAmenity } from './schema/amenities.ts'
 import type { DocumentJson, SectionJson } from './schema/document.ts'
-import { CONTACT_NAMES } from './schema/header.ts'
 export interface Diagnostic {
   severity: 'error' | 'warning'
   code: string
@@ -30,32 +28,10 @@ export function contactProblem(key: string, value: string): Diagnostic | undefin
   }
 }
 
-export function hasMissingPrimary({ phone, contacts }: Pick<DocumentJson, 'phone' | 'contacts'>): boolean {
-  const primary = contacts?.primary
-  return Boolean(primary && !(primary === 'phone' ? phone : contacts[primary])?.trim())
-}
-
 export function validateHeader(header: Omit<DocumentJson, 'sections'>): Diagnostic[] {
   const diagnostics: Diagnostic[] = []
   const warning = (code: string, message: string, field: string) => diagnostics.push({ severity: 'warning', code, message, field })
   if (!header.name.trim()) diagnostics.push({ severity: 'error', code: 'missing-name', message: 'Укажите название сайта.', field: 'name' })
-  for (const [key, value] of Object.entries({ phone: header.phone, ...header.contacts })) {
-    if (!value) continue
-    const issue = contactProblem(key, value)
-    const phone = key === 'phone' || key === 'whatsapp' ? parseRussianPhone(value) : null
-    if (issue) diagnostics.push(issue)
-    else if (phone && phone.display !== value) {
-      warning('phone-format', 'Проверьте формат записи телефона.', key)
-    }
-  }
-  if (hasMissingPrimary(header)) {
-    warning('primary-unknown', 'Заполните контакт для главной кнопки.', 'contacts.primary')
-  }
-  if (!header.phone && !CONTACT_NAMES.some((key) => key !== 'website' && header.contacts?.[key]) &&
-    !header.links?.some(({ url }) => /^(tel:|mailto:|https?:\/\/(www\.)?(t\.me|wa\.me|vk\.com|vk\.ru|instagram\.com)\/)/i.test(url))) {
-    warning('no-contacts', 'Добавьте телефон или мессенджер для связи с клиентами.', 'contacts')
-  }
-  if (header.address && !header.city && !header.location) warning('address-without-city', 'Укажите город для поиска адреса.', 'city')
   const accent = parseAccent(header.accent)
   const background = header.theme === 'noir' ? '#14141f' : '#ffffff'
   if (accent !== 'auto' && header.theme && ['minimal', 'glass', 'noir'].includes(header.theme) &&
@@ -72,6 +48,16 @@ export function validateSection(section: SectionJson, index?: number, serviceTit
   if ('items' in section && !section.items.length) report('missing-item-field', 'Добавьте хотя бы один элемент.', 'items')
   if (section.type === 'table' && (!section.headers.length || section.rows.some((row) => row.length !== section.headers.length))) {
     report('table-width', 'Проверьте количество ячеек в строках таблицы.', 'rows', 'error')
+  }
+  if (section.type === 'contacts') {
+    const { type: _, title: _title, ...channels } = section
+    for (const [key, value] of Object.entries(channels)) {
+      if (!value) continue
+      const issue = contactProblem(key, value)
+      const phone = key === 'phone' || key === 'whatsapp' ? parseRussianPhone(value) : null
+      if (issue) diagnostics.push({ ...issue, section: index })
+      else if (phone && phone.display !== value) report('phone-format', 'Проверьте формат записи телефона.', key)
+    }
   }
   if (section.type === 'services') {
     for (const { title } of section.items) {
@@ -132,13 +118,11 @@ export function validateDocument(document: DocumentJson): Diagnostic[] {
   const { sections, ...header } = document
   const diagnostics = validateHeader(header)
   const titles = new Set<string>()
+  const contacts = sections.findIndex(({ type }) => type === 'contacts')
   for (const [index, section] of sections.entries()) {
     diagnostics.push(...validateSection(section, index, titles))
-    if (section.type === 'contacts' && !contactLinks(header).length && !header.address) {
-      diagnostics.push({ severity: 'warning', code: 'contacts-block-empty', message: 'Добавьте контакты или адрес в шапку.', section: index })
-    }
-    if (section.type === 'map' && !mapQuery(header, section.address)) {
-      diagnostics.push({ severity: 'warning', code: 'map-no-address', message: 'Добавьте адрес для карты.', section: index })
+    if (section.type === 'contacts' && contacts !== index) {
+      diagnostics.push({ severity: 'error', code: 'duplicate-contacts', message: 'Оставьте один раздел контактов.', section: index })
     }
   }
   return diagnostics

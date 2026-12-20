@@ -40,11 +40,6 @@ export function VercelTheme({ data, colors }: ThemeProps) {
               <Avatar src={data.avatar} name={data.name} size={72} shape="square" textColor={colors.textOnAccent} />
             </div>
             <div>
-              {data.location && (
-                <p className="text-xs uppercase tracking-widest mb-2" style={{ fontFamily: MONO, color: colors.accentText }}>
-                  ▲ {data.location}
-                </p>
-              )}
               <h1 className="text-4xl font-semibold tracking-tight">{data.name}</h1>
               {data.title && (
                 <p className="text-base mt-2" style={{ color: colors.textMuted }}>

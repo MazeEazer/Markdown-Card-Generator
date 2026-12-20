@@ -1,5 +1,5 @@
 import { contactLinks } from '../document/domain/contactLinks.ts'
-import { mapLinks, mapQuery } from '../document/domain/mapLinks.ts'
+import { mapLinks } from '../document/domain/mapLinks.ts'
 import { formatPrice } from '../document/domain/price.ts'
 import { amenityDisplay } from '../document/schema/amenities.ts'
 import type { DocumentJson, SectionJson } from '../document/schema/document.ts'
@@ -18,7 +18,7 @@ export function fencedCode(code: string, lang = ''): string {
   return `${fence}${/^[\w#+-]+$/.test(lang) ? lang : ''}\n${code}\n${fence}`
 }
 
-function sectionMarkdown(section: SectionJson, document: DocumentJson): string {
+function sectionMarkdown(section: SectionJson): string {
   switch (section.type) {
     case 'text': return section.content
     case 'code': return fencedCode(section.code, section.lang)
@@ -31,7 +31,7 @@ function sectionMarkdown(section: SectionJson, document: DocumentJson): string {
     case 'cards': return list(section.items.map(({ title, url, description, tags }) =>
       [link(title, url), description && literal(description), tags && literal(tags)].filter(Boolean).join(' · ')))
     case 'services': return list(section.items.map(({ title, price, duration, description }) =>
-      [literal(title), price && literal(formatPrice(price, document.currency)), duration && literal(duration),
+      [literal(title), price && literal(formatPrice(price)), duration && literal(duration),
         description && literal(description)].filter(Boolean).join(' · ')))
     case 'hours': return list(section.lines.map(literal))
     case 'reviews': return section.items.map(({ text, author, rating, date }) =>
@@ -41,11 +41,11 @@ function sectionMarkdown(section: SectionJson, document: DocumentJson): string {
       const { label, note } = amenityDisplay(item)
       return literal(label + (note ? ` — ${note}` : ''))
     }))
-    case 'contacts': return [literal([document.city, document.address].filter(Boolean).join(', ')),
-      list(contactLinks(document).map(({ display, href }) => link(display, href)))].filter(Boolean).join('\n\n')
+    case 'contacts': return list(contactLinks(section).map(({ display, href }) => link(display, href)))
     case 'map': {
-      const address = mapQuery(document, section.address)
-      return address ? [literal(address), link('Яндекс Карты', mapLinks(address).yandex), link('2ГИС', mapLinks(address).twoGis)].join('\n\n') : ''
+      const { address } = section
+      const { yandex, twoGis } = mapLinks(address)
+      return [literal(address), link('Яндекс Карты', yandex), link('2ГИС', twoGis)].join('\n\n')
     }
   }
 }
@@ -53,10 +53,9 @@ function sectionMarkdown(section: SectionJson, document: DocumentJson): string {
 export function documentToMarkdown(document: DocumentJson): string {
   return [
     '# ' + literal(document.name), document.title && literal(document.title),
-    document.location && literal(document.location),
     document.avatar && /^(https?:)/i.test(document.avatar) && '!' + link(document.name, document.avatar),
     list((document.links ?? []).map(({ label, url }) => link(label, url))),
-    ...document.sections.map((section) => [section.title && '## ' + literal(section.title), sectionMarkdown(section, document)]
+    ...document.sections.map((section) => [section.title && '## ' + literal(section.title), sectionMarkdown(section)]
       .filter(Boolean).join('\n\n')),
   ].filter(Boolean).join('\n\n') + '\n'
 }

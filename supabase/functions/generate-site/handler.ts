@@ -13,7 +13,7 @@ import {
   outcomeMessage,
 } from '../../../src/document/generation/generate.ts'
 import { checkModelDsl } from '../../../src/document/generation/decode.ts'
-import { verifyGeneratedHeader } from './contactProvenance.ts'
+import { verifyGeneratedContacts } from './contactProvenance.ts'
 import { buildGenerationRun, type GenerationRun } from '../../../src/document/generation/journal.ts'
 import { serializeDsl } from '../../../src/document/dsl.ts'
 import { buildSystemPrompt } from '../../../src/document/generation/prompt.ts'
@@ -138,7 +138,7 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
     })
 
     if (result.outcome !== 'error') {
-      const verified = verifyGeneratedHeader(result.document, input.description)
+      const verified = verifyGeneratedContacts(result.document, input.description)
       if (verified.diagnostics.length) {
         const checked = checkModelDsl(serializeDsl(verified.document))
         if (!checked.ok) throw new Error('Проверка реквизитов нарушила структуру документа')
@@ -148,7 +148,7 @@ export async function handleGenerate(req: Request, services: GenerateServices): 
             code === 'recovery-loss' || code === 'recovery-syntax' || code === 'default-name' || code === 'section-downgraded'),
           ...checked.diagnostics, ...verified.diagnostics,
         ]
-        result.fixedCodes = [...result.fixedCodes, 'unconfirmed-header-contacts-removed']
+        result.fixedCodes = [...result.fixedCodes, 'unconfirmed-contacts-removed']
       }
     }
 

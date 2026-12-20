@@ -1,4 +1,4 @@
-import type { DocumentJson, SectionJson } from '../../src/document/schema/document.ts'
+import type { DocumentJson, SectionJson } from './schema.ts'
 import type { ThemeName } from '../../src/document/schema/header.ts'
 import type { HoursRow } from '../../src/document/domain/hours.ts'
 

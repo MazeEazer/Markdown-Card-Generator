@@ -4,8 +4,8 @@ import remarkDirective from 'remark-directive'
 import remarkGfm from 'remark-gfm'
 import remarkStringify from 'remark-stringify'
 import { parseDocument, stringify } from 'yaml'
-import { headerSchema } from '../../src/document/schema/header.ts'
-import { sectionSchema, storedDocumentSchema, type DocumentJson, type SectionJson } from '../../src/document/schema/document.ts'
+import { headerSchema } from './schema.ts'
+import { sectionSchema, storedDocumentSchema, type DocumentJson, type SectionJson } from './schema.ts'
 
 export const markdown = unified().use(remarkParse).use(remarkDirective).use(remarkGfm)
 const markdownWriter = unified().use(remarkGfm, { tablePipeAlign: false }).use(remarkStringify, { bullet: '-' })

@@ -26,7 +26,7 @@ test('пример системного промпта разбирается и
     'https://example.invalid/photo-1', 'https://example.invalid/photo-2',
   ])
   assert(cards.items.every(({ description }) => description?.trim()))
-  assert.equal(document.sections.find((section) => section.type === 'map')?.address, 'АДРЕС_ИЗ_ОПИСАНИЯ')
+  assert.equal(document.sections.find((section) => section.type === 'map')?.address, 'ПОЛНЫЙ_АДРЕС_ИЗ_ОПИСАНИЯ')
   const services = document.sections.find((section) => section.type === 'services')
   assert.equal(services?.items[0].price, 'от 1200 ₽/час')
   assert.equal(services.items[0].duration, undefined)
@@ -47,23 +47,28 @@ test('v16 меняет только строку об удобствах в то
   assert.deepEqual(withoutAmenities(v16), withoutAmenities(v13))
 })
 
-test('рабочий v18 совпадает с проверенным промптом и меняет только инструкции и пример удобств', () => {
+test('v19 сохраняет незатронутые инструкции и примеры точного v18', () => {
   const v16 = readFileSync(new URL('../experiments/md-card-v16-amenities/prompt-v16.md', import.meta.url), 'utf8')
-  const v18 = buildSystemPrompt()
+  const v18 = readFileSync(new URL('../experiments/md-card-v18-amenity-names/prompt-v18.md', import.meta.url), 'utf8')
   assert.equal(createHash('sha256').update(v18).digest('hex'), '34b49c9eee3efac78037fe400381f97ab91005a3cb1a8d96ca2865125e51ff15')
-  assert.equal(v18, readFileSync(new URL('../experiments/md-card-v18-amenity-names/prompt-v18.md', import.meta.url), 'utf8'))
   const withoutAmenities = (prompt: string) => prompt.replace(/^- amenities:.*$/m, '').replace(/:::amenities\[Удобства\]\n[\s\S]*?\n:::/, '')
   assert.equal(withoutAmenities(v18), withoutAmenities(v16))
+  const unchanged = (prompt: string) => prompt
+    .replace(/^(- Начни с :::header|- Одной строкой ::channels|- В открывающей строке одной секции :::contacts|- Добавь :::map|:::header\{|::channels\{|:::contacts\[|:::map\[).*$/gm, '')
+    .replace(/ business укажи только при точном соответствии категории\./, '')
+    .replace(/\n{3,}/g, '\n\n').replace(/\n\n:::\n/g, '\n:::\n')
+  assert.equal(unchanged(buildSystemPrompt()), unchanged(v18))
+  assert.doesNotMatch(buildSystemPrompt(), /::channels|primary|currency/)
 })
 
 test('пример подстановки контактов и окончания документа валиден', () => {
   const example = parseDsl(DSL_EXAMPLE).document
-  assert(contactLinks(example).every(({ href }) => href === null))
+  assert(contactLinks(example.sections.find(({ type }) => type === 'contacts')).every(({ href }) => href === null))
   for (const [channel, fields] of [['phone', 'phone="+7 999 123-45-67"'], ['telegram', 'telegram="public_profile"']] as const) {
-    const source = DSL_EXAMPLE.replace(/::channels[^\n]+/, `::channels{${fields} primary="${channel}"}`)
+    const source = DSL_EXAMPLE.replace(/:::contacts\[Контакты\][^\n]+/, `:::contacts[Контакты]{${fields}}`)
     const { document } = parseDsl(source)
-    assert.equal(document.contacts?.primary, channel)
-    assert(contactLinks(document).some(({ href }) => href !== null))
+    const contacts = document.sections.find(({ type }) => type === 'contacts')
+    assert(contactLinks(contacts).some(({ kind, href }) => kind === channel && href !== null))
     assert.deepEqual(validateDocument(document), [])
     assert.throws(() => parseDsl(source + '\n:::'))
   }
@@ -82,7 +87,7 @@ test('системный промпт сохраняет правила факт
     'Сохрани суммы, валюту, единицы, приблизительность, сроки, гарантии, ограничения и отрицания',
     'Не добавляй неподтверждённые реквизиты, услуги, тарифы, удобства, бесплатность, режим и доставку',
     'Если звонки запрещены, опусти phone и действие звонка',
-    'primary указывай только для заполненного структурированного канала',
+    'Если публичных реквизитов нет, опусти секцию.',
     'напиши его словами в text или в описании соответствующей услуги, назвав канал и назначение',
     'кнопка или ссылка его не заменяют',
     'Оформляй проекты в cards: сохрани название, описание и фото каждого проекта вместе в отдельной карточке',
@@ -130,13 +135,11 @@ test('лишние абзацы шапки восстанавливаются в
 Принимаем вещи по записи.
 
 - [Портфолио](https://example.invalid/projects "link")
-
-::channels{email="workshop@example.invalid" telegram="public_profile" primary="telegram"}
 :::
 
-:::contacts[Контакты]
+:::contacts[Контакты]{email="workshop@example.invalid" telegram="public_profile"}
 :::`
-  const error = 'Шапка: После названия ожидаются описание, список ссылок и ::channels.'
+  const error = 'Шапка: После названия ожидаются описание и список ссылок.'
   assert.throws(() => parseDsl(source), { message: error })
   const decoded = decodeModelDsl(source)
   assert(!decoded.ok)
@@ -161,10 +164,9 @@ test('лишние абзацы шапки восстанавливаются в
     theme: 'minimal',
     accent: '#315C42',
     links: [{ label: 'Портфолио', url: 'https://example.invalid/projects', icon: 'link' }],
-    contacts: { email: 'workshop@example.invalid', telegram: 'public_profile', primary: 'telegram' },
     sections: [
       { type: 'text', title: 'Описание', content: 'Снаряжению — **вторую жизнь**.\n\nПринимаем вещи по записи.' },
-      { type: 'contacts', title: 'Контакты' },
+      { type: 'contacts', title: 'Контакты', email: 'workshop@example.invalid', telegram: 'public_profile' },
     ],
   })
   assert.deepEqual(parseDsl(serializeDsl(result.document)).document, result.document)
@@ -178,8 +180,9 @@ test('перенос абзаца шапки сохраняет проверку
 Короткое описание
 
 Дополнительное описание.
+:::
 
-::channels{email="не почта" website="не URL" telegram="public_profile" primary="email"}
+:::contacts[Контакты]{email="не почта" website="не URL" telegram="public_profile"}
 :::
 
 :::text[Условия]
@@ -188,18 +191,18 @@ test('перенос абзаца шапки сохраняет проверку
   const result = recoverModelDsl(source)
   assert(result?.document)
   assert.equal(result.document.avatar, undefined)
-  assert.deepEqual(result.document.contacts, { telegram: 'public_profile' })
-  for (const field of ['header.avatar', 'header.contacts.email', 'header.contacts.website', 'header.contacts.primary']) {
+  assert.deepEqual(result.document.sections.find(({ type }) => type === 'contacts'),
+    { type: 'contacts', title: 'Контакты', telegram: 'public_profile' })
+  for (const field of ['header.avatar', 'sections[1].email', 'sections[1].website']) {
     assert(result.diagnostics.some((issue) => issue.code === 'recovery-loss' && issue.field === field), field)
   }
-  for (const duplicate of [
-    source.replace('{avatar="не URL"}', '{theme="minimal" theme="glass"}'),
-    source.replace('telegram="public_profile"', 'telegram="public_profile" telegram="other_profile"'),
-  ]) {
+  const duplicateHeader = source.replace('{avatar="не URL"}', '{theme="minimal" theme="glass"}')
+  const duplicateChannel = source.replace('telegram="public_profile"', 'telegram="public_profile" telegram="other_profile"')
+  for (const duplicate of [duplicateHeader, duplicateChannel]) {
     assert.throws(() => parseDsl(duplicate))
     const invalid = recoverModelDsl(duplicate)
-    assert.equal(invalid?.document.name, 'Новый сайт')
-    assert.deepEqual(invalid.document.sections, [{ type: 'text', title: 'Условия', content: 'Работаем по записи.' }])
+    assert.equal(invalid?.document.name, duplicate === duplicateHeader ? 'Новый сайт' : 'Студия')
+    assert.deepEqual(invalid.document.sections.at(-1), { type: 'text', title: 'Условия', content: 'Работаем по записи.' })
     assert(invalid.diagnostics.some(({ code, message }) => code === 'recovery-syntax' && message.includes('Повторный атрибут')))
   }
 })
@@ -258,25 +261,18 @@ test('неоднозначный и повреждённый отзывы отм
   assert.match(losses[1].message, /Максим/)
 })
 
-test('незаполненный primary отправляет шапку на полный повтор и удаляется при восстановлении', async () => {
+test('ссылка в шапке не заполняет канал и допускается без секции контактов', async () => {
   const { generateSite } = await import('../src/document/generation/generate.ts')
-  const source = header.replace('\n:::', '\n\n- [Telegram](https://t.me/public_profile)\n\n::channels{primary="telegram" email="desk@example.org"}\n:::')
-  const requests: string[] = []
+  const source = header.replace('\n:::', '\n\n- [Telegram](https://t.me/public_profile)\n:::')
   const result = await generateSite({
-    description: 'Почта desk@example.org и Telegram https://t.me/public_profile.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
-    askGigaChat: async (_model, _prompt, request) => {
-      requests.push(request)
-      return { text: source }
-    },
+    description: 'Портфолио в Telegram https://t.me/public_profile.', model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async () => ({ text: source }),
   })
-  assert.equal(result.outcome, 'recovered')
-  assert.equal(requests.length, 2)
-  assert.match(requests[1], /Заполните контакт для главной кнопки/)
+  assert.equal(result.outcome, 'success')
+  assert.equal(result.attempts.length, 1)
   assert(result.document)
-  assert.deepEqual(result.document.contacts, { email: 'desk@example.org' })
-  assert.equal(contactLinks(result.document).some(({ href }) => href.startsWith('tel:')), false)
-  assert.equal(result.document.links?.[0]?.url, 'https://t.me/public_profile')
-  assert(result.diagnostics?.some(({ code, field }) => code === 'recovery-loss' && field === 'header.contacts.primary'))
+  assert.deepEqual(result.document.sections, [])
+  assert.deepEqual(result.document.links, [{ label: 'Telegram', url: 'https://t.me/public_profile' }])
 })
 
 test('восстановление сообщает о потерянной секции с типом и заголовком', () => {
@@ -350,4 +346,11 @@ test('повреждённые карточки и FAQ восстанавлив�
     { type: 'map', title: 'Адрес', address: 'ул. Мира, 10' },
   ])
   assert.equal(result.diagnostics.filter(({ code }) => code === 'recovery-loss').length, 2)
+})
+
+test('восстановление не подставляет рубли вместо валюты прежней шапки', () => {
+  const services = ':::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Осмотр | 50 |\n:::'
+  const source = header.replace(':::header', ':::header{currency="USD"}') + services
+  assert(!decodeModelDsl(source).ok)
+  assert.equal(recoverModelDsl(source), undefined)
 })

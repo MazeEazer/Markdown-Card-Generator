@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { parseDsl, serializeDsl } from '../document/dsl'
 import { validateDocument } from '../document/validate'
-import { storedDocumentSchema, type DocumentJson } from '../document/schema/document'
+import { documentSchema, type DocumentJson } from '../document/schema/document'
 import { supabase } from '../lib/supabase'
 import type { ThemePreference } from '../lib/themePreference'
 
@@ -47,7 +47,7 @@ export function useSites(userId: string) {
   }, [userId])
 
   const createSite: CreateSite = async (document, id) => {
-    const checked = typeof document === 'string' ? null : storedDocumentSchema.safeParse(document)
+    const checked = typeof document === 'string' ? null : documentSchema.safeParse(document)
     const dsl = typeof document === 'string' ? document : checked?.success ? serializeDsl(checked.data) : ''
     const name = siteName(dsl)
     if (!name) return { data: null, error: { message: 'Проверьте данные сайта.' } }

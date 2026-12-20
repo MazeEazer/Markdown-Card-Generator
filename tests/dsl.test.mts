@@ -15,12 +15,13 @@ import type { Diagnostic } from '../src/document/validate.ts'
 import { buildGenerationRun, countDiagnostics } from '../src/document/generation/journal.ts'
 import { buildSystemPrompt, getJsonSchema } from '../src/document/generation/prompt.ts'
 import { parseMarkdown } from '../scripts/legacy/parser.ts'
+import { convertStoredDsl } from '../scripts/legacy/siteDsl.ts'
 import { serializeChecked } from '../scripts/legacy/serialize.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { documentSchema, type DocumentJson } from '../src/document/schema/document.ts'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { amenityDisplay, canonicalAmenityKey, isKnownAmenity } from '../src/document/schema/amenities.ts'
-import { BUSINESS_NAMES } from '../src/document/schema/header.ts'
+import { BUSINESSES, BUSINESS_NAMES } from '../src/document/schema/header.ts'
 import { documentToMarkdown } from '../src/lib/documentMarkdown.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -69,7 +70,7 @@ async function processResponse(output: string, description: string) {
   const result = await generateSite({
     description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: dsl }), deadlineMs: 120_000,
   })
-  return summarizeResponse(output, result)
+  return result
 }
 
 function summarizeResponse(output: string, result: Awaited<ReturnType<typeof generateSite>>) {
@@ -89,7 +90,7 @@ function summarizeResponse(output: string, result: Awaited<ReturnType<typeof gen
 const currentCounts = <T extends { diagnostics: Diagnostic[] } | null>(stage: T): T =>
   stage && { ...stage, counts: countDiagnostics(stage.diagnostics) }
 
-function responseSummary(result: Awaited<ReturnType<typeof processResponse>>) {
+function responseSummary(result: ReturnType<typeof summarizeResponse>) {
   return {
     ok: result.ok,
     output: result.autofix?.output,
@@ -114,7 +115,7 @@ test('DSL-промпт сохраняет справочник полей и в�
   assert(base.includes('Синтаксис Markdown DSL'))
   for (const business of BUSINESS_NAMES) {
     const prompt = buildSystemPrompt({ business })
-    assert(prompt.includes(`(business: ${business}).`))
+    assert(prompt.includes(`Ориентир из интерфейса: ${BUSINESSES[business]}.`))
     assert(prompt.endsWith(base.slice(base.indexOf('\n\n'))))
   }
 })
@@ -181,7 +182,16 @@ test('регрессия схемы и архивных ответов отно�
       assert.deepEqual(GENERATION_PARAMS, previous.GENERATION_PARAMS)
       assert.equal(DEFAULT_MODEL, previous.DEFAULT_MODEL)
       assert.equal(MAX_ATTEMPTS, previous.MAX_ATTEMPTS)
-      const schemaShape = (schema: unknown) => JSON.stringify(normalizeAmenitiesSchema(schema), (key, value) => key === 'description' && typeof value === 'string' ? undefined : value)
+      const schemaShape = (schema: unknown) => {
+        const normalized = normalizeAmenitiesSchema(schema) as any
+        for (const field of ['business', 'phone', 'address', 'city', 'currency', 'contacts']) delete normalized.properties[field]
+        for (const section of normalized.properties.sections.items.oneOf) {
+          const type = section.properties.type.const
+          if (type === 'map') section.required = ['type', 'title']
+          if (type === 'contacts') section.properties = { type: section.properties.type, title: section.properties.title }
+        }
+        return JSON.stringify(normalized, (key, value) => key === 'description' && typeof value === 'string' ? undefined : value)
+      }
       assert.equal(schemaShape(getJsonSchema()), schemaShape(previousPrompt.getJsonSchema()), commit)
       const previousParser = await load(join(baseline, 'src/dsl/parser.ts'))
       const usesDocumentModel = commit === baselineCommits[2] || commit === refactorBase
@@ -283,15 +293,16 @@ test('все типы секций сохраняются при изменен�
 })
 
 test('обработка Markdown DSL от GigaChat сохраняет все одиннадцать типов секций', async () => {
-  const { location: _location, ...model } = { ...example, sections: example.sections.map((section) => ({ ...section, title: section.title || 'О сайте' })), address: 'ул. Ленина, 10', city: 'Москва' }
+  const model = parseDsl(convertStoredDsl({ dsl: null, document: {
+    ...example, sections: example.sections.map((section) => ({ ...section, title: section.title || 'О сайте' })),
+    address: 'ул. Ленина, 10', city: 'Москва',
+  }, markdown: null })!).document
   const description = 'Сайт #1, Москва, ул. Ленина, 10. Телефон и WhatsApp +79991234567. Стрижка от 500 ₽. ' +
     'Работаем пн–пт 22:00–02:00, сб круглосуточно, вс выходной. Есть парковка. Отзыв: «Хорошо», оценка 5.'
   const result = await processResponse(JSON.stringify(model), description)
-  assert.equal(result.autofix?.counts.errors, 0, JSON.stringify(result.model.diagnostics))
-  assert.deepEqual(
-    parseMarkdown(result.autofix!.output).sections.map(({ type }) => type),
-    example.sections.map(({ type }) => type),
-  )
+  assert.equal(result.outcome, 'success')
+  assert.deepEqual(result.document, model)
+  assert.equal(new Set(result.document.sections.map(({ type }) => type)).size, 11)
 })
 
 test('машинная дата отзыва подтверждается русской датой из описания', async () => {
@@ -303,7 +314,7 @@ test('машинная дата отзыва подтверждается рус
     ] }],
   }), description)
   assert.equal(result.outcome, 'success')
-  assert.deepEqual(parseMarkdown(result.autofix!.output).sections, [{
+  assert.deepEqual(result.document!.sections, [{
     type: 'reviews', title: 'Отзывы',
     items: [{ text: 'Сделали проект за две недели', author: 'Ольга', date: '2025-07-12' }],
   }])
@@ -383,7 +394,7 @@ test('power_outlet отображается как «Розетки» с тем�
     const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
     for (const key of ['sockets', 'outlets', 'power_outlets', 'power_outlet']) {
       const document: DocumentJson = {
-        name: 'Кофейня', business: 'other',
+        name: 'Кофейня',
         sections: [{ type: 'amenities', title: 'Удобства', items: [{ key, text: 'возле столиков' }] }],
       }
       const { html } = exportHtml(document, resolveTheme(document))
@@ -399,7 +410,7 @@ test('power_outlet отображается как «Розетки» с тем�
       assert.match(markdown, /- Розетки — возле столиков/, key)
     }
     const unknown: DocumentJson = {
-      name: 'Мастерская', business: 'other',
+      name: 'Мастерская',
       sections: [{ type: 'amenities', title: 'Удобства', items: [{ key: 'unknown_key', text: 'уточнение' }, { key: 'Подставки' }] }],
     }
     const { html } = exportHtml(unknown, resolveTheme(unknown))
@@ -496,7 +507,7 @@ test('уточнения удобств одинаково видны в пре�
     ]],
   ] as const) {
     const source = readFileSync(join(root, 'experiments', archive, '06-north-shore/final.md'), 'utf8')
-    const archived = parseDsl(source).document
+    const archived = parseDsl(convertStoredDsl({ dsl: source, document: null, markdown: null })!).document
     const theme = resolveTheme(archived)
     const preview = renderToStaticMarkup(createElement(PreviewPane, { data: archived, resolved: theme }))
     assert.deepEqual(amenities(preview), expectedItems, archive)
@@ -555,20 +566,21 @@ test('поля внутри карты не подменяют заголово�
 
 test('общие правила сообщают о неверных контактах и расписании, текстовый тариф допустим', () => {
   const diagnostics = validateDocument({
-    name: 'Тест', phone: '42', contacts: { primary: 'email' },
+    name: 'Тест',
     sections: [
+      { type: 'contacts', title: 'Контакты', phone: '42' },
       { type: 'hours', title: 'График', lines: ['понедельник: когда-нибудь'] },
       { type: 'services', title: 'Услуги', items: [{ title: 'Стрижка', price: 'дорого' }] },
     ],
   })
-  for (const code of ['phone-format', 'primary-unknown', 'hours-syntax']) {
+  for (const code of ['phone-format', 'hours-syntax']) {
     assert(diagnostics.some((issue) => issue.code === code), code)
   }
   // Текстовый тариф «дорого» допустим: раздел услуг не даёт предупреждений.
-  assert(!diagnostics.some(({ section }) => section === 1))
+  assert(!diagnostics.some(({ section }) => section === 2))
   // @имя и ссылка на профиль — допустимые формы, ссылку строит рендер.
   for (const telegram of ['@valid_name', 'https://t.me/valid_name']) {
-    const links = validateDocument({ name: 'Тест', phone: '+7 999 123-45-67', contacts: { telegram }, sections: [] })
+    const links = validateDocument({ name: 'Тест', sections: [{ type: 'contacts', title: 'Контакты', phone: '+7 999 123-45-67', telegram }] })
     assert(!links.some(({ code }) => code === 'contact-link'), telegram)
   }
 })
@@ -595,12 +607,12 @@ test('пять шаблонов открываются, сохраняются �
 })
 
 test('AI сохраняет существующую секцию контактов без дублирования', async () => {
-  const sections = [{ type: 'contacts', title: 'Напишите мне' }]
+  const sections = [{ type: 'contacts', title: 'Напишите мне', email: 'tutor@example.com' }]
   const result = await processResponse(JSON.stringify({
-    name: 'Репетитор', contacts: { email: 'tutor@example.com' }, sections,
+    name: 'Репетитор', sections,
   }), 'Репетитор. Почта tutor@example.com.')
   assert.equal(result.outcome, 'success')
-  assert.deepEqual(parseMarkdown(result.autofix!.output).sections, sections)
+  assert.deepEqual(result.document?.sections, sections)
 })
 
 test('AI не добавляет секцию контактов при отсутствии данных', async () => {
@@ -608,7 +620,7 @@ test('AI не добавляет секцию контактов при отсу
     name: 'Репетитор', sections: [{ type: 'text', title: 'Занятия', content: 'Только онлайн.' }],
   }), 'Репетитор. Только онлайн.')
   assert.equal(result.outcome, 'success')
-  assert.equal(parseMarkdown(result.autofix!.output).sections.some(({ type }) => type === 'contacts'), false)
+  assert.equal(result.document!.sections.some(({ type }) => type === 'contacts'), false)
 })
 
 test('AI не восстанавливает номер при запрете, отрицании или неоднозначности', async () => {
@@ -621,8 +633,8 @@ test('AI не восстанавливает номер при запрете, �
   ]) {
     const result = await processResponse(output, description)
     assert.equal(result.outcome, 'success')
-    const document = parseMarkdown(result.autofix!.output)
-    assert.equal(document.phone, undefined, description)
+    const document = result.document!
+    assert.equal(document.sections.some(({ type }) => type === 'contacts'), false, description)
     assert.deepEqual(document.sections, [], description)
   }
 })
@@ -635,10 +647,10 @@ test('удобство coffee не обещает чай, отсутствующ
     for (const text of ['Кофе для гостей', 'Чай для гостей', undefined]) {
       const item = text ? { key: 'coffee' as const, text } : { key: 'coffee' as const }
       const document: DocumentJson = {
-        name: 'Барбершоп', business: 'barbershop',
+        name: 'Барбершоп',
         sections: [{ type: 'amenities', title: 'Удобства', items: [item] }],
       }
-      const reopened = parseMarkdown(serializeChecked(document))
+      const reopened = parseDsl(serializeDsl(document)).document
       assert.deepEqual(reopened, document)
       assert.equal(reopened.sections[0].type, 'amenities')
       const { html } = exportHtml(document, resolveTheme(document))

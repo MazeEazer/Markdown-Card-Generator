@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { textField } from './header.ts'
+import { contactsSchema, textField } from './header.ts'
 import { AMENITY_LIST } from './amenities.ts'
 import { iconSchema } from './icons.ts'
 
@@ -96,23 +96,18 @@ export const BLOCKS = {
   },
   map: {
     label: 'Карта',
-    description: 'Карта Яндекса с адресом и кнопки «Яндекс Карты» и «2ГИС». Адрес берётся из шапки (city, address)',
-    item: z
-      .strictObject({
-        address: z
-          .string()
-          .meta({ description: 'Другой адрес, если карта должна показывать не адрес из шапки', examples: ['ул. Ленина, 10'] })
-          .optional(),
-      })
-      .meta({ description: 'Адрес для карты' }),
-    body: 'Внутри ничего писать не нужно: карта показывает адрес из шапки.',
+    description: 'Карта Яндекса по полному адресу и ссылки на Яндекс Карты и 2ГИС',
+    attrs: z.strictObject({
+      address: textField('Полный адрес одной точки', 'Самара, ул. Ленина, 10')
+        .refine((value) => Boolean(value.trim()), 'Укажите адрес для карты.'),
+    }),
+    item: null,
   },
   contacts: {
     label: 'Контакты',
-    description:
-      'Телефон, адрес и кнопки мессенджеров. Данные берутся из шапки: phone, address, city, contacts — ссылки сайт строит сам',
+    description: 'Телефон, почта, мессенджеры и ссылки для связи',
+    attrs: contactsSchema,
     item: null,
-    body: 'Внутри ничего писать не нужно: блок показывает контакты из шапки.',
   },
 } as const satisfies Record<string, BlockDefinition>
 

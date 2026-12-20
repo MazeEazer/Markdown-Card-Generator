@@ -63,19 +63,20 @@ export const sectionSchema = z.discriminatedUnion('type', [
     .strictObject({ type: z.literal('amenities'), title, items: z.array(BLOCKS.amenities.item) })
     .meta({ description: BLOCKS.amenities.description }),
   z
-    .strictObject({ type: z.literal('map'), title, ...BLOCKS.map.item.shape })
+    .strictObject({ type: z.literal('map'), title, ...BLOCKS.map.attrs.shape })
     .meta({ description: BLOCKS.map.description }),
-  z.strictObject({ type: z.literal('contacts'), title }).meta({ description: BLOCKS.contacts.description }),
+  z.strictObject({ type: z.literal('contacts'), title, ...BLOCKS.contacts.attrs.shape })
+    .refine(({ type: _, title: _title, ...channels }) => Object.values(channels).some((value) => value?.trim()),
+      'Укажите хотя бы один контакт.')
+    .meta({ description: BLOCKS.contacts.description }),
 ])
 
 export const documentSchema = z
   .strictObject({
-    ...headerSchema.omit({ location: true }).shape,
+    ...headerSchema.shape,
     sections: z.array(sectionSchema).meta({ description: 'Разделы сайта по порядку' }),
   })
   .meta({ description: 'Сайт целиком: поля шапки и разделы' })
 
-// Сохранённые сайты могут содержать поле location из старых шаблонов.
-export const storedDocumentSchema = documentSchema.extend({ location: headerSchema.shape.location })
-export type DocumentJson = z.infer<typeof storedDocumentSchema>
+export type DocumentJson = z.infer<typeof documentSchema>
 export type SectionJson = z.infer<typeof sectionSchema>

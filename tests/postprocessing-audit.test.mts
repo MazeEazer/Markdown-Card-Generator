@@ -32,13 +32,12 @@ test('генерация не переписывает валидный доку
 
 test('закрытый адрес не переписывается после ответа модели', async () => {
   const description = 'Музей. Домашний адрес: Казань, ул. Тихая, 72. Адрес не публиковать. Парковки нет.'
-  const leak = raw.replace(':::header\n# Музей', ':::header{city="Казань" address="ул. Тихая, 72"}\n# Музей')
+  const leak = raw + '\n\n:::text[Адрес]\nКазань, ул. Тихая, 72\n:::'
   const result = await generateSite({
     description, model: 'GigaChat-3-Ultra', deadlineMs: 60_000,
     askGigaChat: async () => ({ text: leak }),
   })
   assert.equal(result.outcome, 'success')
   assert.equal(result.attempts.length, 1)
-  assert.equal(result.document?.address, 'ул. Тихая, 72')
-  assert.equal(result.document?.city, 'Казань')
+  assert.deepEqual(result.document?.sections.at(-1), { type: 'text', title: 'Адрес', content: 'Казань, ул. Тихая, 72' })
 })

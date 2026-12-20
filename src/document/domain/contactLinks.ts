@@ -1,6 +1,5 @@
 // Ссылки на контакты бизнеса: владелец пишет номер и имя пользователя, ссылки строит генератор.
 // Используется блоками сайта (контакты, кнопка «Записаться», панель связи) и разметкой Schema.org.
-import type { DocumentJson } from '../schema/document.ts'
 import { parseRussianPhone } from './phone.ts'
 import type { ContactName } from '../schema/header.ts'
 import type { IconName } from '../schema/icons.ts'
@@ -114,20 +113,9 @@ function build(kind: ContactKind, value: string): Pick<ContactLink, 'display' | 
 }
 
 /** Все указанные контакты бизнеса в порядке показа на сайте. */
-export function contactLinks(card: Pick<DocumentJson, 'phone' | 'contacts'>): ContactLink[] {
-  const values: Partial<Record<ContactKind, string>> = { ...card.contacts, phone: card.phone }
+export function contactLinks(channels?: Partial<Record<ContactKind, string>>): ContactLink[] {
   return ORDER.flatMap((kind) => {
-    const value = values[kind]?.trim()
+    const value = channels?.[kind]?.trim()
     return value ? [{ kind, ...CONTACT_LABELS[kind], ...build(kind, value) }] : []
   })
-}
-
-/**
- * Главный способ связи — для кнопок «Записаться / Связаться»: `contacts.primary`,
- * иначе телефон, иначе первый контакт, по которому можно перейти. null — связаться не по чему.
- */
-export function primaryLink(card: Pick<DocumentJson, 'phone' | 'contacts'>): ContactLink | null {
-  const links = contactLinks(card).filter((link) => link.href)
-  const primary = card.contacts?.primary
-  return links.find((link) => link.kind === primary) ?? links.find((link) => link.kind === 'phone') ?? links[0] ?? null
 }

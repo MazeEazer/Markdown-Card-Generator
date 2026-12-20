@@ -306,9 +306,9 @@ function SummaryCard({ variant }: { variant: Variant }) {
   }
   if (response) rows.push(['run_id', response.runId])
   const fixedCodes = typeof summary === 'object' ? summary.fixedCodes.filter(({ code }) =>
-    code !== 'unconfirmed-header-contacts-removed') : []
+    code !== 'unconfirmed-contacts-removed') : []
   const filteredContacts = typeof summary === 'object' &&
-    summary.fixedCodes.some(({ code }) => code === 'unconfirmed-header-contacts-removed')
+    summary.fixedCodes.some(({ code }) => code === 'unconfirmed-contacts-removed')
 
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-lg p-4 border border-zinc-200 dark:border-zinc-800 text-sm">

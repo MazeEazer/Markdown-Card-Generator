@@ -2,7 +2,7 @@
 
 import { markdown, sectionFields } from '../dsl.ts'
 import { sectionSchema } from '../schema/document.ts'
-import { hasMissingPrimary, validateSection, type Diagnostic } from '../validate.ts'
+import { validateSection, type Diagnostic } from '../validate.ts'
 import { decodeModelDsl, responseIssue, schemaDiagnostics, unwrapModelDsl } from './decode.ts'
 
 interface DslBlock {
@@ -53,7 +53,7 @@ export function inspectDsl(source: string): BlockRepairPlan | null {
   const [header, ...sections] = splitDsl(source, true)
   if (header?.name !== 'header') return null
   const decoded = decodeModelDsl(header.source)
-  if (!decoded.ok || hasMissingPrimary(decoded.document) ||
+  if (!decoded.ok ||
       !sections.every((block) => block !== null) || sections.some((block) => block.name === 'header')) return null
   const invalid: BlockIssue[] = []
   for (const [index, block] of sections.entries()) {

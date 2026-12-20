@@ -11,15 +11,9 @@ test('DSL сохраняет все 11 типов, порядок, опцион�
   const sample: DocumentJson = {
     name: 'Ремонт: #1',
     title: 'Две\nстроки',
-    location: 'Устаревшее поле',
     theme: 'noir',
     accent: '#112233',
-    city: 'Самара',
-    address: 'ул. Мира, 10',
-    phone: '+79991234567',
-    business: 'other', currency: 'RUB', avatar: 'https://example.org/photo.png',
-    contacts: { primary: 'phone', email: 'site@example.org', telegram: 'repair', whatsapp: '+79991234567',
-      vk: 'repair', max: 'https://max.ru/u/repair', instagram: 'repair', website: 'https://example.org' },
+    avatar: 'https://example.org/photo.png',
     links: [{ label: '[Ссылка] "Веб"', url: 'https://example.org/?x=1&y=2', icon: 'link' }],
     sections: [
       { type: 'text', title: 'Кавычки " и \\', content: '\n# Заголовок\n\n- [ссылка](https://example.org)\n\n> Цитата\n\n```md\n::::\n:::text\n```\n\n| A | B |\n| - | - |\n| 1 | 2 |\n' },
@@ -32,7 +26,8 @@ test('DSL сохраняет все 11 типов, порядок, опцион�
       { type: 'reviews', title: 'Отзывы', items: [{ text: 'Отзыв:\n«Отлично»', author: 'Анна', rating: '5', date: '2026-10-10' }] },
       { type: 'amenities', title: 'Удобства', items: [{ key: 'wifi', text: 'Для гостей' }] },
       { type: 'map', title: 'Карта', address: 'ул. Мира, 15' },
-      { type: 'contacts', title: '' },
+      { type: 'contacts', title: '', phone: '+79991234567', email: 'site@example.org', telegram: 'repair',
+        whatsapp: '+79991234567', vk: 'repair', max: 'https://max.ru/u/repair', instagram: 'repair', website: 'https://example.org' },
     ],
   }
   const source = serializeDsl(sample)
@@ -63,7 +58,7 @@ test('секции читают GFM-таблицу, обычную ограду 
 test('парсер сообщает о незакрытой шапке, секциях и коде, повторных полях и неизвестных типах', () => {
   for (const [source, error] of [
     [':::header\n# Мастерская', /закрывающую/],
-    [':::header\n# Мастерская\n\n::channels{phone="A" phone="B"}\n:::', /Повторный атрибут/],
+    [header + ':::contacts[A]{phone="A" phone="B"}\n:::', /Повторный атрибут/],
     [header + ':::contacts[A]', /закрывающую строк/],
     [header + ':::text[A]\nАбзац\n\n:::contacts[Б]\n:::', /Закройте предыдущую/],
     [header + ':::map[A]{address="A" address="B"}\n:::', /Повторный атрибут/],
@@ -87,8 +82,6 @@ test('шапка, таблица услуг, список часов и атри
 Ремонт велосипедов
 
 - [Мастерская](https://example.org)
-
-::channels{phone="+7 999 123-45-67"}
 :::
 
 :::text[О нас]
@@ -108,18 +101,18 @@ test('шапка, таблица услуг, список часов и атри
 :::map[Карта]{address="Ленина, 10 &amp; двор"}
 :::
 
-:::contacts[Контакты]
+:::contacts[Контакты]{phone="+7 999 123-45-67"}
 :::
 `
   const { document } = parseDsl(source)
   assert.deepEqual(document, {
-    name: 'Мастерская', title: 'Ремонт велосипедов', links: [{ label: 'Мастерская', url: 'https://example.org' }], theme: 'noir', accent: '#a78bfa', phone: '+7 999 123-45-67',
+    name: 'Мастерская', title: 'Ремонт велосипедов', links: [{ label: 'Мастерская', url: 'https://example.org' }], theme: 'noir', accent: '#a78bfa',
     sections: [
       { type: 'text', title: 'О нас', content: '- [Ссылка](https://example.org)' },
       { type: 'services', title: 'Услуги', items: [{ title: 'А | Б', price: '1500' }] },
       { type: 'hours', title: 'Расписание', lines: ['Пн–Пт: 10:00–20:00'] },
       { type: 'map', title: 'Карта', address: 'Ленина, 10 & двор' },
-      { type: 'contacts', title: 'Контакты' },
+      { type: 'contacts', title: 'Контакты', phone: '+7 999 123-45-67' },
     ],
   })
   assert.deepEqual(parseDsl(serializeDsl(document)).document, document)
@@ -186,8 +179,8 @@ test('буквальные контакты и ссылки остаются с�
   const title = ' [#] «x»: :amenity[] www.example.org, a@b.ru &amp; \t\r\n'
   const document = { name: title, title, links: [{ label: title, url: 'https://example.org/?a="x"&b=2' }], sections: [] }
   assert.deepEqual(parseDsl(serializeDsl(document)).document, document)
-  const empty = { name: 'Профиль', title: '', links: [], contacts: {}, sections: [] }
-  assert.deepEqual(parseDsl(serializeDsl(empty)).document, empty)
+  const empty = { name: 'Профиль', title: '', links: [], sections: [] }
+  assert.deepEqual(parseDsl(serializeDsl(empty)).document, { name: 'Профиль', sections: [] })
 })
 
 test('миграция читает старые GFM-ячейки прежним парсером даже при допустимой новой грамматике', () => {
@@ -228,16 +221,16 @@ test('плоские элементы сохраняют сложные URL, п�
       { title: 'Без описания' }, { title: '', description: '' }, { title: 'https://example.org' }] },
     { type: 'accordion', title: 'Вопросы', items: [{ title: 'Когда?', content: text }] },
     { type: 'map', title: 'https://example.org', address: 'Помещение [A] {вход="с торца"}' },
-    { type: 'contacts', title: '' },
   ]
-  for (const fields of [{}, { phone: '' }, { phone: '', contacts: {} }, { phone: '+79991234567', contacts: {} },
-    { contacts: {} }, { contacts: { telegram: '' } }, { phone: '+79991234567', contacts: { primary: 'phone' as const } }]) {
-    const model: DocumentJson = { name: 'Тест', ...fields, sections }
+  for (const section of [{}, { phone: '', telegram: 'studio' }, { phone: '+79991234567' }, { phone: '+79991234567', telegram: '' }]) {
+    const model: DocumentJson = {
+      name: 'Тест', sections: Object.keys(section).length ? [...sections, { type: 'contacts', title: '', ...section }] : sections,
+    }
     assert.deepEqual(parseDsl(serializeDsl(model)).document, model)
   }
   assert.throws(() => parseDsl(header + ':::cards[Работы]\n::card[[https://example.org](https://example.org)]\n:::'), /название обычным текстом/)
   assert.throws(() => parseDsl(header + '::map[Казань]{address="Казань"}'), /директива секции/)
-  assert.throws(() => parseDsl(header.replace('\n:::', '\n\n::channels{phone="X" email="x@example.org" empty="true"}\n:::')), /Атрибут empty/)
+  assert.throws(() => parseDsl(header.replace('\n:::', '\n\n::channels{phone="X" email="x@example.org" empty="true"}\n:::')), /После названия ожидаются/)
 })
 
 test('конвертация старой шапки и вложенных элементов сохраняет фрагменты соседей при редактировании', () => {
@@ -254,12 +247,12 @@ test('конвертация старой шапки и вложенных эл�
   const converted = convertStoredDsl({ dsl: old, document: null, markdown: null })!
   const { parts, document } = parseDsl(converted)
   assert.deepEqual(document, {
-    name: 'Мастерская', phone: '+7 999 123-45-67', contacts: {},
+    name: 'Мастерская',
     sections: [
       { type: 'cards', title: 'Работы', items: [{ title: 'Панель', url: 'https://example.org/a?q=1&n=2', description: '' }] },
       { type: 'accordion', title: 'Вопросы', items: [{ title: 'Когда?', content: 'Сегодня.\n\nНапишите заранее.' }] },
       { type: 'map', title: 'Адрес', address: 'ул. Садовая, 12' },
-      { type: 'contacts', title: 'Связь' },
+      { type: 'contacts', title: 'Связь', phone: '+7 999 123-45-67' },
       { type: 'text', title: 'Условия', content: 'Вход **по записи**.' },
     ],
   })
@@ -285,7 +278,47 @@ test('конвертация прежних плоских карточек и �
     { type: 'cards', title: 'Проекты', items: [{ title: 'Соль', url: 'https://example.org/a?q=1&n=2', tags: 'сборка', description: 'Панель.' },
       { title: 'Берег', description: '[Фото](https://example.org/b)' }] },
     { type: 'map', title: 'Как добраться', address: 'ул. Мира, 10' },
-    { type: 'contacts', title: 'Связаться' },
   ])
   assert.equal(convertStoredDsl({ dsl: converted, document: null, markdown: null }), converted)
+})
+
+test('переход v18 переносит обе разные точки, контакты и канонизирует пустую шапку', () => {
+  const dsl = `:::header{city="Самара" address="ул. Мира, 10" currency="RUB" title=""}
+# Мастерская
+
+::links
+
+::channels{phone="+7 999 123-45-67" telegram="workshop" primary="telegram"}
+:::
+
+:::map[Основная точка]
+:::
+
+:::map[Вторая точка]{address="ул. Садовая, 12"}
+:::
+
+:::contacts[Связаться]
+:::
+`
+  assert.throws(() => parseDsl(dsl))
+  const converted = convertStoredDsl({ dsl, document: null, markdown: null })!
+  assert.deepEqual(parseDsl(converted).document, {
+    name: 'Мастерская', sections: [
+      { type: 'map', title: 'Основная точка', address: 'Самара, ул. Мира, 10' },
+      { type: 'map', title: 'Вторая точка', address: 'Самара, ул. Садовая, 12' },
+      { type: 'contacts', title: 'Связаться', phone: '+7 999 123-45-67', telegram: 'workshop' },
+    ],
+  })
+  assert.equal(convertStoredDsl({ dsl: converted, document: null, markdown: null }), converted)
+  const withoutMap = convertStoredDsl({ dsl: dsl.replace(/:::map[\s\S]*?(?=:::contacts)/, ''), document: null, markdown: null })!
+  assert.deepEqual(parseDsl(withoutMap).document.sections[0], {
+    type: 'text', title: 'Местоположение', content: 'Самара, ул. Мира, 10',
+  })
+})
+
+test('рабочий DSL требует собственный адрес карты и заполненную секцию контактов', () => {
+  assert.throws(() => parseDsl(header + ':::map[Адрес]\n:::'), /address/)
+  assert.throws(() => parseDsl(header + ':::map[Адрес]{address=" "}\n:::'), /Укажите адрес/)
+  assert.throws(() => parseDsl(header + ':::contacts[Контакты]\n:::'), /Укажите хотя бы один контакт/)
+  assert.throws(() => parseDsl(header + ':::contacts[Контакты]{phone="42" primary="phone"}\n:::'), /Неизвестный атрибут primary/)
 })

@@ -1,7 +1,7 @@
 import { contactLinks, USERNAME_CONTACTS, usernameFromLink, type ContactKind } from '../../../src/document/domain/contactLinks.ts'
 import { markdown } from '../../../src/document/dsl.ts'
 import type { DocumentJson } from '../../../src/document/schema/document.ts'
-import { hasMissingPrimary, type Diagnostic } from '../../../src/document/validate.ts'
+import type { Diagnostic } from '../../../src/document/validate.ts'
 
 const emailToken = /[\w.!#$%&'*+/=?^_{|}~-]+@[\w-]+(?:\.[\w-]+)+/gi
 const webToken = /https?:\/\/[^\s<>"'«»]+|(?<![@\p{L}\d./-])(?:[\p{L}\d-]+\.)+[\p{L}]{2,}(?::\d+)?(?:[/?#][^\s<>"'«»]*)?/giu
@@ -25,16 +25,17 @@ function key(href: string) {
 }
 
 function endpoint(kind: ContactKind, value: string) {
-  return contactLinks(kind === 'phone' ? { phone: value } : { contacts: { [kind]: value } })[0]?.href
+  return contactLinks({ [kind]: value })[0]?.href
 }
 
 function numberHref(href?: string | null) {
   return /^(?:tel:\+|https:\/\/wa\.me\/)[1-9]\d{7,14}$/.test(href ?? '') ? href : null
 }
 
-export function verifyGeneratedHeader(document: DocumentJson, description: string) {
+export function verifyGeneratedContacts(document: DocumentJson, description: string) {
   const diagnostics: Diagnostic[] = []
-  if (!document.phone && !document.contacts && !document.links?.length) return { document, diagnostics }
+  const contacts = document.sections.find((section) => section.type === 'contacts')
+  if (!contacts && !document.links?.length) return { document, diagnostics }
   const supplied = new Set<string>()
   function add(href?: string | null) {
     const address = href && key(href)
@@ -75,7 +76,7 @@ export function verifyGeneratedHeader(document: DocumentJson, description: strin
   }
   markdown.parse(description).children.forEach(read)
 
-  const checked = { ...document, contacts: document.contacts && { ...document.contacts } }
+  const checked = { ...document }
   function keep(href: string | null | undefined, field: string) {
     const address = href && key(href)
     if (address && supplied.has(address)) return true
@@ -83,16 +84,17 @@ export function verifyGeneratedHeader(document: DocumentJson, description: strin
       message: 'Удалён реквизит, который не подтверждается исходным описанием.' })
     return false
   }
-  for (const { kind, href } of contactLinks(document)) {
-    if (kind === 'phone') {
-      if (!keep(numberHref(href), 'phone')) delete checked.phone
-    } else if (!keep(kind === 'whatsapp' ? numberHref(href) : href, 'contacts.' + kind)) delete checked.contacts?.[kind]
+  if (contacts) {
+    const section = { ...contacts }
+    const index = document.sections.indexOf(contacts)
+    for (const { kind, href } of contactLinks(contacts)) {
+      if (!keep(kind === 'phone' || kind === 'whatsapp' ? numberHref(href) : href, `sections[${index}].${kind}`)) {
+        delete section[kind]
+      }
+    }
+    checked.sections = document.sections.flatMap((original) =>
+      original !== contacts ? [original] : contactLinks(section).length ? [section] : [])
   }
-  if (checked.contacts?.primary && hasMissingPrimary(checked)) {
-    keep(null, 'contacts.primary')
-    delete checked.contacts.primary
-  }
-  if (checked.contacts && !Object.keys(checked.contacts).length) delete checked.contacts
   if (document.links?.length) {
     checked.links = document.links.filter(({ url }, index) => keep(url.trim(), 'links[' + index + ']'))
     if (!checked.links.length) delete checked.links

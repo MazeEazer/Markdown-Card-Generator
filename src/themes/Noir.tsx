@@ -37,11 +37,6 @@ export function NoirTheme({ data, colors }: ThemeProps) {
                   {data.title}
                 </p>
               )}
-              {data.location && (
-                <p className="text-xs mt-1 font-mono" style={{ color: colors.textMuted }}>
-                  @ {data.location}
-                </p>
-              )}
             </div>
           </div>
           <LinksList links={data.links} colors={colors} />

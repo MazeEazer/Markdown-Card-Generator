@@ -27,7 +27,7 @@ export type BusinessName = keyof typeof BUSINESSES
 
 export const BUSINESS_NAMES = Object.keys(BUSINESSES) as BusinessName[]
 
-/** Способы связи в `contacts` (кроме `primary`). */
+/** Способы связи помимо звонка. */
 const CONTACTS = {
   telegram: 'имя пользователя в Telegram, без @ и ссылки',
   whatsapp: 'номер телефона, привязанный к WhatsApp',
@@ -42,9 +42,6 @@ export type ContactName = keyof typeof CONTACTS
 
 export const CONTACT_NAMES = Object.keys(CONTACTS) as ContactName[]
 
-/** Куда может вести главная кнопка: любой контакт или телефон из шапки. */
-const PRIMARY_TARGETS = [...CONTACT_NAMES, 'phone'] as const
-
 export const linkSchema = z
   .strictObject({
     label: textField('Подпись ссылки', 'Telegram'),
@@ -55,6 +52,7 @@ export const linkSchema = z
 
 export const contactsSchema = z
   .strictObject({
+    phone: textField('Телефон для звонков', '+7 999 123-45-67').optional(),
     telegram: textField(CONTACTS.telegram, 'barber_ivan').optional(),
     whatsapp: textField(CONTACTS.whatsapp, '+7 999 123-45-67').optional(),
     vk: textField(CONTACTS.vk, 'barber_samara').optional(),
@@ -62,13 +60,6 @@ export const contactsSchema = z
     instagram: textField(CONTACTS.instagram, 'barber.ivan').optional(),
     email: z.email().meta({ description: CONTACTS.email, examples: ['hello@example.ru'] }).optional(),
     website: z.url().meta({ description: CONTACTS.website, examples: ['https://example.ru'] }).optional(),
-    primary: z
-      .enum(PRIMARY_TARGETS)
-      .meta({
-        description: 'Куда ведёт главная кнопка «Записаться / Связаться»: один из указанных контактов или phone',
-        examples: ['telegram'],
-      })
-      .optional(),
   })
   .meta({ description: 'Мессенджеры и соцсети: имена пользователей и номера, ссылки сайт строит сам' })
 
@@ -89,25 +80,6 @@ export const headerSchema = z
       .meta({ description: 'Основной цвет в формате "#rrggbb" (в кавычках!) или auto', examples: ['#c0392b'] })
       .optional(),
     avatar: z.url().meta({ description: 'Ссылка на фото или логотип', examples: ['https://example.ru/logo.png'] }).optional(),
-    location: z
-      .string()
-      .meta({ description: 'Город или район одной строкой (устаревшее, лучше address и city)', deprecated: true })
-      .optional(),
     links: z.array(linkSchema).meta({ description: 'Дополнительные ссылки в шапке сайта' }).optional(),
-    business: z
-      .enum(BUSINESS_NAMES)
-      .meta({
-        description: `Вид бизнеса: ${BUSINESS_NAMES.map((name) => `${name} — ${BUSINESSES[name]}`).join(', ')}`,
-        examples: ['barbershop'],
-      })
-      .optional(),
-    phone: textField('Телефон для звонков', '+7 999 123-45-67').optional(),
-    address: textField('Адрес без города: улица, дом', 'ул. Ленина, 10').optional(),
-    city: textField('Город', 'Самара').optional(),
-    currency: z
-      .enum(['RUB'])
-      .meta({ description: 'Валюта цен; по умолчанию RUB — рубли', examples: ['RUB'] })
-      .optional(),
-    contacts: contactsSchema.optional(),
   })
   .meta({ description: 'Шапка сайта' })

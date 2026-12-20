@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { contactLinks } from '../src/document/domain/contactLinks.ts'
 import { generateSite, MAX_ATTEMPTS, MAX_BLOCK_REPAIRS } from '../src/document/generation/generate.ts'
 
 const header = ':::header\n# Борода\n:::'
@@ -67,12 +66,12 @@ test('ответ точечного ремонта свободным текст
   assert(result.fixedCodes.includes('section-downgraded'))
 })
 
-test('замена непустого contacts сохраняет назначение и ссылки из шапки', async () => {
-  const contactHeader = ':::header\n# Учебная студия\n\n::channels{phone="+7 900 000-41-15" email="studio@example.org"}\n:::'
+test('замена непустого contacts сохраняет назначение и ссылки секции', async () => {
   const content = 'Для записи звоните, а вопросы о занятиях присылайте на почту.'
-  const broken = `:::contacts[Контакты]\n${content}\n:::`
-  const replacement = `:::text[Запись и вопросы]\n${content}\n:::`
-  const replies = [[contactHeader, about, broken].join('\n\n'), replacement]
+  const broken = `:::contacts[Контакты]{phone="+7 900 000-41-15" email="studio@example.org"}\n${content}\n:::`
+  const restored = content + '\n\n[Телефон](tel:+79000004115) · [Почта](mailto:studio@example.org)'
+  const replacement = `:::text[Запись и вопросы]\n${restored}\n:::`
+  const replies = [[header, about, broken].join('\n\n'), replacement]
   const result = await generateSite({
     description: `${content} Телефон +7 900 000-41-15, почта studio@example.org.`,
     model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
@@ -86,11 +85,9 @@ test('замена непустого contacts сохраняет назначе
   assert(result.document)
   assert.deepEqual(result.document.sections, [
     { type: 'text', title: 'О нас', content: 'Работаем с 2010 года.' },
-    { type: 'text', title: 'Запись и вопросы', content },
+    { type: 'text', title: 'Запись и вопросы', content: restored },
   ])
-  assert.deepEqual(contactLinks(result.document).map(({ href }) => href), [
-    'tel:+79000004115', 'mailto:studio@example.org',
-  ])
+
 })
 
 test('после двух неудачных точечных ремонтов запускается полный повтор', async () => {
@@ -266,4 +263,17 @@ test('повреждённый отзыв исправляется точечн�
   assert.deepEqual(result.document?.sections.at(-1), {
     type: 'reviews', title: 'Отзывы', items: [{ author: 'Анна', text: 'Согласовали макет.\n\nПередали файл вовремя.' }],
   })
+})
+
+test('удалённый primary ремонтируется как неизвестный атрибут секции', async () => {
+  const clean = ':::contacts[Контакты]{email="workshop@example.invalid"}\n:::'
+  const legacy = clean.replace('}', ' primary="website"}')
+  const replies = [[header, about, legacy].join('\n\n'), clean]
+  const result = await generateSite({
+    description, model: 'GigaChat-3-Ultra', deadlineMs: 10_000,
+    askGigaChat: async () => ({ text: replies.shift()! }),
+  })
+  assert.equal(result.outcome, 'success')
+  assert.equal(result.attempts.length, 2)
+  assert.deepEqual(result.document?.sections.at(-1), { type: 'contacts', title: 'Контакты', email: 'workshop@example.invalid' })
 })

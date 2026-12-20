@@ -1,4 +1,4 @@
-// К простой сумме добавляется валюта из шапки. Текст тарифа может содержать сумму, единицу и условия.
+// К простой сумме добавляется знак рубля. Текст тарифа может содержать сумму, единицу и условия.
 
 export interface Price {
   /** Нижняя граница или точная цена */
@@ -36,14 +36,13 @@ export function normalizePrice(value: string): string | null {
 }
 
 /** «1500» → «1 500 ₽», «от 1500» → «от 1 500 ₽», «1500–2000» → «1 500–2 000 ₽»; текст тарифа — без изменения, кроме крайних пробелов. */
-export function formatPrice(value: string, currency = 'RUB'): string {
+export function formatPrice(value: string): string {
   const price = parsePrice(value)
   if (!price) return value.trim()
-  const sign = currency === 'RUB' ? '₽' : currency
   // Неразрывные пробелы: цена не разрывается на две строки
   const number = (n: number) => n.toLocaleString('ru-RU').replace(/\s/g, ' ')
   const amount = price.to !== undefined ? `${number(price.from)}–${number(price.to)}` : number(price.from)
-  return `${price.atLeast ? 'от ' : ''}${amount} ${sign}`
+  return `${price.atLeast ? 'от ' : ''}${amount} ₽`
 }
 
 const FOREIGN_CURRENCY =

@@ -77,8 +77,7 @@ test('generate-site возвращает ответ для редактора и
 test('сверка контактов применяется только на выходе API и сохраняет сырой ответ', async () => {
   const raw = modelDsl({
     ...answer,
-    phone: '+7 900 123-45-67',
-    contacts: { website: 'https://unsupplied.example.org', primary: 'website' },
+    sections: [...answer.sections, { type: 'contacts', title: 'Контакты', phone: '+7 900 123-45-67', website: 'https://unsupplied.example.org' }],
     links: [{ label: 'Сайт', url: '#' }, { label: 'Работы', url: 'https://example.org/works' }],
   })
   const prompt = description + ' Телефон 8 (900) 123-45-67. Работы https://example.org/works.'
@@ -92,16 +91,17 @@ test('сверка контактов применяется только на �
   assert.equal(reply.outcome, 'success')
   assert.equal(reply.attempts, 1)
   const checked = checkDraft(reply.dsl)
-  assert.equal(checked.phone, '+7 900 123-45-67')
-  assert.equal(checked.contacts, undefined)
+  assert.deepEqual(checked.sections.find(({ type }) => type === 'contacts'), {
+    type: 'contacts', title: 'Контакты', phone: '+7 900 123-45-67',
+  })
   assert.deepEqual(checked.links?.map(({ url }) => url), ['https://example.org/works'])
   const [run] = runs
   assert.equal(run.params.selected_attempt, 1)
   assert.equal(run.attempts[0].output, raw)
   const final = run.attempts.find(({ is_final }) => is_final)
   assert.equal(final?.output, reply.dsl)
-  assert.deepEqual(final?.diagnostics.map(({ field }) => field), ['contacts.website', 'contacts.primary', 'links[0]'])
-  assert.equal(checkDraft(raw).contacts?.website, 'https://unsupplied.example.org')
+  assert.deepEqual(final?.diagnostics.map(({ field }) => field), ['sections[1].website', 'links[0]'])
+  assert.equal(checkDraft(raw).sections.find(({ type }) => type === 'contacts')?.website, 'https://unsupplied.example.org')
 })
 
 test('синтаксис DSL и несоответствие Zod запускают ровно одну попытку исправления', async () => {
@@ -340,7 +340,7 @@ test('журнал отличает отклонённую и обрезанну
 })
 
 test('закрытый адрес не фильтруется после ответа модели', async () => {
-  const leak = ':::header{city="Казань" address="ул. Тихая, 7"}\n# Мастер\n:::\n\n' +
+  const leak = ':::header\n# Мастер\n:::\n\n:::text[Адрес]\nКазань, ул. Тихая, 7\n:::\n\n' +
     ':::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::'
   let calls = 0
   const response = await post({ description: 'Мастер. Домашний адрес: ул. Тихая, 7. Адрес не публиковать. Стрижка 1500 руб.' }, 'local-test', {
@@ -353,7 +353,7 @@ test('закрытый адрес не фильтруется после отв�
 })
 
 test('публичный телефон в правильном формате проходит без нормализации', async () => {
-  const text = ':::header\n# Сайт\n\n::channels{phone="+7 900 123-45-67"}\n:::\n\n' +
+  const text = ':::header\n# Сайт\n:::\n\n:::contacts[Контакты]{phone="+7 900 123-45-67"}\n:::\n\n' +
     ':::services[Услуги]\n| Название | Цена |\n| --- | --- |\n| Стрижка | 1500 |\n:::'
   let calls = 0
   const result = await generateSite({
@@ -362,7 +362,7 @@ test('публичный телефон в правильном формате �
   })
   assert.equal(calls, 1)
   assert.equal(result.outcome, 'success')
-  assert.equal(result.document?.phone, '+7 900 123-45-67')
+  assert.equal(result.document?.sections.find(({ type }) => type === 'contacts')?.phone, '+7 900 123-45-67')
 })
 
 test('суточный лимит и занятость возвращают разные ответы, учитывается только принятый моделью запрос', async () => {
@@ -454,7 +454,7 @@ test('адаптер GigaChat сохраняет параметры запрос
 
 test('восстановление удаляет только повреждённое поле и элемент вложенного списка', async () => {
   const runs: Parameters<GenerateServices['insertLogs']>[0][] = []
-  const raw = ':::header\n# Лингва\n\n::channels{email="lingva@example.org" fax="+7 925 111-22-33"}\n:::\n\n' +
+  const raw = ':::header\n# Лингва\n:::\n\n:::contacts[Контакты]{email="lingva@example.org" fax="+7 925 111-22-33"}\n:::\n\n' +
     ':::cards[Занятия]\n::card[Групповое занятие]\n> 1200\n\n::card[]\n> 2800\n\n::card[Индивидуальное занятие]{unknown="true"}\n:::'
   const result = await (await post({ description: 'Языковой центр. Почта lingva@example.org.' }, 'local-test', {
     askGigaChat: async () => ({ text: raw }),
@@ -462,12 +462,12 @@ test('восстановление удаляет только повреждё�
   })).json()
   assert.equal(result.outcome, 'recovered')
   const document = checkDraft(result.dsl)
-  assert.deepEqual(document.contacts, { email: 'lingva@example.org' })
-  assert.deepEqual(document.sections[0], { type: 'cards', title: 'Занятия', items: [
+  assert.deepEqual(document.sections[0], { type: 'contacts', title: 'Контакты', email: 'lingva@example.org' })
+  assert.deepEqual(document.sections[1], { type: 'cards', title: 'Занятия', items: [
     { title: 'Групповое занятие', description: '1200' },
     { title: 'Индивидуальное занятие' },
   ] })
   assert.deepEqual(runs[0].attempts.find(a => a.is_final)?.diagnostics.filter(({ code }) => code === 'recovery-loss').map(({ field }) => field), [
-    'header.contacts.fax', 'sections[0].items[2].unknown', 'sections[0].items[1]',
+    'sections[0].fax', 'sections[1].items[2].unknown', 'sections[1].items[1]',
   ])
 })

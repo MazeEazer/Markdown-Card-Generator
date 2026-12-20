@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { z } from 'zod'
 import { BLOCKS, BLOCK_NAMES, type BlockDefinition } from '../document/schema/blocks'
-import { contactsSchema, headerSchema, linkSchema } from '../document/schema/header'
+import { USERNAME_CONTACTS, usernameFromLink } from '../document/domain/contactLinks'
+import { headerSchema, linkSchema } from '../document/schema/header'
 import { formatHoursLine, parseHoursLines, type HoursRow } from '../document/domain/hours'
 import { parsePrice } from '../document/domain/price'
-import { validateSection } from '../document/validate'
+import { contactProblem, validateSection } from '../document/validate'
 import { sectionSchema, type SectionJson } from '../document/schema/document'
 
 export const input = 'mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:scheme-dark'
@@ -14,7 +15,7 @@ const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 type Fields = Record<string, string>
 
-export function trimFields(values: Fields, original: Fields = {}): Fields {
+export function trimFields(values: Fields, original: Partial<Fields> = {}): Fields {
   const entries: [string, string][] = []
   for (const [key, value] of Object.entries(values)) {
     const trimmed = value.trim()
@@ -82,7 +83,7 @@ function SchemaFields({ schema, values, change, validate, labels }: {
     if (meta?.deprecated || element instanceof z.ZodObject || element instanceof z.ZodArray) return null
     const options = element instanceof z.ZodEnum ? element.options.filter((value) => typeof value === 'string') : null
     const value = values[key] ?? ''
-    const label = labels?.[key] ?? (key === 'theme' ? 'Тема оформления' : key === 'currency' ? 'Валюта' : meta?.description ?? key)
+    const label = labels?.[key] ?? (key === 'theme' ? 'Тема оформления' : meta?.description ?? key)
     const example = Array.isArray(meta?.examples) ? meta.examples[0] : undefined
     const set = (next: string) => change({ ...values, [key]: next })
     const props = { value, className: input, required: !(field instanceof z.ZodOptional), onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => set(e.target.value) }
@@ -165,40 +166,24 @@ function HeaderGroup({ title, hint, children }: { title: string; hint: string; c
   </fieldset>
 }
 
-export function HeaderFields({ values, contacts, links, change, validate, imageUpload }: {
+export function HeaderFields({ values, links, change, imageUpload }: {
   values: Fields
-  contacts: Fields
   links: Fields[]
-  change: (values: Fields, contacts: Fields, links: Fields[]) => void
-  validate: (key: string, value: string) => string | null
+  change: (values: Fields, links: Fields[]) => void
   imageUpload: ReactNode
 }) {
-  const changeValues = (next: Fields) => change(next, contacts, links)
+  const changeValues = (next: Fields) => change(next, links)
   return <div className="space-y-3">
-    <HeaderGroup title="Шапка страницы" hint="Эти данные видны в верхней части страницы. Вид бизнеса может дополнять подзаголовок.">
-      <SchemaFields schema={headerSchema.pick({ name: true, title: true, business: true, avatar: true })}
-        values={values} change={changeValues} validate={validate}
-        labels={{ name: 'Название сайта', title: 'Короткое описание', business: 'Вид бизнеса' }} />
+    <HeaderGroup title="Шапка страницы" hint="Эти данные видны в верхней части страницы.">
+      <SchemaFields schema={headerSchema.pick({ name: true, title: true, avatar: true })}
+        values={values} change={changeValues} labels={{ name: 'Название сайта', title: 'Короткое описание' }} />
       {imageUpload}
     </HeaderGroup>
-    <HeaderGroup title="Кнопки и ссылки" hint="Читатель увидит эти кнопки в шапке. Для раздела «Контакты» заполните соответствующие каналы ниже.">
-      <ItemFields schema={linkSchema} label="Ссылка" items={links} change={(next) => change(values, contacts, next)} />
+    <HeaderGroup title="Кнопки и ссылки" hint="Читатель увидит эти кнопки в шапке.">
+      <ItemFields schema={linkSchema} label="Ссылка" items={links} change={(next) => change(values, next)} />
     </HeaderGroup>
-    <HeaderGroup title="Контактные данные" hint="Сайт использует эти каналы в разделе «Контакты» и для быстрой связи на узком экране. Если приоритетный канал доступен в нижней панели, он идёт первым.">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Если точный адрес ссылки уже есть в шапке или другом разделе, «Контакты» её не повторяют. Реквизит остаётся в настройках.
-      </p>
-      <SchemaFields schema={headerSchema.pick({ phone: true })} values={values} change={changeValues} validate={validate} />
-      <SchemaFields schema={contactsSchema} values={contacts} change={(next) => change(values, next, links)}
-        validate={validate} labels={{ primary: 'Приоритетный канал связи' }} />
-    </HeaderGroup>
-    <HeaderGroup title="Местоположение" hint="Город и адрес используются в контактах. Карта без собственного адреса берёт его отсюда. Одного города для карты недостаточно.">
-      <SchemaFields schema={headerSchema.pick({ city: true, address: true })}
-        values={values} change={changeValues} validate={validate} />
-    </HeaderGroup>
-    <HeaderGroup title="Оформление" hint="Тема задаёт внешний вид сайта, валюта используется для цен услуг. Цветовой акцент настраивается на панели редактора.">
-      <SchemaFields schema={headerSchema.pick({ theme: true, currency: true })}
-        values={values} change={changeValues} validate={validate} />
+    <HeaderGroup title="Оформление" hint="Цветовой акцент также можно настроить на панели редактора.">
+      <SchemaFields schema={headerSchema.pick({ theme: true, accent: true })} values={values} change={changeValues} />
     </HeaderGroup>
   </div>
 }
@@ -225,18 +210,21 @@ type SectionDraft =
   | { type: 'table'; headers: string[]; rows: string[][] }
   | { type: 'code'; code: string; fields: Fields }
   | { type: 'hours'; hours: HoursRow[] }
-  | { type: 'map'; fields: Fields }
-  | { type: 'contacts' }
+  | { type: 'map' | 'contacts'; fields: Fields }
   | { type: 'cards' | 'accordion' | 'services' | 'reviews' | 'amenities'; items: Fields[] }
 
 function openSection(type: SectionJson['type'], initial?: SectionJson): SectionDraft {
   switch (type) {
     case 'text': return { type, content: initial?.type === type ? initial.content : '' }
     case 'code': return { type, code: initial?.type === type ? initial.code : '', fields: { lang: initial?.type === type ? initial.lang ?? '' : '' } }
-    case 'map': return { type, fields: { address: initial?.type === type ? initial.address ?? '' : '' } }
+    case 'map':
+    case 'contacts': {
+      if (initial?.type !== type) return { type, fields: {} }
+      const { type: _, title: _title, ...fields } = initial
+      return { type, fields }
+    }
     case 'table': return initial?.type === type ? initial : { type, headers: [''], rows: [] }
     case 'hours': return { type, hours: parseHoursLines(initial?.type === type ? initial.lines : []) }
-    case 'contacts': return { type }
     default: return { type, items: initial && 'items' in initial ? initial.items : [] }
   }
 }
@@ -246,8 +234,15 @@ function sectionInput(draft: SectionDraft, original: SectionDraft, initial?: Sec
   switch (draft.type) {
     case 'code': return { type: draft.type, code: draft.code,
       ...trimFields(draft.fields, initial?.type === 'code' && initial.lang !== undefined ? { lang: initial.lang } : undefined) }
-    case 'map': return { type: draft.type,
-      ...trimFields(draft.fields, initial?.type === 'map' && initial.address !== undefined ? { address: initial.address } : undefined) }
+    case 'map':
+    case 'contacts': {
+      const previous = original.type === draft.type && 'fields' in original ? original.fields : {}
+      const fields = trimFields(draft.fields, previous)
+      if (draft.type === 'contacts') for (const key of USERNAME_CONTACTS) {
+        if (fields[key] && fields[key] !== previous[key]) fields[key] = usernameFromLink(key, fields[key]) ?? fields[key]
+      }
+      return { type: draft.type, ...fields }
+    }
     case 'hours': return { type: draft.type, lines: draft.hours.map(formatHoursLine) }
     default: {
       if (!('items' in draft)) return draft
@@ -271,11 +266,14 @@ function SectionFields({ type, initial, onSave, onClose, onEdit }: SectionFormPr
   function save(showDsl: boolean) {
     const section = sectionSchema.safeParse({ ...sectionInput(draft, openSection(type, initial), initial), title })
     if (!section.success) {
-      setError('Проверьте значения полей раздела.')
+      setError(section.error.issues[0]?.message ?? 'Проверьте значения полей раздела.')
       return
     }
     const problem = validateSection(section.data).find(({ code, severity }) => severity === 'error' ||
-      ['missing-item-field', 'rating-invalid', 'hours-empty', 'hours-syntax', 'hours-day-twice', 'amenity-duplicate'].includes(code))
+      ['missing-item-field', 'rating-invalid', 'hours-empty', 'hours-syntax', 'hours-day-twice', 'amenity-duplicate',
+        'whatsapp-not-phone', 'max-not-link', 'telegram-username', 'invalid-value'].includes(code) ||
+      (section.data.type === 'contacts' && code === 'phone-format' &&
+        section.data.phone && Boolean(contactProblem('phone', section.data.phone))))
     if (problem) setError(problem.message)
     else onSave(section.data, showDsl)
   }
@@ -286,12 +284,13 @@ function SectionFields({ type, initial, onSave, onClose, onEdit }: SectionFormPr
     save(submitter?.id === 'show-block-dsl')
   }}>
     <label>Заголовок<input className={input} value={title} onChange={(e) => { setTitle(e.target.value); onEdit() }} /></label>
-    {draft.type === 'code' && block?.attrs && <SchemaFields schema={block.attrs} values={draft.fields} change={(fields) => changeDraft({ ...draft, fields })} />}
+    {'fields' in draft && block?.attrs && <SchemaFields schema={block.attrs} values={draft.fields}
+      change={(fields) => changeDraft({ ...draft, fields })}
+      validate={draft.type === 'contacts' ? (key, value) => contactProblem(key, value)?.message ?? null : undefined} />}
     {draft.type === 'text' && <label>Текст<textarea rows={5} className={input} value={draft.content} onChange={(e) => changeDraft({ ...draft, content: e.target.value })} /></label>}
     {draft.type === 'code' && <label>Код<textarea rows={5} className={input} value={draft.code} onChange={(e) => changeDraft({ ...draft, code: e.target.value })} /></label>}
     {draft.type === 'table' && <TableFields {...draft} change={(headers, rows) => changeDraft({ type: 'table', headers, rows })} />}
     {draft.type === 'hours' && <HoursFields rows={draft.hours} change={(hours) => changeDraft({ type: 'hours', hours })} />}
-    {draft.type === 'map' && block?.item && <SchemaFields schema={block.item} values={draft.fields} change={(fields) => changeDraft({ ...draft, fields })} />}
     {'items' in draft && block?.item && <ItemFields schema={block.item} items={draft.items} change={(items) => changeDraft({ ...draft, items })} label={String(block.item.meta()?.description ?? 'Элемент')} />}
     {error && <p role="alert" className="text-red-600">{error}</p>}
     <button type="submit" className={applyButton}>Применить</button>{' '}

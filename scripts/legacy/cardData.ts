@@ -2,7 +2,7 @@ import type { CardData, CardSection } from './cardTypes.ts'
 import { parseAccent } from '../../src/document/domain/color.ts'
 import { parseHoursLine } from '../../src/document/domain/hours.ts'
 import { parseRating } from '../../src/document/domain/rating.ts'
-import type { DocumentJson, SectionJson } from '../../src/document/schema/document.ts'
+import type { DocumentJson, SectionJson } from './schema.ts'
 
 function cardSection(section: SectionJson): CardSection {
   const base = { title: section.title, content: '' }

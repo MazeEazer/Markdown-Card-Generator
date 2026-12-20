@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
 import { headerSchema } from '../document/schema/header'
 import type { DocumentJson, SectionJson } from '../document/schema/document'
-import { USERNAME_CONTACTS, usernameFromLink } from '../document/domain/contactLinks'
 import { compressImage } from '../lib/imageCompress'
-import { contactProblem, validateDocument, validateHeader } from '../document/validate'
+import { validateDocument, validateHeader } from '../document/validate'
 import { serializeHeader, serializeSection } from '../document/dsl'
 import { AddBlockDialog, applyButton, button, HeaderFields, input, trimFields } from './AddBlockDialog'
 
@@ -19,42 +18,25 @@ function HeaderEditor({ header, onChange, onClose, onEdit }: {
   onClose: () => void
   onEdit: () => void
 }) {
-  const original = {
-    name: header.name, title: header.title ?? '', theme: header.theme ?? '', business: header.business ?? '',
-    phone: header.phone ?? '', address: header.address ?? '', city: header.city ?? '',
-    currency: header.currency ?? '', avatar: header.avatar ?? '',
-  }
-  const [values, setValues] = useState<Record<string, string>>(original)
-  const [contacts, setContacts] = useState<Record<string, string>>(header.contacts ?? {})
+  const { name, title, theme, accent, avatar, links: originalLinks } = header
+  const original = { name, title, theme, accent, avatar }
+  const [values, setValues] = useState<Record<string, string>>({
+    name, title: title ?? '', theme: theme ?? '', accent: accent ?? '', avatar: avatar ?? '',
+  })
   const [links, setLinks] = useState<Record<string, string>[]>((header.links ?? []).map(({ label, url, icon }) => ({ label, url, ...(icon ? { icon } : {}) })))
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
   function save(showDsl: boolean) {
     if (uploading) return
-    const root = trimFields(values, original)
-    for (const key of Object.keys(original) as (keyof typeof original)[]) {
-      if (header[key] === undefined && root[key] === '') delete root[key]
-    }
-    const contact = trimFields(contacts, header.contacts)
-    const linkList = links.map((link, index) => trimFields(link, header.links?.[index]))
-    for (const key of USERNAME_CONTACTS) {
-      if (contact[key] && contact[key] !== header.contacts?.[key]) contact[key] = usernameFromLink(key, contact[key]) ?? contact[key]
-    }
+    const linkList = links.map((link, index) => trimFields(link, originalLinks?.[index]))
     const result = headerSchema.safeParse({
-      ...root, accent: header.accent, location: header.location, contacts: header.contacts || Object.keys(contact).length ? contact : undefined,
-      links: header.links || linkList.length ? linkList : undefined,
+      ...trimFields(values, original), links: linkList.length ? linkList : undefined,
     })
     if (!result.success) {
       setError('Проверьте обязательные поля, адреса и ссылки.')
       return
     }
-    const { phone } = result.data
-    const invalidPhone = phone ? contactProblem('phone', phone) : undefined
-    const blockingCodes = ['primary-unknown', 'whatsapp-not-phone', 'max-not-link', 'telegram-username', 'invalid-value']
-    const problem = validateHeader(result.data).find((issue) => {
-      if (issue.severity === 'error' || blockingCodes.includes(issue.code)) return true
-      return issue.code === 'phone-format' && issue.field === 'phone' && Boolean(invalidPhone)
-    })
+    const problem = validateHeader(result.data).find(({ severity }) => severity === 'error')
     if (problem) {
       setError(problem.message)
       return
@@ -67,9 +49,8 @@ function HeaderEditor({ header, onChange, onClose, onEdit }: {
     save(submitter?.id === 'show-block-dsl')
   }}>
     <HeaderFields
-      validate={(key, value) => contactProblem(key, value)?.message ?? null}
-      values={values} contacts={contacts} links={links}
-      change={(next, contact, link) => { setValues(next); setContacts(contact); setLinks(link); onEdit() }}
+      values={values} links={links}
+      change={(next, link) => { setValues(next); setLinks(link); onEdit() }}
       imageUpload={
         <label className="block">
           <span className="block font-medium">Загрузить фото или логотип</span>

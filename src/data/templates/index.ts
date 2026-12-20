@@ -14,11 +14,6 @@ const barbershop: DocumentJson = {
   title: "Мужские стрижки и уход за бородой",
   theme: "noir",
   accent: "#cb5d51",
-  business: "barbershop",
-  phone: "+7 900 000-00-00",
-  address: "ул. Ленина, 1",
-  city: "Самара",
-  contacts: { telegram: "vash_telegram", whatsapp: "+7 900 000-00-00", primary: "telegram" },
   sections: [
     {
       type: "text",
@@ -78,8 +73,8 @@ const barbershop: DocumentJson = {
         { title: "Можно ли оплатить картой?", content: "Да, принимаем карты и СБП." },
       ],
     },
-    { type: "map", title: "Как добраться" },
-    { type: "contacts", title: "Контакты" },
+    { type: "map", title: "Как добраться", address: "Самара, ул. Ленина, 1" },
+    { type: "contacts", title: "Контакты", phone: "+7 900 000-00-00", telegram: "vash_telegram", whatsapp: "+7 900 000-00-00" },
   ],
 }
 
@@ -88,11 +83,6 @@ const nails: DocumentJson = {
   title: "Маникюр, педикюр и покрытие гель-лаком",
   theme: "glass",
   accent: "#8e44ad",
-  business: "nails",
-  phone: "+7 900 000-00-00",
-  address: "ул. Ленина, 1",
-  city: "Самара",
-  contacts: { telegram: "vash_telegram", whatsapp: "+7 900 000-00-00", vk: "vasha_stranica", primary: "whatsapp" },
   sections: [
     {
       type: "text",
@@ -150,8 +140,8 @@ const nails: DocumentJson = {
         },
       ],
     },
-    { type: "map", title: "Как добраться" },
-    { type: "contacts", title: "Контакты" },
+    { type: "map", title: "Как добраться", address: "Самара, ул. Ленина, 1" },
+    { type: "contacts", title: "Контакты", phone: "+7 900 000-00-00", telegram: "vash_telegram", whatsapp: "+7 900 000-00-00", vk: "vasha_stranica" },
   ],
 }
 
@@ -160,10 +150,6 @@ const photographer: DocumentJson = {
   title: "Фотограф — портреты, семейные и свадебные съёмки",
   theme: "vercel",
   accent: "#ffffff",
-  business: "photographer",
-  phone: "+7 900 000-00-00",
-  city: "Самара",
-  contacts: { telegram: "vash_telegram", instagram: "vash_instagram", primary: "telegram" },
   sections: [
     {
       type: "text",
@@ -224,7 +210,8 @@ const photographer: DocumentJson = {
         },
       ],
     },
-    { type: "contacts", title: "Контакты" },
+    { type: "text", title: "Город", content: "Самара" },
+    { type: "contacts", title: "Контакты", phone: "+7 900 000-00-00", telegram: "vash_telegram", instagram: "vash_instagram" },
   ],
 }
 
@@ -233,10 +220,6 @@ const tutor: DocumentJson = {
   title: "Репетитор по математике, ОГЭ и ЕГЭ",
   theme: "minimal",
   accent: "#2563eb",
-  business: "tutor",
-  phone: "+7 900 000-00-00",
-  city: "Самара",
-  contacts: { telegram: "vash_telegram", whatsapp: "+7 900 000-00-00", primary: "telegram" },
   sections: [
     {
       type: "text",
@@ -294,7 +277,8 @@ const tutor: DocumentJson = {
         { title: "Можно ли перенести занятие?", content: "Да, если предупредить за сутки." },
       ],
     },
-    { type: "contacts", title: "Контакты" },
+    { type: "text", title: "Город", content: "Самара" },
+    { type: "contacts", title: "Контакты", phone: "+7 900 000-00-00", telegram: "vash_telegram", whatsapp: "+7 900 000-00-00" },
   ],
 }
 

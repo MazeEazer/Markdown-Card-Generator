@@ -20,7 +20,7 @@ test('текстовые тарифы обратимы, видимы досло�
   const { headTags } = await vite.ssrLoadModule('/src/lib/structuredData.ts')
   const { document } = parseDsl(serializeDsl(input))
   assert.deepEqual(document, input)
-  assert.deepEqual(validateDocument(document).map(({ code }) => code), ['no-contacts'])
+  assert.deepEqual(validateDocument(document).map(({ code }) => code), [])
   const tags = headTags(document)
   const json = JSON.parse(/<script type="application\/ld\+json">([^<]+)<\/script>/.exec(tags)![1])
   const offers = json.hasOfferCatalog.itemListElement

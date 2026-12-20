@@ -7,7 +7,6 @@ import type { Diagnostic } from '../validate.ts'
 const PIPELINE_VERSION = 'mdcard-markdown-dsl-recovery'
 
 const MISSING_DATA_CODES: ReadonlySet<string> = new Set([
-  'no-contacts', 'address-without-city', 'map-no-address', 'contacts-block-empty',
   'hours-empty', 'missing-item-field', 'telegram-username', 'max-not-link',
   'whatsapp-not-phone', 'phone-format', 'rating-invalid',
 ])

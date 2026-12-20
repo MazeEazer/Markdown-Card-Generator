@@ -2,8 +2,9 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkDirective from 'remark-directive'
 import remarkGfm from 'remark-gfm'
-import { CONTACT_NAMES, headerSchema } from './schema/header.ts'
-import { sectionSchema, storedDocumentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
+import { headerSchema } from './schema/header.ts'
+import { BLOCKS, type BlockDefinition } from './schema/blocks.ts'
+import { sectionSchema, documentSchema, type DocumentJson, type SectionJson } from './schema/document.ts'
 
 export const markdown = unified().use(remarkParse).use(remarkDirective).use(remarkGfm)
 type Header = Omit<DocumentJson, 'sections'>
@@ -11,8 +12,7 @@ type Node = ReturnType<typeof markdown.parse>['children'][number]
 type Directive = Extract<Node, { type: 'containerDirective' }>
 type Leaf = Extract<Node, { type: 'leafDirective' }>
 type List = Extract<Node, { type: 'list' }>
-const headerAttributes = Object.keys(headerSchema.omit({ name: true, links: true, contacts: true, phone: true }).shape)
-const channelAttributes = ['phone', ...CONTACT_NAMES, 'primary', 'empty']
+const headerAttributes = Object.keys(headerSchema.omit({ name: true, title: true, links: true }).shape)
 const sectionTypes = new Set<string>(sectionSchema.options.map(({ shape }) => shape.type.value))
 const serviceColumns = { Название: 'title', Цена: 'price', Длительность: 'duration', Описание: 'description' } as const
 const itemDirectives = {
@@ -107,36 +107,23 @@ function listParagraphs(list: List) {
 
 function headerFields(source: string, node: Directive, extraParagraphs?: string[]) {
   const { title, nodes, attributes } = block(source, node, extraParagraphs ? undefined : headerAttributes)
-  if (Object.hasOwn(attributes, 'phone')) throw new Error('Укажите телефон в ::channels.')
   if (title !== undefined) throw new Error('Название сайта задаётся внутри header.')
   const [heading] = nodes
   const named = heading?.type === 'heading' && heading.depth === 1
   const result: Record<string, unknown> = { ...attributes, ...(named ? { name: plain(heading.children) } : {}) }
-  let channels = false
   for (let index = named ? 1 : 0; index < nodes.length; index++) {
     const child = nodes[index]
-    if (child.type === 'paragraph' && !Object.hasOwn(result, 'title') && !result.links && !channels) {
+    if (child.type === 'paragraph' && !Object.hasOwn(result, 'title') && !result.links) {
       result.title = plain(child.children)
     } else if (child.type === 'list' && !child.ordered && !result.links) {
       result.links = listParagraphs(child).map(([link, extra]) => {
         if (link?.type !== 'link' || extra) throw new Error('В каждом пункте шапки укажите одну ссылку.')
         return { label: plain(link.children), url: link.url, ...(link.title == null ? {} : { icon: link.title }) }
       })
-    } else if (child.type === 'leafDirective' && child.name === 'channels' && !channels) {
-      channels = true
-      const { phone, empty, ...contacts } = leafFields(source, child, false,
-        extraParagraphs ? undefined : channelAttributes)
-      if (empty !== undefined && (empty !== 'true' || phone === undefined || Object.keys(contacts).length)) {
-        throw new Error('Атрибут empty допустим только для пустого набора каналов с телефоном.')
-      }
-      if (phone !== undefined) result.phone = phone
-      if (phone === undefined || empty || Object.keys(contacts).length) result.contacts = contacts
-    } else if (child.type === 'leafDirective' && sourceOf(source, child) === '::links' && !result.links) {
-      result.links = []
-    } else if (extraParagraphs && named && child.type === 'paragraph' && !result.links && !channels) {
+    } else if (extraParagraphs && named && child.type === 'paragraph' && !result.links) {
       extraParagraphs.push(sourceOf(source, child))
     } else {
-      throw new Error('После названия ожидаются описание, список ссылок и ::channels.')
+      throw new Error('После названия ожидаются описание и список ссылок.')
     }
   }
   return result
@@ -178,7 +165,8 @@ function itemFields(source: string, node: Leaf, raw: string | undefined, item: t
 export function sectionFields(source: string, node: Directive, recover?: (message: string, item?: Node) => void) {
   const type = node.name
   if (!sectionTypes.has(type)) throw new Error(`Неизвестный тип секции ${type}.`)
-  const { body, title, nodes, attributes } = block(source, node, type === 'map' ? ['address'] : type === 'code' ? ['lang'] : [])
+  const definition: BlockDefinition | undefined = Object.hasOwn(BLOCKS, type) ? BLOCKS[type as keyof typeof BLOCKS] : undefined
+  const { body, title, nodes, attributes } = block(source, node, recover && type === 'contacts' ? undefined : Object.keys(definition?.attrs?.shape ?? {}))
   if (title === undefined) throw new Error('Укажите заголовок секции в квадратных скобках.')
   const fields = { title, type }
   const emptyBody = nodes.length === 0
@@ -350,7 +338,7 @@ export function readDsl(source: string, recovering = false) {
 export function parseDsl(source: string) {
   const { raw, parts, errors } = readDsl(source)
   if (errors.length) throw new Error(errors[0])
-  const result = storedDocumentSchema.safeParse(raw)
+  const result = documentSchema.safeParse(raw)
   if (!result.success) {
     const issue = result.error.issues[0]
     throw new Error(`${issue.path.join('.') || 'Документ'}: ${issue.message}`)
@@ -380,16 +368,12 @@ function enclose(type: string, body: string) {
   return `${fence}${type}\n${body ? body + (body.endsWith('\r') ? '\r\n' : '\n') : ''}${fence}`
 }
 
-export function serializeHeader({ sections: _, name, title, links, phone, contacts, ...fields }: DocumentJson | (Header & { sections?: never })) {
+export function serializeHeader({ sections: _, name, title, links, ...fields }: DocumentJson | (Header & { sections?: never })) {
   const body = [`# ${inline(name)}`]
   if (title) body.push(inline(title))
-  if (links) body.push(links.length ? links.map(({ label, url, icon }) =>
-    `- ${markdownLink(label, url, icon)}`).join('\n') : '::links')
-  if (phone !== undefined || contacts) {
-    const empty = phone !== undefined && contacts && !Object.values(contacts).some((value) => value !== undefined)
-    body.push(`::channels${directiveAttributes({ phone, ...contacts, empty: empty ? 'true' : undefined })}`)
-  }
-  return enclose(`header${directiveAttributes({ ...fields, title: title === '' ? title : undefined })}`, body.join('\n\n'))
+  if (links?.length) body.push(links.map(({ label, url, icon }) =>
+    `- ${markdownLink(label, url, icon)}`).join('\n'))
+  return enclose(`header${directiveAttributes(fields)}`, body.join('\n\n'))
 }
 
 function markdownLink(label: string, url: string, icon?: string) {
@@ -409,8 +393,11 @@ export function serializeSection(section: SectionJson): string {
   const opening = `${section.type}[${inline(section.title)}]`
   switch (section.type) {
     case 'text': return enclose(opening, section.content)
-    case 'contacts': return enclose(opening, '')
-    case 'map': return enclose(opening + directiveAttributes({ address: section.address }), '')
+    case 'contacts':
+    case 'map': {
+      const { type: _, title: _title, ...attributes } = section
+      return enclose(opening + directiveAttributes(attributes), '')
+    }
     case 'code': {
       const lang = section.lang
       const ordinary = lang === undefined || /^[\w+#.-]+$/.test(lang)

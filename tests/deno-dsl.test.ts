@@ -14,12 +14,12 @@ Deno.test('серверная функция разбирает Markdown DSL в 
     siteBelongsToUser: async () => false,
     countRuns: async () => 0,
     insertLogs: async () => {},
-    askGigaChat: async () => ({ text: ':::header\n# Садовая мастерская\n\n::channels{email="garden@example.org"}\n:::',
+    askGigaChat: async () => ({ text: ':::header\n# Садовая мастерская\n:::\n\n:::contacts[Контакты]{email="garden@example.org"}\n:::',
       finishReason: 'stop' }),
     params: {}, dailyLimit: 20, unlimitedUsers: new Set(),
   })
   const { outcome, dsl } = await response.json()
-  if (response.status !== 200 || outcome !== 'success' || parseDsl(dsl).document.contacts?.email !== 'garden@example.org') {
+  if (response.status !== 200 || outcome !== 'success' || parseDsl(dsl).document.sections.find((section) => section.type === 'contacts')?.email !== 'garden@example.org') {
     throw new Error('Обработчик не вернул валидный документ с контактами')
   }
 })

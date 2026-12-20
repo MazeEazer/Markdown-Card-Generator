@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { storedDocumentSchema } from '../../src/document/schema/document.ts'
+import { storedDocumentSchema } from './schema.ts'
 import { parseMarkdown } from './parser.ts'
 
 export function convertSiteRow(row: { id?: unknown; markdown?: unknown }) {

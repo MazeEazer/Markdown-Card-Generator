@@ -1,8 +1,8 @@
 import { isMap, isScalar, parseDocument as parseYaml } from 'yaml'
 import { parseAccent } from '../../src/document/domain/color.ts'
 import { BLOCKS, type BlockName } from '../../src/document/schema/blocks.ts'
-import { sectionSchema, type DocumentJson, type SectionJson } from '../../src/document/schema/document.ts'
-import { headerSchema } from '../../src/document/schema/header.ts'
+import { mapSchema, sectionSchema, type DocumentJson, type SectionJson } from './schema.ts'
+import { headerSchema } from './schema.ts'
 import type { TableData } from './cardTypes.ts'
 
 export const UNTITLED_SECTION_TITLE = '<!-- md-card -->'
@@ -112,7 +112,7 @@ function readBlock(type: BlockName, title: string, attrs: string, lines: string[
     }
   }
   if (type === 'map') {
-    const address = BLOCKS.map.item.safeParse(items[0] ?? {})
+    const address = mapSchema.safeParse(items[0] ?? {})
     if (!address.success) throw new Error(`Проверьте данные в разделе «${title || type}».`)
     return { type, title, ...address.data }
   }

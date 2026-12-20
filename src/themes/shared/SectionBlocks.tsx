@@ -3,11 +3,11 @@ import { fencedCode } from '../../lib/documentMarkdown'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { ThemeColors } from '../../lib/themeEngine'
 import type { HoursRow } from '../../document/domain/hours'
-import type { ContactLink } from '../../document/domain/contactLinks'
+import { contactLinks, type ContactLink } from '../../document/domain/contactLinks'
 import { formatDays, formatHoursTime, hoursStatus, parseHoursLine } from '../../document/domain/hours'
-import type { DocumentJson, SectionJson } from '../../document/schema/document'
+import type { SectionJson } from '../../document/schema/document'
 import { parseRating } from '../../document/domain/rating'
-import { mapLinks, mapQuery } from '../../document/domain/mapLinks'
+import { mapLinks } from '../../document/domain/mapLinks'
 import { formatPrice } from '../../document/domain/price'
 import { readableAccent } from '../../document/domain/color'
 import { TOKEN_COLORS, highlightCode } from '../../lib/highlight'
@@ -327,11 +327,11 @@ function ContactAnchor({ link, style, children }: { link: ContactLink; style: CS
   )
 }
 
-/** Секция — телефон, адрес и мессенджеры из шапки. */
-export function ContactsBlock({ links, address, colors }: { links: ContactLink[]; address?: string; colors: ThemeColors }) {
+/** Секция контактов. */
+function ContactsBlock({ links, colors }: { links: ContactLink[]; colors: ThemeColors }) {
   const phone = links.find((link) => link.kind === 'phone')
   const others = links.filter((link) => link.kind !== 'phone')
-  if (!links.length && !address) return null
+  if (!links.length) return null
 
   const box: CSSProperties = {
     display: 'flex',
@@ -356,13 +356,6 @@ export function ContactsBlock({ links, address, colors }: { links: ContactLink[]
         </ContactAnchor>
       )}
 
-      {address && (
-        <div style={{ ...box, background: 'transparent' }}>
-          <Icon icon="map-pin" color={colors.accentText} size={22} />
-          <div style={{ fontSize: '0.95rem', lineHeight: 1.4, color: colors.text }}>{address}</div>
-        </div>
-      )}
-
       {others.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
           {others.map((link) => (
@@ -381,7 +374,7 @@ export function ContactsBlock({ links, address, colors }: { links: ContactLink[]
 }
 
 /** Секция — услуги с ценой. */
-function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; card: DocumentJson; colors: ThemeColors }) {
+function ServicesBlock({ services, colors }: { services: ServiceItem[]; colors: ThemeColors }) {
   if (!services.length) return null
 
   return (
@@ -417,7 +410,7 @@ function ServicesBlock({ services, card, colors }: { services: ServiceItem[]; ca
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem', marginLeft: 'auto', minWidth: 0 }}>
             {service.price && (
               <div style={{ fontSize: '1.1rem', fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere', color: colors.accentText }}>
-                {formatPrice(service.price, card.currency)}
+                {formatPrice(service.price)}
               </div>
             )}
           </div>
@@ -598,9 +591,7 @@ function AmenitiesBlock({ amenities, colors }: { amenities: AmenityItem[]; color
 }
 
 /** Секция — карта Яндекса по адресу (загружается лениво) и кнопки «Яндекс Карты» / «2ГИС». */
-function MapBlock({ address, card, colors }: { address?: string; card: DocumentJson; colors: ThemeColors }) {
-  const query = mapQuery(card, address)
-  if (!query) return null
+function MapBlock({ address: query, colors }: { address: string; colors: ThemeColors }) {
   const links = mapLinks(query)
   const button: CSSProperties = {
     padding: '0.4rem 0.9rem',
@@ -636,8 +627,8 @@ function MapBlock({ address, card, colors }: { address?: string; card: DocumentJ
   )
 }
 
-/** Рендерит тело секции в зависимости от её типа. Шапка сайта задаёт валюту услуг и адрес карты. */
-export function SectionBody({ section, card, colors }: { section: Exclude<SectionJson, { type: 'contacts' }>; card: DocumentJson; colors: ThemeColors }) {
+/** Рендерит тело секции в зависимости от её типа. */
+export function SectionBody({ section, colors }: { section: SectionJson; colors: ThemeColors }) {
   switch (section.type) {
     case 'table':
       return <TableBlock data={section} colors={colors} />
@@ -668,10 +659,12 @@ export function SectionBody({ section, card, colors }: { section: Exclude<Sectio
       return <ReviewsBlock reviews={section.items.map((item) => ({ ...item, author: item.author ?? '', rating: parseRating(item.rating ?? '') ?? undefined }))} colors={colors} />
     case 'amenities':
       return <AmenitiesBlock amenities={section.items} colors={colors} />
+    case 'contacts':
+      return <ContactsBlock links={contactLinks(section)} colors={colors} />
     case 'map':
-      return <MapBlock address={section.address} card={card} colors={colors} />
+      return <MapBlock address={section.address} colors={colors} />
     case 'services':
-      return <ServicesBlock services={section.items} card={card} colors={colors} />
+      return <ServicesBlock services={section.items} colors={colors} />
     case 'text':
       return isSkillsSection(section.title) ? (
         <SkillsTags content={section.content} colors={colors} />

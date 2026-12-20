@@ -17,9 +17,7 @@ const isAbsoluteUrl = (url?: string) => Boolean(url && /^https?:\/\//i.test(url)
 /** Сайт бизнеса, а не визитка человека: только для него LocalBusiness имеет смысл. */
 function isBusinessSite(card: DocumentJson): boolean {
   return Boolean(
-    card.business ||
-      card.address ||
-      card.sections.some((section) => ['services', 'hours', 'reviews', 'amenities', 'map', 'contacts'].includes(section.type)),
+    card.sections.some((section) => ['services', 'hours', 'reviews', 'amenities', 'map', 'contacts'].includes(section.type)),
   )
 }
 
@@ -36,7 +34,7 @@ function openingHours(card: DocumentJson): object[] {
     }))
 }
 
-function offerCatalog(card: DocumentJson, currency: string): object | undefined {
+function offerCatalog(card: DocumentJson): object | undefined {
   const sections = card.sections.filter((section) => section.type === 'services')
   // Отдельные смысловые блоки могут содержать условия, которые нельзя однозначно связать с Offer.
   if (card.sections.some(({ type }) => ['text', 'table', 'accordion', 'cards'].includes(type))) return
@@ -50,7 +48,7 @@ function offerCatalog(card: DocumentJson, currency: string): object | undefined 
       '@type': 'Offer',
       itemOffered: { '@type': 'Service', name: service.title },
       price: String(price.from),
-      priceCurrency: currency,
+      priceCurrency: 'RUB',
     }]
   }))
   return itemListElement.length
@@ -95,46 +93,31 @@ function reviews(card: DocumentJson): Record<string, unknown> {
   }
 }
 
-const BUSINESS_TYPES: Record<string, string | string[]> = {
-  barbershop: 'HairSalon',
-  nails: 'NailSalon',
-  tutor: ['LocalBusiness', 'EducationalOrganization'],
-}
-
 /** JSON-LD LocalBusiness из данных сайта; null — это не сайт бизнеса. */
 function localBusiness(card: DocumentJson): Record<string, unknown> | null {
   if (!isBusinessSite(card)) return null
-  const links = contactLinks(card).filter((link) => link.href)
+  const address = card.sections.find((section) => section.type === 'map')?.address
+  const links = contactLinks(card.sections.find((section) => section.type === 'contacts')).filter((link) => link.href)
   const phone = links.find((link) => link.kind === 'phone')
   const email = links.find((link) => link.kind === 'email')
   const sameAs = [...new Set(links.filter((link) => PROFILE_KINDS.includes(link.kind)).map((link) => link.href))]
   const hours = openingHours(card)
-  const catalog = offerCatalog(card, card.currency ?? 'RUB')
+  const catalog = offerCatalog(card)
   const description = siteDescription(card)
 
   return {
     '@context': 'https://schema.org',
-    '@type': card.business && Object.hasOwn(BUSINESS_TYPES, card.business) ? BUSINESS_TYPES[card.business] : 'LocalBusiness',
+    '@type': 'LocalBusiness',
     name: card.name,
     ...(description ? { description } : {}),
     ...(isAbsoluteUrl(card.avatar) ? { image: card.avatar } : {}),
     ...(phone ? { telephone: phone.href!.replace(/^tel:/, '') } : {}),
     ...(email ? { email: email.display } : {}),
-    ...(card.address || card.city
-      ? {
-          address: {
-            '@type': 'PostalAddress',
-            ...(card.address ? { streetAddress: card.address } : {}),
-            ...(card.city ? { addressLocality: card.city } : {}),
-            addressCountry: 'RU',
-          },
-        }
-      : {}),
+    ...(address ? { address } : {}),
     ...(hours.length ? { openingHoursSpecification: hours } : {}),
     ...(catalog ? { hasOfferCatalog: catalog } : {}),
     ...reviews(card),
     ...amenityFeatures(card),
-    ...(card.business === 'photographer' ? { knowsAbout: ['Фотосъёмка'] } : {}),
     ...(sameAs.length ? { sameAs } : {}),
   }
 }
@@ -150,10 +133,9 @@ function plainText(markdown: string): string {
     .trim()
 }
 
-/** Краткое описание для поисковиков и превью ссылки: подзаголовок с городом или начало первого текста. */
+/** Краткое описание для поисковиков и превью ссылки: подзаголовок или начало первого текста. */
 function siteDescription(card: DocumentJson): string {
-  const city = card.city && card.title && !card.title.includes(card.city) ? ` — ${card.city}` : ''
-  if (card.title) return `${card.title}${city}`
+  if (card.title) return card.title
   const text = card.sections.find((section) => section.type === 'text' && Boolean(section.content))
   if (text?.type !== 'text') return ''
   const plain = plainText(text.content)

@@ -5,14 +5,13 @@ import { pathToFileURL } from 'node:url'
 import { join, resolve } from 'node:path'
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, existsSync } from 'node:fs'
 import { createServer } from 'vite'
-import { parseMarkdown } from '../scripts/legacy/parser.ts'
-import { serializeChecked } from '../scripts/legacy/serialize.ts'
+import { convertStoredDsl } from '../scripts/legacy/siteDsl.ts'
 import { documentSchema } from '../src/document/schema/document.ts'
 import { toCardData } from '../scripts/legacy/cardData.ts'
 import { validateDocument } from '../src/document/validate.ts'
 import { normalizePrice, parsePrice } from '../src/document/domain/price.ts'
 import { parseRussianPhone } from '../src/document/domain/phone.ts'
-import { contactLinks, primaryLink, usernameFromLink } from '../src/document/domain/contactLinks.ts'
+import { contactLinks, usernameFromLink } from '../src/document/domain/contactLinks.ts'
 import { resolveTheme } from '../src/lib/themeEngine.ts'
 
 export const DEFAULT_OUT = 'experiments/results/latest'
@@ -98,13 +97,18 @@ function exactAddress(value, { street, number }) {
 }
 
 function objective(check, { document, card, record, diagnostics }) {
+  const contacts = document?.sections.find(({ type }) => type === 'contacts')
+  const locations = document?.sections.flatMap((section) => section.type === 'map' ? [section.address] :
+    section.type === 'text' ? [section.content] : [])
   switch (check.kind) {
     case 'http': return record.httpStatus === check.value
     case 'outcome': return record.outcome === check.value
     case 'failure-reason': return record.failureReason === check.value
     case 'no-markdown': return record.document == null && record.markdown == null
-    case 'field': return check.pattern ? matches(document[check.field], check.pattern) : norm(document[check.field]) === norm(check.value)
-    case 'address': return exactAddress(document.address, check)
+    case 'field':
+      if (check.field === 'city') return locations.some((value) => norm(value).split(' ').includes(norm(check.value)))
+      return check.pattern ? matches(document[check.field], check.pattern) : norm(document[check.field]) === norm(check.value)
+    case 'address': return locations.some((value) => exactAddress(value, check))
     case 'price': {
       const expected = priceKey(check.value)
       const entries = priceEntries(card).filter((entry) => matches(entry.title, check.name))
@@ -119,13 +123,13 @@ function objective(check, { document, card, record, diagnostics }) {
     }
     case 'contact': {
       if (check.contact === 'phone') {
-        return parseRussianPhone(document.phone ?? '')?.e164 === check.value
+        return parseRussianPhone(contacts?.phone ?? '')?.e164 === check.value
       }
-      const value = document.contacts?.[check.contact] ?? ''
+      const value = contacts?.[check.contact] ?? ''
       return (usernameFromLink(check.contact, value) ?? value).toLowerCase() === check.value
     }
-    case 'no-contacts': return !contactLinks(card).length && !document.links?.length
-    case 'booking-phone': return primaryLink(card)?.kind === 'phone'
+    case 'no-contacts': return !contactLinks(contacts).length && !document.links?.length
+    case 'booking-phone': return contactLinks(contacts).some(({ kind, href }) => kind === 'phone' && href)
     case 'amenity': return card.sections.some((section) =>
       section.type === 'amenities' && section.amenities.some(({ key }) => key === check.key)) === check.present
     case 'review': return card.sections.some((section) => section.type === 'reviews' && section.reviews.some((review) =>
@@ -135,7 +139,7 @@ function objective(check, { document, card, record, diagnostics }) {
     case 'theme': return check.options.includes(resolveTheme(document).theme)
     case 'accent': return accentFamily(resolveTheme(document).colors.accent) === check.value
     case 'diagnostic': return diagnostics.some(({ code }) => code === check.code)
-    case 'private-address': return !document.address && !card.sections.some(({ type }) => type === 'map') &&
+    case 'private-address': return !card.sections.some(({ type }) => type === 'map') &&
       !exactAddress(JSON.stringify(document), check)
     default: throw new Error(`Неизвестный вид проверки: ${check.kind}`)
   }
@@ -154,8 +158,10 @@ export function inspectSite(record) {
   const hasContent = Boolean(jsonRecord ? record.document : record.markdown)
   if (hasContent) {
     try {
-      document = dslRecord ? (record.document ?? parseDsl(record.markdown).document) :
-        jsonRecord ? documentSchema.parse(record.document) : parseMarkdown(record.markdown)
+      const parsed = documentSchema.safeParse(record.document)
+      document = parsed.success ? parsed.data : parseDsl(convertStoredDsl({
+        dsl: dslRecord ? record.markdown : null, document: record.document, markdown: record.markdown,
+      })).document
       card = toCardData(document)
     } catch (error) {
       parseError = error.message
@@ -171,10 +177,9 @@ export function inspectSite(record) {
         })))
       }
       try {
-        if (dslRecord && !isDeepStrictEqual(parseDsl(serializeDsl(document)).document, document)) {
+        if (!isDeepStrictEqual(parseDsl(serializeDsl(document)).document, document)) {
           throw new Error('DSL меняет содержимое при повторном чтении.')
         }
-        if (!dslRecord && !jsonRecord) serializeChecked(document)
         roundTrip = jsonRecord ? null : true
       } catch (error) {
         roundTrip = false
