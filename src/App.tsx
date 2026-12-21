@@ -1,10 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { saveAs } from 'file-saver'
-import { DEFAULT_TEMPLATE } from './data/templates'
-import { documentToMarkdown, exportFilename } from './lib/documentMarkdown'
 import { exportHtml } from './lib/exportHtml'
-import { parseDsl, serializeDsl, serializeHeader } from './document/dsl'
+import { parseDsl, serializeHeader } from './document/dsl'
 import { validateDocument } from './document/validate'
 import { parseAccent } from './document/domain/color'
 import { resolveTheme } from './lib/themeEngine'
@@ -110,7 +108,6 @@ function SignedInApp({ user, signOut }: { user: User; signOut: () => Promise<voi
         dirtyEditor={dirtyEditor}
         saveSite={saveSite}
         updatePublishedUrl={updatePublishedUrl}
-        userEmail={user.email}
         onSignOut={signOut}
         onBack={() => navigate('/')}
       />
@@ -140,7 +137,6 @@ interface SiteEditorProps {
   dirtyEditor: { current: boolean }
   saveSite: (id: string, source: string, theme: ThemePreference) => Promise<{ error: { message: string } | null }>
   updatePublishedUrl: (id: string, url: string) => void
-  userEmail?: string
   onSignOut: () => Promise<void>
   onBack: () => void
 }
@@ -167,7 +163,7 @@ function readDraft(source: string, previous?: Partial<ReturnType<typeof parseDsl
   }
 }
 
-function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSite, updatePublishedUrl, userEmail, onSignOut, onBack }: SiteEditorProps) {
+function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSite, updatePublishedUrl, onSignOut, onBack }: SiteEditorProps) {
   const [savedSource, setSavedSource] = useState(site.dsl ?? '')
   const [draft, setDraft] = useState(() => readDraft(savedSource))
   const { document, parts, error: parseError } = draft
@@ -178,7 +174,7 @@ function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSi
   const [saveError, setSaveError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
   const [formDirty, setFormDirty] = useState(false)
-  const [editorVersion, setEditorVersion] = useState(0)
+  const [publishNotice, setPublishNotice] = useState<{ message: string; error?: boolean } | null>(null)
   function changeSource(source: string, fragment?: DslFragment) {
     setDraft((previous) => readDraft(source, previous, fragment))
   }
@@ -242,11 +238,6 @@ function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSi
     saveAs(new Blob([html], { type: 'text/html;charset=utf-8' }), filename)
   }
 
-  function handleExportMarkdown() {
-    if (exportBlock || !document) return
-    saveAs(new Blob([documentToMarkdown(document)], { type: 'text/markdown;charset=utf-8' }), exportFilename(document.name, 'md'))
-  }
-
   function confirmLeave() {
     return !dirty || window.confirm('Есть несохранённые изменения. Выйти без сохранения?')
   }
@@ -254,43 +245,45 @@ function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSi
   async function handlePublish() {
     if (dirty || publishing || saving || parseError) return
     if (!document) {
-      alert('Не удалось сгенерировать HTML для публикации.')
+      setPublishNotice({ message: 'Не удалось сгенерировать HTML для публикации.', error: true })
       return
     }
     if (!confirm(`Опубликовать сайт «${site.name}»?`)) return
 
+    setPublishNotice(null)
     setPublishing(true)
     try {
       const { html } = exportHtml(document, resolved)
       const { url, error } = await publishSite(html, site.id)
       if (!url) {
-        alert(`Ошибка публикации: ${error?.message ?? 'Ссылка недоступна'}`)
+        setPublishNotice({ message: `Ошибка публикации: ${error?.message ?? 'Ссылка недоступна'}`, error: true })
         return
       }
 
       updatePublishedUrl(site.id, url)
-      let message = `Сайт опубликован!\n\n${url}`
+      let message = 'Сайт опубликован.'
       try {
         await navigator.clipboard.writeText(url)
-        message += '\n\nСсылка скопирована.'
+        message += ' Ссылка скопирована.'
       } catch {
         // Ссылка уже доступна в панели редактора.
       }
-      alert(message)
+      setPublishNotice({ message })
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Не удалось опубликовать сайт')
+      setPublishNotice({ message: error instanceof Error ? error.message : 'Не удалось опубликовать сайт', error: true })
     } finally {
       setPublishing(false)
     }
   }
 
   return (
-    <div className="h-screen flex flex-col bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+    <div className="editor-ui h-dvh flex flex-col bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       <Toolbar
+        theme={resolved.theme}
         themeOverride={themeOverride}
         accent={parseAccent(document?.accent)}
         accentPreview={resolved.colors.accent}
-        monochrome={resolved.theme === 'vercel'}
+        canEditAccent={Boolean(document) && !parseError && !formDirty}
         onAccentChange={(color) => {
           if (color !== parseAccent(document?.accent)) changeHeader('accent', color)
         }}
@@ -298,19 +291,10 @@ function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSi
           setThemeOverride(theme)
           persistTheme(site.id, theme)
         }}
-        onLoadTemplate={() => {
-          if (!dirty || window.confirm('Загрузить пример? Несохранённые изменения будут потеряны.')) {
-            setFormDirty(false)
-            setEditorVersion((version) => version + 1)
-            changeSource(serializeDsl(DEFAULT_TEMPLATE))
-          }
-        }}
         onExportHtml={handleExportHtml}
-        onExportMarkdown={handleExportMarkdown}
         exportBlock={exportBlock}
         parseError={parseError}
         onSignOut={() => { if (confirmLeave()) void onSignOut() }}
-        userEmail={userEmail}
         onBackToList={() => { if (!saving && confirmLeave()) onBack() }}
         saving={saving}
         dirty={dirty}
@@ -321,6 +305,7 @@ function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSi
         onPublish={handlePublish}
         publishUrl={site.public_url}
         publishing={publishing}
+        publishNotice={publishNotice}
       />
       {showRecovery && <aside aria-label="Восстановление сайта" className="shrink-0 max-h-[30vh] overflow-auto border-b border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
         <div className="flex items-start justify-between gap-3">
@@ -333,11 +318,12 @@ function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSi
           <button
             key={tab}
             type="button"
+            aria-pressed={mobileTab === tab}
             onClick={() => setMobileTab(tab)}
-            className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+            className={`flex-1 border-b-2 py-2.5 text-sm font-medium ${
               mobileTab === tab
-                ? 'text-indigo-600 border-b-2 border-indigo-600'
-                : 'text-zinc-500'
+                ? 'border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400'
+                : 'border-transparent text-zinc-600 hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-900'
             }`}
           >
             {tab === 'editor' ? 'Редактор' : 'Превью'}
@@ -346,7 +332,7 @@ function SiteEditor({ site, showRecovery, onDismissRecovery, dirtyEditor, saveSi
       </div>
       <div className="editor-panes flex-1 grid min-h-0 overflow-hidden">
         <div className="h-full min-h-0" data-active={mobileTab === 'editor'}>
-          <EditorPane key={editorVersion} {...draft} onChange={changeSource} formDirty={formDirty} onFormDirty={setFormDirty} />
+          <EditorPane {...draft} onChange={changeSource} formDirty={formDirty} onFormDirty={setFormDirty} />
         </div>
         <div className="h-full min-h-0 border-t md:border-t-0 md:border-l border-zinc-200 dark:border-zinc-800" data-active={mobileTab === 'preview'}>
           <PreviewPane

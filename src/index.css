@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./themes/site.css";
 
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -124,4 +125,164 @@ body,
 
 body {
   margin: 0;
+}
+
+/* Keep application controls and their states outside the site's palette. */
+.editor-ui {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .editor-ui { color-scheme: dark; }
+}
+
+:where(.ui-page, .editor-ui) :where(button, summary, select, input, textarea, a[href]):not(:where(.md-site *)) {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease,
+    box-shadow 120ms ease, opacity 160ms ease;
+}
+
+:where(.ui-page, .editor-ui) :where(button, summary, a[href]):not(:where(.md-site *)) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.ui-page, .editor-ui) :where(button, summary, a[href]):not(:where(.md-site *)):not(:disabled):active {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+:where(.ui-page, .editor-ui) :where(button, summary, select, input, textarea, a[href]):not(:where(.md-site *)):focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+.editor-scroll {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.editor-toolbar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+@media (width < 48rem) {
+  .editor-toolbar-wide {
+    display: none;
+  }
+}
+
+@media (width <= 22.5rem) {
+  .editor-toolbar-actions {
+    gap: 0.25rem;
+  }
+
+  .editor-toolbar-actions > :is(button, a) {
+    padding-inline: 0.325rem;
+  }
+
+  .editor-toolbar-actions > [popovertarget="editor-account"] {
+    min-width: 2rem;
+  }
+}
+
+.editor-ui #card-preview .animate-fade-in {
+  animation: none;
+  opacity: 1;
+}
+
+@media (width >= 64rem) {
+  .editor-toolbar-row {
+    display: flex;
+  }
+
+  .editor-toolbar-site {
+    flex: 1;
+  }
+}
+
+.editor-popover {
+  inset: 3.25rem 0.75rem auto auto;
+  margin: 0.375rem 0 0;
+  max-width: calc(100vw - 1.5rem);
+  max-height: 70dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  translate: 0 -4px;
+  pointer-events: none;
+  transition: opacity 160ms ease, translate 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
+}
+
+#editor-account {
+  top: 5.75rem;
+}
+
+@media (width >= 64rem) {
+  #editor-account {
+    top: 3.25rem;
+  }
+}
+
+@supports (top: anchor(bottom)) {
+  [popovertarget="editor-appearance"] { anchor-name: --editor-appearance-trigger; }
+  [popovertarget="editor-account"] { anchor-name: --editor-account-trigger; }
+
+  #editor-appearance {
+    top: anchor(--editor-appearance-trigger bottom, 3.25rem);
+    right: anchor(--editor-appearance-trigger right, 0.75rem);
+  }
+
+  #editor-account {
+    top: anchor(--editor-account-trigger bottom, 5.75rem);
+    right: anchor(--editor-account-trigger right, 0.75rem);
+  }
+}
+
+.editor-popover:popover-open {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+
+@starting-style {
+  .editor-popover:popover-open {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.editor-disclosure {
+  transform-origin: 40% center;
+  transition: rotate 160ms ease, color 160ms ease;
+}
+
+[aria-expanded="true"] > .editor-disclosure {
+  rotate: 90deg;
+  color: #6366f1;
+}
+
+.editor-form-enter,
+.editor-feedback {
+  animation: editor-reveal 150ms ease-out;
+}
+
+@keyframes editor-reveal {
+  from { clip-path: inset(0 0 12px 0); }
+  to { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.ui-page, .editor-ui) :where(button, summary, select, input, textarea, a[href]):not(:where(.md-site *)),
+  .editor-popover,
+  .editor-disclosure {
+    transition: none;
+  }
+
+  .editor-popover {
+    translate: none;
+  }
+
+  .editor-form-enter,
+  .editor-feedback {
+    animation: none;
+  }
 }

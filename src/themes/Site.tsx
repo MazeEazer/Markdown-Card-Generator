@@ -1,4 +1,3 @@
-import './render.css'
 import type { ResolvedTheme } from '../lib/themeEngine'
 import type { DocumentJson } from '../document/schema/document'
 import { THEME_FONTS } from './fonts'

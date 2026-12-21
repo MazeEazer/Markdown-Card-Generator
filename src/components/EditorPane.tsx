@@ -10,7 +10,7 @@ type Header = Omit<DocumentJson, 'sections'>
 const card = 'relative rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900'
 const action = 'grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white'
 const formBody = 'border-t border-zinc-200 p-3 dark:border-zinc-800'
-const modeButton = button + ' aria-pressed:border-indigo-500 aria-pressed:bg-indigo-50 dark:aria-pressed:border-indigo-400 dark:aria-pressed:bg-indigo-950'
+const modeButton = button + ' aria-pressed:border-indigo-500 aria-pressed:bg-zinc-100 dark:aria-pressed:border-indigo-400 dark:aria-pressed:bg-zinc-800'
 
 function HeaderEditor({ header, onChange, onClose, onEdit }: {
   header: Header
@@ -157,7 +157,7 @@ export function EditorPane({ source, document, parts, error, fragment, onChange,
     replace(next)
   }
 
-  return <div className="h-full space-y-3 overflow-auto bg-zinc-50 p-3 text-sm dark:bg-zinc-950 sm:p-4">
+  return <div className="editor-scroll h-full space-y-3 overflow-auto bg-zinc-50 p-3 text-sm dark:bg-zinc-950 sm:p-4">
     {formDirty && <p role="status">Примените или отмените правки в открытой форме.</p>}
     <details>
       <summary className="cursor-pointer py-1 text-zinc-600 dark:text-zinc-400">Исходный DSL сайта</summary>
@@ -181,10 +181,10 @@ export function EditorPane({ source, document, parts, error, fragment, onChange,
       <div className={card}>
         <h2><button type="button" aria-expanded={editing === 'header'} className="flex w-full items-center gap-2 rounded-xl p-3 text-left font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800"
           disabled={Boolean(error) || formDirty} onClick={() => select(editing === 'header' ? null : 'header')}>
-          <span aria-hidden="true" className="w-4 text-zinc-500">{editing === 'header' ? '▾' : '▸'}</span>
+          <span aria-hidden="true" className="editor-disclosure w-4 text-zinc-500">▸</span>
           Основные данные сайта
         </button></h2>
-        {editing === 'header' && <div className={formBody}>
+        {editing === 'header' && <div className={formBody + ' editor-form-enter'}>
           {sectionEditor(0, <HeaderEditor header={document} onChange={(header, showDsl) => changeParts([serializeHeader(header), ...parts.slice(1)], showDsl)} onEdit={() => onFormDirty(true)} onClose={() => select(null)} />)}
         </div>}
       </div>
@@ -231,7 +231,7 @@ export function EditorPane({ source, document, parts, error, fragment, onChange,
               <h3 className="min-w-0 flex-1">
                 <button type="button" aria-expanded={open} className="flex min-h-8 w-full items-center gap-1 rounded-md px-1 text-left font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800"
                   disabled={Boolean(error) || formDirty} onClick={() => select(open ? null : index)}>
-                  <span aria-hidden="true" className="w-3 shrink-0 text-zinc-500">{open ? '▾' : '▸'}</span>
+                  <span aria-hidden="true" className="editor-disclosure w-3 shrink-0 text-zinc-500">▸</span>
                   <span className="truncate">{section.title || 'Раздел без заголовка'}</span>
                 </button>
               </h3>
@@ -241,13 +241,13 @@ export function EditorPane({ source, document, parts, error, fragment, onChange,
                 if (window.confirm('Удалить раздел?')) replace(sections.filter((_, i) => i !== index))
               }}>×</button>
             </div>
-            {open && <div className={formBody}>
+            {open && <div className={formBody + ' editor-form-enter'}>
               {sectionEditor(index + 1, <AddBlockDialog initial={section} onClose={() => select(null)} onSave={(section, showDsl) => saveSection(section, index, showDsl)} onEdit={() => onFormDirty(true)} />)}
             </div>}
           </div>
         })}
       </div>
-      {editing === 'new' && <div className={card + ' p-3'}><AddBlockDialog onClose={() => select(null)} onSave={(section) => saveSection(section)} onEdit={() => onFormDirty(true)} /></div>}
+      {editing === 'new' && <div className={card + ' editor-form-enter p-3'}><AddBlockDialog onClose={() => select(null)} onSave={(section) => saveSection(section)} onEdit={() => onFormDirty(true)} /></div>}
     </>}
   </div>
 }
