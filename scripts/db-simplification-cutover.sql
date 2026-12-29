@@ -69,7 +69,7 @@ END $$;
 -- Fence off old clients after the backfill while retaining the legacy data for rollback.
 ALTER TABLE public.sites ALTER COLUMN dsl SET NOT NULL;
 REVOKE INSERT, UPDATE ON public.sites FROM PUBLIC, anon, authenticated;
-GRANT INSERT (user_id, name, dsl, theme) ON public.sites TO authenticated;
+GRANT INSERT (id, user_id, name, dsl, theme) ON public.sites TO authenticated;
 GRANT UPDATE (name, dsl, theme, public_url, updated_at) ON public.sites TO authenticated;
 REVOKE INSERT ON public.generation_logs FROM PUBLIC, anon, authenticated, service_role;
 COMMIT;

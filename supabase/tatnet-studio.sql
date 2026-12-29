@@ -25,7 +25,7 @@ CREATE POLICY "Users can delete own sites" ON public.sites
 
 REVOKE ALL ON public.sites FROM PUBLIC, anon, authenticated;
 GRANT SELECT, DELETE ON public.sites TO authenticated;
-GRANT INSERT (user_id, name, dsl, theme) ON public.sites TO authenticated;
+GRANT INSERT (id, user_id, name, dsl, theme) ON public.sites TO authenticated;
 GRANT UPDATE (name, dsl, theme, public_url, updated_at) ON public.sites TO authenticated;
 
 CREATE TABLE public.generation_runs (

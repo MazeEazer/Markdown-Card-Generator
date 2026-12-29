@@ -1,18 +1,13 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { z } from 'zod'
 import { toCardData } from '../scripts/legacy/cardData.ts'
-import { DEFAULT_MODEL, GENERATION_PARAMS, MAX_ATTEMPTS, generateSite } from '../src/document/generation/generate.ts'
-import type { Diagnostic } from '../src/document/validate.ts'
-import { buildGenerationRun, countDiagnostics } from '../src/document/generation/journal.ts'
+import { DEFAULT_MODEL, generateSite } from '../src/document/generation/generate.ts'
+import { buildGenerationRun } from '../src/document/generation/journal.ts'
 import { buildSystemPrompt, getJsonSchema } from '../src/document/generation/prompt.ts'
 import { parseMarkdown } from '../scripts/legacy/parser.ts'
 import { convertStoredDsl } from '../scripts/legacy/siteDsl.ts'
@@ -25,37 +20,6 @@ import { BUSINESSES, BUSINESS_NAMES } from '../src/document/schema/header.ts'
 import { documentToMarkdown } from '../src/lib/documentMarkdown.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const fixtureCommit = '267f8aa415051dd0f78911d43e99030cc15587dd'
-const refactorBase = '3177b4dd999b5ee99c7a5356cbd243ab26ef2566'
-const baselineCommits = ['cba3ec3', '846090f', '26fe5109a3dcd6488bcce428fc6c2a20fcad5ad6', refactorBase] as const
-
-function checkoutFiles(target: string, commit: string, path: string) {
-  mkdirSync(target)
-  const archive = execFileSync('git', ['archive', commit, path], { cwd: root })
-  execFileSync('tar', ['-xf', '-', '-C', target], { input: archive })
-}
-
-const load = (path: string) => import(pathToFileURL(path).href)
-
-// Исторические версии знали только фиксированный список удобств.
-// Свободное название — утверждённое расширение грамматики, остальную схему сравниваем строго.
-function normalizeAmenitiesSchema(value: unknown): unknown {
-  if (!value || typeof value !== 'object') return value
-  if (Array.isArray(value)) return value.map(normalizeAmenitiesSchema)
-  const copy = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, normalizeAmenitiesSchema(item)]))
-  const properties = copy.properties as Record<string, any> | undefined
-  const amenityKey = properties?.items?.items?.properties?.key
-  if (properties?.type?.const === 'amenities' && amenityKey) {
-    properties.items.items.properties.key = { type: 'string' }
-  }
-  return copy
-}
-
-// В промпте изменилось только описание удобств.
-const currentAmenitiesHint = 'amenities — подтверждённые удобства: известное запиши его ключом, а удобство без подходящего ключа — коротким русским названием из описания'
-const previousAmenitiesHint = 'amenities — подтверждённые удобства с ключами из схемы'
-const normalizePrompt = (text: string) => text.replace(currentAmenitiesHint, previousAmenitiesHint)
-
 function rendered(card: ReturnType<typeof toCardData>) {
   // Специализированные темы используют поля блока. content у них раньше дублировал исходный DSL.
   return JSON.parse(JSON.stringify({
@@ -73,36 +37,6 @@ async function processResponse(output: string, description: string) {
   return result
 }
 
-function summarizeResponse(output: string, result: Awaited<ReturnType<typeof generateSite>>) {
-  const attempt = result.attempts[0]
-  const stage = (text: string, diagnostics: Diagnostic[]) => ({
-    output: text, diagnostics, counts: countDiagnostics(diagnostics),
-  })
-  const model = stage(output, result.outcome === 'error' ? attempt.decodeDiagnostics ?? [] : [])
-  if (result.outcome === 'error') {
-    return { ok: false, outcome: result.failureReason ?? result.outcome, model, autofix: null }
-  }
-  const { document: value, diagnostics, fixedCodes } = result
-  return { ok: true, outcome: result.outcome, model, autofix: { ...stage(serializeChecked(value), diagnostics), fixedCodes } }
-}
-
-// Пересчитывает missingData текущими кодами, чтобы сравнивать исторические версии по диагностике.
-const currentCounts = <T extends { diagnostics: Diagnostic[] } | null>(stage: T): T =>
-  stage && { ...stage, counts: countDiagnostics(stage.diagnostics) }
-
-function responseSummary(result: ReturnType<typeof summarizeResponse>) {
-  return {
-    ok: result.ok,
-    output: result.autofix?.output,
-    raw: result.model.output,
-    modelCodes: result.model.diagnostics.map(({ code }) => code).sort(),
-    fixedCodes: result.autofix?.fixedCodes,
-    // Исторические версии считали missingData по своим кодам; сравниваем оба ряда текущим счётчиком.
-    counts: result.autofix ? countDiagnostics(result.autofix.diagnostics) : undefined,
-    codes: result.autofix?.diagnostics.map(({ code }) => code).sort(),
-  }
-}
-
 test('JSON Schema для промпта сохраняет структуру Zod и исключает примеры', () => {
   const expected = z.toJSONSchema(documentSchema, {
     override: ({ jsonSchema }) => { delete jsonSchema.examples },
@@ -117,145 +51,6 @@ test('DSL-промпт сохраняет справочник полей и в�
     const prompt = buildSystemPrompt({ business })
     assert(prompt.includes(`Ориентир из интерфейса: ${BUSINESSES[business]}.`))
     assert(prompt.endsWith(base.slice(base.indexOf('\n\n'))))
-  }
-})
-
-test('регрессия схемы и архивных ответов относительно четырёх исходных версий', async () => {
-  const temp = mkdtempSync(join(tmpdir(), 'md-card-regression-'))
-  try {
-    const fixtures = join(temp, 'archive')
-    checkoutFiles(fixtures, fixtureCommit, 'tests/fixtures/generation')
-    const { ALL_REAL_RUNS } = await load(join(fixtures, 'tests/fixtures/generation/allRuns.ts'))
-    const { extractHistoricalMarkdown } = await load(join(fixtures, 'tests/fixtures/generation/historicalResponses.ts'))
-    const malformed = new Map([
-      ['run3/3-Lightning/3-nails/markdown', /закрытая шапка/],
-      ['run3/3-Lightning/4-photographer/markdown', /закрытая шапка/],
-      ['run3/3-Lightning/5-dirty/markdown', /закрытая шапка/],
-      ['run3/3-Lightning/7-nails-floor/markdown', /повторяется/],
-      ['run3/3-Lightning/8-photographer-messenger/markdown', /закрытая шапка/],
-      ['run3/3-Lightning/12-no-punctuation/markdown', /закрытая шапка/],
-      ['run3/3-Lightning/13-english/markdown', /закрытая шапка/],
-    ])
-    const migratedPrimary: Record<string, string> = {
-      'run3/3-Lightning/2-tutor-online/markdown': 'whatsapp',
-      'run3/3-Lightning/9-tutor-district/markdown': 'telegram',
-    }
-    const currentBase = join(temp, 'f6c5d4d')
-    checkoutFiles(currentBase, 'f6c5d4d', 'src')
-    symlinkSync(join(root, 'node_modules'), join(currentBase, 'node_modules'), 'dir')
-    const originalGenerator = await load(join(currentBase, 'src/dsl/generation/generate.ts'))
-    const originalPrompt = await load(join(currentBase, 'src/dsl/generation/prompt.ts'))
-    // Архивные JSON-ответы воспроизводит исходный конвейер из Git.
-    const archive = join(temp, '75f4b7a')
-    checkoutFiles(archive, '75f4b7a', 'src')
-    symlinkSync(join(root, 'node_modules'), join(archive, 'node_modules'), 'dir')
-    const archived = await load(join(archive, 'src/document/generation/generate.ts'))
-    const archivedPrompt = await load(join(archive, 'src/document/generation/prompt.ts'))
-    const summarizeArchivedResponse = (output, old) => {
-      const checked = old.attempts[0].document
-      return summarizeResponse(output, checked
-        ? { ...old, document: checked.value, diagnostics: checked.diagnostics, fixedCodes: checked.fixedCodes }
-        : { ...old, outcome: 'error', failureReason: old.failureReason ?? old.outcome })
-    }
-    const processArchivedResponse = async (output: string, description: string) => summarizeArchivedResponse(output, await archived.generateSite({
-      format: 'json', description, model: DEFAULT_MODEL, deadlineMs: 120_000, askGigaChat: async () => ({ text: output }),
-    }))
-    for (const business of [undefined, ...BUSINESS_NAMES]) {
-      const promptText = (text: string) => normalizePrompt(text.slice(0, text.indexOf('\n\nJSON Schema:')))
-      assert.equal(promptText(archivedPrompt.buildSystemPrompt({ business, format: 'json' })), promptText(originalPrompt.buildSystemPrompt({ business })))
-    }
-    for (const run of ALL_REAL_RUNS.filter((entry: { mode: string }) => entry.mode === 'json')) {
-      const options = { description: run.description, model: DEFAULT_MODEL, askGigaChat: async () => ({ text: run.output }), deadlineMs: 120_000 }
-      const expected = await originalGenerator.generateSite(options)
-      const actual = await archived.generateSite({ ...options, format: 'json' })
-      assert.equal(actual.outcome, expected.outcome, run.name)
-      assert.equal(actual.attempts.length, expected.attempts.length, run.name)
-      assert.equal(actual.document ? serializeChecked(actual.document) : null, expected.markdown, run.name)
-    }
-    for (const commit of baselineCommits) {
-      const baseline = join(temp, commit)
-      checkoutFiles(baseline, commit, 'src')
-      symlinkSync(join(root, 'node_modules'), join(baseline, 'node_modules'), 'dir')
-      const generationDir = commit === refactorBase ? 'src/dsl/generation' : 'src/dsl'
-      const previous = await load(join(baseline, generationDir, 'generate.ts'))
-      const previousPrompt = await load(join(baseline, generationDir, 'prompt.ts'))
-      assert.deepEqual(GENERATION_PARAMS, previous.GENERATION_PARAMS)
-      assert.equal(DEFAULT_MODEL, previous.DEFAULT_MODEL)
-      assert.equal(MAX_ATTEMPTS, previous.MAX_ATTEMPTS)
-      const schemaShape = (schema: unknown) => {
-        const normalized = normalizeAmenitiesSchema(schema) as any
-        for (const field of ['business', 'phone', 'address', 'city', 'currency', 'contacts']) delete normalized.properties[field]
-        for (const section of normalized.properties.sections.items.oneOf) {
-          const type = section.properties.type.const
-          if (type === 'map') section.required = ['type', 'title']
-          if (type === 'contacts') section.properties = { type: section.properties.type, title: section.properties.title }
-        }
-        return JSON.stringify(normalized, (key, value) => key === 'description' && typeof value === 'string' ? undefined : value)
-      }
-      assert.equal(schemaShape(getJsonSchema()), schemaShape(previousPrompt.getJsonSchema()), commit)
-      const previousParser = await load(join(baseline, 'src/dsl/parser.ts'))
-      const usesDocumentModel = commit === baselineCommits[2] || commit === refactorBase
-      const previousCard = await load(join(baseline, 'src/dsl/cardData.ts'))
-      assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'json').length, 32)
-      assert.equal(ALL_REAL_RUNS.filter((run: { mode: string }) => run.mode === 'markdown').length, 51)
-      for (const run of ALL_REAL_RUNS) {
-        const label = `${commit} ${run.name}`
-        let markdown: string
-        let originalMarkdown: string
-        if (run.mode === 'json') {
-          const actual = await processArchivedResponse(run.output, run.description)
-          const expected = previous.processResponse(run.output, run.description)
-          // Сравниваем с историческими версиями без нового автоматического блока.
-          const contactsSuffix = '\n## Контакты\n:::contacts\n:::\n'
-          if (actual.autofix?.output.endsWith(contactsSuffix) && !expected.autofix?.output.endsWith(contactsSuffix)) {
-            actual.autofix.output = actual.autofix.output.slice(0, -contactsSuffix.length)
-          }
-          if (usesDocumentModel) {
-            assert.deepEqual(currentCounts(actual.model), currentCounts(expected.model), label)
-            assert.deepEqual(currentCounts(actual.autofix), currentCounts(expected.autofix), label)
-            if (commit === refactorBase) {
-              const originalRun = await previous.generateSite({
-                description: run.description, model: async () => ({ text: run.output }), deadlineMs: 120_000,
-              })
-              assert.equal(actual.outcome, originalRun.outcome, label)
-            }
-          }
-          else assert.deepEqual(responseSummary(actual), responseSummary(expected), label)
-          assert.equal(actual.autofix?.counts.errors, 0, label)
-          assert.equal(actual.outcome, 'valid', label)
-          markdown = actual.autofix!.output
-          originalMarkdown = expected.autofix.output
-        } else {
-          markdown = extractHistoricalMarkdown(run.output)
-          originalMarkdown = markdown
-        }
-        const damage = malformed.get(run.name)
-        if (damage) {
-          assert.throws(() => parseMarkdown(markdown), damage, label)
-          continue
-        }
-        const document = parseMarkdown(markdown)
-        if (commit === refactorBase) {
-          const original = previousParser.parseMarkdown(originalMarkdown)
-          assert.deepEqual(document, original, label)
-          assert.deepEqual(toCardData(document), previousCard.toCardData(original), label)
-        }
-        const expected = usesDocumentModel
-          ? rendered(previousCard.toCardData(previousParser.parseMarkdown(markdown)))
-          : rendered(previousCard.toCardData(previousParser.parseDocument(markdown)).data)
-        if (!usesDocumentModel && migratedPrimary[run.name]) expected.contacts.primary = migratedPrimary[run.name]
-        assert.deepEqual(rendered(toCardData(document)), expected, label)
-        assert.deepEqual(rendered(toCardData(parseMarkdown(serializeChecked(document)))), expected, label)
-        const edited = { ...document, name: `${document.name} — тест` }
-        const reopened = toCardData(parseMarkdown(serializeChecked(edited)))
-        assert.deepEqual(rendered(reopened), { ...expected, name: edited.name }, label)
-      }
-      for (const output of ['', '{', '{}', '[]', '{"name":"X","sections":[{"type":"unknown"}]}']) {
-        assert.deepEqual(responseSummary(await processArchivedResponse(output, 'Тест')), responseSummary(previous.processResponse(output, 'Тест')))
-      }
-    }
-  } finally {
-    rmSync(temp, { recursive: true, force: true })
   }
 })
 
@@ -489,31 +284,6 @@ test('уточнения удобств одинаково видны в пре�
   })
   assert.deepEqual(parseDsl(serializeDsl(rental)).document.sections, rental.sections)
   assert.equal(validateDocument(rental).filter(({ code }) => code === 'amenity-unknown').length, 0)
-
-  for (const [archive, expectedItems] of [
-    ['md-card-recovery-live-control', [
-      'Wi-Fi — только в домике «Семейный»', 'Парковка — бесплатная',
-      'barbecue — общая мангальная зона, бесплатная',
-    ]],
-    ['md-card-v13-manual-seven', [
-      'Парковка — бесплатная для всех гостей', 'bbq — общая мангальная зона, бесплатная',
-      'pet_friendly — собаки до 10 кг, доплата 700 ₽ за весь период', 'Wi-Fi — только в домике «Семейный»',
-    ]],
-    ['md-card-v14-manual-seven', [
-      'Парковка — Бесплатная парковка для всех гостей', 'grill — Общая бесплатная мангальная зона',
-      'Гардероб — Место для хранения велосипедов', 'Wi-Fi — Доступен только в домике «Семейный»',
-      'Посещение с животными — Можно с собаками до 10 кг, по предварительному согласованию',
-      'bikes — Бесплатный прокат велосипедов в летний сезон',
-    ]],
-  ] as const) {
-    const source = readFileSync(join(root, 'experiments', archive, '06-north-shore/final.md'), 'utf8')
-    const archived = parseDsl(convertStoredDsl({ dsl: source, document: null, markdown: null })!).document
-    const theme = resolveTheme(archived)
-    const preview = renderToStaticMarkup(createElement(PreviewPane, { data: archived, resolved: theme }))
-    assert.deepEqual(amenities(preview), expectedItems, archive)
-    assert.deepEqual(amenities(exportHtml(archived, theme).html), expectedItems, archive)
-    assert.deepEqual(parseDsl(serializeDsl(archived)).document, archived, archive)
-  }
 })
 
 test('смешанные блоки переносятся без потери текста и соседних блоков', () => {

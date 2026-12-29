@@ -1,6 +1,6 @@
 # MD Card. Архитектура для изучения и защиты
 
-Руководство описывает `mdcard-markdown-dsl-recovery`. В нём используется точный промпт v18 и сохранены программные исправления v14. Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` используется в памяти для проверки, редактирования и вывода. [Итоговая проверка и ограничения](../experiments/MD_CARD_FINAL_B04_QUALITY_AUDIT.md)
+Руководство описывает `mdcard-markdown-dsl-recovery`. Он использует финальный системный промпт из коммита `3355892` и отдельную сверку происхождения контактов. Канонический исходник сайта — строка Markdown DSL в `sites.dsl`. `DocumentJson` используется в памяти для проверки, редактирования и вывода. [Итоговая проверка и ограничения](https://github.com/MazeEazer/Markdown-Card-Generator/blob/vkr-research-final/experiments/MD_CARD_FINAL_B04_QUALITY_AUDIT.md)
 
 ## 1. Общая архитектура
 

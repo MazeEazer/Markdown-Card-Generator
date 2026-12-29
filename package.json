@@ -8,10 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mts",
-    "experiment": "node experiments/run.mjs",
-    "experiment:report": "node experiments/evaluate.mjs",
-    "experiment:preview": "node experiments/preview.mjs"
+    "test": "node --test tests/*.test.mts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",

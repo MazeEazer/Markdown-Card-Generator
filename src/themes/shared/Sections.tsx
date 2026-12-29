@@ -18,6 +18,7 @@ export function Sections({
   bodyStyle = { color: colors.textMuted },
 }: SectionProps) {
   return data.sections.map((section, index) => {
+    if (section.type === 'amenities' && !section.items.length) return null
     return (
       <section key={index} className={`animate-fade-in ${className}`.trimEnd()}
         style={{ ...style, animationDelay: `${(index + 1) * 100}ms` }}>

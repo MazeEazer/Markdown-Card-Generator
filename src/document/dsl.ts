@@ -105,7 +105,7 @@ function listParagraphs(list: List) {
   })
 }
 
-function headerFields(source: string, node: Directive, extraParagraphs?: string[]) {
+function headerFields(source: string, node: Directive, extraParagraphs?: string[], loseLink?: () => void) {
   const { title, nodes, attributes } = block(source, node, extraParagraphs ? undefined : headerAttributes)
   if (title !== undefined) throw new Error('Название сайта задаётся внутри header.')
   const [heading] = nodes
@@ -116,9 +116,13 @@ function headerFields(source: string, node: Directive, extraParagraphs?: string[
     if (child.type === 'paragraph' && !Object.hasOwn(result, 'title') && !result.links) {
       result.title = plain(child.children)
     } else if (child.type === 'list' && !child.ordered && !result.links) {
-      result.links = listParagraphs(child).map(([link, extra]) => {
-        if (link?.type !== 'link' || extra) throw new Error('В каждом пункте шапки укажите одну ссылку.')
-        return { label: plain(link.children), url: link.url, ...(link.title == null ? {} : { icon: link.title }) }
+      result.links = listParagraphs(child).flatMap(([link, extra]) => {
+        if (link?.type === 'link' && !extra) {
+          return [{ label: plain(link.children), url: link.url, ...(link.title == null ? {} : { icon: link.title }) }]
+        }
+        if (!loseLink) throw new Error('В каждом пункте шапки укажите одну ссылку.')
+        loseLink()
+        return []
       })
     } else if (extraParagraphs && named && child.type === 'paragraph' && !result.links) {
       extraParagraphs.push(sourceOf(source, child))
@@ -268,7 +272,9 @@ export function readDsl(source: string, recovering = false) {
     parts.push(sourceOf(source, first))
     try {
       const extraParagraphs = recovering ? [] : undefined
-      header = headerFields(source, first, extraParagraphs)
+      header = headerFields(source, first, extraParagraphs, recovering ? () => {
+        losses.push({ message: 'Пропущен некорректный пункт списка ссылок в шапке.', field: 'header.links' })
+      } : undefined)
       if (extraParagraphs?.length) {
         const section = { type: 'text', title: 'Описание', content: extraParagraphs.join('\n\n') } as const
         sections.push(section)

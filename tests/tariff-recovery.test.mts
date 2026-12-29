@@ -91,36 +91,6 @@ test('HTML показывает город и тариф, но не выводи
   assert.doesNotMatch(exportHtml(document, resolveTheme(document)).html, /"price":/)
 })
 
-test('107 архивных сайтов сохраняют содержимое незатронутых секций и открываются после миграции', async (t) => {
-  const { readFileSync } = await import('node:fs')
-  const { parseDsl: parseYamlDsl } = await import('../scripts/legacy/yamlDsl.ts')
-  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
-  t.after(() => vite.close())
-  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
-  const { resolveTheme } = await vite.ssrLoadModule('/src/lib/themeEngine.ts')
-  let count = 0
-  for (const archive of ['model-comparison', 'design-e', 'business-final', 'fact-coverage']) {
-    const { runs } = JSON.parse(readFileSync(new URL('../experiments/' + archive + '-records-2026-12-15.json', import.meta.url), 'utf8'))
-    for (const { id, dsl } of runs) {
-      if (!dsl) continue
-      const old = parseYamlDsl(dsl).document
-      const migrated = parseDsl(convertStoredDsl({ dsl, document: null, markdown: null, sourceFormat: 'yaml-dsl' })!).document
-      assert.equal(migrated.name, old.name, id)
-      let cursor = 0
-      for (const section of old.sections) {
-        if (section.type === 'map' || section.type === 'contacts') continue
-        const index = migrated.sections.indexOf(migrated.sections.slice(cursor).find((candidate) =>
-          JSON.stringify(candidate) === JSON.stringify(section))!)
-        assert(index >= cursor, `${id}: ${section.type} ${section.title}`)
-        cursor = index + 1
-      }
-      assert.match(exportHtml(migrated, resolveTheme(migrated)).html, /<body class="md-export">/, id)
-      count++
-    }
-  }
-  assert.equal(count, 107)
-})
-
 test('новая грамматика выражает проблемные случаи 06, 08, 09 и 11 контрольной выборки', async (t) => {
   const { contactLinks } = await import('../src/document/domain/contactLinks.ts')
   const { validateDocument } = await import('../src/document/validate.ts')

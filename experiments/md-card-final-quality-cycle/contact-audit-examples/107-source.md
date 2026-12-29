@@ -1,1 +1,0 @@
-Для записи: @shop_orders (Telegram).

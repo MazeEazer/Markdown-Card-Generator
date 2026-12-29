@@ -256,3 +256,22 @@ test('звёзды и иконки используют читаемый акц�
     assert.equal(data.accent, accent)
   }
 })
+
+test('пустая секция удобств не оставляет заголовок в предпросмотре и HTML', async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, envDir: false })
+  t.after(() => vite.close())
+  const { exportHtml } = await vite.ssrLoadModule('/src/lib/exportHtml.tsx')
+  const { PreviewPane } = await vite.ssrLoadModule('/src/components/PreviewPane.tsx')
+  const document = { ...themeData, sections: [
+    { type: 'amenities' as const, title: 'Пустая секция удобств', items: [] },
+    { type: 'text' as const, title: 'Контрольный раздел', content: 'Публичный текст.' },
+  ] }
+  for (const theme of themes) {
+    const resolved = resolveTheme(document, theme)
+    const preview = renderToStaticMarkup(createElement(PreviewPane, { data: document, resolved }))
+    for (const html of [preview, exportHtml(document, resolved).html]) {
+      assert(!html.includes('Пустая секция удобств'), theme)
+      assert(html.includes('Контрольный раздел'), theme)
+    }
+  }
+})

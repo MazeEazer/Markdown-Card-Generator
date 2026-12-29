@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parseDsl, serializeDsl } from '../src/document/dsl.ts'
 import { contactLinks } from '../src/document/domain/contactLinks.ts'
@@ -38,30 +37,10 @@ test('пример системного промпта разбирается и
   assert.doesNotMatch(prompt, /header \{name:/)
 })
 
-test('v16 меняет только строку об удобствах в точном промпте v13', () => {
-  const v13 = readFileSync(new URL('../experiments/md-card-v15-contact-control/prompt-v13.md', import.meta.url), 'utf8')
-  const v16 = readFileSync(new URL('../experiments/md-card-v16-amenities/prompt-v16.md', import.meta.url), 'utf8')
-  assert.equal(createHash('sha256').update(v13).digest('hex'), 'a19f7e64798d17da6491f1123480c7ec7ad1414a9824081afde895c85c10e660')
-  assert.equal(createHash('sha256').update(v16).digest('hex'), '814697c12683a2ab60c554edbd52ff7c5420c3fa4f184728f1cb6b6d6ef7a4f8')
-  const withoutAmenities = (prompt: string) => prompt.split('\n').filter(line => !line.startsWith('- amenities:'))
-  assert.deepEqual(withoutAmenities(v16), withoutAmenities(v13))
-})
-
-test('финальный промпт совпадает с принятым кандидатом и сохраняет незатронутые инструкции v18', () => {
-  const v16 = readFileSync(new URL('../experiments/md-card-v16-amenities/prompt-v16.md', import.meta.url), 'utf8')
-  const v18 = readFileSync(new URL('../experiments/md-card-v18-amenity-names/prompt-v18.md', import.meta.url), 'utf8')
-  assert.equal(createHash('sha256').update(v18).digest('hex'), '34b49c9eee3efac78037fe400381f97ab91005a3cb1a8d96ca2865125e51ff15')
-  const withoutAmenities = (prompt: string) => prompt.replace(/^- amenities:.*$/m, '').replace(/:::amenities\[Удобства\]\n[\s\S]*?\n:::/, '')
-  assert.equal(withoutAmenities(v18), withoutAmenities(v16))
-  const unchanged = (prompt: string) => prompt
-    .replace(/^(- Начни с :::header|- Одной строкой ::channels|- Создавай одну секцию :::contacts|- Добавь :::map|:::header\{|::channels\{|:::contacts\[|:::map\[).*$/gm, '')
-    .replace(/ business укажи только при точном соответствии категории\./, '')
-    .replace(/\n{3,}/g, '\n\n').replace(/\n\n:::\n/g, '\n:::\n')
-  const candidate = readFileSync(new URL('../experiments/md-card-v19-map-contacts-control/candidate-prompt.md', import.meta.url), 'utf8')
+test('системный промпт совпадает с утверждённым для выпуска', () => {
   const prompt = buildSystemPrompt()
-  assert.equal(createHash('sha256').update(candidate).digest('hex'), '54d6d12f50d879460840326070029db641134bfa322bf712e24f00f307b599fa')
-  assert.equal(prompt, candidate)
-  assert.equal(unchanged(prompt), unchanged(v18))
+  assert.equal(createHash('sha256').update(prompt).digest('hex'),
+    '54d6d12f50d879460840326070029db641134bfa322bf712e24f00f307b599fa')
   assert.doesNotMatch(prompt, /::channels|primary|currency/)
 })
 
@@ -352,6 +331,34 @@ test('повреждённые карточки и FAQ восстанавлив�
     { type: 'map', title: 'Адрес', address: 'ул. Мира, 10' },
   ])
   assert.equal(result.diagnostics.filter(({ code }) => code === 'recovery-loss').length, 2)
+})
+
+test('восстановление пропускает отдельную битую ссылку, сохраняя поля шапки и соседние ссылки', () => {
+  const source = `:::header{theme="glass" accent="#D4A373"}
+# Кофейня
+
+Кофе и выпечка по утрам
+
+- [Сайт](#) "link"
+- [Меню](https://example.invalid/menu "link")
+:::
+
+:::contacts[Контакты]{email="qa@example.invalid"}
+:::
+
+:::text[О кофейне]
+Выпечка утром.
+:::`
+  assert.throws(() => parseDsl(source), /В каждом пункте шапки/)
+  const recovered = recoverModelDsl(source)
+  assert.equal(recovered?.document.name, 'Кофейня')
+  assert.equal(recovered.document.title, 'Кофе и выпечка по утрам')
+  assert.equal(recovered.document.theme, 'glass')
+  assert.equal(recovered.document.accent, '#D4A373')
+  assert.deepEqual(recovered.document.links, [{ label: 'Меню', url: 'https://example.invalid/menu', icon: 'link' }])
+  assert.deepEqual(recovered.document.sections.find(({ type }) => type === 'contacts'),
+    { type: 'contacts', title: 'Контакты', email: 'qa@example.invalid' })
+  assert(recovered.diagnostics.some(({ code }) => code === 'recovery-loss'))
 })
 
 test('восстановление не подставляет рубли вместо валюты прежней шапки', () => {

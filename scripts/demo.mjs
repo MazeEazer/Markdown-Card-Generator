@@ -1,12 +1,11 @@
 import { DatabaseSync } from 'node:sqlite'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 import { stampGenerationRun } from '../src/document/generation/journal.ts'
 import { ModelNotReachedError } from '../src/document/generation/generate.ts'
 import { parseDsl } from '../src/document/dsl.ts'
-import { convertStoredDsl } from './legacy/siteDsl.ts'
 import { handleGenerate } from '../supabase/functions/generate-site/handler.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -15,10 +14,10 @@ const port = Number(process.env.MD_CARD_DEMO_PORT ?? 4174)
 const origin = 'http://127.0.0.1:' + port
 const user = { id: '11111111-1111-4111-8111-111111111111', email: 'local@example.invalid' }
 const session = { access_token: 'offline-access', refresh_token: 'offline-refresh', expires_at: Math.floor(Date.now()/1000)+86400, user }
-const [sample, tea] = Array.from(readFileSync(root + 'docs/DSL.md', 'utf8').matchAll(/~~~~markdown\n([\s\S]*?)~~~~/g), ([, source]) => source)
+const raw = readFileSync(root + 'docs/demo-card.dsl', 'utf8')
 const fixture = {
-  id: '22222222-2222-4222-8222-222222222222', name: parseDsl(sample).document.name,
-  user_id: user.id, dsl: sample, theme: 'auto',
+  id: '22222222-2222-4222-8222-222222222222', name: parseDsl(raw).document.name,
+  user_id: user.id, dsl: raw, theme: 'auto',
   created_at: new Date().toISOString(), updated_at: new Date().toISOString(), public_url: null,
 }
 const db = new DatabaseSync(process.env.MD_CARD_DEMO_DB ?? root + 'demo-db.local')
@@ -31,12 +30,7 @@ const get = (id) => {
 }
 if (!get(fixture.id)) save(fixture)
 
-const archived = root + 'experiments/results/md-card-3-release/raw/02-r1-'
-const hasArchive = !live && existsSync(archived + 'input.txt') && existsSync(archived + 'gigachat-1.md')
-const description = live ? '' : hasArchive ? readFileSync(archived + 'input.txt', 'utf8').trim() :
-  readFileSync(root + 'docs/DEMO_PROMPTS.md', 'utf8').split('~~~text\n').at(-1).split('\n~~~')[0]
-const raw = live ? '' : hasArchive ?
-  convertStoredDsl({ dsl: readFileSync(archived + 'gigachat-1.md', 'utf8'), document: null, markdown: null, sourceFormat: 'yaml-dsl' }) : tea
+const description = live ? '' : readFileSync(root + 'docs/DEMO.md', 'utf8').match(/~~~text\n([\s\S]*?)\n~~~/)[1].trim()
 function askLive(...args) {
   return new Promise((resolve, reject) => {
     const child = spawn('deno', ['run', '--quiet', '--env-file=.env.tatnet.local',
@@ -156,4 +150,4 @@ const vite = await createServer({
   }],
 })
 await vite.listen()
-console.log(origin + '/?create=ai' + (live ? ' — GigaChat' : ' — архивный ответ, описание в /local/demo'))
+console.log(origin + '/?create=ai' + (live ? ' — GigaChat' : ' — подготовленный ответ, описание в /local/demo'))

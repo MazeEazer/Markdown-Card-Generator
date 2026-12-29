@@ -183,6 +183,10 @@ body.md-export {
   -webkit-font-smoothing: antialiased;
 }
 
+.md-export > .md-site > :first-child {
+  min-height: 100vh;
+}
+
 @layer base {
   .md-export :is(h1, h2, h3, h4, h5, h6) { font-weight: bold; }
   .md-export h1 { font-size: 2em; }
