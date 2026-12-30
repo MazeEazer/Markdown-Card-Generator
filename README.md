@@ -36,6 +36,8 @@ Vite по умолчанию открывает `http://localhost:5173`. `npm ru
 
 ## Развёртывание
 
+[Конструктор MD Card](https://md-card-ru.tatnet.app) · [Демонстрационный сайт «Лист и Вода»](https://md-card-ea84d032-e33d-4cda-bca.tatnet.app)
+
 Соберите обе функции через `bash scripts/tatnet-functions.sh /tmp/mdcard-functions` и настройте их серверное окружение. Соберите клиент с публичными `VITE_*` и разместите содержимое `dist/` с `tatnet.json` в TatNet Apps. Порядок обновления существующего приложения и настройки окружений описан в [руководстве по TatNet](docs/tatnet.md). Статус текущего выпуска и действующего стенда указан в [отчёте о приёмке](docs/PRODUCTION_ACCEPTANCE.md).
 
 ## Документация для защиты

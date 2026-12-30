@@ -104,6 +104,6 @@ flowchart LR
 | `src/document/generation/journal.ts` | 129 |
 | `src/document/generation/prompt.ts` | 106 |
 | **Шесть модулей** | **1 220** |
-| **Весь рабочий код** | **8 484** |
+| **Весь рабочий код** | **8 363** |
 
 [Девять схем архитектуры](ARCHITECTURE_GUIDE.md) · [Маршрут по коду для защиты](CODE_WALKTHROUGH.md) · [Контроль v12](https://github.com/MazeEazer/Markdown-Card-Generator/blob/vkr-research-final/experiments/MD_CARD_V12_LIVE_CONTROL_RESULTS.md).

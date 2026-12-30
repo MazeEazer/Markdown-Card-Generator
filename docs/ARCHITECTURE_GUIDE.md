@@ -167,4 +167,4 @@ flowchart LR
 | 3 | [generate-site/handler.ts](../supabase/functions/generate-site/handler.ts), [generation](../src/document/generation) | Проследить один валидный ответ, затем повреждённую секцию, ремонт, восстановление и журнал. |
 | 4 | [App.tsx](../src/App.tsx), [EditorPane.tsx](../src/components/EditorPane.tsx), [useSites.ts](../src/hooks/useSites.ts) | Внести правку из формы, перейти в DSL, проследить обновление предпросмотра и сохранение. |
 | 5 | [themes](../src/themes), [exportHtml.tsx](../src/lib/exportHtml.tsx), [publish-site](../supabase/functions/publish-site/index.ts) | Найти общий React-рендер, построение HTML и отправку пакета. |
-| 6 | [tests](../tests), [DEMO.md](DEMO.md), [experiments](../experiments) | Воспроизвести результат офлайн и сравнить техническую валидность с полнотой фактов. |
+| 6 | [tests](../tests), [DEMO.md](DEMO.md), [experiments](https://github.com/MazeEazer/Markdown-Card-Generator/tree/vkr-research-final/experiments) | Воспроизвести результат офлайн и сравнить техническую валидность с полнотой фактов. |
