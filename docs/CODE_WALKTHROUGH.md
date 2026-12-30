@@ -1,116 +1,33 @@
-# Маршрут по исходникам MD Card для защиты ВКР
+# Маршрут по исходному коду MD Card
 
-Маршрут описывает конвейер `mdcard-markdown-dsl-recovery` с [финальным промптом для обновлённого DSL](GENERATION.md#финальный-промпт-и-ограничения). Начните с `generateSite` и пройдите успешный вызов через `checkModelDsl`, `decodeModelDsl` и `readDsl`. Затем проследите одну повреждённую секцию через ремонт, восстановление и журнал. В конце откройте результат в редакторе и проследите, как из той же модели получается HTML. [Общая архитектура](ARCHITECTURE.md).
+Начните с [архитектуры](ARCHITECTURE.md) и держите рядом [пример «Лист и Вода»](demo-card.dsl). Проследите один сайт от исходного DSL до сохранения, экспорта и публикации. Для генерации без обращения к модели используйте [локальный стенд](DEMO.md#репетиция-без-удалённых-сервисов).
 
-## Зависимости шести модулей
+## Последовательность изучения
 
-Стрелка показывает импорт. Пунктир означает импорт типа. Подписи обозначают данные на этой границе.
+| Шаг | Что открыть | Что проследить |
+| --- | --- | --- |
+| 1. Архитектура | [ARCHITECTURE.md](ARCHITECTURE.md), [main.tsx](../src/main.tsx) | Где заканчивается браузер, за что отвечают Supabase Auth и БД, GigaChat и две функции TatNet. Входная точка оборачивает `App` в `AuthProvider`. |
+| 2. Организация исходников | [App.tsx](../src/App.tsx), [components](../src/components), [hooks](../src/hooks), [supabase/functions](../supabase/functions) | `App` выбирает экран входа или `SignedInApp`. Внутри найдите список, редактор и песочницу. |
+| 3. Модель данных | [schema/document.ts](../src/document/schema/document.ts), [schema/header.ts](../src/document/schema/header.ts), [schema/blocks.ts](../src/document/schema/blocks.ts) | `DocumentJson` содержит поля шапки и массив секций. `sectionSchema` выбирает структуру по `type`, а `BLOCKS` задаёт поля для специализированных форм. |
+| 4. Грамматика DSL | [DSL.md](DSL.md), [demo-card.dsl](demo-card.dsl) | Различите контейнер `:::header`, контейнерные секции, однострочные элементы `::question` и встроенные элементы `:amenity`. Сопоставьте таблицу услуг, список удобств и FAQ с моделью. |
+| 5. Парсер | [dsl.ts](../src/document/dsl.ts) | `markdown` собирает парсер remark. `readDsl` проходит узлы дерева, `block` проверяет ограды и атрибуты, `headerFields` и `sectionFields` извлекают значения. `parseDsl` добавляет строгую проверку Zod и возвращает модель с исходными фрагментами `parts`. |
+| 6. Сериализатор | [dsl.ts](../src/document/dsl.ts) | `serializeHeader` и `serializeSection` собирают отдельные блоки. `serializeDsl` записывает их по порядку. Посмотрите, как `inline`, `directiveAttributes` и `enclose` защищают значимые знаки и ограды. |
+| 7. Валидация | [validate.ts](../src/document/validate.ts), [document/domain](../src/document/domain) | `validateDocument` вызывает `validateHeader` и `validateSection`. Проследите ошибку ширины таблицы или второй секции контактов и предупреждение о неизвестном ключе удобства. |
+| 8. Системный промпт | [prompt.ts](../src/document/generation/prompt.ts), [GENERATION.md](GENERATION.md#финальный-промпт-и-ограничения) | `buildSystemPrompt` формирует системное сообщение с `DSL_EXAMPLE` и необязательной нишей. `getJsonSchema` экспортирует описание схемы для проверок. Рабочий запрос к модели ожидает Markdown DSL. |
+| 9. Алгоритм генерации | [generate.ts](../src/document/generation/generate.ts), [gigachat.ts](../supabase/functions/_shared/gigachat.ts), [useGeneration.ts](../src/hooks/useGeneration.ts) | `generateSite` запускает попытки в пределах общего дедлайна. `askGigaChat` получает токен и вызывает API модели. `requestGeneratedSite` проверяет ответ функции и разбирает возвращённый DSL. |
+| 10. Ремонт и восстановление | [blocks.ts](../src/document/generation/blocks.ts), [decode.ts](../src/document/generation/decode.ts) | `inspectDsl` находит повреждённые секции, `applyBlockRepair` подставляет проверенные замены. `buildRepairRequest` формирует полный повтор. `recoverSources` выбирает поздний пригодный черновик через `recoverModelDsl`. |
+| 11. Сервер генерации | [handler.ts](../supabase/functions/generate-site/handler.ts), [index.ts](../supabase/functions/generate-site/index.ts), [contactProvenance.ts](../supabase/functions/generate-site/contactProvenance.ts), [journal.ts](../src/document/generation/journal.ts) | `handleGenerate` проверяет JWT, владельца при наличии `siteId` и квоту. `verifyGeneratedContacts` сверяет реквизиты с описанием. `buildGenerationRun` и `stampGenerationRun` собирают запись журнала. |
+| 12. Визуальный редактор | [EditorPane.tsx](../src/components/EditorPane.tsx), [AddBlockDialog.tsx](../src/components/AddBlockDialog.tsx), [Toolbar.tsx](../src/components/Toolbar.tsx), [App.tsx](../src/App.tsx) | `HeaderEditor`, `HeaderFields` и `SectionFields` принимают правки формы. `changeParts` и `saveSection` обновляют DSL. В `App.tsx` функция `readDraft` связывает DSL и предпросмотр. Проследите переход между формой и исходником. |
+| 13. Хранение | [AuthContext.tsx](../src/contexts/AuthContext.tsx), [GenerateSiteDialog.tsx](../src/components/GenerateSiteDialog.tsx), [useSites.ts](../src/hooks/useSites.ts), [tatnet-studio.sql](../supabase/tatnet-studio.sql) | `AuthProvider` получает сессию. `saveGenerated` сохраняет результат с одним UUID, `createSite` обрабатывает повтор, `saveSite` обновляет строку. SQL определяет внешние ключи, права и RLS. |
+| 14. Общий рендер | [themeEngine.ts](../src/lib/themeEngine.ts), [PreviewPane.tsx](../src/components/PreviewPane.tsx), [Site.tsx](../src/themes/Site.tsx), [Sections.tsx](../src/themes/shared/Sections.tsx) | `resolveTheme` вычисляет оформление. `PreviewPane` передаёт модель в `Site`, который выбирает тему и выводит секции и мобильную панель контактов. |
+| 15. Экспорт HTML | [App.tsx](../src/App.tsx), [exportHtml.tsx](../src/lib/exportHtml.tsx), [structuredData.ts](../src/lib/structuredData.ts), [hoursScript.ts](../src/lib/hoursScript.ts) | `handleExportHtml` скачивает результат `exportHtml`. Рендер того же `Site` дополняется стилями, `headTags` и при необходимости скриптом часов. |
+| 16. Публикация | [App.tsx](../src/App.tsx), [tatnetFunctions.ts](../src/lib/tatnetFunctions.ts), [publish-site/index.ts](../supabase/functions/publish-site/index.ts) | `handlePublish` собирает HTML сохранённого сайта, `publishSite` передаёт его с JWT. Сервер вызывает `assertSiteOwner`, `packIndexHtml` и `deployStaticSite`, затем записывает `public_url`. |
 
-```mermaid
-flowchart LR
-    G["generation/generate.ts"]
-    P["generation/prompt.ts"]
-    D["generation/decode.ts"]
-    B["generation/blocks.ts"]
-    L["dsl.ts"]
-    J["generation/journal.ts"]
-    G -->|"business? → systemPrompt: string"| P
-    G -->|"ответ: string → Decoded, результат восстановления, текст повтора"| D
-    G -->|"исходник и ответ: string → BlockRepairPlan или подстановка"| B
-    B -->|"срез шапки: string → Decoded, ошибки схемы → Diagnostic[]"| D
-    B -->|"исходник и узел remark → поля секции"| L
-    D -->|"исходник: string → данные разбора"| L
-    J -->|"DocumentJson → DSL: string для autofix"| L
-    J -. "тип GenerationResult" .-> G
-```
+## Что проверить на примере
 
-`dsl.ts` и `decode.ts` используют схемы из `src/document/schema`. `blocks.ts` проверяет `sectionSchema` при подстановке. Генератор, декодер и ремонт используют `Diagnostic` и проверки из `validate.ts`. Промпт получает справочные значения из схем шапки и иконок. Оркестратор получает `ChatModel` извне, поэтому в тесте можно подставить записанные ответы вместо сетевого адаптера.
+1. Разберите [демонстрационный DSL](demo-card.dsl) через `parseDsl` и передайте полученную модель в `validateDocument`. Сериализуйте её через `serializeDsl` и сравните модель после повторного разбора. Изучите этот сценарий в [markdown-dsl.test.mts](../tests/markdown-dsl.test.mts).
+2. Проследите валидный ответ модели от `generateSite` до `handleGenerate`, затем откройте случай повреждённой секции в [generation-block-repair.test.mts](../tests/generation-block-repair.test.mts). Блоки после замены проверяются вместе с документом. Восстановление возвращает пригодный черновик с диагностикой потерь.
+3. Измените цену услуги на локальном стенде. Сверьте изменённую таблицу DSL с предпросмотром. Уберите закрывающую ограду в полном исходнике и проверьте, как `readDraft` удерживает последнюю корректную модель. Верните ограду и сохраните документ.
+4. Выгрузите HTML и сравните видимое содержимое с предпросмотром. Изучите [publish-api.test.mts](../tests/publish-api.test.mts), чтобы увидеть проверку владельца, подготовку архива и запись публичного адреса без обращения к TatNet.
 
-## 1. `generate.ts` — порядок попыток
-
-Читайте в порядке `generateSite → checkModelDsl → inspectDsl / applyBlockRepair → recoverSources`. Первый пригодный DSL принимается сразу. Трасса сохраняет полные ответы и версии после применения допустимых замен. После штатных попыток `recoverSources` просматривает их от поздних к ранним. Итоговый исход отделён от причины и номера попытки-источника.
-
-## 2. `prompt.ts` — контракт с моделью
-
-`buildSystemPrompt({ business } = {}): string` формирует системное сообщение с необязательной нишей. `DSL_EXAMPLE` — пример документа со всеми 11 секциями. Промпт описывает публичность сведений, точность реквизитов и тарифов, темы, связь проекта с фото и правила оград. В шапке он допускает один абзац подзаголовка, для дополнительных описаний указывает `text`. Подтверждённые удобства направляет в `amenities` с человекочитаемыми русскоязычными названиями, пары вопрос–ответ — в `accordion`, проекты — в `cards`, отзывы — в `reviews`. Эти инструкции влияют на выбор модели, а парсер проверяет форму получившейся секции. Списки допустимых полей и перечислимых значений берутся из Zod. Названия удобств сопоставляются со справочником при отображении. `getJsonSchema()` возвращает описание структуры для проверок и инструментов. Это экспорт схемы, отдельного JSON-запроса к модели в штатной генерации нет. Текст действующего системного промпта закреплён регрессионной проверкой SHA-256. Словарь и предупреждения об удобствах относятся к программной части v14. [Исходник](../src/document/generation/prompt.ts).
-
-## 3. `decode.ts` — ответ модели и восстановление
-
-| Функция или тип | Контракт и назначение |
-| --- | --- |
-| `unwrapModelDsl(output: string): string` | Убирает крайние пробелы, снимает совпадающие пары внешних Markdown-оград, когда они охватывают ответ целиком. Внутренние ограды кода остаются. |
-| `decodeModelDsl(output: string): Decoded` | Вызывает `readDsl`, при успехе проверяет `documentSchema`. `Decoded` различает `ok: true` с моделью и `ok: false` с диагностикой без передачи сырых полей наружу. Оба варианта содержат нормализованный исходник `source`. |
-| `buildRepairRequest(description, source, diagnostics): string` | Собирает полный повтор из исходных фактов, предыдущего DSL и первых 15 замечаний. |
-| `recoverModelDsl(source)` | Извлекает пригодные поля и секции, подставляет имя при необходимости, повторно проверяет сериализованный документ. |
-| `recoverSources(sources)` | Возвращает первый пригодный результат восстановления с полезным содержимым. |
-
-При штатном разборе ошибка остаётся видимой. Например, битая строка списка ссылок блокирует строгий разбор. При восстановлении пропущенная строка записывается в диагностику, а остальные ссылки и поля шапки сохраняются. В режиме восстановления локальные потери можно принять, если осталась пригодная модель. Замену закрытой секции текстом допускают только при надёжной ограде. Повторный разбор сериализованного восстановления проверяет, что выданный DSL можно снова открыть. [Исходник](../src/document/generation/decode.ts).
-
-## 4. `dsl.ts` — Markdown ↔ DocumentJson
-
-| Функция | Контракт и назначение |
-| --- | --- |
-| `readDsl(source: string, recovering = false)` | Возвращает `{ raw, parts, errors, losses }`. В `raw` лежат поля шапки и непроверенные секции, `parts` хранит исходные фрагменты, списки ошибок и потерь сопровождают чтение. |
-| `sectionFields(source, node, recover?)` | Читает контейнерную директиву из дерева remark, возвращает поля секции до Zod. Точечный ремонт использует тот же разбор по позиции узла. |
-| `parseDsl(source: string)` | Возвращает `{ document: DocumentJson, parts: string[] }` либо выбрасывает первую ошибку. Применяет `documentSchema` и проверяет непустое имя. |
-| `serializeHeader(header)`, `serializeSection(section: SectionJson)`, `serializeDsl(document: DocumentJson)` | Возвращают канонические Markdown-строки. Отдельные сериализаторы используются при редактировании шапки или секции. |
-| `recoverSectionText(source, node?)` | Возвращает секцию `text` из пригодного исходного тела известной специализированной секции или `undefined`. |
-
-`DocumentJson` содержит поля шапки и `sections: SectionJson[]`. `SectionJson` — объединение 11 схем Zod с ключом `type`. Заголовок секции находится в `title`. Реквизиты лежат в секции `contacts`, полный адрес — в секции `map`.
-
-Для примера «Лист и Вода» проследите, что происходит с двумя абзацами после `# Название`. В строгом режиме `headerFields` сообщает об ошибке. При восстановлении `readDsl(source, true)` переносит лишние абзацы в `text` «Описание», если остальная шапка разбирается. Сохранённые имя, тема, ссылки и контакты остаются входом схемы и валидатора. Восстановление не подставляет недостающие реквизиты.
-
-Remark распознаёт дерево, а исходные диапазоны нужны для обнаружения повторных атрибутов, незакрытых оград и точного сохранения тела цитат. Технические связи, например ширину обычной таблицы и неизвестный машинный ключ удобства (предупреждение `amenity-unknown`), отдельно проверяет `validateDocument`. [Парсер](../src/document/dsl.ts) · [Модель](../src/document/schema/document.ts) · [Грамматика и все 11 секций](DSL.md).
-
-## 5. `blocks.ts` — ремонт по диапазонам
-
-1. `inspectDsl(source): BlockRepairPlan | null` проверяет границы верхнеуровневых блоков, шапку и повреждённые секции.
-2. `buildBlockRepairRequest(description, plan): string` передаёт модели шапку и только секции из плана. Включает до восьми замечаний на блок.
-3. `applyBlockRepair(source, plan, output)` проверяет ответ, заменяет блоки справа налево и возвращает `{ source, downgraded }` либо `null`. `downgraded` сообщает о замене специализированной секции на `text`.
-
-Исходные смещения и проверка совпадения среза защищают соседние блоки. Порядок замен сохраняет связь секции с её исходной диагностикой. Оркестратор проверяет собранный документ заново, чтобы увидеть ошибки, которые проявляются только на уровне целого сайта. [Исходник](../src/document/generation/blocks.ts).
-
-## 6. `handleGenerate` и `verifyGeneratedContacts` — сверка контактов
-
-После `generateSite` найдите в обработчике ветку успешного или восстановленного результата. `verifyGeneratedContacts` собирает из исходного описания распознаваемые адресаты и сравнивает их с реквизитами секции контактов и ссылками шапки. `contactLinks` задаёт тот же формат номера и канала, что и публичный рендер. При удалении реквизита найдите предупреждение `contact-origin-unconfirmed`. Обработчик прогоняет изменённый DSL через `checkModelDsl` и передаёт полученный документ в журнал и ответ. [Обработчик](../supabase/functions/generate-site/handler.ts) · [Проверка](../supabase/functions/generate-site/contactProvenance.ts) · [Границы сверки](GENERATION.md#происхождение-контактов)
-
-## 7. `journal.ts` — этапы и списание
-
-`buildGenerationRun(result: GenerationResult, context: LogContext): GenerationRun` соединяет метаданные запуска с массивом `attempts`. Этап `model` хранит сырой ответ и данные вызова, этап `autofix` — сериализованный проверенный документ и коды исправлений. Финальный этап относится к реально выбранной попытке, поэтому может находиться перед последним ответом модели.
-
-`countDiagnostics(diagnostics)` отдельно считает ошибки, предупреждения и случаи нехватки данных. `stampGenerationRun(run, createdAt?)` добавляет время записи и `charged_at` только если хотя бы один этап дошёл до модели. `generate-site/index.ts` вызывает его перед вставкой с серверным ключом. Журнал и сайт записываются отдельными операциями, и получение черновика не создаёт строку в `sites`. [Исходник](../src/document/generation/journal.ts) · [Правила квоты](GENERATION.md#api-редактор-и-журнал).
-
-## 8. Сохранение и выгрузка из редактора
-
-В `GenerateSiteDialog` проследите, как готовый DSL и UUID переходят в состояние ожидания сохранения. Повтор вызывает `createSite` с тем же идентификатором. При конфликте первичного ключа `useSites` читает строку владельца. В `App.tsx` функция `readDraft` удерживает последнюю корректную модель для предпросмотра, а текущее состояние ошибки блокирует экспорт HTML и публикацию. Проследите `exportHtml` до общего `Site`. Исходник доступен в раскрываемом блоке «Исходный DSL сайта». Вспомогательный `documentToMarkdown` преобразует модель в обычный Markdown для диагностики и тестов. Для публикации нужен сохранённый корректный документ. [Редактор](../src/App.tsx) · [Сохранение](../src/hooks/useSites.ts) · [Подготовка серверной приёмки](tatnet.md#приёмка-на-отдельном-стенде)
-
-## Сквозной пример
-
-Иллюстративное описание: «Мастерская “Ровный шов” в Кирове. Меняем молнии на туристических палатках от 1 600 ₽ за одну молнию. Запись по почте seam@example.invalid». Ниже вручную подготовленный возможный ответ, а не результат обращения к GigaChat.
-
-~~~markdown
-:::header
-# Ровный шов
-:::
-
-:::services[Услуги]
-| Название | Цена |
-| --- | --- |
-| Замена молнии на палатке | от 1600 ₽ за одну молнию |
-:::
-
-:::text[Запись]
-Для записи пишите на seam@example.invalid.
-:::
-
-:::contacts[Контакты]{email="seam@example.invalid"}
-:::
-~~~
-
-1. `handleGenerate` принимает описание и токен. `generateSite` передаёт системный промпт и строку `Описание бизнеса:\n…` в `askGigaChat`. Для этого примера представьте, что адаптер вернул приведённый DSL с `finishReason: "stop"`.
-2. `readDsl` находит шапку и три секции. Zod проверяет `email` в объекте секции контактов и `services.items[0].price` как строку `от 1600 ₽ за одну молнию`.
-3. Если модель пропустит ограду в локализуемом блоке, посмотрите, какой план вернёт `inspectDsl`; при неоднозначной границе план может отсутствовать и тогда доступен полный повтор. При штатном успешном ответе ремонт не запускается. Журнал получает `model` и `autofix`, попытка учитывается в квоте при успешной записи.
-4. `serializeDsl` даёт строку для API. `requestGeneratedSite` проверяет ответ и разбирает её. `GenerateSiteDialog` передаёт DSL в `createSite`. В редакторе почту можно изменить в форме секции «Контакты». При переходе в Markdown DSL `HeaderEditor` проверяет форму, а `EditorPane` сериализует шапку. `readDraft` в `src/App.tsx` разбирает и проверяет обновлённый DSL для предпросмотра. При сохранении `useSites` записывает `sites.dsl`. [Поля редактора](DSL.md#редактор-шапки)
-5. `Site` отображает цену и кнопку почты. `exportHtml(document, resolved)` возвращает HTML и имя файла. При подтверждённой публикации `publishSite(html, siteId)` отправляет HTML серверу, а тот сохраняет адрес в `sites.public_url`.
-
-Для проверки без модели используйте [офлайн-демонстрацию](DEMO.md). [Контроль v12](https://github.com/MazeEazer/Markdown-Card-Generator/blob/vkr-research-final/experiments/MD_CARD_V12_LIVE_CONTROL_RESULTS.md) · [Подсчёт строк по модулям](ARCHITECTURE.md#объём-реализации).
+Для работы с БД используйте [руководство по данным](DATA_MIGRATION.md), для развёртывания — [инструкцию TatNet](tatnet.md). [Зафиксированные результаты удалённой приёмки](PRODUCTION_ACCEPTANCE.md)

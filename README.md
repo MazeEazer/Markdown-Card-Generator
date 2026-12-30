@@ -1,8 +1,8 @@
 # MD Card
 
-MD Card — конструктор сайтов-визиток для ВКР «Разработка конструктора сайтов на основе языка разметки Markdown». Сайт можно создать из шаблона, описания бизнеса или исходника Markdown DSL. Редактор поддерживает формы и ручную правку DSL, 11 типов секций, четыре темы и адаптивный предпросмотр. Сохранённый сайт можно выгрузить в HTML и опубликовать на TatNet с сохранением URL при обновлении.
+MD Card — конструктор сайтов-визиток для ВКР «Разработка конструктора сайтов на основе языка разметки Markdown». Сайт можно создать из шаблона, описания бизнеса или исходника Markdown DSL. Редактор поддерживает формы и ручную правку DSL, 11 типов секций, четыре темы и адаптивный предпросмотр. Готовый черновик можно выгрузить в HTML. После сохранения сайт можно опубликовать на TatNet и обновлять по тому же URL.
 
-Клиент использует React, TypeScript, Vite и Tailwind CSS. Markdown и директивы обрабатывает remark, структуру документа проверяет Zod. Supabase предоставляет Auth и PostgreSQL. Серверные функции Deno связывают приложение с GigaChat и TatNet Apps.
+Клиент использует React, TypeScript, Vite и Tailwind CSS. Markdown и директивы обрабатывает remark, структуру документа проверяет Zod. Supabase предоставляет Auth и PostgreSQL. Серверные функции Deno связывают приложение с GigaChat и TatNet Apps. Исходник хранится в `sites.dsl`. Редактор разбирает его в `DocumentJson` и использует общие React-компоненты для предпросмотра, экспорта и публикации.
 
 | Каталог | Содержимое |
 | --- | --- |
@@ -32,7 +32,7 @@ npm run lint
 npm run build
 ```
 
-Vite по умолчанию открывает `http://localhost:5173`. `npm run build` проверяет типы и собирает клиент в `dist/`. Для демонстрации без доступа к Supabase, TatNet и GigaChat запустите `node scripts/demo.mjs`.
+Vite по умолчанию открывает `http://localhost:5173`. Для входа и работы с сайтами нужен настроенный Supabase. `npm run build` проверяет типы и собирает клиент в `dist/`. Для локальной репетиции с подменой сервисов запустите `node scripts/demo.mjs`. [Сценарий демонстрации](docs/DEMO.md)
 
 ## Развёртывание
 
@@ -42,8 +42,9 @@ Vite по умолчанию открывает `http://localhost:5173`. `npm ru
 
 ## Документация для защиты
 
-- [Архитектура и схема модулей](docs/ARCHITECTURE.md) · [Схемы для изучения](docs/ARCHITECTURE_GUIDE.md)
-- [Формальная грамматика Markdown DSL](docs/DSL.md) · [Конвейер генерации](docs/GENERATION.md)
-- [Хранение сайтов и перенос старых данных](docs/DATA_MIGRATION.md)
-- [Маршрут по исходному коду](docs/CODE_WALKTHROUGH.md) · [Сценарий демонстрации и автономный HTML](docs/DEMO.md)
-- [Архив исследований vkr-research-final](https://github.com/MazeEazer/Markdown-Card-Generator/tree/vkr-research-final/experiments) · [Финальный цикл качества](https://github.com/MazeEazer/Markdown-Card-Generator/tree/vkr-research-final/experiments/md-card-final-quality-cycle)
+1. [Маршрут по исходному коду](docs/CODE_WALKTHROUGH.md) и [архитектурные схемы](docs/ARCHITECTURE.md).
+2. [Грамматика Markdown DSL](docs/DSL.md) и [конвейер генерации](docs/GENERATION.md).
+3. [Хранение и перенос данных](docs/DATA_MIGRATION.md) и [развёртывание на TatNet](docs/tatnet.md).
+4. [Сценарий демонстрации](docs/DEMO.md) и [результаты приёмки](docs/PRODUCTION_ACCEPTANCE.md).
+
+[Архив исследований](https://github.com/MazeEazer/Markdown-Card-Generator/tree/vkr-research-final/experiments)
